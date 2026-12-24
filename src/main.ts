@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
@@ -429,6 +430,38 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
 const hero = makeCharacter('#263d59', '#20212b', 'hero');
 hero.position.set(0, 0, 0);
 scene.add(hero);
+
+// Optional externally-authored character (Mixamo/Blender GLB).
+let importedHeroMixer: THREE.AnimationMixer | undefined;
+let importedHeroAction: THREE.AnimationAction | undefined;
+const heroLoader = new GLTFLoader();
+heroLoader.load('/characters/hero.glb', (gltf) => {
+  const model = gltf.scene;
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  if (size.y > 0) {
+    const scale = 2.45 / size.y;
+    model.scale.setScalar(scale);
+    model.position.y = -bounds.min.y * scale;
+  }
+  // Keep the game-world hero root for movement/collision; replace only its visual mesh.
+  for (const child of [...hero.children]) {
+    hero.remove(child);
+  }
+  hero.add(model);
+  if (gltf.animations.length) {
+    importedHeroMixer = new THREE.AnimationMixer(model);
+    const walkClip = gltf.animations.find((clip) => /walk|run/i.test(clip.name)) ?? gltf.animations[0];
+    importedHeroAction = importedHeroMixer.clipAction(walkClip);
+    importedHeroAction.enabled = true;
+    importedHeroAction.setLoop(THREE.LoopRepeat, Infinity);
+    importedHeroAction.play();
+    importedHeroAction.paused = true;
+  }
+}, undefined, (error) => {
+  // Keep the built-in character until a GLB asset is supplied.
+  console.info('Custom hero model not installed yet:', error);
+});
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
@@ -695,6 +728,11 @@ function animate() {
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
   } else {
     hero.position.y = 0;
+  }
+  if (importedHeroMixer) importedHeroMixer.update(delta);
+  if (importedHeroAction) {
+    importedHeroAction.paused = !isWalking;
+    importedHeroAction.timeScale = 1;
   }
   updateInteractLabel();
   updateInterior();
