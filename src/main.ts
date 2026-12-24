@@ -424,7 +424,6 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   }
   group.userData.walkArms = walkArms;
   group.userData.walkLegs = walkLegs;
-  group.userData.walkFeet = walkFeet;
   return group;
 }
 const hero = makeCharacter('#263d59', '#20212b', 'hero');
