@@ -435,7 +435,7 @@ scene.add(hero);
 let importedHeroMixer: THREE.AnimationMixer | undefined;
 let importedHeroAction: THREE.AnimationAction | undefined;
 const heroLoader = new GLTFLoader();
-heroLoader.load('/characters/hero.glb', (gltf) => {
+heroLoader.load('https://gamecrew.ai/library/community--model-knight-016c53/file/model.glb', (gltf) => {
   const model = gltf.scene;
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
@@ -451,7 +451,7 @@ heroLoader.load('/characters/hero.glb', (gltf) => {
   hero.add(model);
   if (gltf.animations.length) {
     importedHeroMixer = new THREE.AnimationMixer(model);
-    const walkClip = gltf.animations.find((clip) => /walk|run/i.test(clip.name)) ?? gltf.animations[0];
+    const walkClip = gltf.animations.find((clip) => /walking_a|walking|walk/i.test(clip.name)) ?? gltf.animations.find((clip) => /idle/i.test(clip.name)) ?? gltf.animations[0];
     importedHeroAction = importedHeroMixer.clipAction(walkClip);
     importedHeroAction.enabled = true;
     importedHeroAction.setLoop(THREE.LoopRepeat, Infinity);
@@ -459,7 +459,7 @@ heroLoader.load('/characters/hero.glb', (gltf) => {
     importedHeroAction.paused = true;
   }
 }, undefined, (error) => {
-  // Keep the built-in character until a GLB asset is supplied.
+  // Keep the built-in character if the hosted CC0 GLB cannot be loaded (for example, due to network/CORS restrictions).
   console.info('Custom hero model not installed yet:', error);
 });
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
