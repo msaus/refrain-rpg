@@ -103,18 +103,75 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   house.position.set(x, 0, z);
   house.rotation.y = rotation;
   scene.add(house);
-  addBox(0, 1.2, 0, 5, 2.4, 4.2, wallColor, house);
-  const roof = addMesh(new THREE.ConeGeometry(3.8, 2.1, 4), material(roofColor), 0, 3.45, 0, house);
-  roof.rotation.y = Math.PI / 4;
-  roof.scale.z = 0.86;
-  addBox(0, 0.88, 2.12, 1.0, 1.75, 0.12, '#523b32', house);
-  for (const wx of [-1.55, 1.55]) {
-    addBox(wx, 1.5, 2.13, 0.72, 0.68, 0.1, '#8bc8d2', house);
-    addBox(wx, 1.5, 2.2, 0.07, 0.72, 0.07, '#eadfbd', house);
-    addBox(wx, 1.5, 2.2, 0.74, 0.07, 0.07, '#eadfbd', house);
+
+  const stone = material('#827d70');
+  const timber = material('#49372f');
+  const roofMat = material(roofColor, 0.78);
+  const wall = material(wallColor);
+  const glass = new THREE.MeshStandardMaterial({ color: '#8bd8e8', emissive: '#2c7184', emissiveIntensity: 0.22, roughness: 0.22, metalness: 0.12 });
+  const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
+  const trim = material('#d8c49c');
+  const stoneBase = addMesh(new THREE.BoxGeometry(5.5, 0.48, 4.7), stone, 0, 0.24, 0, house);
+  stoneBase.castShadow = false;
+
+  addBox(0, 1.55, 0, 5.0, 2.25, 4.2, wallColor, house);
+  // Timber-framed facade: corner posts, floor beam and diagonal braces.
+  for (const side of [-1, 1]) {
+    addBox(side * 2.36, 1.62, 2.14, 0.18, 2.35, 0.16, '#49372f', house);
+    addBox(side * 2.36, 1.62, -2.14, 0.18, 2.35, 0.16, '#49372f', house);
+    const brace = addBox(side * 1.72, 0.98, 2.17, 1.35, 0.13, 0.13, '#49372f', house);
+    brace.rotation.z = side * -0.55;
   }
-  addBox(0, 0.12, 2.5, 1.7, 0.16, 0.7, '#8b7257', house);
-  houseFallbacks.push(house);
+  addBox(0, 0.55, 2.17, 4.85, 0.17, 0.16, '#49372f', house);
+  addBox(0, 2.55, 2.17, 4.85, 0.18, 0.16, '#49372f', house);
+
+  // Steep gabled roof with visible eaves and ridge.
+  const leftRoof = addBox(-1.27, 3.03, 0, 3.05, 0.22, 5.0, roofColor, house);
+  leftRoof.rotation.z = -0.58;
+  const rightRoof = addBox(1.27, 3.03, 0, 3.05, 0.22, 5.0, roofColor, house);
+  rightRoof.rotation.z = 0.58;
+  addBox(0, 3.92, 0, 0.22, 0.22, 5.05, '#49372f', house);
+  addBox(-2.42, 2.65, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
+  addBox(2.42, 2.65, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
+
+  // Front door with stone arch, handle and step.
+  addBox(0, 1.2, 2.19, 1.08, 1.75, 0.16, '#392b28', house);
+  addBox(0, 1.2, 2.29, 0.82, 1.56, 0.08, '#805338', house);
+  addBox(0, 1.2, 2.34, 0.08, 1.52, 0.035, '#c59a60', house);
+  addMesh(new THREE.SphereGeometry(0.065, 10, 8), material('#f2d28b', 0.28, 0.72), 0.27, 1.18, 2.4, house);
+  addBox(0, 0.16, 2.58, 1.5, 0.28, 0.85, '#a99a82', house);
+  addMesh(new THREE.TorusGeometry(0.62, 0.12, 8, 24, Math.PI), trim, 0, 2.08, 2.2, house);
+
+  // Deep-set windows, mullions, shutters and flower boxes.
+  for (const wx of [-1.58, 1.58]) {
+    addBox(wx, 1.68, 2.2, 0.96, 0.94, 0.14, '#4b3b32', house);
+    addBox(wx, 1.68, 2.29, 0.78, 0.76, 0.06, '#8bd8e8', house);
+    addBox(wx, 1.68, 2.34, 0.075, 0.82, 0.07, '#ead8b4', house);
+    addBox(wx, 1.68, 2.34, 0.82, 0.075, 0.07, '#ead8b4', house);
+    for (const side of [-1, 1]) addBox(wx + side * 0.56, 1.68, 2.22, 0.22, 0.88, 0.12, '#69483a', house);
+    addBox(wx, 1.14, 2.38, 1.12, 0.12, 0.34, '#654536', house);
+    for (let flower = 0; flower < 3; flower += 1) {
+      addMesh(new THREE.SphereGeometry(0.09, 8, 7), material(['#e98f91', '#e8c66e', '#a8d6a2'][flower]), wx - 0.28 + flower * 0.28, 1.3, 2.48, house);
+    }
+  }
+
+  // Chimney, dormer and roof ornaments create a readable skyline.
+  addBox(1.72, 3.75, -1.05, 0.62, 2.1, 0.68, '#8b7563', house);
+  addBox(1.72, 4.84, -1.05, 0.82, 0.16, 0.86, '#5b4b43', house);
+  const dormer = new THREE.Group();
+  dormer.position.set(-1.0, 3.35, 1.35);
+  house.add(dormer);
+  addBox(0, 0.35, 0, 1.0, 0.8, 0.7, wallColor, dormer);
+  const dormerRoof = addMesh(new THREE.ConeGeometry(0.82, 0.9, 4), roofMat, 0, 1.15, 0, dormer);
+  dormerRoof.rotation.y = Math.PI / 4;
+  addBox(0, 0.42, 0.37, 0.42, 0.48, 0.06, warmGlass, dormer);
+  addMesh(new THREE.SphereGeometry(0.16, 10, 8), material('#e6c98e', 0.45, 0.25), 0, 4.16, 2.2, house);
+
+  // Side-wall braces and small glowing windows.
+  for (const side of [-1, 1]) {
+    addBox(side * 2.53, 1.45, -0.55, 0.08, 1.7, 0.12, '#49372f', house);
+    addBox(side * 2.53, 1.55, -0.5, 0.1, 0.62, 0.72, warmGlass, house);
+  }
   return house;
 }
 addHouse(-10, -2, '#d7bc94', '#765047', -0.12);
@@ -122,44 +179,6 @@ addHouse(10, -5, '#b8c4ad', '#526d65', 0.18);
 addHouse(-11, 9, '#c99f7d', '#76534b', 0.1);
 addHouse(12, 10, '#d8c8a6', '#8a6848', -0.2);
 
-// Real CC0 medieval architecture asset. Keep the lightweight blockout as a fallback
-// so the scene remains playable if the external asset host is unavailable.
-const gltfLoader = new GLTFLoader();
-const medievalHouseUrl = 'https://cdn.mint.gg/owned-artifacts/dcb8656470e200a74e52f6e1a17f2910dd2533ad0b958c2c44d8183d08058007';
-void gltfLoader.loadAsync(medievalHouseUrl).then(({ scene: source }) => {
-  const bounds = new THREE.Box3().setFromObject(source);
-  const size = new THREE.Vector3();
-  bounds.getSize(size);
-  const scale = 5.8 / Math.max(size.y, 0.001);
-  source.scale.setScalar(scale);
-  const centered = new THREE.Group();
-  centered.add(source);
-  const scaledBounds = new THREE.Box3().setFromObject(centered);
-  centered.position.y -= scaledBounds.min.y;
-  const placements = [
-    { x: -10, z: -2, rotation: 0.0 },
-    { x: 10, z: -5, rotation: Math.PI },
-    { x: -11, z: 9, rotation: 0.2 },
-    { x: 12, z: 10, rotation: -0.2 }
-  ];
-  for (const fallback of houseFallbacks) fallback.visible = false;
-  for (const placement of placements) {
-    const building = centered.clone(true);
-    building.position.set(placement.x, 0, placement.z);
-    building.rotation.y = placement.rotation;
-    building.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-        if (Array.isArray(object.material)) object.material.forEach((mat) => { mat.needsUpdate = true; });
-        else object.material.needsUpdate = true;
-      }
-    });
-    scene.add(building);
-  }
-}).catch((error: unknown) => {
-  console.warn('CC0 medieval house asset could not be loaded; using fallback buildings.', error);
-});
 
 const fountain = new THREE.Group();
 fountain.position.set(0, 0, -2);
@@ -185,21 +204,81 @@ for (let i = 0; i < 64; i += 1) {
 
 function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl') {
   const group = new THREE.Group();
-  scene.add(group);
-  addMesh(new THREE.CapsuleGeometry(0.34, 0.78, 5, 12), material(coat), 0, 1.1, 0, group);
-  addMesh(new THREE.SphereGeometry(0.31, 20, 16), material('#e9bd9c'), 0, 1.98, 0, group);
-  addMesh(new THREE.SphereGeometry(0.35, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), material(hairColor), 0, 2.14, 0, group);
+  const skin = material('#f3c6a5', 0.72);
+  const dark = material('#332b32');
+  const eyeWhite = new THREE.MeshStandardMaterial({ color: '#fff8e9', roughness: 0.32 });
+  const iris = material(kind === 'girl' ? '#65b9c4' : '#527ba5', 0.3, 0.05);
+  const gold = material('#e6bd72', 0.35, 0.65);
+  const cloth = material(coat);
+  const hair = material(hairColor);
+  const boot = material('#493a39');
+  const front = 0.285;
+
+  // Silhouette, layered tunic, belt, shoulders, arms and boots.
+  addMesh(new THREE.CapsuleGeometry(0.34, 0.76, 5, 12), cloth, 0, 1.13, 0, group);
+  addMesh(new THREE.BoxGeometry(0.62, 0.25, 0.42), material('#d7c49c'), 0, 1.45, 0, group);
+  addMesh(new THREE.TorusGeometry(0.32, 0.055, 8, 24), gold, 0, 0.92, 0, group).rotation.x = Math.PI / 2;
+  addMesh(new THREE.BoxGeometry(0.18, 0.15, 0.08), gold, 0, 0.92, 0.34, group);
+  for (const side of [-1, 1]) {
+    const arm = addMesh(new THREE.CapsuleGeometry(0.12, 0.48, 4, 8), cloth, side * 0.42, 1.16, 0, group);
+    arm.rotation.z = side * -0.12;
+    addMesh(new THREE.SphereGeometry(0.13, 12, 10), skin, side * 0.45, 0.78, 0.02, group);
+    addMesh(new THREE.CapsuleGeometry(0.14, 0.36, 4, 8), boot, side * 0.18, 0.32, 0.02, group);
+    addMesh(new THREE.BoxGeometry(0.28, 0.14, 0.42), boot, side * 0.18, 0.12, 0.1, group);
+    addMesh(new THREE.SphereGeometry(0.14, 12, 10), skin, side * 0.31, 1.98, 0, group);
+  }
+
+  // Head and ears.
+  addMesh(new THREE.SphereGeometry(0.34, 24, 20), skin, 0, 1.99, 0, group);
+  for (const side of [-1, 1]) {
+    addMesh(new THREE.SphereGeometry(0.085, 12, 10), skin, side * 0.33, 1.98, 0, group);
+    addMesh(new THREE.SphereGeometry(0.035, 10, 8), material('#c98778'), side * 0.365, 1.98, 0.025, group);
+  }
+
+  // Expressive eyes: whites, irises, pupils, highlights and eyebrows.
+  for (const side of [-1, 1]) {
+    addMesh(new THREE.SphereGeometry(0.092, 16, 12), eyeWhite, side * 0.135, 2.025, front - 0.006, group);
+    addMesh(new THREE.SphereGeometry(0.054, 14, 10), iris, side * 0.135, 2.02, front + 0.067, group);
+    addMesh(new THREE.SphereGeometry(0.027, 12, 8), dark, side * 0.135, 2.018, front + 0.11, group);
+    addMesh(new THREE.SphereGeometry(0.018, 8, 8), eyeWhite, side * 0.115, 2.045, front + 0.132, group);
+    const brow = addBox(side * 0.14, 2.145, front - 0.005, 0.16, 0.035, 0.045, hairColor, group);
+    brow.rotation.z = side * 0.08;
+  }
+  // Nose and a curved, visible smile.
+  addMesh(new THREE.SphereGeometry(0.035, 10, 8), material('#d99f82'), 0, 1.94, 0.345, group);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 18, Math.PI), material('#9e5e58'));
+  smile.position.set(0, 1.865, 0.326);
+  smile.rotation.z = Math.PI;
+  group.add(smile);
+
+  // Hair cap, fringe locks and rear hair silhouette.
+  addMesh(new THREE.SphereGeometry(0.355, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, 0, 2.12, -0.015, group);
+  for (let i = 0; i < 5; i += 1) {
+    const x = (i - 2) * 0.115;
+    const bang = addMesh(new THREE.SphereGeometry(0.13, 12, 10), hair, x, 2.12 - Math.abs(i - 2) * 0.025, 0.255, group);
+    bang.scale.set(0.78, 1.18, 0.72);
+    bang.rotation.z = (i - 2) * -0.13;
+  }
+  addMesh(new THREE.SphereGeometry(0.27, 16, 12), hair, 0, 2.0, -0.23, group);
+
   if (kind === 'hero') {
-    const cape = addMesh(new THREE.ConeGeometry(0.55, 1.2, 7), material('#26364d'), 0, 0.8, -0.32, group);
+    // Adventurer's short cape, shoulder guard and sword.
+    const cape = addMesh(new THREE.ConeGeometry(0.55, 1.2, 7), material('#26364d'), 0, 0.82, -0.32, group);
     cape.rotation.x = -0.2;
-    const sword = addMesh(new THREE.BoxGeometry(0.07, 0.88, 0.12), material('#d8e8ec', 0.2, 0.8), 0.48, 1.15, 0.12, group);
-    sword.rotation.z = -0.22;
-    addBox(0, 0.55, 0.1, 0.18, 0.45, 0.2, '#b58b52', group);
+    addMesh(new THREE.SphereGeometry(0.19, 12, 10), gold, -0.36, 1.54, 0.03, group);
+    const blade = addMesh(new THREE.BoxGeometry(0.075, 0.9, 0.11), material('#dceeff', 0.18, 0.85), 0.55, 1.18, 0.12, group);
+    blade.rotation.z = -0.22;
+    addBox(0.55, 0.68, 0.12, 0.22, 0.09, 0.2, '#bd9256', group);
+    addMesh(new THREE.ConeGeometry(0.12, 0.32, 6), gold, 0, 2.42, -0.02, group);
   } else if (kind === 'elder') {
-    addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), material('#8a6546'), 0, 2.36, 0, group);
+    addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), material('#8a6546'), 0, 2.37, 0, group);
     addMesh(new THREE.CylinderGeometry(0.045, 0.06, 1.4, 8), material('#72563d'), 0.48, 0.7, 0.12, group);
+    addMesh(new THREE.SphereGeometry(0.13, 12, 10), material('#e2d0b4'), 0, 1.78, 0.27, group);
   } else {
     addMesh(new THREE.TorusGeometry(0.37, 0.09, 8, 18), material('#75c7d0'), 0, 1.7, 0, group).rotation.x = Math.PI / 2;
+    addMesh(new THREE.ConeGeometry(0.13, 0.3, 8), material('#d9b36d'), 0, 2.35, -0.03, group);
+    const sideLock = addMesh(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), hair, 0.29, 1.84, -0.02, group);
+    sideLock.rotation.z = -0.2;
   }
   return group;
 }
