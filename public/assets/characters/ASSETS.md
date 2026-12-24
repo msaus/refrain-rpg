@@ -1,21 +1,19 @@
 # Character assets
 
-The humanoid models in this directory are derived from Quaternius's **Universal Base Characters** and **Modular Character Outfits - Fantasy** packs.
+All humanoid geometry and outfit parts in this directory are from Quaternius packs and are documented as CC0 1.0 Universal.
 
-- Author: Quaternius
-- Source: https://quaternius.com/packs/universalbasecharacters.html
-- Outfit source: https://quaternius.com/packs/modularcharacteroutfitsfantasy.html
-- License: CC0 1.0 Universal (public-domain dedication)
-- License text: https://creativecommons.org/publicdomain/zero/1.0/
+- Creator: Quaternius
+- Universal Base Characters: https://quaternius.com/packs/universalbasecharacters
+- Modular Character Outfits - Fantasy: https://quaternius.com/packs/modularcharacteroutfitsfantasy.html
+- Animation source: https://quaternius.com/packs/universalanimationlibrary.html
+- License: CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
 
-The two GLB files were copied from the public asset manifest in https://github.com/marginsystems/the-lost-storm:
-- `villager-male.glb` — male Ranger-style humanoid
-- `villager-female.glb` — female Ranger-style humanoid
+Files:
+- `villager-male.glb`, `villager-female.glb`: base head, eyes and eyebrows
+- `man-ranger.glb`, `woman-ranger.glb`: modular ranger outfit meshes
+- `man-peasant.glb`, `woman-peasant.glb`: peasant outfit meshes
+- `animation-source.glb`: humanoid animation clips
 
-The source project documents both base-character and fantasy-outfit assets as CC0. The original creator's license applies to the included character geometry and materials. This project's source code remains under its own repository license.
+The base head and outfit assets share the same 65-bone humanoid rig. At runtime, the app combines the head meshes with the selected outfit skeleton and hides unused outfit variants. Files are loaded locally; no external model hosting or runtime CORS dependency is used.
 
-The models are loaded locally by Three.js GLTFLoader. The app retains its procedural character fallback if either model fails to load.
-
-- `animation-source.glb` — Quaternius Universal Animation Library 2 (Standard), used as the source of compatible humanoid idle and walk clips.
-- Animation library source: https://quaternius.com/packs/universalanimationlibrary2.html
-- Animation library license: CC0 1.0 Universal.
+The source asset bundle and license manifest are documented in https://github.com/marginsystems/the-lost-storm. Original Quaternius licensing applies to the model assets; this project's source code remains under its repository license.
