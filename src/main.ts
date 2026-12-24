@@ -63,6 +63,35 @@ function addBox(x: number, y: number, z: number, sx: number, sy: number, sz: num
   return addMesh(new THREE.BoxGeometry(sx, sy, sz), material(color), x, y, z, parent);
 }
 
+function makeRoofMaterial(color: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = '#78665a';
+    context.fillRect(0, 0, 256, 256);
+    for (let row = 0; row < 10; row += 1) {
+      const offset = row % 2 === 0 ? 0 : -16;
+      for (let column = -1; column < 9; column += 1) {
+        const x = column * 32 + offset;
+        const y = row * 26;
+        context.fillStyle = row % 2 === 0 ? '#a69a89' : '#8d8174';
+        context.fillRect(x + 1, y + 1, 30, 24);
+        context.fillStyle = 'rgba(255,255,255,0.15)';
+        context.fillRect(x + 2, y + 2, 27, 2);
+        context.fillStyle = 'rgba(35,25,20,0.28)';
+        context.fillRect(x + 1, y + 22, 30, 3);
+      }
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 3);
+  return new THREE.MeshStandardMaterial({ color, map: texture, roughness: 0.9 });
+}
+
 // Gently rolling terrain with a procedural, tileable soil-and-grass surface.
 const terrainGeometry = new THREE.PlaneGeometry(140, 140, 112, 112);
 const terrainPositions = terrainGeometry.attributes.position as THREE.BufferAttribute;
@@ -246,6 +275,7 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   const stone = material('#827d70');
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
   const trim = material('#d8c49c');
+  const roofMaterial = makeRoofMaterial(roofColor);
   const stoneBase = addMesh(new THREE.BoxGeometry(5.5, 0.48, 4.7), stone, 0, 0.24, 0, house);
   stoneBase.castShadow = false;
 
@@ -276,9 +306,9 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   addBox(0, 2.55, 2.17, 4.85, 0.18, 0.16, '#49372f', house);
 
   // Steep gabled roof with visible eaves and ridge.
-  const leftRoof = addBox(-1.27, 3.03, 0, 3.05, 0.22, 5.0, roofColor, house);
+  const leftRoof = addMesh(new THREE.BoxGeometry(3.05, 0.22, 5.0), roofMaterial, -1.27, 3.03, 0, house);
   leftRoof.rotation.z = 0.58;
-  const rightRoof = addBox(1.27, 3.03, 0, 3.05, 0.22, 5.0, roofColor, house);
+  const rightRoof = addMesh(new THREE.BoxGeometry(3.05, 0.22, 5.0), roofMaterial, 1.27, 3.03, 0, house);
   rightRoof.rotation.z = -0.58;
   addBox(0, 3.92, 0, 0.22, 0.22, 5.05, '#49372f', house);
   addBox(-2.42, 2.2, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
@@ -316,7 +346,7 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   dormer.position.set(-1.0, 3.35, 1.35);
   house.add(dormer);
   addBox(0, 0.35, 0, 1.0, 0.8, 0.7, wallColor, dormer);
-  const dormerRoof = addMesh(new THREE.ConeGeometry(0.82, 0.9, 4), material(roofColor), 0, 1.15, 0, dormer);
+  const dormerRoof = addMesh(new THREE.ConeGeometry(0.82, 0.9, 4), roofMaterial, 0, 1.15, 0, dormer);
   dormerRoof.rotation.y = Math.PI / 4;
   addMesh(new THREE.BoxGeometry(0.42, 0.48, 0.06), warmGlass, 0, 0.42, 0.37, dormer);
   addMesh(new THREE.SphereGeometry(0.16, 10, 8), material('#e6c98e', 0.45, 0.25), 0, 4.16, 2.2, house);
