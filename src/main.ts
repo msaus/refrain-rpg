@@ -104,10 +104,6 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   scene.add(house);
 
   const stone = material('#827d70');
-  const timber = material('#49372f');
-  const roofMat = material(roofColor, 0.78);
-  const wall = material(wallColor);
-  const glass = new THREE.MeshStandardMaterial({ color: '#8bd8e8', emissive: '#2c7184', emissiveIntensity: 0.22, roughness: 0.22, metalness: 0.12 });
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
   const trim = material('#d8c49c');
   const stoneBase = addMesh(new THREE.BoxGeometry(5.5, 0.48, 4.7), stone, 0, 0.24, 0, house);
@@ -289,6 +285,43 @@ const rize = makeCharacter('#8b6b9e', '#c9e6e6', 'girl');
 rize.position.set(-1, 0, -26);
 rize.visible = false;
 
+// The village is populated from the first frame: residents stand around the square,
+// talk near the fountain and work beside their homes instead of appearing only in cutscenes.
+const villagers = [
+  { x: -5.8, z: 1.4, coat: '#a64f42', hair: '#382b2a', kind: 'elder' as const, turn: 0.8 },
+  { x: 5.6, z: 2.1, coat: '#477b68', hair: '#4a3027', kind: 'girl' as const, turn: -0.8 },
+  { x: -5.4, z: -6.2, coat: '#c18a42', hair: '#302b35', kind: 'hero' as const, turn: 0.3 },
+  { x: 6.2, z: -7.2, coat: '#526b9a', hair: '#b28a55', kind: 'elder' as const, turn: 2.4 },
+  { x: -7.0, z: 7.0, coat: '#8b5b86', hair: '#302b35', kind: 'girl' as const, turn: -1.8 },
+  { x: 7.2, z: 7.3, coat: '#b5a06b', hair: '#513a2b', kind: 'hero' as const, turn: 1.7 },
+  { x: 2.6, z: 5.8, coat: '#527d91', hair: '#3b302a', kind: 'girl' as const, turn: 3.0 },
+  { x: -2.8, z: -8.2, coat: '#9a6c4d', hair: '#d0b58a', kind: 'elder' as const, turn: -2.7 }
+].map((person, index) => {
+  const npc = makeCharacter(person.coat, person.hair, person.kind);
+  npc.position.set(person.x, 0, person.z);
+  npc.rotation.y = person.turn;
+  npc.scale.setScalar(index % 3 === 0 ? 0.94 : index % 3 === 1 ? 0.86 : 1);
+  return { group: npc, homeX: person.x, homeZ: person.z, phase: index * 1.7 };
+});
+
+// A small flock of birds circles above the rooftops to make the village feel alive.
+const birds: THREE.Group[] = [];
+for (let i = 0; i < 5; i += 1) {
+  const bird = new THREE.Group();
+  const body = addMesh(new THREE.SphereGeometry(0.16, 10, 8), material('#e8dfcf'), 0, 0, 0, bird);
+  body.scale.set(1.25, 0.7, 0.7);
+  const wingMat = material('#6b7180');
+  for (const side of [-1, 1]) {
+    const wing = addMesh(new THREE.BoxGeometry(0.38, 0.045, 0.22), wingMat, side * 0.23, 0.08, 0, bird);
+    wing.rotation.z = side * -0.25;
+  }
+  const beak = addMesh(new THREE.ConeGeometry(0.055, 0.18, 5), material('#d8a45c'), 0, -0.015, 0.2, bird);
+  beak.rotation.x = Math.PI / 2;
+  bird.position.set(-7 + i * 3.4, 8 + (i % 2) * 1.2, -4 - (i % 3) * 2);
+  scene.add(bird);
+  birds.push(bird);
+}
+
 function makeMarker(x: number, z: number, color: string) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
@@ -440,6 +473,20 @@ function animate() {
     marker.crystal.rotation.y += delta * (1 + index * 0.2);
     marker.crystal.position.y = 1.65 + Math.sin(time * 2 + index) * 0.16;
     marker.ring.rotation.z += delta * 0.3;
+  });
+  villagers.forEach((person) => {
+    person.group.position.x = person.homeX + Math.sin(time * 0.34 + person.phase) * 0.28;
+    person.group.position.z = person.homeZ + Math.cos(time * 0.29 + person.phase) * 0.22;
+    person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
+    person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
+  });
+  birds.forEach((bird, index) => {
+    const phase = time * 0.32 + index * 1.25;
+    bird.position.x = Math.sin(phase) * 10;
+    bird.position.y = 9 + Math.sin(phase * 2) * 0.7;
+    bird.position.z = -7 + Math.cos(phase) * 5;
+    bird.rotation.y = Math.atan2(Math.cos(phase), -Math.sin(phase));
+    bird.children.slice(1).forEach((wing, wingIndex) => { wing.rotation.z = (wingIndex === 0 ? -1 : 1) * (0.2 + Math.sin(time * 8 + index) * 0.48); });
   });
   elder.position.y = Math.sin(time * 1.5) * 0.025;
   rize.position.y = Math.sin(time * 1.8) * 0.04;
