@@ -82,8 +82,8 @@ roadPoints.forEach((point, index) => {
   const dx = after.x - before.x;
   const dz = after.z - before.z;
   const length = Math.hypot(dx, dz) || 1;
-  roadLeft.push(new THREE.Vector2(point.x - dz / length * 1.65, point.z + dx / length * 1.65));
-  roadRight.push(new THREE.Vector2(point.x + dz / length * 1.65, point.z - dx / length * 1.65));
+  roadLeft.push(new THREE.Vector2(point.x - dz / length * 1.65, -point.z - dx / length * 1.65));
+  roadRight.push(new THREE.Vector2(point.x + dz / length * 1.65, -point.z + dx / length * 1.65));
 });
 roadShape.moveTo(roadLeft[0].x, roadLeft[0].y);
 roadLeft.slice(1).forEach(p => roadShape.lineTo(p.x, p.y));
@@ -227,7 +227,7 @@ type HouseInterior = { x: number; z: number; rotation: number; radius: number; g
 const houseInteriors: HouseInterior[] = [];
 function registerInterior(x: number, z: number, rotation: number) {
   const group = new THREE.Group();
-  group.position.set(x, 0, z);
+  group.position.set(x, 0.9, z);
   group.rotation.y = rotation;
   scene.add(group);
   // Warm timber floor, rug, bed, table, chairs, shelves and fireplace.
