@@ -63,9 +63,76 @@ function addBox(x: number, y: number, z: number, sx: number, sy: number, sz: num
   return addMesh(new THREE.BoxGeometry(sx, sy, sz), material(color), x, y, z, parent);
 }
 
-const ground = addMesh(new THREE.PlaneGeometry(140, 140), material('#78936b'), 0, -0.13, 0);
+// Gently rolling terrain with a procedural, tileable soil-and-grass surface.
+const terrainGeometry = new THREE.PlaneGeometry(140, 140, 112, 112);
+const terrainPositions = terrainGeometry.attributes.position as THREE.BufferAttribute;
+const terrainColors: number[] = [];
+const terrainColor = new THREE.Color();
+for (let i = 0; i < terrainPositions.count; i += 1) {
+  const x = terrainPositions.getX(i);
+  const z = terrainPositions.getY(i);
+  const broad = Math.sin(x * 0.105 + Math.cos(z * 0.08)) * 0.11 + Math.cos(z * 0.13 - x * 0.04) * 0.07;
+  const detail = Math.sin(x * 0.48 + z * 0.31) * Math.cos(z * 0.39 - x * 0.22) * 0.025;
+  terrainPositions.setZ(i, broad + detail);
+  const shade = THREE.MathUtils.clamp(0.88 + broad * 0.65 + detail * 1.8, 0.72, 1.02);
+  terrainColor.set('#81966b').multiplyScalar(shade);
+  terrainColors.push(terrainColor.r, terrainColor.g, terrainColor.b);
+}
+terrainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
+terrainGeometry.computeVertexNormals();
+const terrainCanvas = document.createElement('canvas');
+terrainCanvas.width = terrainCanvas.height = 512;
+const terrainContext = terrainCanvas.getContext('2d');
+if (terrainContext) {
+  const image = terrainContext.createImageData(512, 512);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const grain = Math.random() * 34;
+    const moss = Math.random() * 18;
+    image.data[i] = 104 + grain;
+    image.data[i + 1] = 119 + grain + moss;
+    image.data[i + 2] = 76 + grain * 0.45;
+    image.data[i + 3] = 255;
+  }
+  terrainContext.putImageData(image, 0, 0);
+}
+const terrainTexture = new THREE.CanvasTexture(terrainCanvas);
+terrainTexture.wrapS = terrainTexture.wrapT = THREE.RepeatWrapping;
+terrainTexture.repeat.set(18, 18);
+terrainTexture.colorSpace = THREE.SRGBColorSpace;
+const terrainMaterial = new THREE.MeshStandardMaterial({
+  color: '#ffffff', map: terrainTexture, vertexColors: true, roughness: 1
+});
+const ground = addMesh(terrainGeometry, terrainMaterial, 0, -0.13, 0);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
+
+// Thousands of instanced grass blades add readable foreground texture at low draw-call cost.
+const grassGeometry = new THREE.ConeGeometry(0.055, 0.42, 3);
+grassGeometry.translate(0, 0.21, 0);
+const grassMaterial = new THREE.MeshStandardMaterial({ color: '#78945d', roughness: 0.94 });
+const grassInstances = new THREE.InstancedMesh(grassGeometry, grassMaterial, 1250);
+const grassDummy = new THREE.Object3D();
+let grassCount = 0;
+for (let i = 0; i < 1250; i += 1) {
+  const x = (Math.sin(i * 127.1) * 0.5 + 0.5) * 66 - 33;
+  const z = (Math.cos(i * 311.7) * 0.5 + 0.5) * 66 - 33;
+  // Keep the plaza, road, and house entrances readable and unobstructed.
+  if ((Math.abs(x) < 5.2 && z > -11 && z < 20) ||
+      (Math.abs(x + 10) < 5 && Math.abs(z + 2) < 5) ||
+      (Math.abs(x - 10) < 5 && Math.abs(z + 5) < 5) ||
+      (Math.abs(x + 11) < 5 && Math.abs(z - 9) < 5) ||
+      (Math.abs(x - 12) < 5 && Math.abs(z - 10) < 5)) continue;
+  grassDummy.position.set(x, -0.02, z);
+  grassDummy.rotation.set(0, (i * 2.399) % (Math.PI * 2), (Math.sin(i * 9.7) * 0.5) * 0.22);
+  const scale = 0.55 + (i % 7) * 0.11;
+  grassDummy.scale.set(scale, scale, scale);
+  grassDummy.updateMatrix();
+  grassInstances.setMatrixAt(grassCount++, grassDummy.matrix);
+}
+grassInstances.count = grassCount;
+grassInstances.castShadow = false;
+grassInstances.receiveShadow = true;
+scene.add(grassInstances);
 
 const roadCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0, 0, 20), new THREE.Vector3(1, 0, 10),
