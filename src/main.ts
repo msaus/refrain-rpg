@@ -443,7 +443,7 @@ for (let i = 0; i < 64; i += 1) {
   addMesh(new THREE.SphereGeometry(0.07, 8, 7), material(['#f2d5a0', '#e8a8a0', '#d5c3e8', '#f0e6c8'][i % 4]), x, 0.12, z).scale.y = 1.4;
 }
 
-function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager', variant = 0, designId?: CharacterDesignId) {
+function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager' | 'custom', variant = 0, designId?: CharacterDesignId) {
   const group = new THREE.Group();
   const skinTone = kind === 'villager' ? ['#f0c6a4', '#d99e78', '#f5d5b5', '#ad765c', '#e8b18e', '#c98f70', '#f2cdb0', '#98684f'][variant % 8] : '#f3c6a5';
   const skin = material(skinTone, 0.72);
@@ -803,6 +803,77 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   group.userData.walkLegs = walkLegs;
   return group;
 }
+function makeFutureCompanion(designId: 'gear' | 'asha' | 'zelevan') {
+  const design = CHARACTER_DESIGNS[designId];
+  const group = new THREE.Group();
+  group.userData.characterDesign = design;
+  if (designId === 'gear') {
+    const shell = material(design.palette.primary, 0.36, 0.62);
+    const darkMetal = material(design.palette.secondary, 0.42, 0.58);
+    const glow = new THREE.MeshStandardMaterial({ color: design.palette.accent, emissive: design.palette.accent, emissiveIntensity: 1.8, metalness: 0.3, roughness: 0.24 });
+    addMesh(new THREE.BoxGeometry(0.82, 0.92, 0.58), shell, 0, 1.18, 0, group);
+    addMesh(new THREE.CylinderGeometry(0.23, 0.23, 0.08, 16), glow, 0, 1.2, 0.31, group).rotation.x = Math.PI / 2;
+    addMesh(new THREE.BoxGeometry(0.62, 0.16, 0.12), darkMetal, 0, 2.0, 0.05, group);
+    addMesh(new THREE.BoxGeometry(0.46, 0.055, 0.045), glow, 0, 2.0, 0.13, group);
+    for (const side of [-1, 1]) {
+      const arm = addMesh(new THREE.CylinderGeometry(0.13, 0.17, 0.72, 8), darkMetal, side * 0.58, 1.22, 0, group);
+      arm.rotation.z = side * -0.16;
+      addMesh(new THREE.SphereGeometry(0.2, 10, 8), shell, side * 0.58, 0.82, 0, group);
+      addMesh(new THREE.CylinderGeometry(0.16, 0.18, 0.62, 8), darkMetal, side * 0.23, 0.38, 0, group);
+    }
+    addMesh(new THREE.BoxGeometry(0.34, 0.32, 0.36), shell, 0.58, 1.08, 0.12, group);
+    addMesh(new THREE.BoxGeometry(0.42, 0.12, 0.18), glow, 0.58, 0.88, 0.12, group);
+    for (const side of [-1, 1]) {
+      const fin = addMesh(new THREE.BoxGeometry(0.12, 0.62, 0.22), darkMetal, side * 0.34, 1.72, -0.42, group);
+      fin.rotation.z = side * 0.18;
+    }
+    group.scale.set(...design.bodyScale);
+  } else {
+    const base = makeCharacter(design.palette.primary, design.palette.hair, 'custom', 0, designId);
+    // Transfer the bespoke human base into the returned root.
+    group.add(base);
+    base.scale.set(...design.bodyScale);
+    const accent = material(design.palette.accent, 0.42, 0.42);
+    const secondary = material(design.palette.secondary, 0.72, 0.08);
+    if (designId === 'asha') {
+      const pony = addMesh(new THREE.CapsuleGeometry(0.1, 0.58, 6, 10), material(design.palette.hair), 0, 2.36, -0.28, base);
+      pony.rotation.x = -0.72;
+      addMesh(new THREE.SphereGeometry(0.13, 12, 10), accent, 0, 2.23, -0.18, base);
+      addMesh(new THREE.CapsuleGeometry(0.19, 0.38, 6, 10), secondary, -0.42, 1.56, -0.02, base).rotation.z = -0.28;
+      addMesh(new THREE.BoxGeometry(0.22, 0.58, 0.22), secondary, -0.18, 0.4, 0.08, base);
+      addMesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), accent, 0.22, 0.42, 0.08, base);
+      for (const side of [-1, 1]) {
+        const dagger = new THREE.Group();
+        dagger.position.set(side * 0.5, 0.78, 0.25);
+        dagger.rotation.z = side * -0.18;
+        base.add(dagger);
+        addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 6), secondary, 0, 0, 0, dagger);
+        addMesh(new THREE.ConeGeometry(0.07, 0.5, 5), accent, 0, 0.34, 0, dagger).rotation.z = Math.PI;
+      }
+      addMesh(new THREE.TorusGeometry(0.17, 0.045, 7, 14), accent, 0.32, 0.91, 0.25, base);
+    } else {
+      const longHair = material(design.palette.hair);
+      const tail = addMesh(new THREE.CapsuleGeometry(0.11, 0.96, 6, 10), longHair, 0.02, 1.5, -0.38, base);
+      tail.rotation.x = -0.55;
+      const fringe = addMesh(new THREE.CapsuleGeometry(0.1, 0.54, 6, 10), longHair, 0.2, 2.03, 0.25, base);
+      fringe.rotation.z = -0.22;
+      const robe = addMesh(new THREE.ConeGeometry(0.62, 1.38, 8), secondary, 0, 0.84, -0.12, base);
+      robe.scale.set(1, 1, 0.58);
+      addMesh(new THREE.BoxGeometry(0.62, 0.28, 0.42), secondary, 0, 1.56, -0.02, base);
+      const staff = new THREE.Group();
+      staff.position.set(0.62, 0.12, 0.12);
+      base.add(staff);
+      addMesh(new THREE.CylinderGeometry(0.035, 0.05, 1.75, 8), accent, 0, 0.86, 0, staff);
+      addMesh(new THREE.TorusGeometry(0.22, 0.04, 8, 24), accent, 0, 1.8, 0, staff);
+      for (let shard = 0; shard < 3; shard += 1) {
+        const crystal = addMesh(new THREE.OctahedronGeometry(0.16), accent, (shard - 1) * 0.42, 2.28 + Math.abs(shard - 1) * 0.12, -0.34, base);
+        crystal.rotation.z = shard * 0.6;
+      }
+      addMesh(new THREE.BoxGeometry(0.26, 0.32, 0.06), accent, -0.36, 0.98, 0.28, base);
+    }
+  }
+  return group;
+}
 const hero = makeCharacter('#263d59', '#20212b', 'hero', 0, 'leon');
 hero.position.set(state.x, 0, state.z);
 scene.add(hero);
@@ -822,6 +893,18 @@ let isHeroAttacking = false;
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
+const gear = makeFutureCompanion('gear');
+gear.position.set(34, 0, -34);
+gear.visible = false;
+scene.add(gear);
+const asha = makeFutureCompanion('asha');
+asha.position.set(-34, 0, -34);
+asha.visible = false;
+scene.add(asha);
+const zelevan = makeFutureCompanion('zelevan');
+zelevan.position.set(0, 0, -48);
+zelevan.visible = false;
+scene.add(zelevan);
 const rize = makeCharacter('#8b6b9e', '#c9e6e6', 'girl', 0, 'rize');
 rize.position.set(-1, 0, -26);
 rize.visible = false;
@@ -864,7 +947,7 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
 const gran = makeCharacter('#435b69', '#292d32', 'villager', 7, 'gran');
 gran.position.set(18, 0, -12.2);
-gran.scale.setScalar(1.08);
+// Preserve Gran's deliberately broad, heavy silhouette from the design bible.
 scene.add(gran);
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
 addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);
@@ -1912,6 +1995,9 @@ function animate() {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
   rize.position.y = Math.sin(time * 1.8) * 0.04;
+  gear.position.y = gear.visible ? Math.sin(time * 1.4) * 0.035 : 0;
+  asha.position.y = asha.visible ? Math.abs(Math.sin(time * 1.9)) * 0.018 : 0;
+  zelevan.position.y = zelevan.visible ? Math.sin(time * 1.1) * 0.06 : 0;
   renderer.render(scene, camera);
 }
 window.addEventListener('resize', () => {
