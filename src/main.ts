@@ -820,7 +820,7 @@ const loadCharacterModels = async () => {
     playerModel.name = 'QuaterniusPlayerCharacter';
     scene.add(playerModel);
     hero.visible = false;
-    importedHeroVisual = playerModel;
+    importedHeroVisual = playerModel as THREE.Group;
     villagers.forEach((person, index) => {
       const source = index % 3 === 1 ? characterModelCache.female! : characterModelCache.male!;
       const resident = cloneSkinnedModel(source);
