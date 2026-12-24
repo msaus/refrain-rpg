@@ -806,40 +806,85 @@ const villagers = [
 // as a safe fallback until both GLBs have loaded; no third-party runtime requests.
 const characterLoader = new GLTFLoader();
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
+const buildDressedCharacter = (
+  headSource: THREE.Group,
+  outfitSource: THREE.Group,
+  outfitPrefix: 'Peasant' | 'Ranger',
+  scale: number,
+  name: string
+) => {
+  const character = cloneSkinnedModel(outfitSource);
+  character.name = name;
+  let bodySkeleton: THREE.Skeleton | undefined;
+  character.traverse((object) => {
+    if (object instanceof THREE.SkinnedMesh && !bodySkeleton) bodySkeleton = object.skeleton;
+    if (object instanceof THREE.SkinnedMesh) {
+      object.visible = object.name.startsWith(outfitPrefix + '_');
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+  if (!bodySkeleton) throw new Error(`No skinned body found for ${name}`);
+  // The head and outfit packs share the same 65-bone Quaternius humanoid rig.
+  // Rebind the head, eyes and brows to the outfit skeleton to make one animated character.
+  const head = cloneSkinnedModel(headSource);
+  head.traverse((object) => {
+    if (!(object instanceof THREE.SkinnedMesh)) return;
+    object.bind(bodySkeleton!, new THREE.Matrix4());
+    object.castShadow = true;
+    object.receiveShadow = true;
+    character.add(object);
+  });
+  character.scale.setScalar(scale);
+  character.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      object.frustumCulled = true;
+      object.material = Array.isArray(object.material)
+        ? object.material.map((entry) => entry.clone())
+        : object.material.clone();
+    }
+  });
+  return character;
+};
+
 const loadCharacterModels = async () => {
   try {
-    const [maleAsset, femaleAsset, animationAsset] = await Promise.all([
+    const [
+      maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant, animationAsset
+    ] = await Promise.all([
       characterLoader.loadAsync('/assets/characters/villager-male.glb'),
       characterLoader.loadAsync('/assets/characters/villager-female.glb'),
+      characterLoader.loadAsync('/assets/characters/man-ranger.glb'),
+      characterLoader.loadAsync('/assets/characters/man-peasant.glb'),
+      characterLoader.loadAsync('/assets/characters/woman-ranger.glb'),
+      characterLoader.loadAsync('/assets/characters/woman-peasant.glb'),
       characterLoader.loadAsync('/assets/characters/animation-source.glb')
     ]);
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     const walkClip = animationAsset.animations.find((clip) => /walk/i.test(clip.name));
-    characterModelCache.male = maleAsset.scene;
-    characterModelCache.female = femaleAsset.scene;
-    const playerModel = cloneSkinnedModel(characterModelCache.male);
-    playerModel.scale.setScalar(1.25);
+    characterModelCache.male = maleHead.scene;
+    characterModelCache.female = femaleHead.scene;
+
+    const playerModel = buildDressedCharacter(maleHead.scene, maleRanger.scene, 'Ranger', 1.16, 'QuaterniusPlayerCharacter');
     playerModel.position.set(0, 0, 0);
-    playerModel.name = 'QuaterniusPlayerCharacter';
-    // Give the player a clear RPG silhouette: a cloth mantle and a visible
-    // steel sword are attached to the imported humanoid root.
+    // A long mantle and a steel sword give the hero a recognisable silhouette.
     const mantle = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.82, 1.18, 5, 7),
-      new THREE.MeshStandardMaterial({ color: '#542d3c', roughness: 0.92, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(0.78, 1.05, 6, 8),
+      new THREE.MeshStandardMaterial({ color: '#542d3c', roughness: 0.94, side: THREE.DoubleSide })
     );
-    mantle.position.set(0, 1.08, -0.24);
+    mantle.position.set(0, 1.12, -0.24);
     mantle.rotation.x = -0.08;
     mantle.name = 'PlayerMantle';
     playerModel.add(mantle);
     const sword = new THREE.Group();
     sword.name = 'PlayerSword';
-    const steel = material('#c8d5dc', 0.78, 0.24);
-    const gold = material('#d2ad63', 0.72, 0.3);
-    addMesh(new THREE.BoxGeometry(0.075, 0.88, 0.035), steel, 0, 0.48, 0, sword);
-    addMesh(new THREE.BoxGeometry(0.34, 0.07, 0.09), gold, 0, 0.02, 0, sword);
-    addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.25, 8), material('#49352d'), 0, -0.13, 0, sword);
-    sword.position.set(0.58, 0.86, 0.2);
-    sword.rotation.z = -0.18;
+    const steel = material('#c8d5dc', 0.32, 0.82);
+    const gold = material('#d2ad63', 0.38, 0.72);
+    addMesh(new THREE.BoxGeometry(0.065, 0.9, 0.035), steel, 0, 0.48, 0, sword);
+    addMesh(new THREE.BoxGeometry(0.3, 0.065, 0.085), gold, 0, 0.02, 0, sword);
+    addMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 8), material('#49352d'), 0, -0.13, 0, sword);
+    sword.position.set(0.48, 0.88, 0.2);
+    sword.rotation.z = -0.16;
     playerModel.add(sword);
     scene.add(playerModel);
     hero.visible = false;
@@ -852,11 +897,21 @@ const loadCharacterModels = async () => {
       importedHeroWalkAction.play();
       importedHeroWalkAction.setEffectiveWeight(0);
     }
+
     villagers.forEach((person, index) => {
-      const source = index % 3 === 1 ? characterModelCache.female! : characterModelCache.male!;
-      const resident = cloneSkinnedModel(source);
-      resident.scale.setScalar(index % 4 === 0 ? 1.12 : 1.06);
-      resident.name = `QuaterniusResident${index + 1}`;
+      const isGuard = index === 7;
+      const isFemale = index === 1 || index === 3 || index === 6;
+      const headSource = isFemale ? femaleHead.scene : maleHead.scene;
+      const outfitSource = isGuard
+        ? (isFemale ? femaleRanger.scene : maleRanger.scene)
+        : (isFemale ? femalePeasant.scene : malePeasant.scene);
+      const resident = buildDressedCharacter(
+        headSource,
+        outfitSource,
+        isGuard ? 'Ranger' : 'Peasant',
+        [0.98, 1.02, 0.94, 1.0, 0.96, 1.04, 0.98, 1.08][index],
+        `QuaterniusResident${index + 1}`
+      );
       person.group.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose();
       });
@@ -867,44 +922,37 @@ const loadCharacterModels = async () => {
         residentMixer.clipAction(idleClip).play();
         residentMixers.push(residentMixer);
       }
-      // Profession props are separate from the shared humanoid mesh so every
-      // resident keeps a readable silhouette even when the base body is reused.
-      const leather = material('#65432f', 0.05, 0.82);
-      const brass = material('#c79b52', 0.72, 0.32);
-      const cloth = material(['#9b5c45', '#4a3430', '#344b57', '#536b49', '#72523d', '#e7dfcb', '#3d4d70', '#667986'][index], 0.02, 0.88);
+
+      // Profession silhouettes: readable props layered over real cloth and armour meshes.
+      const leather = material('#65432f', 0.78, 0.04);
+      const brass = material('#c79b52', 0.34, 0.72);
       if (index === 0) {
-        addMesh(new THREE.BoxGeometry(0.32, 0.42, 0.22), leather, -0.46, 0.96, 0.04, person.group);
-        addMesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 12), cloth, 0, 1.78, 0, person.group);
-        addMesh(new THREE.TorusGeometry(0.22, 0.025, 6, 16), brass, 0, 1.74, 0, person.group);
+        const satchel = addMesh(new THREE.BoxGeometry(0.3, 0.34, 0.16), leather, -0.43, 0.9, 0.14, resident);
+        satchel.rotation.z = -0.18;
+        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), brass, 0, 1.7, 0, resident);
       } else if (index === 1) {
-        addMesh(new THREE.BoxGeometry(0.48, 0.6, 0.09), leather, 0, 0.91, 0.2, person.group);
-        addMesh(new THREE.BoxGeometry(0.13, 0.52, 0.13), leather, 0.47, 0.78, 0.18, person.group);
-        addMesh(new THREE.BoxGeometry(0.3, 0.12, 0.2), brass, 0.47, 1.08, 0.18, person.group);
+        addMesh(new THREE.BoxGeometry(0.12, 0.48, 0.12), leather, 0.48, 0.76, 0.16, resident);
+        addMesh(new THREE.BoxGeometry(0.28, 0.12, 0.18), brass, 0.48, 1.04, 0.16, resident);
       } else if (index === 2) {
-        addMesh(new THREE.BoxGeometry(0.52, 0.62, 0.3), leather, 0, 1.05, -0.32, person.group);
-        addMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.62, 8), cloth, 0, 1.48, -0.42, person.group).rotation.z = Math.PI / 2;
-        addMesh(new THREE.BoxGeometry(0.08, 0.82, 0.07), brass, -0.22, 1.05, 0.2, person.group);
+        addMesh(new THREE.BoxGeometry(0.42, 0.52, 0.25), leather, 0, 1.0, -0.3, resident);
       } else if (index === 3) {
-        addMesh(new THREE.BoxGeometry(0.3, 0.34, 0.2), leather, 0.42, 0.82, 0.16, person.group);
-        for (let leaf = 0; leaf < 4; leaf += 1) {
-          const sprig = addMesh(new THREE.ConeGeometry(0.055, 0.4, 5), material('#789b5b'), 0.43 + leaf * 0.07, 1.32, 0.18, person.group);
-          sprig.rotation.z = -0.2 + leaf * 0.12;
-        }
+        const vial = addMesh(new THREE.CylinderGeometry(0.055, 0.07, 0.22, 8), material('#789b76', 0.22, 0.12), 0.43, 0.86, 0.2, resident);
+        vial.rotation.z = -0.12;
       } else if (index === 4) {
-        addMesh(new THREE.BoxGeometry(0.12, 0.66, 0.04), brass, 0.47, 1.05, 0.2, person.group);
-        addMesh(new THREE.BoxGeometry(0.38, 0.12, 0.08), leather, 0.47, 0.72, 0.2, person.group);
+        addMesh(new THREE.BoxGeometry(0.08, 0.62, 0.05), brass, 0.46, 0.98, 0.2, resident);
+        addMesh(new THREE.BoxGeometry(0.28, 0.1, 0.08), leather, 0.46, 0.68, 0.2, resident);
       } else if (index === 5) {
-        addMesh(new THREE.CylinderGeometry(0.15, 0.18, 0.26, 12), cloth, 0, 1.86, 0, person.group);
-        addMesh(new THREE.SphereGeometry(0.18, 12, 8), cloth, 0, 2.02, 0, person.group);
-        addMesh(new THREE.TorusGeometry(0.24, 0.035, 6, 16), leather, 0.42, 0.78, 0.18, person.group).rotation.x = Math.PI / 2;
+        const basket = addMesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), leather, 0.42, 0.72, 0.18, resident);
+        basket.rotation.x = Math.PI / 2;
+        addMesh(new THREE.SphereGeometry(0.09, 10, 8), material('#c99a55'), 0.42, 0.78, 0.18, resident);
       } else if (index === 6) {
-        addMesh(new THREE.BoxGeometry(0.34, 0.42, 0.09), leather, 0.45, 1.02, 0.22, person.group);
-        addMesh(new THREE.BoxGeometry(0.29, 0.36, 0.025), cloth, 0.45, 1.02, 0.28, person.group);
-        addMesh(new THREE.TorusGeometry(0.18, 0.035, 6, 16), brass, 0, 1.58, 0.12, person.group);
+        addMesh(new THREE.BoxGeometry(0.28, 0.34, 0.05), leather, 0.44, 0.98, 0.2, resident);
+        addMesh(new THREE.BoxGeometry(0.24, 0.3, 0.025), material('#b58c56'), 0.44, 0.98, 0.24, resident);
       } else {
-        addMesh(new THREE.BoxGeometry(0.42, 0.55, 0.12), material('#6c8793', 0.55, 0.42), -0.48, 1.02, 0.08, person.group);
-        addMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.65, 8), leather, 0.5, 0.88, 0.12, person.group);
-        addMesh(new THREE.ConeGeometry(0.1, 0.32, 6), brass, 0.5, 1.82, 0.12, person.group);
+        addMesh(new THREE.BoxGeometry(0.42, 0.54, 0.1), material('#6c8793', 0.5, 0.48), -0.46, 0.98, 0.12, resident);
+        const spear = addMesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), leather, 0.52, 0.9, 0.12, resident);
+        spear.rotation.z = -0.04;
+        addMesh(new THREE.ConeGeometry(0.08, 0.28, 6), brass, 0.52, 1.86, 0.12, resident);
       }
       person.idleArms = [];
       person.idleLegs = [];
