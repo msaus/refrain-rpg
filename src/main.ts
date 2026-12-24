@@ -165,16 +165,57 @@ flatRoad.receiveShadow = true;
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 const houses: THREE.Group[] = [];
 function addTree(x: number, z: number, scale = 1) {
-  collisionCircles.push({ x, z, radius: 0.82 * scale });
+  collisionCircles.push({ x, z, radius: 0.9 * scale });
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
   scene.add(group);
-  addMesh(new THREE.CylinderGeometry(0.19, 0.3, 2.0, 9), material('#67472f'), 0, 1, 0, group);
-  const greens = ['#315b45', '#3d704d', '#54845a'];
-  for (let i = 0; i < 3; i += 1) {
-    const crown = addMesh(new THREE.IcosahedronGeometry(1.12 - i * 0.12, 1), material(greens[i]), 0, 2 + i * 0.52, 0, group);
-    crown.scale.set(1.04, 0.95, 1);
+
+  const bark = new THREE.MeshStandardMaterial({ color: '#59402e', roughness: 0.96 });
+  const barkLight = new THREE.MeshStandardMaterial({ color: '#79563a', roughness: 0.92 });
+  const leafMaterials = ['#315b43', '#3e704e', '#4c8057', '#5b8b5c'].map(
+    color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
+  );
+  const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, group);
+  trunk.rotation.z = 0.035;
+  // Flared roots visibly merge the trunk into the terrain.
+  for (let i = 0; i < 5; i += 1) {
+    const angle = i * Math.PI * 2 / 5;
+    const root = addMesh(new THREE.CylinderGeometry(0.035, 0.16, 1.05, 7), bark, Math.cos(angle) * 0.36, 0.34, Math.sin(angle) * 0.36, group);
+    root.rotation.z = Math.cos(angle) * 0.7;
+    root.rotation.x = Math.sin(angle) * 0.7;
+  }
+  // Irregular branches and smaller offshoots break the repeated cone-tree silhouette.
+  for (let i = 0; i < 7; i += 1) {
+    const angle = i * 2.399;
+    const y = 1.75 + (i % 3) * 0.42;
+    const length = 1.0 + (i % 2) * 0.34;
+    const branch = addMesh(new THREE.CylinderGeometry(0.055, 0.13, length, 8), barkLight,
+      Math.cos(angle) * length * 0.34, y + length * 0.32, Math.sin(angle) * length * 0.34, group);
+    branch.rotation.z = Math.cos(angle) * 0.72;
+    branch.rotation.x = Math.sin(angle) * 0.72;
+    const twig = addMesh(new THREE.CylinderGeometry(0.025, 0.06, 0.7, 7), bark,
+      Math.cos(angle) * 0.95, y + 0.78, Math.sin(angle) * 0.95, group);
+    twig.rotation.z = Math.cos(angle) * 0.82;
+    twig.rotation.x = Math.sin(angle) * 0.82;
+  }
+  // Smooth overlapping leaf masses with varied scale and hue create a broad natural crown.
+  for (let i = 0; i < 13; i += 1) {
+    const angle = i * 2.399;
+    const ring = i < 8 ? 0 : 1;
+    const radius = ring === 0 ? 0.78 : 0.38;
+    const y = ring === 0 ? 3.05 + (i % 3) * 0.32 : 4.05 + (i % 3) * 0.24;
+    const size = 0.72 + (i % 4) * 0.09;
+    const crown = addMesh(new THREE.SphereGeometry(0.78, 14, 12), leafMaterials[i % leafMaterials.length],
+      Math.cos(angle) * radius, y, Math.sin(angle) * radius, group);
+    crown.scale.set(size * 1.12, size * 0.92, size);
+  }
+  // A few sunlit leaf tips add depth without expensive transparency.
+  for (let i = 0; i < 5; i += 1) {
+    const angle = i * 2.399 + 0.4;
+    const leaf = addMesh(new THREE.SphereGeometry(0.34, 10, 8), leafMaterials[(i + 2) % leafMaterials.length],
+      Math.cos(angle) * 0.9, 4.15 + (i % 2) * 0.32, Math.sin(angle) * 0.9, group);
+    leaf.scale.set(1.25, 0.65, 0.85);
   }
 }
 for (let i = 0; i < 42; i += 1) {
