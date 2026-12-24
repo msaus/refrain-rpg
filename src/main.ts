@@ -701,7 +701,7 @@ for (const side of [-1, 1]) {
 }
 const tail = addMesh(new THREE.CapsuleGeometry(0.12, 0.9, 8, 12), beastFur, 0, 1.25, -1.65, forestBeast);
 tail.rotation.x = -0.8;
-const tailTip = addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeast);
+addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeast);
 forestBeast.visible = false;
 
 const ruinMarker = makeMarker(9, -19, '#a9a0ff');
