@@ -310,25 +310,31 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   const hair = material(hairColor);
   const boot = material('#493a39');
   const front = 0.285;
-  const walkArms: THREE.Mesh[] = [];
-  const walkLegs: THREE.Mesh[] = [];
-  const walkFeet: THREE.Mesh[] = [];
+  const walkArms: THREE.Group[] = [];
+  const walkLegs: THREE.Group[] = [];
 
-  // Silhouette, layered tunic, belt, shoulders, arms and boots.
-  addMesh(new THREE.CapsuleGeometry(0.34, 0.76, 5, 12), cloth, 0, 1.13, 0, group);
-  addMesh(new THREE.BoxGeometry(0.62, 0.25, 0.42), material('#d7c49c'), 0, 1.45, 0, group);
-  addMesh(new THREE.TorusGeometry(0.32, 0.055, 8, 24), gold, 0, 0.92, 0, group).rotation.x = Math.PI / 2;
-  addMesh(new THREE.BoxGeometry(0.18, 0.15, 0.08), gold, 0, 0.92, 0.34, group);
+  // Rounded torso and connected shoulder/hip pivots create a continuous human silhouette.
+  addMesh(new THREE.CapsuleGeometry(0.34, 0.76, 8, 20), cloth, 0, 1.13, 0, group);
+  addMesh(new THREE.SphereGeometry(0.34, 20, 14), material('#d7c49c'), 0, 1.48, 0.015, group);
+  addMesh(new THREE.TorusGeometry(0.32, 0.045, 10, 32), gold, 0, 0.92, 0, group).rotation.x = Math.PI / 2;
+  addMesh(new THREE.BoxGeometry(0.16, 0.13, 0.07), gold, 0, 0.92, 0.34, group);
   for (const side of [-1, 1]) {
-    const arm = addMesh(new THREE.CapsuleGeometry(0.12, 0.48, 4, 8), cloth, side * 0.42, 1.16, 0, group);
-    arm.rotation.z = side * -0.12;
-    walkArms.push(arm);
-    addMesh(new THREE.SphereGeometry(0.13, 12, 10), skin, side * 0.45, 0.78, 0.02, group);
-    const leg = addMesh(new THREE.CapsuleGeometry(0.14, 0.36, 4, 8), boot, side * 0.18, 0.32, 0.02, group);
-    walkLegs.push(leg);
-    const foot = addMesh(new THREE.BoxGeometry(0.28, 0.14, 0.42), boot, side * 0.18, 0.12, 0.1, group);
-    walkFeet.push(foot);
-    addMesh(new THREE.SphereGeometry(0.14, 12, 10), skin, side * 0.31, 1.98, 0, group);
+    const armPivot = new THREE.Group();
+    armPivot.position.set(side * 0.42, 1.52, 0);
+    group.add(armPivot);
+    const upperArm = addMesh(new THREE.CapsuleGeometry(0.115, 0.43, 8, 14), cloth, 0, -0.27, 0, armPivot);
+    upperArm.rotation.z = side * -0.08;
+    addMesh(new THREE.SphereGeometry(0.125, 16, 12), skin, 0, -0.62, 0.025, armPivot);
+    walkArms.push(armPivot);
+
+    const legPivot = new THREE.Group();
+    legPivot.position.set(side * 0.18, 0.58, 0.015);
+    group.add(legPivot);
+    addMesh(new THREE.CapsuleGeometry(0.145, 0.42, 8, 14), boot, 0, -0.30, 0, legPivot);
+    const shoe = addMesh(new THREE.SphereGeometry(0.19, 16, 12), boot, 0, -0.56, 0.105, legPivot);
+    shoe.scale.set(0.82, 0.48, 1.35);
+    walkLegs.push(legPivot);
+    addMesh(new THREE.SphereGeometry(0.14, 16, 12), skin, side * 0.31, 1.98, 0, group);
   }
 
   // Head and ears.
@@ -369,9 +375,19 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
     const armor = material('#172333', 0.34, 0.62);
     const edge = material('#9bb4c8', 0.26, 0.78);
     const leather = material('#4b3028', 0.72, 0.08);
-    const cape = addMesh(new THREE.ConeGeometry(0.62, 1.38, 8), material('#111923', 0.62, 0.12), 0, 0.78, -0.37, group);
+    const cape = addMesh(new THREE.ConeGeometry(0.62, 1.38, 16), material('#111923', 0.62, 0.12), 0, 0.78, -0.37, group);
     cape.rotation.x = -0.18;
     cape.scale.set(1.0, 1.0, 0.48);
+    group.userData.walkCape = cape;
+    const coatTail = new THREE.Group();
+    coatTail.position.set(0, 0.83, -0.19);
+    group.add(coatTail);
+    for (const side of [-1, 1]) {
+      const panel = addMesh(new THREE.CapsuleGeometry(0.16, 0.62, 8, 12), material('#202d40', 0.7, 0.08), side * 0.19, -0.39, -0.02, coatTail);
+      panel.rotation.z = side * -0.12;
+      panel.scale.set(0.8, 1.0, 0.42);
+    }
+    group.userData.walkCoatTail = coatTail;
     // Breastplate and raised central ridge keep the torso unmistakably human.
     addMesh(new THREE.BoxGeometry(0.58, 0.68, 0.18), armor, 0, 1.22, 0.27, group);
     addMesh(new THREE.BoxGeometry(0.1, 0.55, 0.045), edge, 0, 1.24, 0.375, group);
@@ -388,11 +404,14 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
     addMesh(new THREE.ConeGeometry(0.12, 0.34, 6), armor, 0, 2.43, -0.04, group);
     addMesh(new THREE.TorusGeometry(0.29, 0.035, 6, 20), gold, 0, 2.16, 0, group).rotation.x = Math.PI / 2;
     // Long steel blade, crossguard and leather grip.
-    const blade = addMesh(new THREE.BoxGeometry(0.085, 1.05, 0.07), material('#dceeff', 0.16, 0.9), 0.62, 1.2, 0.18, group);
-    blade.rotation.z = -0.16;
-    addMesh(new THREE.BoxGeometry(0.34, 0.075, 0.12), gold, 0.62, 0.69, 0.18, group);
-    addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.28, 8), leather, 0.62, 0.49, 0.18, group);
-    addMesh(new THREE.SphereGeometry(0.075, 10, 8), gold, 0.62, 0.34, 0.18, group);
+    const swordGrip = new THREE.Group();
+    swordGrip.position.set(0.02, -0.63, 0.12);
+    walkArms[1].add(swordGrip);
+    const blade = addMesh(new THREE.BoxGeometry(0.085, 1.05, 0.07), material('#dceeff', 0.16, 0.9), 0, 0.58, 0, swordGrip);
+    blade.rotation.z = -0.12;
+    addMesh(new THREE.BoxGeometry(0.34, 0.075, 0.12), gold, 0, 0.02, 0, swordGrip);
+    addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.28, 8), leather, 0, -0.16, 0, swordGrip);
+    addMesh(new THREE.SphereGeometry(0.075, 10, 8), gold, 0, -0.32, 0, swordGrip);
   } else if (kind === 'elder') {
     addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), material('#8a6546'), 0, 2.37, 0, group);
     addMesh(new THREE.CylinderGeometry(0.045, 0.06, 1.4, 8), material('#72563d'), 0.48, 0.7, 0.12, group);
@@ -686,22 +705,27 @@ function animate() {
   const stride = Math.sin(walkPhase);
   const counterStride = Math.sin(walkPhase + Math.PI);
   const gait = walkBlend;
-  const arms = hero.userData.walkArms as THREE.Mesh[];
-  const legs = hero.userData.walkLegs as THREE.Mesh[];
-  const feet = hero.userData.walkFeet as THREE.Mesh[];
+  const arms = hero.userData.walkArms as THREE.Group[];
+  const legs = hero.userData.walkLegs as THREE.Group[];
+  const cape = hero.userData.walkCape as THREE.Mesh | undefined;
+  const coatTail = hero.userData.walkCoatTail as THREE.Group | undefined;
   arms.forEach((arm, index) => {
     const phase = index === 0 ? counterStride : stride;
-    arm.rotation.x = phase * 0.78 * gait;
-    arm.rotation.z = (index === 0 ? -1 : 1) * 0.1 * gait;
+    arm.rotation.x = phase * 0.48 * gait;
+    arm.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.abs(phase) * 0.035) * gait;
   });
   legs.forEach((leg, index) => {
     const phase = index === 0 ? stride : counterStride;
-    leg.rotation.x = phase * 0.92 * gait;
+    leg.rotation.x = phase * 0.62 * gait;
   });
-  feet.forEach((foot, index) => {
-    const phase = index === 0 ? stride : counterStride;
-    foot.rotation.x = -phase * 0.42 * gait;
-  });
+  if (cape) {
+    cape.rotation.x = -0.18 - Math.abs(stride) * 0.10 * gait;
+    cape.rotation.z = Math.sin(walkPhase * 0.5) * 0.035 * gait;
+  }
+  if (coatTail) {
+    coatTail.rotation.x = -0.08 - Math.abs(stride) * 0.12 * gait;
+    coatTail.rotation.z = Math.sin(walkPhase * 0.5) * 0.045 * gait;
+  }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
     : undefined;
