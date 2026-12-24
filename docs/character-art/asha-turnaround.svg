@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f5f0e7"/><stop offset="1" stop-color="#ddd5c8"/></linearGradient>
+ <linearGradient id="leather" x2="1" y2="1"><stop stop-color="#a65f3d"/><stop offset="1" stop-color="#633b2e"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#efc7a3"/><stop offset="1" stop-color="#c98e70"/></linearGradient>
+ <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#eee0c7"/><stop offset="1" stop-color="#9b8063"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/>
+<rect x="28" y="28" width="1544" height="944" rx="18" fill="none" stroke="#806a50" stroke-width="2"/>
+<text x="70" y="92" fill="#342a22" font-family="serif" font-size="42" letter-spacing="3">REFRAIN RPG  /  CHARACTER DESIGN</text>
+<text x="70" y="145" fill="#8b5138" font-family="sans-serif" font-size="54" font-weight="700">ASHA — THE WILDLAND HUNTER</text>
+<text x="72" y="183" fill="#655648" font-family="sans-serif" font-size="20">原始時代の狩人｜低重心・俊敏・左右非対称の狩猟装備</text>
+<path d="M70 210H1530" stroke="#9a8062" stroke-width="2"/>
+<g fill="#6c5b49" font-family="sans-serif" font-size="22" font-weight="700">
+ <text x="310" y="255">FRONT</text><text x="770" y="255">SIDE</text><text x="1230" y="255">BACK</text>
+</g>
+<g stroke="#b5a48e" stroke-dasharray="5 8"><path d="M535 245V870M1050 245V870"/></g>
+<!-- front view -->
+<g transform="translate(300 300)">
+ <ellipse cx="0" cy="555" rx="105" ry="18" fill="#4b4036" opacity=".18" filter="url(#shadow)"/>
+ <!-- ponytail -->
+ <path d="M-24 8Q-100 -45 -92 -120Q-12 -95 15 -44Q80 -83 94 -5Q62 48 18 50Z" fill="#713c2c" stroke="#39251e" stroke-width="8"/>
+ <path d="M-55 -40Q-75 -105 -40 -133M8 -48Q70 -75 72 -24" fill="none" stroke="#b56d4c" stroke-width="10" stroke-linecap="round"/>
+ <!-- head -->
+ <path d="M-50 -65Q-58 -145 0 -154Q63 -145 54 -65L40 -5Q0 40 -40 -5Z" fill="url(#skin)" stroke="#51382e" stroke-width="6"/>
+ <path d="M-52 -105Q-28 -164 16 -150Q55 -139 55 -103L30 -119L8 -111L-14 -125L-40 -105Z" fill="#38251e"/>
+ <path d="M-31 -75L-12 -72M15 -72L34 -75" stroke="#39251e" stroke-width="7" stroke-linecap="round"/>
+ <path d="M-25 -53Q-12 -44 0 -52M12 -52Q25 -44 34 -53" fill="none" stroke="#694334" stroke-width="4"/>
+ <path d="M-3 -60L-8 -42L2 -39" fill="none" stroke="#a86e55" stroke-width="3"/>
+ <!-- neck -->
+ <path d="M-18 0L-20 38L20 38L18 0" fill="url(#skin)" stroke="#68483a" stroke-width="4"/>
+ <!-- torso -->
+ <path d="M-24 28L-72 50L-90 154L-55 210L55 210L88 150L70 50L24 28Z" fill="url(#leather)" stroke="#422c23" stroke-width="8"/>
+ <path d="M-60 65L-14 48L-4 166L-53 182Z" fill="#4a4935" stroke="#332f25" stroke-width="5"/>
+ <path d="M5 50L62 70L46 155L5 170Z" fill="#a65f3d" stroke="#51372a" stroke-width="5"/>
+ <!-- fur pauldron asym -->
+ <path d="M-72 40Q-125 8 -150 70L-126 120L-70 106L-43 68Z" fill="url(#fur)" stroke="#6b5844" stroke-width="7"/>
+ <path d="M-134 65l22 10-15 17 26 5-18 16" fill="none" stroke="#7e684f" stroke-width="5"/>
+ <!-- arms -->
+ <path d="M-82 75L-116 174L-102 254L-75 253L-63 180L-45 120Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M75 75L110 170L95 246L68 245L57 178L44 118Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M-112 178L-101 239L-72 232L-65 182Z" fill="#4a4935" stroke="#332f25" stroke-width="6"/>
+ <path d="M70 176L99 180L91 237L64 231Z" fill="#4a4935" stroke="#332f25" stroke-width="6"/>
+ <!-- belt and pouches -->
+ <path d="M-65 200L65 200L72 232L-70 232Z" fill="#3d3028" stroke="#241e19" stroke-width="6"/>
+ <rect x="-9" y="202" width="24" height="25" rx="4" fill="#d5b16b" stroke="#4b3828" stroke-width="4"/>
+ <path d="M-70 211L-105 245L-86 285L-48 274L-45 226Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M42 218L80 226L88 273L48 280Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M-90 251L-73 241L-58 254L-72 271Z" fill="#8a9a55"/>
+ <!-- skirt / shorts -->
+ <path d="M-65 230L65 230L78 335L35 365L-2 330L-45 366L-82 333Z" fill="url(#leather)" stroke="#422c23" stroke-width="8"/>
+ <path d="M-2 238L52 244L34 340L0 323Z" fill="#4a4935" stroke="#2e3024" stroke-width="5"/>
+ <path d="M-65 250L-92 330L-50 360L-30 276Z" fill="#a65f3d" stroke="#51372a" stroke-width="5"/>
+ <path d="M-52 270L-20 282L-38 325L-69 316Z" fill="none" stroke="#d5b16b" stroke-width="4"/>
+ <!-- legs -->
+ <path d="M-45 350L-51 454L-35 510L-5 510L7 448L22 354Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M24 352L12 445L30 510L61 510L73 450L43 350Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <!-- one-sided fur thigh guard -->
+ <path d="M-55 370L-11 365L-10 432L-50 440Z" fill="url(#fur)" stroke="#6b5844" stroke-width="6"/>
+ <!-- shin wraps -->
+ <path d="M-44 454L-34 505L-1 505L5 454Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M20 454L31 505L61 505L70 454Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M-42 466L2 489M-39 488L4 466M23 468L66 490M25 491L68 468" stroke="#d5b16b" stroke-width="5"/>
+ <!-- boots -->
+ <path d="M-36 505L-42 545L-85 563L-80 581L-5 581L5 562L-1 505Z" fill="#3e332b" stroke="#241e19" stroke-width="7"/>
+ <path d="M31 505L26 545L-3 563L3 581L82 581L86 562L62 545L60 505Z" fill="#3e332b" stroke="#241e19" stroke-width="7"/>
+ <!-- daggers -->
+ <path d="M-120 252L-170 380L-157 390L-104 270Z" fill="#b9c3c2" stroke="#4a4a43" stroke-width="5"/>
+ <path d="M-119 248L-100 238L-94 248L-109 265Z" fill="#7a5138" stroke="#35271e" stroke-width="4"/>
+ <path d="M112 250L157 355L146 367L101 270Z" fill="#b9c3c2" stroke="#4a4a43" stroke-width="5"/>
+ <path d="M111 246L96 239L89 250L104 265Z" fill="#7a5138" stroke="#35271e" stroke-width="4"/>
+</g>
+<!-- side view -->
+<g transform="translate(790 300) scale(.86 1)">
+ <ellipse cx="0" cy="555" rx="95" ry="18" fill="#4b4036" opacity=".18" filter="url(#shadow)"/>
+ <path d="M-8 -20Q70 -60 94 -5Q82 65 20 65L-20 20Z" fill="#713c2c" stroke="#39251e" stroke-width="8"/>
+ <path d="M-32 -65Q-45 -142 12 -154Q66 -145 55 -65L36 -4Q2 30 -31 -5Z" fill="url(#skin)" stroke="#51382e" stroke-width="6"/>
+ <path d="M-40 -112Q-16 -160 25 -146L58 -108L20 -119L-4 -109Z" fill="#38251e"/>
+ <path d="M-15 -75L2 -72M20 -72L34 -75" stroke="#39251e" stroke-width="6" stroke-linecap="round"/>
+ <path d="M-12 0L-15 38L18 38L18 0" fill="url(#skin)"/>
+ <path d="M-18 28L-60 54L-68 165L-35 215L50 210L62 120L40 45Z" fill="url(#leather)" stroke="#422c23" stroke-width="8"/>
+ <path d="M-60 44Q-108 18 -125 72L-98 120L-58 100Z" fill="url(#fur)" stroke="#6b5844" stroke-width="7"/>
+ <path d="M-53 80L-85 180L-64 248L-39 245L-36 175L-24 115Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M44 85L80 170L70 245L46 242L36 170Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M-60 207L61 207L65 235L-63 235Z" fill="#3d3028" stroke="#241e19" stroke-width="6"/>
+ <path d="M-62 235L62 235L75 335L34 365L-45 362L-75 330Z" fill="url(#leather)" stroke="#422c23" stroke-width="8"/>
+ <path d="M-40 350L-44 455L-25 510L5 510L15 445L22 354Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M25 350L16 445L34 510L64 510L75 450L46 350Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M-38 455L-27 505L4 505L12 455Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M28 455L38 505L65 505L73 455Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M-28 505L-35 545L-80 563L-75 581L0 581L8 562L2 505Z" fill="#3e332b" stroke="#241e19" stroke-width="7"/>
+ <path d="M40 505L36 545L10 563L15 581L88 581L92 562L65 545L65 505Z" fill="#3e332b" stroke="#241e19" stroke-width="7"/>
+ <path d="M-80 253L-137 365L-126 375L-64 269Z" fill="#b9c3c2" stroke="#4a4a43" stroke-width="5"/>
+</g>
+<!-- back view -->
+<g transform="translate(1290 300)">
+ <ellipse cx="0" cy="555" rx="105" ry="18" fill="#4b4036" opacity=".18" filter="url(#shadow)"/>
+ <path d="M-15 -35Q-95 -85 -72 -145Q-10 -120 12 -58Q70 -120 100 -42Q85 30 20 40Z" fill="#713c2c" stroke="#39251e" stroke-width="8"/>
+ <path d="M-48 -78Q-58 -128 -25 -144M28 -70Q72 -112 82 -58" fill="none" stroke="#b56d4c" stroke-width="10" stroke-linecap="round"/>
+ <path d="M-50 -65Q-58 -145 0 -154Q63 -145 54 -65L40 -5Q0 40 -40 -5Z" fill="url(#skin)" stroke="#51382e" stroke-width="6"/>
+ <path d="M-50 -110Q-20 -165 20 -145L55 -105L20 -120L-10 -110Z" fill="#38251e"/>
+ <path d="M-18 0L-20 38L20 38L18 0" fill="url(#skin)"/>
+ <path d="M-24 28L-72 50L-90 154L-55 210L55 210L88 150L70 50L24 28Z" fill="url(#leather)" stroke="#422c23" stroke-width="8"/>
+ <path d="M-72 40Q-125 8 -150 70L-126 120L-70 106L-43 68Z" fill="url(#fur)" stroke="#6b5844" stroke-width="7"/>
+ <path d="M-20 45L20 45L36 190L0 208L-36 190Z" fill="#4a4935" stroke="#332f25" stroke-width="5"/>
+ <path d="M-65 210L65 210L72 235L-70 235Z" fill="#3d3028" stroke="#241e19" stroke-width="6"/>
+ <path d="M-65 235L65 235L78 335L35 365L-2 330L-45 366L-82 333Z" fill="url(#leather)" stroke="#422c23" stroke-width="8"/>
+ <path d="M-45 350L-51 454L-35 510L-5 510L7 448L22 354Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M24 352L12 445L30 510L61 510L73 450L43 350Z" fill="url(#skin)" stroke="#543b2f" stroke-width="7"/>
+ <path d="M-44 454L-34 505L-1 505L5 454ZM20 454L31 505L61 505L70 454Z" fill="#584532" stroke="#2d2921" stroke-width="6"/>
+ <path d="M-36 505L-42 545L-85 563L-80 581L-5 581L5 562L-1 505ZM31 505L26 545L-3 563L3 581L82 581L86 562L62 545L60 505Z" fill="#3e332b" stroke="#241e19" stroke-width="7"/>
+ <path d="M-100 230L-125 330L-110 341L-80 250Z" fill="#b9c3c2" stroke="#4a4a43" stroke-width="5"/>
+ <path d="M100 230L125 330L110 341L80 250Z" fill="#b9c3c2" stroke="#4a4a43" stroke-width="5"/>
+</g>
+<!-- annotations -->
+<g font-family="sans-serif" fill="#4d3b2d">
+ <text x="80" y="910" font-size="22" font-weight="700">SILHOUETTE</text><text x="80" y="940" font-size="18">compact / forward-leaning / asymmetrical</text>
+ <text x="575" y="910" font-size="22" font-weight="700">SIGNATURE</text><text x="575" y="940" font-size="18">high auburn ponytail · single fur pauldron · twin unequal daggers</text>
+ <text x="1210" y="910" font-size="22" font-weight="700">MATERIALS</text><text x="1210" y="940" font-size="18">hide · leather · bone · worn steel</text>
+</g>
+</svg>
