@@ -63,4 +63,66 @@ export function addEpicWorldBackdrop(scene: THREE.Scene): void {
   const glow = new THREE.PointLight('#ffd69a', 34, 85, 2);
   glow.position.set(-24, 24, -24);
   scene.add(glow);
+  // A distant moon, a soft halo and a sparse star field add a clear focal point.
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(4.8, 24, 18),
+    new THREE.MeshBasicMaterial({ color: '#fff0cf' })
+  );
+  moon.position.set(-27, 27, -78);
+  scene.add(moon);
+
+  const moonHalo = new THREE.Mesh(
+    new THREE.RingGeometry(5.4, 8.2, 48),
+    new THREE.MeshBasicMaterial({ color: '#d5efff', transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+  );
+  moonHalo.position.copy(moon.position);
+  moonHalo.lookAt(0, 8, 0);
+  scene.add(moonHalo);
+
+  const starPositions: number[] = [];
+  for (let i = 0; i < 180; i += 1) {
+    const x = Math.sin(i * 127.1) * 72;
+    const y = 17 + (Math.cos(i * 311.7) * 0.5 + 0.5) * 34;
+    const z = -72 - (Math.sin(i * 71.3) * 0.5 + 0.5) * 38;
+    starPositions.push(x, y, z);
+  }
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+  scene.add(new THREE.Points(
+    starGeometry,
+    new THREE.PointsMaterial({ color: '#e4f5ff', size: 0.22, transparent: true, opacity: 0.82, sizeAttenuation: true })
+  ));
+
+  // Crystal falls beneath the floating islands make their height and scale readable.
+  for (let i = 0; i < 4; i += 1) {
+    const x = -39 + i * 26;
+    const y = 13 + (i % 2) * 5;
+    const z = -43 - (i % 2) * 9;
+    const fall = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.42, 8.5, 7, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#78dfff', transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fall.position.set(x, y - 5.1, z);
+    scene.add(fall);
+
+    const underside = new THREE.Mesh(
+      new THREE.ConeGeometry(1.15, 3.2, 6),
+      new THREE.MeshStandardMaterial({ color: '#526d82', roughness: 1, flatShading: true })
+    );
+    underside.position.set(x, y - 3.5, z);
+    underside.rotation.x = Math.PI;
+    scene.add(underside);
+  }
+
+  // A subtle atmospheric cloud bank softens the horizon without expensive textures.
+  for (let i = 0; i < 9; i += 1) {
+    const cloud = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 10, 8),
+      new THREE.MeshBasicMaterial({ color: '#d7e8ed', transparent: true, opacity: 0.12, depthWrite: false })
+    );
+    cloud.scale.set(8 + (i % 3) * 2, 1.1 + (i % 2) * 0.45, 2.2);
+    cloud.position.set(-48 + i * 12, 10 + (i % 3) * 2.2, -48 - (i % 2) * 8);
+    scene.add(cloud);
+  }
+
 }
