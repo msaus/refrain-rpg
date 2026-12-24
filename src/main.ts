@@ -1732,7 +1732,7 @@ function animate() {
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
     hero.position.set(state.x, importedHeroMixer ? 0 : (isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0), state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
-  } else {
+  } else if (!battleMotions.some((motion) => motion.actor === hero)) {
     hero.position.y = 0;
   }
   if (importedHeroVisual) {
@@ -1761,11 +1761,13 @@ function animate() {
   const legs = hero.userData.walkLegs as THREE.Group[];
   const cape = hero.userData.walkCape as THREE.Mesh | undefined;
   const coatTail = hero.userData.walkCoatTail as THREE.Group | undefined;
-  arms.forEach((arm, index) => {
-    const phase = index === 0 ? counterStride : stride;
-    arm.rotation.x = phase * 0.48 * gait;
-    arm.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.abs(phase) * 0.035) * gait;
-  });
+  if (!battleMotions.some((motion) => motion.actor === hero)) {
+    arms.forEach((arm, index) => {
+      const phase = index === 0 ? counterStride : stride;
+      arm.rotation.x = phase * 0.48 * gait;
+      arm.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.abs(phase) * 0.035) * gait;
+    });
+  }
   legs.forEach((leg, index) => {
     const phase = index === 0 ? stride : counterStride;
     leg.rotation.x = phase * 0.62 * gait;
