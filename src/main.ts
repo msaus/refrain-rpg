@@ -375,6 +375,28 @@ function makeMarker(x: number, z: number, color: string) {
   return { group, ring, crystal };
 }
 const forestMarker = makeMarker(-9, -13, '#8de6b9');
+let forestBattle = false;
+let enemyHp = 80;
+let battleTurn = 0;
+const forestBeast = new THREE.Group();
+forestBeast.position.set(-9, 0, -13);
+scene.add(forestBeast);
+const beastHide = material('#273c3a', 0.66);
+const beastGlow = new THREE.MeshStandardMaterial({ color: '#8ee5c4', emissive: '#3fc9a0', emissiveIntensity: 1.3, roughness: 0.25 });
+const beastBody = addMesh(new THREE.IcosahedronGeometry(0.9, 2), beastHide, 0, 1.15, 0, forestBeast);
+beastBody.scale.set(1.25, 0.82, 1.65);
+addMesh(new THREE.IcosahedronGeometry(0.62, 1), beastHide, 0, 1.95, 0.82, forestBeast);
+for (const side of [-1, 1]) {
+  const horn = addMesh(new THREE.ConeGeometry(0.16, 0.82, 7), material('#c4d6c5'), side * 0.4, 2.48, 0.72, forestBeast);
+  horn.rotation.z = side * -0.42;
+  addMesh(new THREE.SphereGeometry(0.13, 12, 10), beastGlow, side * 0.25, 2.0, 1.31, forestBeast);
+  const leg = addMesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), beastHide, side * 0.52, 0.48, 0.52, forestBeast);
+  leg.rotation.x = -0.15;
+  const rearLeg = addMesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), beastHide, side * 0.52, 0.48, -0.72, forestBeast);
+  rearLeg.rotation.x = 0.15;
+}
+forestBeast.visible = false;
+
 const ruinMarker = makeMarker(9, -19, '#a9a0ff');
 const portal = new THREE.Group();
 portal.position.set(0, 0, -29);
@@ -425,12 +447,21 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function interact() {
+  if (forestBattle) {
+    showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
+    return;
+  }
   if (state.chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8) {
     state = { ...state, chapterStage: 1 };
     showMessage('村長「森の奥で時の流れが乱れている。青白い光を見つけたら触れてみなさい」');
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
-    state = { ...state, chapterStage: 2, memory: 1 };
-    showMessage('記憶片を手に入れた。遠い昔の誰かの声が胸に響く……');
+    forestBattle = true;
+    enemyHp = 80;
+    forestBeast.visible = true;
+    $('battle-action').hidden = false;
+    $('objective').textContent = '時蝕の獣を倒す';
+    showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
+  }
   } else if (state.chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8) {
     state = { ...state, chapterStage: 3, memory: 2 };
     showMessage('遺跡の壁画が目を覚ます。「時環を守る者、約束の場所へ」');
@@ -477,6 +508,24 @@ window.addEventListener('blur', () => {
   keys.clear();
 });
 $('interact').addEventListener('click', interact);
+$('battle-action').addEventListener('click', () => {
+  if (!forestBattle) return;
+  battleTurn += 1;
+  enemyHp = Math.max(0, enemyHp - 28);
+  forestBeast.rotation.y += 0.28;
+  if (enemyHp <= 0) {
+    forestBattle = false;
+    forestBeast.visible = false;
+    $('battle-action').hidden = true;
+    state = { ...state, chapterStage: 2, memory: 1 };
+    showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
+    updateHud();
+    return;
+  }
+  state = { ...state, hp: Math.max(1, state.hp - 7) };
+  updateHud();
+  showMessage(`攻撃！ 獣のHP ${enemyHp}/80。反撃を受けた！`);
+});
 $('save').addEventListener('click', () => {
   localStorage.setItem('refrain-ch1', serializeState(state));
   showMessage('冒険の記録を保存しました');
@@ -508,7 +557,7 @@ function animate() {
   else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
-  if (direction) {
+  if (direction && !forestBattle) {
     const proposed = movePlayer(state, direction, delta, 5.2);
     // Resolve each axis independently so the player can slide along walls.
     const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
@@ -531,6 +580,10 @@ function animate() {
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
   camera.lookAt(hero.position.x, hero.position.y + 1, hero.position.z - 2);
   portal.rotation.y = Math.sin(time * 0.35) * 0.13;
+  if (forestBeast.visible) {
+    forestBeast.position.y = Math.abs(Math.sin(time * 2.6)) * 0.12;
+    beastBody.rotation.z = Math.sin(time * 1.7) * 0.04;
+  }
   portalParticles.forEach((particle, index) => {
     const angle = index * Math.PI * 2 / portalParticles.length;
     particle.position.y = 3 + Math.sin(time * 1.8 + angle) * 2.1;
