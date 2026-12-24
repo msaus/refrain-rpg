@@ -4,6 +4,7 @@ import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js'
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
+import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1160,6 +1161,7 @@ for (let i = 0; i < 24; i += 1) {
 const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
+let activeDialogue: DialogueSession | null = null;
 const held = new Set<Direction>();
 const keys = new Set<string>();
 
@@ -1222,6 +1224,31 @@ function updateHud() {
   ruinMarker.group.visible = state.chapterStage === 2;
   rize.visible = state.chapterStage >= 3;
 }
+let activeDialogue: DialogueSession | null = null;
+function renderDialogue() {
+  const panel = $('dialogue');
+  if (!activeDialogue) {
+    panel.hidden = true;
+    state = { ...state, dialogueOpen: false };
+    return;
+  }
+  const line = activeDialogue.lines[activeDialogue.index];
+  $('dialogue-speaker').textContent = line.speaker;
+  $('dialogue-text').textContent = line.text;
+  $('dialogue-progress').textContent = `${activeDialogue.index + 1} / ${activeDialogue.lines.length}`;
+  panel.hidden = false;
+  state = { ...state, dialogueOpen: true };
+}
+function showDialogue(lines: DialogueLine[]) {
+  activeDialogue = beginDialogue(lines);
+  renderDialogue();
+}
+function advanceDialogueView() {
+  if (!activeDialogue) return;
+  activeDialogue = advanceDialogue(activeDialogue);
+  renderDialogue();
+}
+
 let messageTimer = 0;
 function showMessage(message: string) {
   const element = $('message');
@@ -1236,13 +1263,20 @@ function updateEnemyHud() {
 }
 
 function interact() {
+  if (activeDialogue) {
+    advanceDialogueView();
+    return;
+  }
   if (forestBattle) {
     showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
     return;
   }
   if (state.chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8) {
     state = { ...state, chapterStage: 1 };
-    showMessage('村長「森の奥で時の流れが乱れている。青白い光を見つけたら触れてみなさい」');
+    showDialogue([
+      { speaker: '村長', text: 'レオン、森の奥で時の流れが乱れている。近づいた者の記憶まで奪うほどじゃ。' },
+      { speaker: '村長', text: '青白い光を見つけたら、慎重に調べておくれ。村の未来がかかっている。' }
+    ]);
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
     forestBattle = true;
     enemyHp = 80;
@@ -1254,17 +1288,24 @@ function interact() {
     showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
   } else if (state.chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8) {
     state = { ...state, chapterStage: 3, memory: 2 };
-    showMessage('遺跡の壁画が目を覚ます。「時環を守る者、約束の場所へ」');
+    showDialogue([
+      { speaker: 'レオン', text: '壁画が光った……「時環を守る者、約束の場所へ」。これは誰に向けた言葉なんだ？' },
+      { speaker: 'セリアの声', text: 'その言葉、どこかで聞いた気がする。ずっと昔から知っていたような……。' }
+    ]);
   } else if (state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2) {
     state = { ...state, chapterStage: 4, memory: 3 };
-    showMessage('リゼ「やっと会えた。あなたには、失われた時間が見えるのね」');
+    showDialogue([
+      { speaker: 'リゼ', text: 'やっと会えた。あなたには、失われた時間が見えるのね。' },
+      { speaker: 'レオン', text: '君は何者だ？ どうして僕たちのことを知っている？' },
+      { speaker: 'リゼ', text: '答えは時環の向こうにある。まずは、あの光輪を起動させましょう。' }
+    ]);
   } else if (state.chapterStage === 4 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 5 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
-    showMessage(villagerDialogue[index] ?? '村人「この村に、また穏やかな時間が戻りますように」');
+    showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
     const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
     showMessage(target);
@@ -1301,7 +1342,8 @@ window.addEventListener('keydown', (event) => {
   keys.add(key);
   if (key === ' ' || key === 'e' || key === 'enter') {
     event.preventDefault();
-    interact();
+    if (activeDialogue) advanceDialogueView();
+    else interact();
   }
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
@@ -1315,6 +1357,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) releaseAllControls();
 });
 $('interact').addEventListener('click', interact);
+$('dialogue-next').addEventListener('click', advanceDialogueView);
 $('battle-action').addEventListener('click', () => {
   if (!forestBattle) return;
   battleTurn += 1;
@@ -1343,7 +1386,7 @@ $('battle-action').addEventListener('click', () => {
 });
 function saveGame(showFeedback = false) {
   try {
-    localStorage.setItem('refrain-ch1', serializeState(state));
+    localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
     if (showFeedback) showMessage('冒険の記録を保存しました');
     return true;
   } catch {
@@ -1365,7 +1408,9 @@ $('load').addEventListener('click', () => {
     return;
   }
   try {
-    state = deserializeState(raw);
+    state = { ...deserializeState(raw), dialogueOpen: false };
+    activeDialogue = null;
+    renderDialogue();
     hero.position.set(state.x, 0, state.z);
     updateHud();
     showMessage('冒険の記録を読み込みました');
