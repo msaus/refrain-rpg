@@ -828,6 +828,45 @@ const loadCharacterModels = async () => {
       resident.name = `QuaterniusResident${index + 1}`;
       person.group.clear();
       person.group.add(resident);
+      // Profession props are separate from the shared humanoid mesh so every
+      // resident keeps a readable silhouette even when the base body is reused.
+      const leather = material('#65432f', 0.05, 0.82);
+      const brass = material('#c79b52', 0.72, 0.32);
+      const cloth = material(['#9b5c45', '#4a3430', '#344b57', '#536b49', '#72523d', '#e7dfcb', '#3d4d70', '#667986'][index], 0.02, 0.88);
+      if (index === 0) {
+        addMesh(new THREE.BoxGeometry(0.32, 0.42, 0.22), leather, -0.46, 0.96, 0.04, person.group);
+        addMesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 12), cloth, 0, 1.78, 0, person.group);
+        addMesh(new THREE.TorusGeometry(0.22, 0.025, 6, 16), brass, 0, 1.74, 0, person.group);
+      } else if (index === 1) {
+        addMesh(new THREE.BoxGeometry(0.48, 0.6, 0.09), leather, 0, 0.91, 0.2, person.group);
+        addMesh(new THREE.BoxGeometry(0.13, 0.52, 0.13), leather, 0.47, 0.78, 0.18, person.group);
+        addMesh(new THREE.BoxGeometry(0.3, 0.12, 0.2), brass, 0.47, 1.08, 0.18, person.group);
+      } else if (index === 2) {
+        addMesh(new THREE.BoxGeometry(0.52, 0.62, 0.3), leather, 0, 1.05, -0.32, person.group);
+        addMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.62, 8), cloth, 0, 1.48, -0.42, person.group).rotation.z = Math.PI / 2;
+        addMesh(new THREE.BoxGeometry(0.08, 0.82, 0.07), brass, -0.22, 1.05, 0.2, person.group);
+      } else if (index === 3) {
+        addMesh(new THREE.BoxGeometry(0.3, 0.34, 0.2), leather, 0.42, 0.82, 0.16, person.group);
+        for (let leaf = 0; leaf < 4; leaf += 1) {
+          const sprig = addMesh(new THREE.ConeGeometry(0.055, 0.4, 5), material('#789b5b'), 0.43 + leaf * 0.07, 1.32, 0.18, person.group);
+          sprig.rotation.z = -0.2 + leaf * 0.12;
+        }
+      } else if (index === 4) {
+        addMesh(new THREE.BoxGeometry(0.12, 0.66, 0.04), brass, 0.47, 1.05, 0.2, person.group);
+        addMesh(new THREE.BoxGeometry(0.38, 0.12, 0.08), leather, 0.47, 0.72, 0.2, person.group);
+      } else if (index === 5) {
+        addMesh(new THREE.CylinderGeometry(0.15, 0.18, 0.26, 12), cloth, 0, 1.86, 0, person.group);
+        addMesh(new THREE.SphereGeometry(0.18, 12, 8), cloth, 0, 2.02, 0, person.group);
+        addMesh(new THREE.TorusGeometry(0.24, 0.035, 6, 16), leather, 0.42, 0.78, 0.18, person.group).rotation.x = Math.PI / 2;
+      } else if (index === 6) {
+        addMesh(new THREE.BoxGeometry(0.34, 0.42, 0.09), leather, 0.45, 1.02, 0.22, person.group);
+        addMesh(new THREE.BoxGeometry(0.29, 0.36, 0.025), cloth, 0.45, 1.02, 0.28, person.group);
+        addMesh(new THREE.TorusGeometry(0.18, 0.035, 6, 16), brass, 0, 1.58, 0.12, person.group);
+      } else {
+        addMesh(new THREE.BoxGeometry(0.42, 0.55, 0.12), material('#6c8793', 0.55, 0.42), -0.48, 1.02, 0.08, person.group);
+        addMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.65, 8), leather, 0.5, 0.88, 0.12, person.group);
+        addMesh(new THREE.ConeGeometry(0.1, 0.32, 6), brass, 0.5, 1.82, 0.12, person.group);
+      }
       person.idleArms = [];
       person.idleLegs = [];
     });
