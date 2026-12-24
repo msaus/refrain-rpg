@@ -797,6 +797,11 @@ function showMessage(message: string) {
   window.clearTimeout(messageTimer);
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
+function updateEnemyHud() {
+  $('enemy-hp').textContent = `${enemyHp} / 80`;
+  ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / 80 * 100)}%`;
+}
+
 function interact() {
   if (forestBattle) {
     showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
@@ -810,6 +815,8 @@ function interact() {
     enemyHp = 80;
     forestBeast.visible = true;
     $('battle-action').hidden = false;
+    $('enemy-status').hidden = false;
+    updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
     showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
   } else if (state.chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8) {
@@ -863,11 +870,13 @@ $('battle-action').addEventListener('click', () => {
   if (!forestBattle) return;
   battleTurn += 1;
   enemyHp = Math.max(0, enemyHp - 28);
+  updateEnemyHud();
   forestBeast.rotation.y += 0.28;
   if (enemyHp <= 0) {
     forestBattle = false;
     forestBeast.visible = false;
     $('battle-action').hidden = true;
+    $('enemy-status').hidden = true;
     state = { ...state, chapterStage: 2, memory: 1 };
     showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
     updateHud();
