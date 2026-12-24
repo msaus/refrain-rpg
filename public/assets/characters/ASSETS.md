@@ -12,6 +12,8 @@ Files:
 - `villager-male.glb`, `villager-female.glb`: base head, eyes and eyebrows
 - `man-ranger.glb`, `woman-ranger.glb`: modular ranger outfit meshes
 - `man-peasant.glb`, `woman-peasant.glb`: peasant outfit meshes
+- `hair-male.glb`, `hair-female.glb`: rigged hairstyle and facial-hair variants
+- `headgear-male.glb`: rigged helmets and circlets
 - `animation-source.glb`: humanoid animation clips
 
 The base head and outfit assets share the same 65-bone humanoid rig. At runtime, the app combines the head meshes with the selected outfit skeleton and hides unused outfit variants. Files are loaded locally; no external model hosting or runtime CORS dependency is used.
