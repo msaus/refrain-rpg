@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
@@ -571,54 +570,12 @@ const hero = makeCharacter('#263d59', '#20212b', 'hero');
 hero.position.set(0, 0, 0);
 scene.add(hero);
 
-// CC0 KayKit knight: textured, skinned GLB with idle, walk, run and combat clips.
+// Keep the bespoke humanoid dark-fantasy hero as the actual player model.
+// The previous remote KayKit GLB silently replaced this model after loading,
+// which made the designed character appear unchanged and depended on third-party CORS.
 let importedHeroMixer: THREE.AnimationMixer | undefined;
 let importedHeroIdleAction: THREE.AnimationAction | undefined;
 let importedHeroWalkAction: THREE.AnimationAction | undefined;
-const heroLoader = new GLTFLoader();
-heroLoader.load('https://gamecrew.ai/library/community--model-knight-016c53/file/model.glb', (gltf) => {
-  const model = gltf.scene;
-  model.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
-      if (object.material instanceof THREE.MeshStandardMaterial) {
-        object.material.envMapIntensity = 0.8;
-      }
-    }
-  });
-  const bounds = new THREE.Box3().setFromObject(model);
-  const size = bounds.getSize(new THREE.Vector3());
-  if (size.y > 0) {
-    const scale = 2.05 / size.y;
-    model.scale.setScalar(scale);
-    model.position.y = -bounds.min.y * scale;
-  }
-  // Keep the movement/collision root and replace only its temporary visual model.
-  for (const child of [...hero.children]) hero.remove(child);
-  hero.add(model);
-  if (gltf.animations.length) {
-    importedHeroMixer = new THREE.AnimationMixer(model);
-    const idleClip = gltf.animations.find((clip) => /^idle(?:_a)?$/i.test(clip.name))
-      ?? gltf.animations.find((clip) => /idle/i.test(clip.name));
-    const walkClip = gltf.animations.find((clip) => /walking_a|walking|walk/i.test(clip.name));
-    const configureLoop = (clip: THREE.AnimationClip) => {
-      const action = importedHeroMixer!.clipAction(clip);
-      action.enabled = true;
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      action.play();
-      return action;
-    };
-    if (idleClip) importedHeroIdleAction = configureLoop(idleClip);
-    if (walkClip) importedHeroWalkAction = configureLoop(walkClip);
-    if (!importedHeroIdleAction && gltf.animations[0]) importedHeroIdleAction = configureLoop(gltf.animations[0]);
-    if (importedHeroIdleAction) importedHeroIdleAction.setEffectiveWeight(1);
-    if (importedHeroWalkAction) importedHeroWalkAction.setEffectiveWeight(0);
-  }
-}, undefined, (error) => {
-  // The local fallback remains visible if the remote CC0 asset is unavailable.
-  console.warn('CC0 knight model could not be loaded; using the built-in fallback.', error);
-});
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
