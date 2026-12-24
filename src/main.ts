@@ -767,6 +767,8 @@ scene.add(hero);
 let importedHeroMixer: THREE.AnimationMixer | undefined;
 let importedHeroIdleAction: THREE.AnimationAction | undefined;
 let importedHeroWalkAction: THREE.AnimationAction | undefined;
+let importedHeroAttackAction: THREE.AnimationAction | undefined;
+let isHeroAttacking = false;
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
@@ -866,6 +868,7 @@ const loadCharacterModels = async () => {
     ]);
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     const walkClip = animationAsset.animations.find((clip) => /walk/i.test(clip.name));
+    const attackClip = animationAsset.animations.find((clip) => /sword_attack/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
 
@@ -897,6 +900,14 @@ const loadCharacterModels = async () => {
       importedHeroMixer = new THREE.AnimationMixer(playerModel);
       importedHeroIdleAction = importedHeroMixer.clipAction(idleClip);
       importedHeroWalkAction = importedHeroMixer.clipAction(walkClip);
+      if (attackClip) {
+        importedHeroAttackAction = importedHeroMixer.clipAction(attackClip);
+        importedHeroAttackAction.setLoop(THREE.LoopOnce, 1);
+        importedHeroAttackAction.clampWhenFinished = true;
+        importedHeroMixer.addEventListener('finished', (event) => {
+          if (event.action === importedHeroAttackAction) isHeroAttacking = false;
+        });
+      }
       importedHeroIdleAction.play();
       importedHeroWalkAction.play();
       importedHeroWalkAction.setEffectiveWeight(0);
@@ -1256,6 +1267,11 @@ $('interact').addEventListener('click', interact);
 $('battle-action').addEventListener('click', () => {
   if (!forestBattle) return;
   battleTurn += 1;
+  if (importedHeroAttackAction) {
+    isHeroAttacking = true;
+    importedHeroAttackAction.reset();
+    importedHeroAttackAction.play();
+  }
   enemyHp = Math.max(0, enemyHp - 28);
   spawnHitEffect();
   updateEnemyHud();
@@ -1380,9 +1396,10 @@ function animate() {
   if (importedHeroMixer) importedHeroMixer.update(delta);
   residentMixers.forEach((mixer) => mixer.update(delta));
   if (importedHeroIdleAction && importedHeroWalkAction) {
-    importedHeroIdleAction.setEffectiveWeight(1 - walkBlend);
-    importedHeroWalkAction.setEffectiveWeight(walkBlend);
+    importedHeroIdleAction.setEffectiveWeight(isHeroAttacking ? 0 : 1 - walkBlend);
+    importedHeroWalkAction.setEffectiveWeight(isHeroAttacking ? 0 : walkBlend);
     importedHeroWalkAction.timeScale = 1;
+    importedHeroAttackAction?.setEffectiveWeight(isHeroAttacking ? 1 : 0);
   } else if (importedHeroWalkAction) {
     importedHeroWalkAction.paused = !isWalking;
   }
