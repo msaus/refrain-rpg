@@ -27,3 +27,11 @@ button{cursor:pointer}
 
 #battle-action{border-color:#ffb3a0;background:linear-gradient(145deg,#8c382fef,#431b24ef);box-shadow:0 5px 18px #7c1d1d66,inset 0 1px #ffffff35}
 #battle-action[hidden]{display:none}
+
+.enemy-status{position:absolute;top:126px;left:12px;width:min(230px,58vw);padding:9px 11px;border:1px solid #ffb39a88;border-radius:12px;background:linear-gradient(145deg,#27151beF,#401c25e8);box-shadow:0 8px 26px #17070c88;backdrop-filter:blur(10px)}
+.enemy-status[hidden]{display:none}
+.enemy-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px;font-size:11px;color:#ffe0d5}
+.enemy-heading b{font-variant-numeric:tabular-nums;color:#fff;font-size:10px}
+.enemy-track{height:8px;border-radius:99px;overflow:hidden;background:#160d12;border:1px solid #ffcfbf55}
+.enemy-fill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#e45b4f,#ffb16f);box-shadow:0 0 12px #ff705c99;transition:width .22s ease}
+@media(max-height:620px){.enemy-status{top:112px}}
