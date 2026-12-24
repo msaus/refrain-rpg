@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+ <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#eef5f5"/><stop offset="1" stop-color="#d2e1e2"/></linearGradient><linearGradient id="p" x2="1" y2="1"><stop stop-color="#647985"/><stop offset="1" stop-color="#26333a"/></linearGradient></defs>
+ <rect width="1600" height="1000" fill="url(#bg)"/><rect x="28" y="28" width="1544" height="944" rx="18" fill="none" stroke="#647985" stroke-width="2"/>
+ <text x="70" y="92" fill="#283442" font-family="serif" font-size="42" letter-spacing="3">REFRAIN RPG / CHARACTER DESIGN</text>
+ <text x="70" y="145" fill="#647985" font-family="sans-serif" font-size="54" font-weight="700">GEAR — THE LIVING MACHINE</text>
+ <text x="72" y="183" fill="#526477" font-family="sans-serif" font-size="20">崩壊時代で発見される機械生命体｜人型ではない幅広い機械胴体・球状関節</text><path d="M70 210H1530" stroke="#8295a7" stroke-width="2"/>
+ <g fill="#42566a" font-family="sans-serif" font-size="22" font-weight="700"><text x="310" y="255">FRONT</text><text x="770" y="255">SIDE</text><text x="1230" y="255">BACK</text></g>
+ <path d="M535 245V870M1050 245V870" stroke="#aab8c5" stroke-dasharray="5 8"/>
+ 
+   <g transform="translate(300 300)">
+    <ellipse cx="0" cy="555" rx="112" ry="17" fill="#26333a" opacity=".16"/>
+    <path d="M-58 20L-82 58L-76 170L-50 204L50 204L76 170L82 58L58 20Z" fill="#647985" stroke="#26333a" stroke-width="9"/>
+    <rect x="-39" y="62" width="78" height="84" rx="18" fill="#26333a" stroke="#26333a" stroke-width="7"/>
+    <circle cx="0" cy="105" r="28" fill="#77d7ce" stroke="#d0fff7" stroke-width="5"/>
+    <path d="M-44 10L-50 -54L-35 -82L35 -82L50 -54L44 10Z" fill="#26333a" stroke="#26333a" stroke-width="8"/>
+    <rect x="-42" y="-42" width="84" height="15" rx="7" fill="#77d7ce"/>
+    <path d="M-54 -55L-80 -88L-64 -20L-46 -14ZM54 -55L80 -88L64 -20L46 -14Z" fill="#82959c" stroke="#26333a" stroke-width="6"/>
+    <path d="M-80 70L-118 148L-105 215L-76 208L-48 133Z" fill="#647985" stroke="#26333a" stroke-width="8"/>
+    <path d="M70 72L110 125L160 125L175 145L160 168L110 168L95 150Z" fill="#8b9ba1" stroke="#26333a" stroke-width="9"/>
+    <path d="M148 123L195 112L210 134L195 159L148 169Z" fill="#bcc9cb" stroke="#26333a" stroke-width="8"/>
+    <path d="M-52 202L52 202L65 270L-65 270Z" fill="#26333a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-54 260L-62 365L-40 435L-5 435L4 350L18 260ZM20 260L8 350L18 435L55 435L67 365L54 260Z" fill="#647985" stroke="#26333a" stroke-width="8"/>
+    <circle cx="-25" cy="285" r="15" fill="#b6c3c7" stroke="#26333a" stroke-width="5"/><circle cx="36" cy="285" r="15" fill="#b6c3c7" stroke="#26333a" stroke-width="5"/>
+    <path d="M-42 430L-50 515L-12 515L0 430ZM25 430L32 515L70 515L55 430Z" fill="#4a5960" stroke="#26333a" stroke-width="8"/>
+    <path d="M-50 515L-55 550L-93 567L-88 584L-3 584L5 565L0 515ZM35 515L30 550L5 567L10 584L95 584L100 567L65 550L65 515Z" fill="#35434a" stroke="#26333a" stroke-width="8"/>
+    
+   </g>
+   <g transform="translate(790 300)">
+    <ellipse cx="0" cy="555" rx="112" ry="17" fill="#26333a" opacity=".16"/>
+    <path d="M-58 20L-82 58L-76 170L-50 204L50 204L76 170L82 58L58 20Z" fill="#647985" stroke="#26333a" stroke-width="9"/>
+    <rect x="-39" y="62" width="78" height="84" rx="18" fill="#26333a" stroke="#26333a" stroke-width="7"/>
+    <circle cx="0" cy="105" r="28" fill="#77d7ce" stroke="#d0fff7" stroke-width="5"/>
+    <path d="M-44 10L-50 -54L-35 -82L35 -82L50 -54L44 10Z" fill="#26333a" stroke="#26333a" stroke-width="8"/>
+    <rect x="-42" y="-42" width="84" height="15" rx="7" fill="#77d7ce"/>
+    <path d="M-54 -55L-80 -88L-64 -20L-46 -14ZM54 -55L80 -88L64 -20L46 -14Z" fill="#82959c" stroke="#26333a" stroke-width="6"/>
+    <path d="M-80 70L-118 148L-105 215L-76 208L-48 133Z" fill="#647985" stroke="#26333a" stroke-width="8"/>
+    <path d="M70 72L110 125L160 125L175 145L160 168L110 168L95 150Z" fill="#8b9ba1" stroke="#26333a" stroke-width="9"/>
+    <path d="M148 123L195 112L210 134L195 159L148 169Z" fill="#bcc9cb" stroke="#26333a" stroke-width="8"/>
+    <path d="M-52 202L52 202L65 270L-65 270Z" fill="#26333a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-54 260L-62 365L-40 435L-5 435L4 350L18 260ZM20 260L8 350L18 435L55 435L67 365L54 260Z" fill="#647985" stroke="#26333a" stroke-width="8"/>
+    <circle cx="-25" cy="285" r="15" fill="#b6c3c7" stroke="#26333a" stroke-width="5"/><circle cx="36" cy="285" r="15" fill="#b6c3c7" stroke="#26333a" stroke-width="5"/>
+    <path d="M-42 430L-50 515L-12 515L0 430ZM25 430L32 515L70 515L55 430Z" fill="#4a5960" stroke="#26333a" stroke-width="8"/>
+    <path d="M-50 515L-55 550L-93 567L-88 584L-3 584L5 565L0 515ZM35 515L30 550L5 567L10 584L95 584L100 567L65 550L65 515Z" fill="#35434a" stroke="#26333a" stroke-width="8"/>
+    
+   </g>
+   <g transform="translate(1290 300)">
+    <ellipse cx="0" cy="555" rx="112" ry="17" fill="#26333a" opacity=".16"/>
+    <path d="M-58 20L-82 58L-76 170L-50 204L50 204L76 170L82 58L58 20Z" fill="#647985" stroke="#26333a" stroke-width="9"/>
+    <rect x="-39" y="62" width="78" height="84" rx="18" fill="#26333a" stroke="#26333a" stroke-width="7"/>
+    <circle cx="0" cy="105" r="28" fill="#77d7ce" stroke="#d0fff7" stroke-width="5"/>
+    <path d="M-44 10L-50 -54L-35 -82L35 -82L50 -54L44 10Z" fill="#26333a" stroke="#26333a" stroke-width="8"/>
+    <rect x="-42" y="-42" width="84" height="15" rx="7" fill="#77d7ce"/>
+    <path d="M-54 -55L-80 -88L-64 -20L-46 -14ZM54 -55L80 -88L64 -20L46 -14Z" fill="#82959c" stroke="#26333a" stroke-width="6"/>
+    <path d="M-80 70L-118 148L-105 215L-76 208L-48 133Z" fill="#647985" stroke="#26333a" stroke-width="8"/>
+    <path d="M70 72L110 125L160 125L175 145L160 168L110 168L95 150Z" fill="#8b9ba1" stroke="#26333a" stroke-width="9"/>
+    <path d="M148 123L195 112L210 134L195 159L148 169Z" fill="#bcc9cb" stroke="#26333a" stroke-width="8"/>
+    <path d="M-52 202L52 202L65 270L-65 270Z" fill="#26333a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-54 260L-62 365L-40 435L-5 435L4 350L18 260ZM20 260L8 350L18 435L55 435L67 365L54 260Z" fill="#647985" stroke="#26333a" stroke-width="8"/>
+    <circle cx="-25" cy="285" r="15" fill="#b6c3c7" stroke="#26333a" stroke-width="5"/><circle cx="36" cy="285" r="15" fill="#b6c3c7" stroke="#26333a" stroke-width="5"/>
+    <path d="M-42 430L-50 515L-12 515L0 430ZM25 430L32 515L70 515L55 430Z" fill="#4a5960" stroke="#26333a" stroke-width="8"/>
+    <path d="M-50 515L-55 550L-93 567L-88 584L-3 584L5 565L0 515ZM35 515L30 550L5 567L10 584L95 584L100 567L65 550L65 515Z" fill="#35434a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-35 40L-52 -20L-35 -45M35 40L52 -20L35 -45" stroke="#77d7ce" stroke-width="9" fill="none"/><rect x="-42" y="210" width="84" height="48" rx="10" fill="#26333a" stroke="#a4b5b9" stroke-width="5"/>
+   </g>
+ <g font-family="sans-serif" fill="#34485c"><text x="80" y="910" font-size="22" font-weight="700">SILHOUETTE</text><text x="80" y="940" font-size="18">wide non-human chassis / spherical joints / clamp arm</text><text x="575" y="910" font-size="22" font-weight="700">SIGNATURE</text><text x="575" y="940" font-size="18">顔の代わりの横長センサー・胸部円形コア・大型クランプ</text><text x="1210" y="910" font-size="22" font-weight="700">MATERIALS</text><text x="1210" y="940" font-size="18">継ぎはぎ装甲・露出配線・背面放熱フィン</text></g></svg>

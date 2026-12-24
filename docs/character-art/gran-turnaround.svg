@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+ <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#eef2f3"/><stop offset="1" stop-color="#d1d9dc"/></linearGradient><linearGradient id="p" x2="1" y2="1"><stop stop-color="#435b69"/><stop offset="1" stop-color="#29343d"/></linearGradient></defs>
+ <rect width="1600" height="1000" fill="url(#bg)"/><rect x="28" y="28" width="1544" height="944" rx="18" fill="none" stroke="#435b69" stroke-width="2"/>
+ <text x="70" y="92" fill="#283442" font-family="serif" font-size="42" letter-spacing="3">REFRAIN RPG / CHARACTER DESIGN</text>
+ <text x="70" y="145" fill="#435b69" font-family="sans-serif" font-size="54" font-weight="700">GRAN — THE IRON BULWARK</text>
+ <text x="72" y="183" fill="#526477" font-family="sans-serif" font-size="20">騎士時代の守備役｜7人で最も幅広い重装・低重心・大盾</text><path d="M70 210H1530" stroke="#8295a7" stroke-width="2"/>
+ <g fill="#42566a" font-family="sans-serif" font-size="22" font-weight="700"><text x="310" y="255">FRONT</text><text x="770" y="255">SIDE</text><text x="1230" y="255">BACK</text></g>
+ <path d="M535 245V870M1050 245V870" stroke="#aab8c5" stroke-dasharray="5 8"/>
+ 
+   <g transform="translate(300 300)">
+    <ellipse cx="0" cy="555" rx="105" ry="17" fill="#26333a" opacity=".14"/>
+    
+    
+    <path d="M-42 -70Q-50 -145 0 -150Q50 -145 42 -70L30 -8Q0 25 -30 -8Z" fill="#e2b99b" stroke="#57483e" stroke-width="6"/>
+    <path d="M-55 -75Q-58 -145 0 -150Q58 -145 55 -75L30 -105L-30 -105Z" fill="#292d32" stroke="#202a31" stroke-width="7"/>
+    <path d="M-25 -35Q0 -15 25 -35L18 8L0 25L-18 8Z" fill="#292d32"/>
+    
+    
+    
+    <path d="M-16 0L-18 35L18 35L16 0Z" fill="#d3a58a"/>
+    <path d="M-24 28L-65 48L-78 170L-50 210L50 210L78 170L65 48L24 28Z" fill="#435b69" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 58L0 42L42 58L28 178L-28 178Z" fill="#29343d" stroke="#26333a" stroke-width="5"/>
+    
+    <path d="M-65 50L-120 80L-125 140L-72 160L-42 100ZM65 50L120 80L125 140L72 160L42 100Z" fill="#71818a" stroke="#26333a" stroke-width="9"/>
+    
+    <path d="M-75 75L-105 180L-90 250L-62 245L-55 175L-42 120Z" fill="#435b69" stroke="#26333a" stroke-width="7"/>
+    <path d="M75 75L105 180L90 250L62 245L55 175L42 120Z" fill="#435b69" stroke="#26333a" stroke-width="7"/>
+    <path d="M-65 205L65 205L72 235L-72 235Z" fill="#453a32" stroke="#26333a" stroke-width="6"/>
+    <path d="M-75 235L75 235L92 350L48 390L-48 390L-92 350Z" fill="#71818a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 360L-50 465L-30 515L2 515L12 460L20 360ZM25 360L12 460L32 515L64 515L72 465L48 360Z" fill="#29343d" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 515L-48 550L-90 568L-85 585L-4 585L5 566L0 515ZM35 515L28 550L2 568L8 585L88 585L94 568L62 550L62 515Z" fill="#353b42" stroke="#26333a" stroke-width="7"/>
+    
+    
+    <path d="M105 170L155 160L170 420L130 430Z" fill="#aab5ba" stroke="#26333a" stroke-width="8"/><path d="M-140 170L-190 425L-160 440L-110 200Z" fill="#71818a" stroke="#26333a" stroke-width="7"/>
+    
+   </g>
+   <g transform="translate(790 300)">
+    <ellipse cx="0" cy="555" rx="105" ry="17" fill="#26333a" opacity=".14"/>
+    
+    
+    <path d="M-42 -70Q-50 -145 0 -150Q50 -145 42 -70L30 -8Q0 25 -30 -8Z" fill="#e2b99b" stroke="#57483e" stroke-width="6"/>
+    <path d="M-55 -75Q-58 -145 0 -150Q58 -145 55 -75L30 -105L-30 -105Z" fill="#292d32" stroke="#202a31" stroke-width="7"/>
+    <path d="M-25 -35Q0 -15 25 -35L18 8L0 25L-18 8Z" fill="#292d32"/>
+    
+    
+    
+    <path d="M-16 0L-18 35L18 35L16 0Z" fill="#d3a58a"/>
+    <path d="M-24 28L-65 48L-78 170L-50 210L50 210L78 170L65 48L24 28Z" fill="#435b69" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 58L0 42L42 58L28 178L-28 178Z" fill="#29343d" stroke="#26333a" stroke-width="5"/>
+    
+    <path d="M-65 50L-120 80L-125 140L-72 160L-42 100ZM65 50L120 80L125 140L72 160L42 100Z" fill="#71818a" stroke="#26333a" stroke-width="9"/>
+    
+    <path d="M-75 75L-105 180L-90 250L-62 245L-55 175L-42 120Z" fill="#435b69" stroke="#26333a" stroke-width="7"/>
+    <path d="M75 75L105 180L90 250L62 245L55 175L42 120Z" fill="#435b69" stroke="#26333a" stroke-width="7"/>
+    <path d="M-65 205L65 205L72 235L-72 235Z" fill="#453a32" stroke="#26333a" stroke-width="6"/>
+    <path d="M-75 235L75 235L92 350L48 390L-48 390L-92 350Z" fill="#71818a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 360L-50 465L-30 515L2 515L12 460L20 360ZM25 360L12 460L32 515L64 515L72 465L48 360Z" fill="#29343d" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 515L-48 550L-90 568L-85 585L-4 585L5 566L0 515ZM35 515L28 550L2 568L8 585L88 585L94 568L62 550L62 515Z" fill="#353b42" stroke="#26333a" stroke-width="7"/>
+    
+    
+    <path d="M105 170L155 160L170 420L130 430Z" fill="#aab5ba" stroke="#26333a" stroke-width="8"/><path d="M-140 170L-190 425L-160 440L-110 200Z" fill="#71818a" stroke="#26333a" stroke-width="7"/>
+    
+   </g>
+   <g transform="translate(1290 300)">
+    <ellipse cx="0" cy="555" rx="105" ry="17" fill="#26333a" opacity=".14"/>
+    
+    
+    <path d="M-42 -70Q-50 -145 0 -150Q50 -145 42 -70L30 -8Q0 25 -30 -8Z" fill="#e2b99b" stroke="#57483e" stroke-width="6"/>
+    <path d="M-55 -75Q-58 -145 0 -150Q58 -145 55 -75L30 -105L-30 -105Z" fill="#292d32" stroke="#202a31" stroke-width="7"/>
+    <path d="M-25 -35Q0 -15 25 -35L18 8L0 25L-18 8Z" fill="#292d32"/>
+    
+    
+    
+    <path d="M-16 0L-18 35L18 35L16 0Z" fill="#d3a58a"/>
+    <path d="M-24 28L-65 48L-78 170L-50 210L50 210L78 170L65 48L24 28Z" fill="#435b69" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 58L0 42L42 58L28 178L-28 178Z" fill="#29343d" stroke="#26333a" stroke-width="5"/>
+    
+    <path d="M-65 50L-120 80L-125 140L-72 160L-42 100ZM65 50L120 80L125 140L72 160L42 100Z" fill="#71818a" stroke="#26333a" stroke-width="9"/>
+    
+    <path d="M-75 75L-105 180L-90 250L-62 245L-55 175L-42 120Z" fill="#435b69" stroke="#26333a" stroke-width="7"/>
+    <path d="M75 75L105 180L90 250L62 245L55 175L42 120Z" fill="#435b69" stroke="#26333a" stroke-width="7"/>
+    <path d="M-65 205L65 205L72 235L-72 235Z" fill="#453a32" stroke="#26333a" stroke-width="6"/>
+    <path d="M-75 235L75 235L92 350L48 390L-48 390L-92 350Z" fill="#71818a" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 360L-50 465L-30 515L2 515L12 460L20 360ZM25 360L12 460L32 515L64 515L72 465L48 360Z" fill="#29343d" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 515L-48 550L-90 568L-85 585L-4 585L5 566L0 515ZM35 515L28 550L2 568L8 585L88 585L94 568L62 550L62 515Z" fill="#353b42" stroke="#26333a" stroke-width="7"/>
+    
+    
+    <path d="M105 170L155 160L170 420L130 430Z" fill="#aab5ba" stroke="#26333a" stroke-width="8"/><path d="M-140 170L-190 425L-160 440L-110 200Z" fill="#71818a" stroke="#26333a" stroke-width="7"/>
+    
+   </g>
+ <g font-family="sans-serif" fill="#34485c"><text x="80" y="910" font-size="22" font-weight="700">SILHOUETTE</text><text x="80" y="940" font-size="18">widest build / low center / heavy plated silhouette</text><text x="575" y="910" font-size="22" font-weight="700">SIGNATURE</text><text x="575" y="940" font-size="18">短い黒髪と髭・角張った肩当て・大型角盾</text><text x="1210" y="910" font-size="22" font-weight="700">MATERIALS</text><text x="1210" y="940" font-size="18">青鉄重装鎧・革帯・傷の入った盾</text></g></svg>

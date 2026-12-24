@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+ <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f0f5f2"/><stop offset="1" stop-color="#d5e2df"/></linearGradient><linearGradient id="p" x2="1" y2="1"><stop stop-color="#477f91"/><stop offset="1" stop-color="#d9e8e5"/></linearGradient></defs>
+ <rect width="1600" height="1000" fill="url(#bg)"/><rect x="28" y="28" width="1544" height="944" rx="18" fill="none" stroke="#477f91" stroke-width="2"/>
+ <text x="70" y="92" fill="#283442" font-family="serif" font-size="42" letter-spacing="3">REFRAIN RPG / CHARACTER DESIGN</text>
+ <text x="70" y="145" fill="#477f91" font-family="sans-serif" font-size="54" font-weight="700">SERIA — THE RESONANCE HEALER</text>
+ <text x="72" y="183" fill="#526477" font-family="sans-serif" font-size="20">超未来の回復・支援役｜細身の長身・二股の編み込み・二枚の背面布</text><path d="M70 210H1530" stroke="#8295a7" stroke-width="2"/>
+ <g fill="#42566a" font-family="sans-serif" font-size="22" font-weight="700"><text x="310" y="255">FRONT</text><text x="770" y="255">SIDE</text><text x="1230" y="255">BACK</text></g>
+ <path d="M535 245V870M1050 245V870" stroke="#aab8c5" stroke-dasharray="5 8"/>
+ 
+   <g transform="translate(300 300)">
+    <ellipse cx="0" cy="555" rx="105" ry="17" fill="#26333a" opacity=".14"/>
+    <path d="M-50 55L-115 165L-125 355L-80 380L-48 230L0 205L48 230L80 380L125 355L115 165L50 55Z" fill="#d9e8e5" opacity=".8" stroke="#8faeb0" stroke-width="4"/>
+    
+    <path d="M-42 -70Q-50 -145 0 -150Q50 -145 42 -70L30 -8Q0 25 -30 -8Z" fill="#e2b99b" stroke="#57483e" stroke-width="6"/>
+    <path d="M-48 -85Q-90 -130 -68 -190Q-45 -205 -28 -160Q-10 -200 8 -180Q30 -205 55 -160Q82 -100 45 -40L55 180L28 200L15 -30L-10 190L-35 190L-30 -25L-60 165L-82 150L-54 -35Z" fill="#d9b7a2" stroke="#8f7770" stroke-width="5"/>
+    
+    <path d="M-20 -70L-8 -68M12 -68L24 -70" stroke="#4a5360" stroke-width="5"/><circle cx="0" cy="55" r="12" fill="#d6b66d"/>
+    
+    
+    <path d="M-16 0L-18 35L18 35L16 0Z" fill="#d3a58a"/>
+    <path d="M-24 28L-65 48L-78 170L-50 210L50 210L78 170L65 48L24 28Z" fill="#477f91" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 58L0 42L42 58L28 178L-28 178Z" fill="#d9e8e5" stroke="#26333a" stroke-width="5"/>
+    <path d="M-40 60L-15 50L-4 175L-42 180ZM12 50L40 60L42 180L5 175Z" fill="#f2eee7" opacity=".9"/>
+    
+    
+    <path d="M-75 75L-105 180L-90 250L-62 245L-55 175L-42 120Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M75 75L105 180L90 250L62 245L55 175L42 120Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M-65 205L65 205L72 235L-72 235Z" fill="#453a32" stroke="#26333a" stroke-width="6"/>
+    <path d="M-62 230L-78 350L-42 380L-10 285L12 285L42 380L78 350L62 230Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 360L-50 465L-30 515L2 515L12 460L20 360ZM25 360L12 460L32 515L64 515L72 465L48 360Z" fill="#d9e8e5" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 515L-48 550L-90 568L-85 585L-4 585L5 566L0 515ZM35 515L28 550L2 568L8 585L88 585L94 568L62 550L62 515Z" fill="#353b42" stroke="#26333a" stroke-width="7"/>
+    <path d="M-115 175L-138 350L-126 365L-102 188Z" stroke="#d6b66d" stroke-width="8" fill="none"/><path d="M-150 355L-110 355L-130 390Z" fill="#d6b66d"/>
+    
+    
+    
+   </g>
+   <g transform="translate(790 300)">
+    <ellipse cx="0" cy="555" rx="105" ry="17" fill="#26333a" opacity=".14"/>
+    <path d="M-50 55L-115 165L-125 355L-80 380L-48 230L0 205L48 230L80 380L125 355L115 165L50 55Z" fill="#d9e8e5" opacity=".8" stroke="#8faeb0" stroke-width="4"/>
+    
+    <path d="M-42 -70Q-50 -145 0 -150Q50 -145 42 -70L30 -8Q0 25 -30 -8Z" fill="#e2b99b" stroke="#57483e" stroke-width="6"/>
+    <path d="M-48 -85Q-90 -130 -68 -190Q-45 -205 -28 -160Q-10 -200 8 -180Q30 -205 55 -160Q82 -100 45 -40L55 180L28 200L15 -30L-10 190L-35 190L-30 -25L-60 165L-82 150L-54 -35Z" fill="#d9b7a2" stroke="#8f7770" stroke-width="5"/>
+    
+    <path d="M-20 -70L-8 -68M12 -68L24 -70" stroke="#4a5360" stroke-width="5"/><circle cx="0" cy="55" r="12" fill="#d6b66d"/>
+    
+    
+    <path d="M-16 0L-18 35L18 35L16 0Z" fill="#d3a58a"/>
+    <path d="M-24 28L-65 48L-78 170L-50 210L50 210L78 170L65 48L24 28Z" fill="#477f91" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 58L0 42L42 58L28 178L-28 178Z" fill="#d9e8e5" stroke="#26333a" stroke-width="5"/>
+    <path d="M-40 60L-15 50L-4 175L-42 180ZM12 50L40 60L42 180L5 175Z" fill="#f2eee7" opacity=".9"/>
+    
+    
+    <path d="M-75 75L-105 180L-90 250L-62 245L-55 175L-42 120Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M75 75L105 180L90 250L62 245L55 175L42 120Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M-65 205L65 205L72 235L-72 235Z" fill="#453a32" stroke="#26333a" stroke-width="6"/>
+    <path d="M-62 230L-78 350L-42 380L-10 285L12 285L42 380L78 350L62 230Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 360L-50 465L-30 515L2 515L12 460L20 360ZM25 360L12 460L32 515L64 515L72 465L48 360Z" fill="#d9e8e5" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 515L-48 550L-90 568L-85 585L-4 585L5 566L0 515ZM35 515L28 550L2 568L8 585L88 585L94 568L62 550L62 515Z" fill="#353b42" stroke="#26333a" stroke-width="7"/>
+    <path d="M-115 175L-138 350L-126 365L-102 188Z" stroke="#d6b66d" stroke-width="8" fill="none"/><path d="M-150 355L-110 355L-130 390Z" fill="#d6b66d"/>
+    
+    
+    
+   </g>
+   <g transform="translate(1290 300)">
+    <ellipse cx="0" cy="555" rx="105" ry="17" fill="#26333a" opacity=".14"/>
+    <path d="M-50 55L-115 165L-125 355L-80 380L-48 230L0 205L48 230L80 380L125 355L115 165L50 55Z" fill="#d9e8e5" opacity=".8" stroke="#8faeb0" stroke-width="4"/>
+    
+    <path d="M-42 -70Q-50 -145 0 -150Q50 -145 42 -70L30 -8Q0 25 -30 -8Z" fill="#e2b99b" stroke="#57483e" stroke-width="6"/>
+    <path d="M-48 -85Q-90 -130 -68 -190Q-45 -205 -28 -160Q-10 -200 8 -180Q30 -205 55 -160Q82 -100 45 -40L55 180L28 200L15 -30L-10 190L-35 190L-30 -25L-60 165L-82 150L-54 -35Z" fill="#d9b7a2" stroke="#8f7770" stroke-width="5"/>
+    
+    <path d="M-20 -70L-8 -68M12 -68L24 -70" stroke="#4a5360" stroke-width="5"/><circle cx="0" cy="55" r="12" fill="#d6b66d"/>
+    
+    
+    <path d="M-16 0L-18 35L18 35L16 0Z" fill="#d3a58a"/>
+    <path d="M-24 28L-65 48L-78 170L-50 210L50 210L78 170L65 48L24 28Z" fill="#477f91" stroke="#26333a" stroke-width="8"/>
+    <path d="M-42 58L0 42L42 58L28 178L-28 178Z" fill="#d9e8e5" stroke="#26333a" stroke-width="5"/>
+    <path d="M-40 60L-15 50L-4 175L-42 180ZM12 50L40 60L42 180L5 175Z" fill="#f2eee7" opacity=".9"/>
+    
+    
+    <path d="M-75 75L-105 180L-90 250L-62 245L-55 175L-42 120Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M75 75L105 180L90 250L62 245L55 175L42 120Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M-65 205L65 205L72 235L-72 235Z" fill="#453a32" stroke="#26333a" stroke-width="6"/>
+    <path d="M-62 230L-78 350L-42 380L-10 285L12 285L42 380L78 350L62 230Z" fill="#477f91" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 360L-50 465L-30 515L2 515L12 460L20 360ZM25 360L12 460L32 515L64 515L72 465L48 360Z" fill="#d9e8e5" stroke="#26333a" stroke-width="7"/>
+    <path d="M-42 515L-48 550L-90 568L-85 585L-4 585L5 566L0 515ZM35 515L28 550L2 568L8 585L88 585L94 568L62 550L62 515Z" fill="#353b42" stroke="#26333a" stroke-width="7"/>
+    <path d="M-115 175L-138 350L-126 365L-102 188Z" stroke="#d6b66d" stroke-width="8" fill="none"/><path d="M-150 355L-110 355L-130 390Z" fill="#d6b66d"/>
+    
+    
+    
+   </g>
+ <g font-family="sans-serif" fill="#34485c"><text x="80" y="910" font-size="22" font-weight="700">SILHOUETTE</text><text x="80" y="940" font-size="18">slender / long sleeves / twin trailing panels</text><text x="575" y="910" font-size="22" font-weight="700">SIGNATURE</text><text x="575" y="940" font-size="18">灰桜色の二股編み込み・胸元の時空結晶・二股杖</text><text x="1210" y="910" font-size="22" font-weight="700">MATERIALS</text><text x="1210" y="940" font-size="18">青緑旅装・淡色布・小さな時空結晶</text></g></svg>
