@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
+import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
@@ -442,7 +443,7 @@ for (let i = 0; i < 64; i += 1) {
   addMesh(new THREE.SphereGeometry(0.07, 8, 7), material(['#f2d5a0', '#e8a8a0', '#d5c3e8', '#f0e6c8'][i % 4]), x, 0.12, z).scale.y = 1.4;
 }
 
-function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager', variant = 0) {
+function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager', variant = 0, designId?: CharacterDesignId) {
   const group = new THREE.Group();
   const skinTone = kind === 'villager' ? ['#f0c6a4', '#d99e78', '#f5d5b5', '#ad765c', '#e8b18e', '#c98f70', '#f2cdb0', '#98684f'][variant % 8] : '#f3c6a5';
   const skin = material(skinTone, 0.72);
@@ -754,14 +755,58 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
     group.scale.set(builds[0], builds[1], builds[2]);
     group.userData.build = variant % 8;
   }
+  if (designId) {
+    const design = CHARACTER_DESIGNS[designId];
+    group.scale.set(...design.bodyScale);
+    group.userData.characterDesign = design;
+    const accent = material(design.palette.accent, 0.42, 0.42);
+    const secondary = material(design.palette.secondary, 0.72, 0.08);
+    // Large geometry cues make each silhouette readable beyond palette changes.
+    if (designId === 'seria') {
+      for (const side of [-1, 1]) {
+        const braid = addMesh(new THREE.CapsuleGeometry(0.075, 0.88, 6, 10), hair, side * 0.25, 1.35, -0.18, group);
+        braid.rotation.z = side * 0.12;
+        addMesh(new THREE.SphereGeometry(0.09, 10, 8), accent, side * 0.25, 0.86, -0.18, group);
+        const mantle = addMesh(new THREE.ConeGeometry(0.31, 0.98, 5), secondary, side * 0.22, 0.91, -0.28, group);
+        mantle.scale.set(0.68, 1, 0.22);
+        mantle.rotation.z = side * -0.08;
+      }
+      addMesh(new THREE.OctahedronGeometry(0.12), accent, 0, 1.48, 0.38, group);
+      const staff = new THREE.Group();
+      staff.position.set(-0.54, 0.2, 0.16);
+      group.add(staff);
+      addMesh(new THREE.CylinderGeometry(0.025, 0.035, 1.42, 8), secondary, 0, 0.72, 0, staff);
+      addMesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20), accent, 0, 1.48, 0, staff);
+    } else if (designId === 'rize') {
+      addMesh(new THREE.BoxGeometry(0.72, 0.82, 0.42), secondary, 0, 1.12, -0.42, group);
+      for (const side of [-1, 1]) addMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.58, 8), accent, side * 0.43, 1.2, -0.38, group);
+      const lens = addMesh(new THREE.TorusGeometry(0.18, 0.055, 8, 20), accent, 0.22, 2.1, 0.27, group);
+      lens.rotation.y = 0.18;
+      addMesh(new THREE.BoxGeometry(0.38, 0.13, 0.08), secondary, 0, 1.63, 0.32, group);
+      const gadget = addMesh(new THREE.BoxGeometry(0.18, 0.52, 0.2), accent, 0.48, 1.12, 0.14, group);
+      gadget.rotation.z = -0.24;
+    } else if (designId === 'gran') {
+      const shield = addMesh(new THREE.CylinderGeometry(0.42, 0.34, 0.12, 8), secondary, -0.62, 1.12, 0.12, group);
+      shield.rotation.z = Math.PI / 2;
+      addMesh(new THREE.ConeGeometry(0.12, 0.28, 6), accent, -0.62, 1.12, 0.2, group);
+      const pauldron = addMesh(new THREE.BoxGeometry(0.48, 0.3, 0.4), secondary, 0.42, 1.63, 0, group);
+      pauldron.rotation.z = -0.12;
+      addMesh(new THREE.BoxGeometry(0.68, 0.38, 0.12), secondary, 0, 0.62, 0.2, group);
+    } else if (designId === 'leon') {
+      const shoulder = addMesh(new THREE.BoxGeometry(0.5, 0.28, 0.42), secondary, -0.43, 1.58, 0, group);
+      shoulder.rotation.z = -0.16;
+      const chestLine = addMesh(new THREE.BoxGeometry(0.12, 0.68, 0.045), accent, -0.12, 1.23, 0.39, group);
+      chestLine.rotation.z = -0.34;
+    }
+  }
   group.userData.walkArms = walkArms;
   group.userData.walkLegs = walkLegs;
   return group;
 }
-const hero = makeCharacter('#263d59', '#20212b', 'hero');
+const hero = makeCharacter('#263d59', '#20212b', 'hero', 0, 'leon');
 hero.position.set(state.x, 0, state.z);
 scene.add(hero);
-const seria = makeCharacter('#477f91', '#d9b7a2', 'girl', 4);
+const seria = makeCharacter('#477f91', '#d9b7a2', 'girl', 4, 'seria');
 seria.position.set(state.x + 1.25, 0, state.z + 1.15);
 seria.visible = false;
 scene.add(seria);
@@ -777,7 +822,7 @@ let isHeroAttacking = false;
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
-const rize = makeCharacter('#8b6b9e', '#c9e6e6', 'girl');
+const rize = makeCharacter('#8b6b9e', '#c9e6e6', 'girl', 0, 'rize');
 rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
@@ -817,7 +862,7 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
   addBox(x, 1.95, -0.15, 0.16, 1.35, 0.16, '#624b3b', royalTown);
 }
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
-const gran = makeCharacter('#435b69', '#292d32', 'villager', 7);
+const gran = makeCharacter('#435b69', '#292d32', 'villager', 7, 'gran');
 gran.position.set(18, 0, -12.2);
 gran.scale.setScalar(1.08);
 scene.add(gran);
