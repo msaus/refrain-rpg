@@ -808,10 +808,13 @@ const characterLoader = new GLTFLoader();
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
 const loadCharacterModels = async () => {
   try {
-    const [maleAsset, femaleAsset] = await Promise.all([
+    const [maleAsset, femaleAsset, animationAsset] = await Promise.all([
       characterLoader.loadAsync('/assets/characters/villager-male.glb'),
-      characterLoader.loadAsync('/assets/characters/villager-female.glb')
+      characterLoader.loadAsync('/assets/characters/villager-female.glb'),
+      characterLoader.loadAsync('/assets/characters/animation-source.glb')
     ]);
+    const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
+    const walkClip = animationAsset.animations.find((clip) => /walk/i.test(clip.name));
     characterModelCache.male = maleAsset.scene;
     characterModelCache.female = femaleAsset.scene;
     const playerModel = cloneSkinnedModel(characterModelCache.male);
@@ -841,6 +844,14 @@ const loadCharacterModels = async () => {
     scene.add(playerModel);
     hero.visible = false;
     importedHeroVisual = playerModel as THREE.Group;
+    if (idleClip && walkClip) {
+      importedHeroMixer = new THREE.AnimationMixer(playerModel);
+      importedHeroIdleAction = importedHeroMixer.clipAction(idleClip);
+      importedHeroWalkAction = importedHeroMixer.clipAction(walkClip);
+      importedHeroIdleAction.play();
+      importedHeroWalkAction.play();
+      importedHeroWalkAction.setEffectiveWeight(0);
+    }
     villagers.forEach((person, index) => {
       const source = index % 3 === 1 ? characterModelCache.female! : characterModelCache.male!;
       const resident = cloneSkinnedModel(source);
@@ -848,6 +859,11 @@ const loadCharacterModels = async () => {
       resident.name = `QuaterniusResident${index + 1}`;
       person.group.clear();
       person.group.add(resident);
+      if (idleClip) {
+        const residentMixer = new THREE.AnimationMixer(resident);
+        residentMixer.clipAction(idleClip).play();
+        residentMixers.push(residentMixer);
+      }
       // Profession props are separate from the shared humanoid mesh so every
       // resident keeps a readable silhouette even when the base body is reused.
       const leather = material('#65432f', 0.05, 0.82);
@@ -895,6 +911,7 @@ const loadCharacterModels = async () => {
   }
 };
 let importedHeroVisual: THREE.Group | undefined;
+const residentMixers: THREE.AnimationMixer[] = [];
 void loadCharacterModels();
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
@@ -1306,6 +1323,7 @@ function animate() {
     importedHeroVisual.rotation.y = hero.rotation.y;
   }
   if (importedHeroMixer) importedHeroMixer.update(delta);
+  residentMixers.forEach((mixer) => mixer.update(delta));
   if (importedHeroIdleAction && importedHeroWalkAction) {
     importedHeroIdleAction.setEffectiveWeight(1 - walkBlend);
     importedHeroWalkAction.setEffectiveWeight(walkBlend);
