@@ -654,6 +654,8 @@ $('load').addEventListener('click', () => {
 });
 
 const clock = new THREE.Clock();
+let walkPhase = 0;
+let walkBlend = 0;
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
@@ -678,13 +680,28 @@ function animate() {
   }
   updateInteractLabel();
   updateInterior();
-  const walkSwing = isWalking ? Math.sin(time * 10.5) * 0.58 : 0;
+  // Ease into and out of a continuous alternating gait instead of snapping limbs on/off.
+  walkBlend = THREE.MathUtils.damp(walkBlend, isWalking ? 1 : 0, 12, delta);
+  if (isWalking) walkPhase += delta * 10.8;
+  const stride = Math.sin(walkPhase);
+  const counterStride = Math.sin(walkPhase + Math.PI);
+  const gait = walkBlend;
   const arms = hero.userData.walkArms as THREE.Mesh[];
   const legs = hero.userData.walkLegs as THREE.Mesh[];
   const feet = hero.userData.walkFeet as THREE.Mesh[];
-  arms.forEach((arm, index) => { arm.rotation.x = walkSwing * (index === 0 ? 0.75 : -0.75); });
-  legs.forEach((leg, index) => { leg.rotation.x = walkSwing * (index === 0 ? -0.9 : 0.9); });
-  feet.forEach((foot, index) => { foot.rotation.x = walkSwing * (index === 0 ? -0.35 : 0.35); });
+  arms.forEach((arm, index) => {
+    const phase = index === 0 ? counterStride : stride;
+    arm.rotation.x = phase * 0.78 * gait;
+    arm.rotation.z = (index === 0 ? -1 : 1) * 0.1 * gait;
+  });
+  legs.forEach((leg, index) => {
+    const phase = index === 0 ? stride : counterStride;
+    leg.rotation.x = phase * 0.92 * gait;
+  });
+  feet.forEach((foot, index) => {
+    const phase = index === 0 ? stride : counterStride;
+    foot.rotation.x = -phase * 0.42 * gait;
+  });
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
     : undefined;
