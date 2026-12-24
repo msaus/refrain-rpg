@@ -802,6 +802,35 @@ scene.add(king);
 addMesh(new THREE.ConeGeometry(0.34, 0.38, 5), material('#d7b65f', 0.34, 0.62), 0, 2.42, 0, king);
 addMesh(new THREE.BoxGeometry(0.52, 0.13, 0.08), material('#d7b65f', 0.34, 0.62), 0, 2.2, 0.3, king);
 
+// Royal town: a compact market lane leads from the audience terrace toward the
+// blacksmith's workshop. The low-poly stalls are deliberately lightweight.
+const royalTown = new THREE.Group();
+royalTown.position.set(14, 0, -13);
+scene.add(royalTown);
+addBox(-3.8, 0.55, 0, 2.8, 1.1, 1.9, '#9a7656', royalTown);
+addBox(-3.8, 1.18, 0, 3.05, 0.18, 2.1, '#a94f46', royalTown);
+addBox(0, 0.48, -0.1, 2.4, 0.96, 1.8, '#8c6b50', royalTown);
+addBox(0, 1.08, -0.1, 2.65, 0.18, 2.0, '#547d78', royalTown);
+addBox(3.6, 0.62, 0, 3.1, 1.24, 2.1, '#76604d', royalTown);
+addBox(3.6, 1.35, 0, 3.35, 0.2, 2.35, '#6e4850', royalTown);
+for (const x of [-5.2, -2.4, 2.3, 4.9]) {
+  addBox(x, 1.95, -0.15, 0.16, 1.35, 0.16, '#624b3b', royalTown);
+}
+addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
+const gran = makeCharacter('#435b69', '#292d32', 'villager', 7);
+gran.position.set(18, 0, -12.2);
+gran.scale.setScalar(1.08);
+scene.add(gran);
+addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
+addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);
+const smithAnvil = new THREE.Group();
+smithAnvil.position.set(17, 0, -15.5);
+scene.add(smithAnvil);
+addBox(0, 0.42, 0, 0.9, 0.8, 0.62, '#584b46', smithAnvil);
+addBox(0, 0.88, 0, 1.2, 0.18, 0.82, '#aab3b5', smithAnvil);
+addBox(0.48, 1.02, 0, 0.34, 0.14, 0.34, '#aab3b5', smithAnvil);
+collisionCircles.push({ x: 10.2, z: -13, radius: 1.4 }, { x: 17, z: -15.5, radius: 0.9 }, { x: 8.8, z: -13, radius: 1.1 });
+
 
 // The village is populated from the first frame: residents stand around the square,
 // talk around the plaza and work beside their homes instead of appearing only in cutscenes.
@@ -1226,9 +1255,10 @@ function updateInteractLabel() {
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
+  const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 
@@ -1242,6 +1272,7 @@ function updateHud() {
     '遺跡の紫色の結晶に近づいて「調べる」',
     '南の道にいるリゼに近づいて「話す」',
     '東の王城前にいる王に近づいて「謁見する」',
+    '王都の鍛冶場にいるグランに近づいて「話す」',
     '奥の大きな光輪に近づいて「調べる」',
     '第1章クリア'
   ][state.chapterStage];
@@ -1251,6 +1282,9 @@ function updateHud() {
   rize.visible = state.chapterStage >= 3;
   king.visible = state.chapterStage >= 4;
   kingCourt.visible = state.chapterStage >= 4;
+  royalTown.visible = state.chapterStage >= 4;
+  gran.visible = state.chapterStage >= 5;
+  smithAnvil.visible = state.chapterStage >= 4;
 }
 let openingIndex = 0;
 let openingTransitioning = false;
@@ -1377,15 +1411,24 @@ function interact() {
       { speaker: 'セリア', text: '私はセリアです。誰かの代わりではありません。それだけは、覚えておいてください。' },
       { speaker: '王', text: '……そうだな。今は問うまい。森の奥の光輪を調べよ。そなたたちの来た道に関わるものかもしれぬ。' }
     ]);
-  } else if (state.chapterStage === 5 && hero.position.distanceTo(portalPosition) < 5) {
+  } else if (state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5) {
     state = { ...state, chapterStage: 6 };
+    showDialogue([
+      { speaker: 'グラン', text: '王から話は聞いた。時環を調べるなら、道中の護衛は俺が引き受けよう。' },
+      { speaker: 'レオン', text: 'どうしてそこまで協力してくれるんだ？' },
+      { speaker: 'グラン', text: '昔、守れなかった仲間がいる。今度は目の前の仲間を見捨てたくない。それだけだ。' },
+      { speaker: 'セリア', text: 'ありがとう、グラン。一緒に来てくれると心強いよ。' },
+      { speaker: 'グラン', text: '礼は旅の途中で聞かせてもらう。さあ、時環へ向かおう。' }
+    ]);
+  } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, chapterStage: 7 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
     showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
     showMessage(target);
   }
   updateHud();
@@ -1670,6 +1713,12 @@ function animate() {
     bird.children.slice(1).forEach((wing, wingIndex) => { wing.rotation.z = (wingIndex === 0 ? -1 : 1) * (0.2 + Math.sin(time * 8 + index) * 0.48); });
   });
   elder.position.y = Math.sin(time * 1.5) * 0.025;
+  if (gran.visible) {
+    const granTarget = hero.position.clone().add(new THREE.Vector3(-1.45, 0, 1.5));
+    gran.position.lerp(granTarget, 1 - Math.pow(0.0008, delta));
+    gran.position.y = Math.abs(Math.sin(time * 1.45 + 1.1)) * 0.02;
+    gran.rotation.y = Math.atan2(hero.position.x - gran.position.x, hero.position.z - gran.position.z);
+  }
   if (seria.visible) {
     const companionTarget = hero.position.clone().add(new THREE.Vector3(1.25, 0, 1.15));
     seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));

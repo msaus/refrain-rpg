@@ -38,7 +38,7 @@ export function deserializeState(raw: string): GameState {
     x: clamp(p.x!, -22, 22), z: clamp(p.z!, -30, 20),
     hp: clamp(p.hp!, 0, 100), mp: clamp(p.mp!, 0, 30),
     memory: clamp(Math.floor(p.memory!), 0, 4),
-    chapterStage: clamp(Math.floor(p.chapterStage!), 0, 6),
+    chapterStage: clamp(Math.floor(p.chapterStage!), 0, 7),
     dialogueOpen: Boolean(p.dialogueOpen)
   };
 }
