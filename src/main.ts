@@ -1123,6 +1123,7 @@ let battleTurn = 0;
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
 let enemyLunge = 0;
+let enemyLungeOrigin: THREE.Vector3 | null = null;
 
 type HitEffect = { group: THREE.Group; age: number; duration: number; materials: THREE.Material[] };
 const hitEffects: HitEffect[] = [];
@@ -1591,6 +1592,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
     state = { ...state, hp: Math.max(1, state.hp - counterDamage) };
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
+    enemyLungeOrigin = forestBeast.position.clone();
   }
   updateHud();
   showMessage(counterDamage > 0 ? `${message} 獣の反撃を受けた（HP -${counterDamage}）。` : message);
@@ -1698,7 +1700,15 @@ function animate() {
       battleMotions.splice(i, 1);
     }
   }
-  if (enemyLunge > 0) enemyLunge = Math.max(0, enemyLunge - delta * 2.8);
+  if (enemyLunge > 0 && enemyLungeOrigin) {
+    enemyLunge = Math.max(0, enemyLunge - delta * 2.8);
+    const lungeProgress = 1 - enemyLunge;
+    forestBeast.position.lerpVectors(enemyLungeOrigin, enemyLungeOrigin.clone().add(new THREE.Vector3(0, 0, 0.7)), Math.sin(lungeProgress * Math.PI));
+    if (enemyLunge === 0) {
+      forestBeast.position.copy(enemyLungeOrigin);
+      enemyLungeOrigin = null;
+    }
+  }
   for (let i = hitEffects.length - 1; i >= 0; i -= 1) {
     const effect = hitEffects[i];
     effect.age += delta;
@@ -1837,13 +1847,15 @@ function animate() {
     bird.children.slice(1).forEach((wing, wingIndex) => { wing.rotation.z = (wingIndex === 0 ? -1 : 1) * (0.2 + Math.sin(time * 8 + index) * 0.48); });
   });
   elder.position.y = Math.sin(time * 1.5) * 0.025;
-  if (gran.visible) {
+  const granMotionActive = battleMotions.some((motion) => motion.actor === gran);
+  const seriaMotionActive = battleMotions.some((motion) => motion.actor === seria);
+  if (gran.visible && !granMotionActive) {
     const granTarget = hero.position.clone().add(new THREE.Vector3(-1.45, 0, 1.5));
     gran.position.lerp(granTarget, 1 - Math.pow(0.0008, delta));
     gran.position.y = Math.abs(Math.sin(time * 1.45 + 1.1)) * 0.02;
     gran.rotation.y = Math.atan2(hero.position.x - gran.position.x, hero.position.z - gran.position.z);
   }
-  if (seria.visible) {
+  if (seria.visible && !seriaMotionActive) {
     const companionTarget = hero.position.clone().add(new THREE.Vector3(1.25, 0, 1.15));
     seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));
     seria.position.y = Math.abs(Math.sin(time * 1.7 + 0.8)) * 0.025;
@@ -1851,8 +1863,6 @@ function animate() {
   }
   if (forestBattle) {
     forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
-    forestBeast.position.x += (hero.position.x - forestBeast.position.x) * 0;
-    forestBeast.position.z += enemyLunge * delta * 0.7;
   } else {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
