@@ -809,8 +809,8 @@ const villagers = [
 const characterLoader = new GLTFLoader();
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
 const buildDressedCharacter = (
-  headSource: THREE.Group,
-  outfitSource: THREE.Group,
+  headSource: THREE.Object3D,
+  outfitSource: THREE.Object3D,
   outfitPrefix: 'Peasant' | 'Ranger',
   scale: number,
   name: string
@@ -854,8 +854,8 @@ const buildDressedCharacter = (
 };
 
 const attachRiggedAccessories = (
-  character: THREE.Group,
-  source: THREE.Group,
+  character: THREE.Object3D,
+  source: THREE.Object3D,
   selectedNames: readonly string[],
   tint: string
 ) => {
