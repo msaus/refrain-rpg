@@ -439,7 +439,7 @@ for (let i = 0; i < 64; i += 1) {
   addMesh(new THREE.SphereGeometry(0.07, 8, 7), material(['#f2d5a0', '#e8a8a0', '#d5c3e8', '#f0e6c8'][i % 4]), x, 0.12, z).scale.y = 1.4;
 }
 
-function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl') {
+function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager', variant = 0) {
   const group = new THREE.Group();
   const skin = material('#f3c6a5', 0.72);
   const dark = material('#332b32');
@@ -556,11 +556,45 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
     addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), material('#8a6546'), 0, 2.37, 0, group);
     addMesh(new THREE.CylinderGeometry(0.045, 0.06, 1.4, 8), material('#72563d'), 0.48, 0.7, 0.12, group);
     addMesh(new THREE.SphereGeometry(0.13, 12, 10), material('#e2d0b4'), 0, 1.78, 0.27, group);
-  } else {
+  } else if (kind === 'girl') {
     addMesh(new THREE.TorusGeometry(0.37, 0.09, 8, 18), material('#75c7d0'), 0, 1.7, 0, group).rotation.x = Math.PI / 2;
     addMesh(new THREE.ConeGeometry(0.13, 0.3, 8), material('#d9b36d'), 0, 2.35, -0.03, group);
     const sideLock = addMesh(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), hair, 0.29, 1.84, -0.02, group);
     sideLock.rotation.z = -0.2;
+  } else {
+    // Each resident receives a trade-specific silhouette and wearable details.
+    const accent = material(['#d8b36d', '#b9d5d0', '#c77b62', '#d5c4a1'][variant % 4], 0.48, 0.18);
+    const leather = material('#49352c', 0.82);
+    addMesh(new THREE.TorusGeometry(0.29, 0.055, 8, 24), accent, 0, 1.13, 0, group).rotation.x = Math.PI / 2;
+    if (variant % 4 === 0) {
+      // Market keeper: broad cloth cap and a cross-body satchel.
+      const cap = addMesh(new THREE.SphereGeometry(0.39, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), accent, 0, 2.17, -0.015, group);
+      cap.scale.y = 0.62;
+      addMesh(new THREE.CylinderGeometry(0.38, 0.38, 0.055, 20), accent, 0, 2.12, 0, group);
+      addMesh(new THREE.BoxGeometry(0.18, 0.58, 0.13), leather, -0.32, 1.16, 0.19, group).rotation.z = -0.45;
+      addMesh(new THREE.BoxGeometry(0.34, 0.3, 0.18), accent, -0.42, 0.86, 0.22, group);
+    } else if (variant % 4 === 1) {
+      // Village craftsperson: tied hair, leather apron and tool belt.
+      addMesh(new THREE.SphereGeometry(0.16, 12, 10), hair, 0, 2.18, -0.29, group);
+      addMesh(new THREE.BoxGeometry(0.48, 0.62, 0.055), leather, 0, 1.08, 0.31, group);
+      addMesh(new THREE.BoxGeometry(0.54, 0.09, 0.08), accent, 0, 0.84, 0.34, group);
+      addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), accent, 0.38, 1.08, 0.16, group).rotation.z = -0.25;
+    } else if (variant % 4 === 2) {
+      // Young courier: hood, shoulder wrap and a small travel pack.
+      const hood = addMesh(new THREE.SphereGeometry(0.4, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), cloth, 0, 2.12, -0.075, group);
+      hood.scale.set(1.08, 1.05, 0.95);
+      addMesh(new THREE.BoxGeometry(0.5, 0.22, 0.24), accent, 0, 1.58, -0.02, group);
+      addMesh(new THREE.BoxGeometry(0.42, 0.48, 0.22), leather, 0, 1.12, -0.34, group);
+    } else {
+      // Herbalist: head scarf, layered shoulder shawl and a herb pouch.
+      addMesh(new THREE.TorusGeometry(0.34, 0.075, 8, 24), accent, 0, 2.18, 0, group).rotation.x = Math.PI / 2;
+      addMesh(new THREE.BoxGeometry(0.72, 0.2, 0.36), accent, 0, 1.54, -0.015, group);
+      addMesh(new THREE.BoxGeometry(0.28, 0.28, 0.18), leather, 0.34, 0.92, 0.2, group);
+      for (let leaf = 0; leaf < 3; leaf += 1) {
+        const sprig = addMesh(new THREE.ConeGeometry(0.045, 0.24, 5), material('#78965d'), 0.28 + leaf * 0.07, 1.12, 0.2, group);
+        sprig.rotation.z = -0.35 + leaf * 0.28;
+      }
+    }
   }
   group.userData.walkArms = walkArms;
   group.userData.walkLegs = walkLegs;
@@ -589,14 +623,14 @@ scene.add(rize);
 const villagers = [
   { x: -5.8, z: 1.4, coat: '#a64f42', hair: '#382b2a', kind: 'elder' as const, turn: 0.8 },
   { x: 5.6, z: 2.1, coat: '#477b68', hair: '#4a3027', kind: 'girl' as const, turn: -0.8 },
-  { x: -5.4, z: -6.2, coat: '#c18a42', hair: '#302b35', kind: 'hero' as const, turn: 0.3 },
+  { x: -5.4, z: -6.2, coat: '#c18a42', hair: '#302b35', kind: 'villager' as const, turn: 0.3 },
   { x: 6.2, z: -7.2, coat: '#526b9a', hair: '#b28a55', kind: 'elder' as const, turn: 2.4 },
   { x: -7.0, z: 7.0, coat: '#8b5b86', hair: '#302b35', kind: 'girl' as const, turn: -1.8 },
-  { x: 7.2, z: 7.3, coat: '#b5a06b', hair: '#513a2b', kind: 'hero' as const, turn: 1.7 },
+  { x: 7.2, z: 7.3, coat: '#b5a06b', hair: '#513a2b', kind: 'villager' as const, turn: 1.7 },
   { x: 2.6, z: 5.8, coat: '#527d91', hair: '#3b302a', kind: 'girl' as const, turn: 3.0 },
   { x: -2.8, z: -8.2, coat: '#9a6c4d', hair: '#d0b58a', kind: 'elder' as const, turn: -2.7 }
 ].map((person, index) => {
-  const npc = makeCharacter(person.coat, person.hair, person.kind);
+  const npc = makeCharacter(person.coat, person.hair, person.kind, index);
   npc.position.set(person.x, 0, person.z);
   scene.add(npc);
   npc.rotation.y = person.turn;
