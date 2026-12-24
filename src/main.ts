@@ -461,7 +461,6 @@ function interact() {
     $('battle-action').hidden = false;
     $('objective').textContent = '時蝕の獣を倒す';
     showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
-  }
   } else if (state.chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8) {
     state = { ...state, chapterStage: 3, memory: 2 };
     showMessage('遺跡の壁画が目を覚ます。「時環を守る者、約束の場所へ」');
