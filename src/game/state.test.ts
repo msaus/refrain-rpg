@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { INITIAL_STATE, movePlayer, damagePlayer, healPlayer, useSkill, serializeState, deserializeState } from './state';
+
+describe('player movement', () => {
+  it('moves north when up is pressed', () => {
+    const next = movePlayer(INITIAL_STATE, 'up', 0.1);
+    expect(next.z).toBeLessThan(INITIAL_STATE.z);
+  });
+  it('moves in all four directions', () => {
+    expect(movePlayer(INITIAL_STATE,'down',.1).z).toBeGreaterThan(INITIAL_STATE.z);
+    expect(movePlayer(INITIAL_STATE,'left',.1).x).toBeLessThan(INITIAL_STATE.x);
+    expect(movePlayer(INITIAL_STATE,'right',.1).x).toBeGreaterThan(INITIAL_STATE.x);
+  });
+  it('does not move while dialogue is open', () => {
+    const state = { ...INITIAL_STATE, dialogueOpen: true };
+    expect(movePlayer(state,'up',.1)).toBe(state);
+  });
+  it('clamps the player inside the map', () => {
+    expect(movePlayer({ ...INITIAL_STATE, x: 22 },'right',.1).x).toBe(22);
+  });
+});
+describe('battle and status', () => {
+  it('reduces HP and never goes below zero', () => {
+    expect(damagePlayer(INITIAL_STATE, 25).hp).toBe(75);
+    expect(damagePlayer(INITIAL_STATE, 999).hp).toBe(0);
+  });
+  it('heals without exceeding maximum HP', () => {
+    expect(healPlayer({ ...INITIAL_STATE, hp: 90 }, 35).hp).toBe(100);
+  });
+  it('rejects a skill when MP is insufficient', () => {
+    expect(useSkill({ ...INITIAL_STATE, mp: 5 }).ok).toBe(false);
+  });
+  it('spends MP when skill can be used', () => {
+    expect(useSkill(INITIAL_STATE).state.mp).toBe(20);
+  });
+});
+describe('save data', () => {
+  it('round-trips the game state', () => {
+    const state = { ...INITIAL_STATE, x: 3, z: -4, hp: 77, chapterStage: 2 };
+    expect(deserializeState(serializeState(state))).toMatchObject(state);
+  });
+  it('rejects malformed save data', () => {
+    expect(() => deserializeState('{"hp":"high"}')).toThrow('Invalid save data');
+  });
+});
