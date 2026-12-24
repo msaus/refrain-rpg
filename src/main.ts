@@ -853,10 +853,44 @@ const buildDressedCharacter = (
   return character;
 };
 
+const attachRiggedAccessories = (
+  character: THREE.Group,
+  source: THREE.Group,
+  selectedNames: readonly string[],
+  tint: string
+) => {
+  let skeleton: THREE.Skeleton | undefined;
+  let bindMatrix = new THREE.Matrix4();
+  character.traverse((object) => {
+    if (object instanceof THREE.SkinnedMesh && !skeleton) {
+      skeleton = object.skeleton;
+      bindMatrix = object.bindMatrix.clone();
+    }
+  });
+  if (!skeleton) return;
+  const selected = new Set(selectedNames);
+  const accessories = cloneSkinnedModel(source);
+  accessories.traverse((object) => {
+    if (!(object instanceof THREE.SkinnedMesh) || !selected.has(object.name)) return;
+    object.bind(skeleton!, bindMatrix);
+    object.material = Array.isArray(object.material)
+      ? object.material.map((entry) => {
+          const copy = entry.clone();
+          if (copy instanceof THREE.MeshStandardMaterial) copy.color.multiply(new THREE.Color(tint));
+          return copy;
+        })
+      : object.material.clone();
+    object.castShadow = true;
+    object.receiveShadow = true;
+    character.add(object);
+  });
+};
+
 const loadCharacterModels = async () => {
   try {
     const [
-      maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant, animationAsset
+      maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
+      maleHair, femaleHair, headgear, animationAsset
     ] = await Promise.all([
       characterLoader.loadAsync('/assets/characters/villager-male.glb'),
       characterLoader.loadAsync('/assets/characters/villager-female.glb'),
@@ -864,6 +898,9 @@ const loadCharacterModels = async () => {
       characterLoader.loadAsync('/assets/characters/man-peasant.glb'),
       characterLoader.loadAsync('/assets/characters/woman-ranger.glb'),
       characterLoader.loadAsync('/assets/characters/woman-peasant.glb'),
+      characterLoader.loadAsync('/assets/characters/hair-male.glb'),
+      characterLoader.loadAsync('/assets/characters/hair-female.glb'),
+      characterLoader.loadAsync('/assets/characters/headgear-male.glb'),
       characterLoader.loadAsync('/assets/characters/animation-source.glb')
     ]);
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
@@ -874,6 +911,8 @@ const loadCharacterModels = async () => {
 
     const playerModel = buildDressedCharacter(maleHead.scene, maleRanger.scene, 'Ranger', 1.16, 'QuaterniusPlayerCharacter');
     playerModel.position.set(0, 0, 0);
+    attachRiggedAccessories(playerModel, maleHair.scene, ['Hair_Man_SidePart', 'Beard_Stubble'], '#4a3027');
+    attachRiggedAccessories(playerModel, headgear.scene, ['Iron_Helm'], '#b4bcc4');
     // A long mantle and a steel sword give the hero a recognisable silhouette.
     const mantle = new THREE.Mesh(
       new THREE.PlaneGeometry(0.78, 1.05, 6, 8),
@@ -932,6 +971,18 @@ const loadCharacterModels = async () => {
       });
       person.group.clear();
       person.group.add(resident);
+      const hairStyles = [
+        ['Hair_SimpleParted'], ['Hair_Woman_Long'], ['Hair_Man_TiedUp'], ['Hair_Buns'],
+        ['Hair_Man_SidePart', 'Beard_Stubble'], ['Hair_Woman_Long'], ['Hair_SidePart'], ['Hair_Buzzed', 'Beard_Short']
+      ] as const;
+      attachRiggedAccessories(
+        resident,
+        isFemale ? femaleHair.scene : maleHair.scene,
+        hairStyles[index],
+        ['#4a3027', '#9a6844', '#302b35', '#6c4a38', '#514039', '#d0a45e', '#382b2a', '#4a3027'][index]
+      );
+      if (isGuard) attachRiggedAccessories(resident, headgear.scene, ['Iron_Helm'], '#9ba8b2');
+      if (index === 6) attachRiggedAccessories(resident, headgear.scene, ['Circlet'], '#c4a35e');
       if (idleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
         residentMixer.clipAction(idleClip).play();
