@@ -133,7 +133,8 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
     const brace = addBox(side * 1.72, 0.98, 2.17, 1.35, 0.13, 0.13, '#49372f', house);
     brace.rotation.z = side * -0.55;
   }
-  addBox(0, 0.55, 2.17, 4.85, 0.17, 0.16, '#49372f', house);
+  addBox(-1.75, 0.55, 2.17, 1.35, 0.17, 0.16, '#49372f', house);
+  addBox(1.75, 0.55, 2.17, 1.35, 0.17, 0.16, '#49372f', house);
   addBox(0, 2.55, 2.17, 4.85, 0.18, 0.16, '#49372f', house);
 
   // Steep gabled roof with visible eaves and ridge.
