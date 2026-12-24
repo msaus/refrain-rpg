@@ -231,6 +231,16 @@ function registerInterior(x: number, z: number, rotation: number) {
   scene.add(group);
   // Warm timber floor, rug, bed, table, chairs, shelves and fireplace.
   addBox(0, 0.02, 0, 6.5, 0.08, 5.9, '#9a7654', group);
+  const addFurnitureBlocker = (lx: number, lz: number, radius: number) => {
+    const p = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation).add(new THREE.Vector3(x, 0, z));
+    collisionCircles.push({ x: p.x, z: p.z, radius });
+  };
+  // Keep the doorway clear while preventing the player from walking through furniture.
+  addFurnitureBlocker(-1.65, -1.55, 0.92);
+  addFurnitureBlocker(1.25, -0.35, 0.78);
+  addFurnitureBlocker(2.45, -1.7, 0.48);
+  addFurnitureBlocker(-2.55, 1.5, 0.52);
+  addFurnitureBlocker(2.55, 1.55, 0.35);
   addBox(0, 0.09, 0.35, 3.1, 0.035, 2.2, '#9b5650', group);
   addBox(-1.65, 0.55, -1.55, 1.65, 0.85, 2.0, '#76523e', group);
   addBox(-1.65, 1.02, -1.55, 1.7, 0.16, 2.05, '#e5d7b9', group);
@@ -379,7 +389,7 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   return group;
 }
 const hero = makeCharacter('#263d59', '#20212b', 'hero');
-hero.position.set(0, 13, 0);
+hero.position.set(0, 0, 0);
 scene.add(hero);
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
@@ -655,18 +665,21 @@ function animate() {
   arms.forEach((arm, index) => { arm.rotation.x = walkSwing * (index === 0 ? 0.75 : -0.75); });
   legs.forEach((leg, index) => { leg.rotation.x = walkSwing * (index === 0 ? -0.9 : 0.9); });
   feet.forEach((foot, index) => { foot.rotation.x = walkSwing * (index === 0 ? -0.35 : 0.35); });
-  const activeHouse = houses.find((house) => {
-    const local = house.worldToLocal(hero.position.clone());
-    return Math.abs(local.x) < 1.85 && Math.abs(local.z) < 1.45;
+  const activeHouse = activeInterior
+    ? houses[houseInteriors.indexOf(activeInterior)]
+    : undefined;
+  houses.forEach((house) => {
+    // Remove the opaque shell from view while inside; the separate furnished room remains visible.
+    house.visible = house !== activeHouse;
   });
-  houses.forEach((house) => house.children.forEach((part) => {
-    // Hide roof-level pieces while indoors so the camera can show the room clearly.
-    if (part.position.y > 2.7) part.visible = house !== activeHouse;
-  }));
-  const cameraOffset = activeHouse ? new THREE.Vector3(3.2, 4.2, 5.2) : new THREE.Vector3(4.8, 5.8, 8.2);
+  const cameraOffset = activeInterior
+    ? new THREE.Vector3(0, 7.2, 6.0)
+    : new THREE.Vector3(4.8, 5.8, 8.2);
   const desiredCamera = hero.position.clone().add(cameraOffset);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
-  const lookTarget = activeHouse ? hero.position.clone().add(new THREE.Vector3(0, 0.9, -0.7)) : hero.position.clone().add(new THREE.Vector3(0, 1, -1.8));
+  const lookTarget = activeInterior
+    ? new THREE.Vector3(activeInterior.x, 0.7, activeInterior.z)
+    : hero.position.clone().add(new THREE.Vector3(0, 1, -1.8));
   camera.lookAt(lookTarget);
   portal.rotation.y = Math.sin(time * 0.35) * 0.13;
   if (forestBeast.visible) {
