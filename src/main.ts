@@ -1120,6 +1120,9 @@ let enemyHp = 80;
 let enemyMaxHp = 80;
 let battlePurpose: 'forest' | 'party-trial' = 'forest';
 let battleTurn = 0;
+type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
+let battleMotions: BattleMotion[] = [];
+let enemyLunge = 0;
 
 type HitEffect = { group: THREE.Group; age: number; duration: number; materials: THREE.Material[] };
 const hitEffects: HitEffect[] = [];
@@ -1514,6 +1517,15 @@ document.addEventListener('visibilitychange', () => {
 $('interact').addEventListener('click', interact);
 $('dialogue-next').addEventListener('click', advanceDialogueView);
 $('opening-next').addEventListener('click', advanceOpening);
+function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
+  const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : hero;
+  const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
+  battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
+  if (action === 'combo') {
+    battleMotions.push({ actor: seria, action: 'combo', elapsed: 0, duration: 0.9, origin: seria.position.clone() });
+    battleMotions.push({ actor: gran, action: 'combo', elapsed: 0, duration: 0.9, origin: gran.position.clone() });
+  }
+}
 function finishBattle() {
   if (enemyHp > 0) return false;
   forestBattle = false;
@@ -1547,6 +1559,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
   state = result.state;
   battleTurn += 1;
+  animatePartyAction(action);
   let damage = 0;
   let message = '';
   if (action === 'leon') {
@@ -1574,7 +1587,11 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   forestBeast.rotation.y += 0.28;
   if (finishBattle()) return;
   const counterDamage = action === 'gran' ? 3 : action === 'combo' ? 0 : action === 'seria' ? 6 : 7;
-  if (counterDamage > 0) state = { ...state, hp: Math.max(1, state.hp - counterDamage) };
+  if (counterDamage > 0) {
+    state = { ...state, hp: Math.max(1, state.hp - counterDamage) };
+    battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
+    enemyLunge = 1;
+  }
   updateHud();
   showMessage(counterDamage > 0 ? `${message} 獣の反撃を受けた（HP -${counterDamage}）。` : message);
 }
@@ -1647,6 +1664,41 @@ function animate() {
     saveGame();
     autosaveElapsed = 0;
   }
+  for (let i = battleMotions.length - 1; i >= 0; i -= 1) {
+    const motion = battleMotions[i];
+    motion.elapsed += delta;
+    const progress = Math.min(1, motion.elapsed / motion.duration);
+    const pulse = Math.sin(progress * Math.PI);
+    const arms = motion.actor.userData.walkArms as THREE.Group[] | undefined;
+    const legs = motion.actor.userData.walkLegs as THREE.Group[] | undefined;
+    if (motion.action === 'slash') {
+      motion.actor.position.x = motion.origin.x - pulse * 0.55;
+      if (arms?.[0]) arms[0].rotation.x = -1.9 * pulse;
+      if (arms?.[1]) arms[1].rotation.x = 0.35 * pulse;
+    } else if (motion.action === 'heal') {
+      if (arms?.[0]) arms[0].rotation.x = -2.25 * pulse;
+      if (arms?.[1]) arms[1].rotation.x = -2.25 * pulse;
+      motion.actor.position.y = pulse * 0.18;
+    } else if (motion.action === 'guard') {
+      if (arms?.[0]) arms[0].rotation.x = -1.55 * pulse;
+      if (arms?.[1]) arms[1].rotation.x = -1.1 * pulse;
+      motion.actor.position.z = motion.origin.z - pulse * 0.2;
+    } else if (motion.action === 'combo') {
+      if (arms?.[0]) arms[0].rotation.x = -2.1 * pulse;
+      if (arms?.[1]) arms[1].rotation.x = -2.1 * pulse;
+      motion.actor.position.y = pulse * 0.24;
+    } else if (motion.action === 'hurt') {
+      motion.actor.position.x = motion.origin.x + Math.sin(progress * Math.PI * 3) * 0.12;
+    }
+    if (progress >= 1) {
+      motion.actor.position.copy(motion.origin);
+      motion.actor.position.y = motion.origin.y;
+      if (arms) arms.forEach((arm) => { arm.rotation.x = 0; arm.rotation.z = 0; });
+      if (legs) legs.forEach((leg) => { leg.rotation.x = 0; });
+      battleMotions.splice(i, 1);
+    }
+  }
+  if (enemyLunge > 0) enemyLunge = Math.max(0, enemyLunge - delta * 2.8);
   for (let i = hitEffects.length - 1; i >= 0; i -= 1) {
     const effect = hitEffects[i];
     effect.age += delta;
@@ -1794,6 +1846,13 @@ function animate() {
     seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));
     seria.position.y = Math.abs(Math.sin(time * 1.7 + 0.8)) * 0.025;
     seria.rotation.y = Math.atan2(hero.position.x - seria.position.x, hero.position.z - seria.position.z);
+  }
+  if (forestBattle) {
+    forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
+    forestBeast.position.x += (hero.position.x - forestBeast.position.x) * 0;
+    forestBeast.position.z += enemyLunge * delta * 0.7;
+  } else {
+    forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
   rize.position.y = Math.sin(time * 1.8) * 0.04;
   renderer.render(scene, camera);
