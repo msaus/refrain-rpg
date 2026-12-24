@@ -857,6 +857,9 @@ const loadCharacterModels = async () => {
       const resident = cloneSkinnedModel(source);
       resident.scale.setScalar(index % 4 === 0 ? 1.12 : 1.06);
       resident.name = `QuaterniusResident${index + 1}`;
+      person.group.traverse((object) => {
+        if (object instanceof THREE.Mesh) object.geometry.dispose();
+      });
       person.group.clear();
       person.group.add(resident);
       if (idleClip) {
