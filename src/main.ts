@@ -862,13 +862,20 @@ document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((button) => {
   const direction = button.dataset.dir as Direction;
   const down = (event: Event) => {
     event.preventDefault();
+    const pointer = event as PointerEvent;
+    if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
     held.add(direction);
     button.classList.add('pressed');
+    if (button.hasPointerCapture(pointer.pointerId) === false) {
+      button.setPointerCapture(pointer.pointerId);
+    }
   };
   const up = (event: Event) => {
     event.preventDefault();
     held.delete(direction);
     button.classList.remove('pressed');
+    const pointer = event as PointerEvent;
+    if (button.hasPointerCapture(pointer.pointerId)) button.releasePointerCapture(pointer.pointerId);
   };
   button.addEventListener('pointerdown', down);
   button.addEventListener('pointerup', up);
@@ -884,9 +891,14 @@ window.addEventListener('keydown', (event) => {
   }
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
-window.addEventListener('blur', () => {
+function releaseAllControls() {
   held.clear();
   keys.clear();
+  document.querySelectorAll<HTMLButtonElement>('[data-dir].pressed').forEach((button) => button.classList.remove('pressed'));
+}
+window.addEventListener('blur', releaseAllControls);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAllControls();
 });
 $('interact').addEventListener('click', interact);
 $('battle-action').addEventListener('click', () => {
@@ -910,10 +922,23 @@ $('battle-action').addEventListener('click', () => {
   updateHud();
   showMessage(`攻撃！ 獣のHP ${enemyHp}/80。反撃を受けた！`);
 });
-$('save').addEventListener('click', () => {
-  localStorage.setItem('refrain-ch1', serializeState(state));
-  showMessage('冒険の記録を保存しました');
+function saveGame(showFeedback = false) {
+  try {
+    localStorage.setItem('refrain-ch1', serializeState(state));
+    if (showFeedback) showMessage('冒険の記録を保存しました');
+    return true;
+  } catch {
+    if (showFeedback) showMessage('保存できませんでした。端末の空き容量を確認してください');
+    return false;
+  }
+}
+$('save').addEventListener('click', () => saveGame(true));
+// Preserve progress if Safari is closed, backgrounded, or the page is reloaded.
+window.addEventListener('pagehide', () => saveGame());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveGame();
 });
+let autosaveElapsed = 0;
 $('load').addEventListener('click', () => {
   const raw = localStorage.getItem('refrain-ch1');
   if (!raw) {
@@ -937,6 +962,11 @@ function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
+  autosaveElapsed += delta;
+  if (autosaveElapsed >= 30) {
+    saveGame();
+    autosaveElapsed = 0;
+  }
   for (let i = hitEffects.length - 1; i >= 0; i -= 1) {
     const effect = hitEffects[i];
     effect.age += delta;
