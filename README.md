@@ -28,3 +28,8 @@ Viteの `dist/` を静的アセットとして配信する構成にします。�
 - テスト: 移動4方向、会話中の移動停止、マップ境界、HP/MP、セーブデータ検証、Playwright起動/操作スモーク
 - 未実装: 完成版の会話演出、敵AI、戦闘UI、仲間加入、ダンジョン、章全体のシナリオ、音楽/アニメーション
 - iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。テストを実行したと偽っていません。
+
+
+## Character asset credit
+
+The player knight uses the **KayKit Knight** community asset by Kay Lousberg, distributed on GameCrew under the **CC0 1.0 Universal** license. The GLB includes a rigged humanoid skeleton and animation clips. Source: https://gamecrew.ai/library/community--model-knight-016c53
