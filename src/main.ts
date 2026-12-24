@@ -816,8 +816,12 @@ const buildDressedCharacter = (
   const character = cloneSkinnedModel(outfitSource);
   character.name = name;
   let bodySkeleton: THREE.Skeleton | undefined;
+  let bodyBindMatrix = new THREE.Matrix4();
   character.traverse((object) => {
-    if (object instanceof THREE.SkinnedMesh && !bodySkeleton) bodySkeleton = object.skeleton;
+    if (object instanceof THREE.SkinnedMesh && !bodySkeleton) {
+      bodySkeleton = object.skeleton;
+      bodyBindMatrix = object.bindMatrix.clone();
+    }
     if (object instanceof THREE.SkinnedMesh) {
       object.visible = object.name.startsWith(outfitPrefix + '_');
       object.castShadow = true;
@@ -830,7 +834,7 @@ const buildDressedCharacter = (
   const head = cloneSkinnedModel(headSource);
   head.traverse((object) => {
     if (!(object instanceof THREE.SkinnedMesh)) return;
-    object.bind(bodySkeleton!, new THREE.Matrix4());
+    object.bind(bodySkeleton!, bodyBindMatrix);
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
