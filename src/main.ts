@@ -103,8 +103,13 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   house.position.set(x, 0, z);
   house.rotation.y = rotation;
   scene.add(house);
-  // Conservative footprint radius prevents the player entering the house walls.
-  collisionCircles.push({ x, z, radius: 2.75 });
+  // Block the outer walls while leaving a real doorway open. Transform local wall
+  // positions so collision remains aligned with each house's rotation.
+  const addHouseBlocker = (lx: number, lz: number, radius: number) => {
+    const p = new THREE.Vector3(lx, 0, lz).applyEuler(house.rotation).add(house.position);
+    collisionCircles.push({ x: p.x, z: p.z, radius });
+  };
+  [[-2.15, -1.75, 0.72], [2.15, -1.75, 0.72], [-2.15, 1.75, 0.72], [2.15, 1.75, 0.72], [-2.35, 0, 0.72], [2.35, 0, 0.72], [0, -2.05, 1.85], [-1.45, 2.05, 0.62], [1.45, 2.05, 0.62]].forEach(([bx, bz, radius]) => addHouseBlocker(bx, bz, radius));
 
   const stone = material('#827d70');
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
@@ -112,7 +117,14 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   const stoneBase = addMesh(new THREE.BoxGeometry(5.5, 0.48, 4.7), stone, 0, 0.24, 0, house);
   stoneBase.castShadow = false;
 
-  addBox(0, 1.55, 0, 5.0, 2.25, 4.2, wallColor, house);
+  // Split wall meshes leave a walkable entrance instead of sealing the whole house.
+  addBox(-2.3, 1.55, 0, 0.4, 2.25, 4.2, wallColor, house);
+  addBox(2.3, 1.55, 0, 0.4, 2.25, 4.2, wallColor, house);
+  addBox(0, 1.55, -1.9, 4.2, 2.25, 0.4, wallColor, house);
+  addBox(-1.75, 1.55, 1.9, 1.1, 2.25, 0.4, wallColor, house);
+  addBox(1.75, 1.55, 1.9, 1.1, 2.25, 0.4, wallColor, house);
+  addBox(0, 2.48, 1.9, 2.4, 0.38, 0.4, wallColor, house);
+  addBox(0, 0.53, 0, 4.45, 0.1, 3.7, '#95866f', house);
   // Timber-framed facade: corner posts, floor beam and diagonal braces.
   for (const side of [-1, 1]) {
     addBox(side * 2.36, 1.62, 2.14, 0.18, 2.35, 0.16, '#49372f', house);
@@ -132,11 +144,15 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   addBox(-2.42, 2.2, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
   addBox(2.42, 2.2, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
 
-  // Front door with stone arch, handle and step.
-  addBox(0, 1.2, 2.19, 1.08, 1.75, 0.16, '#392b28', house);
-  addBox(0, 1.2, 2.29, 0.82, 1.56, 0.08, '#805338', house);
-  addBox(0, 1.2, 2.34, 0.08, 1.52, 0.035, '#c59a60', house);
-  addMesh(new THREE.SphereGeometry(0.065, 10, 8), material('#f2d28b', 0.28, 0.72), 0.27, 1.18, 2.4, house);
+  // The door is hinged open so the entrance is visually obvious and passable.
+  const openDoor = new THREE.Group();
+  openDoor.position.set(-0.55, 0, 2.08);
+  openDoor.rotation.y = -Math.PI / 2;
+  house.add(openDoor);
+  addBox(0.42, 1.2, 0, 0.84, 1.75, 0.1, '#392b28', openDoor);
+  addBox(0.42, 1.2, 0.07, 0.7, 1.56, 0.06, '#805338', openDoor);
+  addBox(0.42, 1.2, 0.11, 0.07, 1.5, 0.025, '#c59a60', openDoor);
+  addMesh(new THREE.SphereGeometry(0.065, 10, 8), material('#f2d28b', 0.28, 0.72), 0.72, 1.18, 0.15, openDoor);
   addBox(0, 0.16, 2.58, 1.5, 0.28, 0.85, '#a99a82', house);
   addMesh(new THREE.TorusGeometry(0.62, 0.12, 8, 24, Math.PI), trim, 0, 2.08, 2.2, house);
 
@@ -178,14 +194,7 @@ addHouse(-11, 9, '#c99f7d', '#76534b', 0.1);
 addHouse(12, 10, '#d8c8a6', '#8a6848', -0.2);
 
 
-collisionCircles.push({ x: 0, z: -2, radius: 2.35 });
-const fountain = new THREE.Group();
-fountain.position.set(0, 0, -2);
-scene.add(fountain);
-addMesh(new THREE.CylinderGeometry(2.05, 2.25, 0.55, 32), material('#9daead'), 0, 0.3, 0, fountain);
-const water = addMesh(new THREE.CylinderGeometry(1.72, 1.72, 0.12, 32), material('#50b8ca', 0.2, 0.25), 0, 0.64, 0, fountain);
-addMesh(new THREE.CylinderGeometry(0.22, 0.3, 1.1, 12), material('#a9b8b4'), 0, 1.1, 0, fountain);
-addMesh(new THREE.SphereGeometry(0.27, 16, 12), material('#e4d4a5'), 0, 1.72, 0, fountain);
+// The central raised fountain was removed: it obscured the plaza and had no story or gameplay purpose.
 for (let i = 0; i < 8; i += 1) {
   const angle = i * Math.PI / 4;
   const lantern = new THREE.Group();
@@ -433,7 +442,18 @@ function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('objective').textContent = ['村長に話しかける', '森の記憶片を探す', '古代遺跡を調べる', '時環の少女を探す', '時環に触れる', '第1章クリア'][state.chapterStage];
+  $('objective').textContent = [
+    '村長に近づいて「話す」',
+    '森の青白い結晶に近づいて「調べる」',
+    '遺跡の紫色の結晶に近づいて「調べる」',
+    '南の道にいるリゼに近づいて「話す」',
+    '奥の大きな光輪に近づいて「調べる」',
+    '第1章クリア'
+  ][state.chapterStage];
+  const interactButton = $('interact') as HTMLButtonElement;
+  const nearElder = hero.position.distanceTo(elder.position) < 3.8;
+  const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
+  interactButton.textContent = nearElder || nearRize ? '話す' : '調べる';
   forestMarker.group.visible = state.chapterStage === 1;
   ruinMarker.group.visible = state.chapterStage === 2;
   rize.visible = state.chapterStage >= 3;
@@ -471,7 +491,8 @@ function interact() {
     state = { ...state, chapterStage: 5 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
   } else {
-    showMessage('目的地の光る目印に近づいて「調べる」を押そう');
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
+    showMessage(target);
   }
   updateHud();
 }
@@ -587,7 +608,6 @@ function animate() {
     const angle = index * Math.PI * 2 / portalParticles.length;
     particle.position.y = 3 + Math.sin(time * 1.8 + angle) * 2.1;
   });
-  water.position.y = 0.64 + Math.sin(time * 1.7) * 0.025;
   [forestMarker, ruinMarker].forEach((marker, index) => {
     marker.crystal.rotation.y += delta * (1 + index * 0.2);
     marker.crystal.position.y = 1.65 + Math.sin(time * 2 + index) * 0.16;
