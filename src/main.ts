@@ -638,6 +638,21 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
       }
     }
   }
+  if (kind === 'villager') {
+    // Individual proportions make residents read as different people, not palette swaps.
+    const builds = [
+      [1.13, 0.94, 1.04], // stocky merchant
+      [0.91, 1.13, 0.91], // tall craftswoman
+      [0.84, 0.88, 0.86], // short courier
+      [0.94, 0.91, 0.96], // petite herbalist
+      [1.2, 1.02, 1.12], // broad carpenter
+      [1.02, 1.04, 0.92], // athletic baker
+      [0.9, 1.08, 0.9], // thin scholar
+      [0.96, 1.18, 0.94] // tall guard
+    ][variant % 8];
+    group.scale.set(builds[0], builds[1], builds[2]);
+    group.userData.build = variant % 8;
+  }
   group.userData.walkArms = walkArms;
   group.userData.walkLegs = walkLegs;
   return group;
@@ -676,7 +691,7 @@ const villagers = [
   npc.position.set(person.x, 0, person.z);
   scene.add(npc);
   npc.rotation.y = person.turn;
-  npc.scale.setScalar(index % 3 === 0 ? 0.94 : index % 3 === 1 ? 0.86 : 1);
+  if (person.kind !== 'villager') npc.scale.setScalar(index % 3 === 0 ? 0.94 : index % 3 === 1 ? 0.86 : 1);
   return { group: npc, homeX: person.x, homeZ: person.z, phase: index * 1.7 };
 });
 
