@@ -30,6 +30,16 @@ Viteの `dist/` を静的アセットとして配信する構成にします。�
 - iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。テストを実行したと偽っていません。
 
 
-## Character asset credit
+## Character art and assets
 
-The player knight uses the **KayKit Knight** community asset by Kay Lousberg, distributed on GameCrew under the **CC0 1.0 Universal** license. The GLB includes a rigged humanoid skeleton and animation clips. Source: https://gamecrew.ai/library/community--model-knight-016c53
+The current player and village residents are bespoke Three.js procedural characters. The village has eight profession-specific resident variants with different proportions, faces, hairstyles, clothing, and equipment. Their idle gestures and ambient movement are animated in the scene.
+
+A separate concept-art sheet was generated as a visual direction reference. It is not currently shipped as a runtime asset. AI-generated concept art is not a substitute for rigged 3D character models; the runtime characters remain procedural until suitable redistributable models are integrated.
+
+### Candidate free character resources
+
+- [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) — CC0, humanoid rig, GLTF/FBX/Blend, optimized game topology. Confirm the exact downloaded Standard pack contents before integration.
+- [Vinish.Dev Base Bodies](https://vinish.dev/free-3d-models/base-bodies) — GLB, rigged humanoid bodies, CC BY 4.0; attribution required.
+- [Vinish.Dev Character Animations](https://vinish.dev/free-3d-models/character-animations) — GLB animation clips, CC BY 4.0; attribution required.
+
+No external character model is currently bundled into the game. Any future integration must preserve license notices and be tested for mobile download size and animation compatibility.
