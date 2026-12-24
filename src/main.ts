@@ -637,6 +637,45 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
         sprig.rotation.z = -0.35 + leaf * 0.28;
       }
     }
+    // Four additional trade signatures complete the eight-person cast.
+    if (variant === 1) {
+      // Blacksmith: heavy shoulder guard and a visible hammer.
+      addMesh(new THREE.SphereGeometry(0.25, 12, 8), leather, -0.31, 1.62, 0, group).scale.set(1.25, 0.55, 1);
+      const hammer = new THREE.Group();
+      addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.48, 8), leather, 0, 0, 0, hammer);
+      addMesh(new THREE.BoxGeometry(0.28, 0.13, 0.16), accent, 0, 0.24, 0, hammer);
+      hammer.position.set(0.43, 1.18, 0.22);
+      hammer.rotation.z = -0.3;
+      group.add(hammer);
+    } else if (variant === 3) {
+      // Herbalist: vial belt and a leaf clasp.
+      for (let vial = 0; vial < 3; vial += 1) {
+        addMesh(new THREE.CylinderGeometry(0.045, 0.055, 0.16, 8), material(['#8eaf8a', '#b7a2cf', '#d2b66f'][vial]), -0.22 + vial * 0.22, 0.91, 0.32, group);
+      }
+      addMesh(new THREE.SphereGeometry(0.075, 8, 6), material('#8ea96a'), 0.12, 1.57, 0.22, group);
+    } else if (variant === 4) {
+      // Carpenter: crossed timber straps and a carpenter's square.
+      addMesh(new THREE.BoxGeometry(0.1, 0.65, 0.09), accent, -0.22, 1.18, 0.34, group).rotation.z = -0.28;
+      addMesh(new THREE.BoxGeometry(0.1, 0.42, 0.09), accent, 0.22, 1.18, 0.34, group).rotation.z = 0.28;
+      addMesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12, Math.PI / 2), gold, 0.4, 0.93, 0.24, group);
+    } else if (variant === 5) {
+      // Baker: flour-dusted apron and a basket of fresh loaves.
+      addMesh(new THREE.BoxGeometry(0.5, 0.58, 0.06), material('#e6d7b7'), 0, 1.08, 0.33, group);
+      addMesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), leather, 0.34, 0.83, 0.28, group).rotation.x = Math.PI / 2;
+      for (let loaf = 0; loaf < 2; loaf += 1) {
+        addMesh(new THREE.SphereGeometry(0.09, 10, 8), material('#c99554'), 0.28 + loaf * 0.12, 0.89, 0.29, group).scale.set(1.3, 0.7, 0.8);
+      }
+    } else if (variant === 6) {
+      // Scholar: high collar, shoulder cape and a leather-bound book.
+      addMesh(new THREE.BoxGeometry(0.64, 0.22, 0.38), material('#667b91'), 0, 1.57, -0.02, group);
+      addMesh(new THREE.BoxGeometry(0.24, 0.31, 0.07), leather, 0.34, 1.06, 0.28, group).rotation.z = -0.18;
+      addMesh(new THREE.BoxGeometry(0.2, 0.26, 0.025), material('#d9c49a'), 0.34, 1.06, 0.325, group);
+    } else if (variant === 7) {
+      // Guard: metal-trimmed cuirass, shield and sword hilt.
+      addMesh(new THREE.BoxGeometry(0.55, 0.55, 0.1), material('#687b88', 0.38, 0.55), 0, 1.22, 0.31, group);
+      addMesh(new THREE.BoxGeometry(0.38, 0.52, 0.12), accent, -0.46, 1.17, 0.18, group);
+      addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 8), gold, 0.4, 0.9, 0.2, group).rotation.z = Math.PI / 2;
+    }
   }
   if (kind === 'villager') {
     // Individual proportions make residents read as different people, not palette swaps.
