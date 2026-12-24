@@ -1082,6 +1082,24 @@ $('load').addEventListener('click', () => {
 const clock = new THREE.Clock();
 let walkPhase = 0;
 let walkBlend = 0;
+const personIndexGesture = (person: (typeof villagers)[number], armIndex: number, now: number) => {
+  const wave = Math.sin(now * 2.2 + person.phase);
+  switch (villagers.indexOf(person)) {
+    case 1: // Blacksmith: a measured hammering motion.
+      return { x: armIndex === 0 ? -0.18 + Math.max(0, wave) * 0.42 : 0, z: 0 };
+    case 3: // Herbalist: carefully tending a small vial.
+      return { x: armIndex === 1 ? -0.12 + wave * 0.08 : 0, z: armIndex === 1 ? 0.08 : 0 };
+    case 5: // Baker: hands move as if shaping dough.
+      return { x: -0.12 + wave * 0.1, z: (armIndex === 0 ? -1 : 1) * 0.08 };
+    case 6: // Scholar: periodically raises the book to read.
+      return { x: armIndex === 0 ? -0.22 + Math.max(0, wave) * 0.12 : 0, z: 0 };
+    case 7: // Guard: one hand rests near the sword.
+      return { x: armIndex === 0 ? -0.16 : 0, z: armIndex === 0 ? -0.06 : 0 };
+    default:
+      return { x: 0, z: 0 };
+  }
+};
+
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
@@ -1194,23 +1212,6 @@ function animate() {
     marker.crystal.position.y = 1.65 + Math.sin(time * 2 + index) * 0.16;
     marker.ring.rotation.z += delta * 0.3;
   });
-  const personIndexGesture = (person: (typeof villagers)[number], armIndex: number, now: number) => {
-    const wave = Math.sin(now * 2.2 + person.phase);
-    switch (villagers.indexOf(person)) {
-      case 1: // Blacksmith: a measured hammering motion.
-        return { x: armIndex === 0 ? -0.18 + Math.max(0, wave) * 0.42 : 0, z: 0 };
-      case 3: // Herbalist: carefully tending a small vial.
-        return { x: armIndex === 1 ? -0.12 + wave * 0.08 : 0, z: armIndex === 1 ? 0.08 : 0 };
-      case 5: // Baker: hands move as if shaping dough.
-        return { x: -0.12 + wave * 0.1, z: (armIndex === 0 ? -1 : 1) * 0.08 };
-      case 6: // Scholar: periodically raises the book to read.
-        return { x: armIndex === 0 ? -0.22 + Math.max(0, wave) * 0.12 : 0, z: 0 };
-      case 7: // Guard: one hand rests near the sword.
-        return { x: armIndex === 0 ? -0.16 : 0, z: armIndex === 0 ? -0.06 : 0 };
-      default:
-        return { x: 0, z: 0 };
-    }
-  };
   villagers.forEach((person) => {
     person.group.position.x = person.homeX + Math.sin(time * 0.34 + person.phase) * 0.28;
     person.group.position.z = person.homeZ + Math.cos(time * 0.29 + person.phase) * 0.22;
