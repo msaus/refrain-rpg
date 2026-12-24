@@ -818,6 +818,26 @@ const loadCharacterModels = async () => {
     playerModel.scale.setScalar(1.25);
     playerModel.position.set(0, 0, 0);
     playerModel.name = 'QuaterniusPlayerCharacter';
+    // Give the player a clear RPG silhouette: a cloth mantle and a visible
+    // steel sword are attached to the imported humanoid root.
+    const mantle = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.82, 1.18, 5, 7),
+      new THREE.MeshStandardMaterial({ color: '#542d3c', roughness: 0.92, side: THREE.DoubleSide })
+    );
+    mantle.position.set(0, 1.08, -0.24);
+    mantle.rotation.x = -0.08;
+    mantle.name = 'PlayerMantle';
+    playerModel.add(mantle);
+    const sword = new THREE.Group();
+    sword.name = 'PlayerSword';
+    const steel = material('#c8d5dc', 0.78, 0.24);
+    const gold = material('#d2ad63', 0.72, 0.3);
+    addMesh(new THREE.BoxGeometry(0.075, 0.88, 0.035), steel, 0, 0.48, 0, sword);
+    addMesh(new THREE.BoxGeometry(0.34, 0.07, 0.09), gold, 0, 0.02, 0, sword);
+    addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.25, 8), material('#49352d'), 0, -0.13, 0, sword);
+    sword.position.set(0.58, 0.86, 0.2);
+    sword.rotation.z = -0.18;
+    playerModel.add(sword);
     scene.add(playerModel);
     hero.visible = false;
     importedHeroVisual = playerModel as THREE.Group;
