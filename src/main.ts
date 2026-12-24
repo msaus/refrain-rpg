@@ -1421,7 +1421,7 @@ function interact() {
       { speaker: '王', text: '……そうだな。今は問うまい。森の奥の光輪を調べよ。そなたたちの来た道に関わるものかもしれぬ。' }
     ]);
   } else if (state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5) {
-    state = { ...state, chapterStage: 6 };
+    state = { ...state, chapterStage: 6, hp: 100, mp: 30 };
     showDialogue([
       { speaker: 'グラン', text: '王から話は聞いた。時環を調べるなら、道中の護衛は俺が引き受けよう。' },
       { speaker: 'レオン', text: 'どうしてそこまで協力してくれるんだ？' },
@@ -1539,7 +1539,7 @@ function finishBattle() {
 }
 function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   if (!forestBattle) return;
-  const costs = { leon: 8, seria: 10, gran: 8, combo: 18 };
+  const costs = { leon: 8, seria: 10, gran: 8, combo: 14 };
   const result = useSkill(state, costs[action]);
   if (!result.ok) {
     showMessage(`MPが足りない！ 必要MP：${costs[action]}`);
@@ -1560,12 +1560,12 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   } else if (action === 'seria') {
     state = healPlayer(state, 24);
     damage = 0;
-    message = 'セリアの「やすらぎ」！ レオンたちのHPを回復した。';
+    message = 'セリアの「やすらぎ」！ レオンのHPを回復した。';
   } else if (action === 'gran') {
     damage = 25;
     message = 'グランの「守りの一撃」！ 次の反撃を軽減する。';
   } else {
-    damage = 80;
+    damage = 110;
     message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
   }
   enemyHp = Math.max(0, enemyHp - damage);
