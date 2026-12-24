@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
+import { addEpicWorldBackdrop } from './game/epic-world';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -43,6 +44,7 @@ scene.add(sun);
 const fillLight = new THREE.DirectionalLight(0x91c9ff, 0.55);
 fillLight.position.set(14, 9, -18);
 scene.add(fillLight);
+addEpicWorldBackdrop(scene);
 
 const material = (color: string, roughness = 0.86, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
