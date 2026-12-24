@@ -895,6 +895,7 @@ function nearestVillager() {
   }
   return nearest;
 }
+const villagerNames = ['商人', '鍛冶職人', '配達人', '薬師', '大工', 'パン職人', '学者', '衛兵'];
 const villagerDialogue = [
   '商人「森の霧が濃くなってから、旅人がめっきり減ったよ。早く元に戻るといいね」',
   '鍛冶職人「剣は振るう者の心を映す。焦らず、足元を見て戦うんだ」',
@@ -908,8 +909,10 @@ const villagerDialogue = [
 function updateInteractLabel() {
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
-  const nearVillager = !!nearestVillager();
-  $('interact').textContent = nearElder || nearRize || nearVillager ? '話す' : '調べる';
+  const villager = nearestVillager();
+  const villagerIndex = villager ? villagers.indexOf(villager) : -1;
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  $('interact').textContent = label;
 }
 
 function updateHud() {
@@ -970,7 +973,7 @@ function interact() {
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
-    const index = villagers.findIndex((villager) => villager === person);
+    const index = villagers.indexOf(person);
     showMessage(villagerDialogue[index] ?? '村人「この村に、また穏やかな時間が戻りますように」');
   } else {
     const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
