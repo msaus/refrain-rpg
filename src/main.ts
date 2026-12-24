@@ -78,6 +78,7 @@ const roadCurve = new THREE.CatmullRomCurve3([
 addMesh(new THREE.TubeGeometry(roadCurve, 100, 2.05, 9, false), material('#c9b58e'), 0, 0, 0).castShadow = false;
 
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
+const houses: THREE.Group[] = [];
 function addTree(x: number, z: number, scale = 1) {
   collisionCircles.push({ x, z, radius: 0.82 * scale });
   const group = new THREE.Group();
@@ -102,12 +103,14 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   const house = new THREE.Group();
   house.position.set(x, 0, z);
   house.rotation.y = rotation;
+  house.scale.set(1.55, 1.25, 1.55);
   scene.add(house);
+  houses.push(house);
   // Block the outer walls while leaving a real doorway open. Transform local wall
   // positions so collision remains aligned with each house's rotation.
   const addHouseBlocker = (lx: number, lz: number, radius: number) => {
-    const p = new THREE.Vector3(lx, 0, lz).applyEuler(house.rotation).add(house.position);
-    collisionCircles.push({ x: p.x, z: p.z, radius });
+    const p = new THREE.Vector3(lx * house.scale.x, 0, lz * house.scale.z).applyEuler(house.rotation).add(house.position);
+    collisionCircles.push({ x: p.x, z: p.z, radius: radius * house.scale.x });
   };
   const houseBlockers: Array<[number, number, number]> = [[-2.15, -1.75, 0.72], [2.15, -1.75, 0.72], [-2.15, 1.75, 0.72], [2.15, 1.75, 0.72], [-2.35, 0, 0.72], [2.35, 0, 0.72], [0, -2.05, 0.75], [-1.45, 2.05, 0.62], [1.45, 2.05, 0.62]];
   houseBlockers.forEach(([bx, bz, radius]) => addHouseBlocker(bx, bz, radius));
@@ -126,6 +129,13 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   addBox(1.75, 1.55, 1.9, 1.1, 2.25, 0.4, wallColor, house);
   addBox(0, 2.48, 1.9, 2.4, 0.38, 0.4, wallColor, house);
   addBox(0, 0.53, 0, 4.45, 0.1, 3.7, '#95866f', house);
+  // Furnished, human-scale interior visible from the open entrance.
+  addBox(-0.95, 0.9, -0.65, 1.45, 0.72, 0.82, '#76533d', house);
+  addBox(-0.95, 1.29, -0.65, 1.5, 0.12, 0.88, '#b88a5b', house);
+  addBox(1.0, 0.78, -0.7, 0.95, 0.5, 0.82, '#6c4938', house);
+  addBox(1.0, 1.08, -0.7, 1.0, 0.12, 0.86, '#c39a69', house);
+  addBox(0, 0.78, -1.35, 0.75, 0.5, 0.55, '#8d684a', house);
+  addMesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({ color: '#ffd88e', emissive: '#ffad45', emissiveIntensity: 1.1 }), 0, 2.0, -0.8, house);
   // Timber-framed facade: corner posts, floor beam and diagonal braces.
   for (const side of [-1, 1]) {
     addBox(side * 2.36, 1.62, 2.14, 0.18, 2.35, 0.16, '#49372f', house);
@@ -326,7 +336,8 @@ function makeRavenHero() {
   group.userData.walkArms = arms; group.userData.walkLegs = legs; group.userData.walkFeet = feet;
   return group;
 }
-const hero = makeRavenHero();
+// The protagonist is a human adventurer with a visible face, hair, arms and legs.
+const hero = makeCharacter('#263d59', '#20212b', 'hero');
 hero.position.set(state.x, 0, state.z);
 scene.add(hero);
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
@@ -602,9 +613,19 @@ function animate() {
   arms.forEach((arm, index) => { arm.rotation.x = walkSwing * (index === 0 ? 0.75 : -0.75); });
   legs.forEach((leg, index) => { leg.rotation.x = walkSwing * (index === 0 ? -0.9 : 0.9); });
   feet.forEach((foot, index) => { foot.rotation.x = walkSwing * (index === 0 ? -0.35 : 0.35); });
-  const desiredCamera = new THREE.Vector3(hero.position.x + 7, hero.position.y + 7.2, hero.position.z + 10);
+  const activeHouse = houses.find((house) => {
+    const local = house.worldToLocal(hero.position.clone());
+    return Math.abs(local.x) < 1.85 && Math.abs(local.z) < 1.45;
+  });
+  houses.forEach((house) => house.children.forEach((part) => {
+    // Hide roof-level pieces while indoors so the camera can show the room clearly.
+    if (part.position.y > 2.7) part.visible = house !== activeHouse;
+  }));
+  const cameraOffset = activeHouse ? new THREE.Vector3(3.2, 4.2, 5.2) : new THREE.Vector3(4.8, 5.8, 8.2);
+  const desiredCamera = hero.position.clone().add(cameraOffset);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
-  camera.lookAt(hero.position.x, hero.position.y + 1, hero.position.z - 2);
+  const lookTarget = activeHouse ? hero.position.clone().add(new THREE.Vector3(0, 0.9, -0.7)) : hero.position.clone().add(new THREE.Vector3(0, 1, -1.8));
+  camera.lookAt(lookTarget);
   portal.rotation.y = Math.sin(time * 0.35) * 0.13;
   if (forestBeast.visible) {
     forestBeast.position.y = Math.abs(Math.sin(time * 2.6)) * 0.12;
