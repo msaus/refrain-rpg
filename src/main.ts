@@ -215,7 +215,6 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
     addBox(side * 2.53, 1.45, -0.55, 0.08, 1.7, 0.12, '#49372f', house);
     addMesh(new THREE.BoxGeometry(0.1, 0.62, 0.72), warmGlass, side * 2.53, 1.55, -0.5, house);
   }
-  house.scale.setScalar(HOUSE_SCALE);
   return house;
 }
 addHouse(-10, -2, '#d7bc94', '#765047', -0.12);
@@ -648,6 +647,7 @@ function animate() {
     hero.position.y = 0;
   }
   updateInteractLabel();
+  updateInterior();
   const walkSwing = isWalking ? Math.sin(time * 10.5) * 0.58 : 0;
   const arms = hero.userData.walkArms as THREE.Mesh[];
   const legs = hero.userData.walkLegs as THREE.Mesh[];
