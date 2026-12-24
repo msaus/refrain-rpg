@@ -799,8 +799,8 @@ const king = makeCharacter('#68404c', '#d8bd91', 'elder', 6);
 king.position.set(14, 0, -21.3);
 king.rotation.y = Math.PI;
 scene.add(king);
-addMesh(new THREE.ConeGeometry(0.34, 0.38, 5), material('#d7b65f', 0.34, 0.62), 14, 2.42, -21.3, king);
-addMesh(new THREE.BoxGeometry(0.52, 0.13, 0.08), material('#d7b65f', 0.34, 0.62), 14, 2.2, -21.0, king);
+addMesh(new THREE.ConeGeometry(0.34, 0.38, 5), material('#d7b65f', 0.34, 0.62), 0, 2.42, 0, king);
+addMesh(new THREE.BoxGeometry(0.52, 0.13, 0.08), material('#d7b65f', 0.34, 0.62), 0, 2.2, 0.3, king);
 
 
 // The village is populated from the first frame: residents stand around the square,
