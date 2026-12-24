@@ -883,10 +883,33 @@ function isBlocked(x: number, z: number): boolean {
   });
 }
 
+function nearestVillager() {
+  let nearest: (typeof villagers)[number] | undefined;
+  let nearestDistance = 2.8;
+  for (const person of villagers) {
+    const distance = hero.position.distanceTo(person.group.position);
+    if (distance < nearestDistance) {
+      nearest = person;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+const villagerDialogue = [
+  '商人「森の霧が濃くなってから、旅人がめっきり減ったよ。早く元に戻るといいね」',
+  '鍛冶職人「剣は振るう者の心を映す。焦らず、足元を見て戦うんだ」',
+  '配達人「南の道の先で、青い光が一瞬だけ空に昇るのを見たんだ」',
+  '薬師「時の乱れに触れた人は、古い記憶を夢に見ることがあるそうよ」',
+  '大工「遺跡の石は妙に冷たい。近づくと、木々まで静かになるんだ」',
+  'パン職人「焼きたてを食べていきなよ。旅の前には腹ごしらえが大事さ」',
+  '学者「村の古文書には『時環』という言葉がある。まだ解読の途中だよ」',
+  '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
+];
 function updateInteractLabel() {
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
-  $('interact').textContent = nearElder || nearRize ? '話す' : '調べる';
+  const nearVillager = !!nearestVillager();
+  $('interact').textContent = nearElder || nearRize || nearVillager ? '話す' : '調べる';
 }
 
 function updateHud() {
@@ -945,6 +968,13 @@ function interact() {
   } else if (state.chapterStage === 4 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 5 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
+  } else if (state.chapterStage === 4 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, chapterStage: 5 };
+    showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
+  } else if (nearestVillager()) {
+    const person = nearestVillager()!;
+    const index = villagers.findIndex((villager) => villager === person);
+    showMessage(villagerDialogue[index] ?? '村人「この村に、また穏やかな時間が戻りますように」');
   } else {
     const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
     showMessage(target);
