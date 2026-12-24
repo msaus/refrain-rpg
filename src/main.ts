@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
@@ -800,6 +802,42 @@ const villagers = [
   };
 });
 
+// Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
+// as a safe fallback until both GLBs have loaded; no third-party runtime requests.
+const characterLoader = new GLTFLoader();
+const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
+const loadCharacterModels = async () => {
+  try {
+    const [maleAsset, femaleAsset] = await Promise.all([
+      characterLoader.loadAsync('/assets/characters/villager-male.glb'),
+      characterLoader.loadAsync('/assets/characters/villager-female.glb')
+    ]);
+    characterModelCache.male = maleAsset.scene;
+    characterModelCache.female = femaleAsset.scene;
+    const playerModel = cloneSkinnedModel(characterModelCache.male);
+    playerModel.scale.setScalar(1.25);
+    playerModel.position.set(0, 0, 0);
+    playerModel.name = 'QuaterniusPlayerCharacter';
+    scene.add(playerModel);
+    hero.visible = false;
+    importedHeroVisual = playerModel;
+    villagers.forEach((person, index) => {
+      const source = index % 3 === 1 ? characterModelCache.female! : characterModelCache.male!;
+      const resident = cloneSkinnedModel(source);
+      resident.scale.setScalar(index % 4 === 0 ? 1.12 : 1.06);
+      resident.name = `QuaterniusResident${index + 1}`;
+      person.group.clear();
+      person.group.add(resident);
+      person.idleArms = [];
+      person.idleLegs = [];
+    });
+  } catch (error) {
+    console.warn('CC0 character models could not be loaded; using procedural fallback.', error);
+  }
+};
+let importedHeroVisual: THREE.Group | undefined;
+void loadCharacterModels();
+
 // A small flock of birds circles above the rooftops to make the village feel alive.
 const birds: THREE.Group[] = [];
 for (let i = 0; i < 5; i += 1) {
@@ -1203,6 +1241,10 @@ function animate() {
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
   } else {
     hero.position.y = 0;
+  }
+  if (importedHeroVisual) {
+    importedHeroVisual.position.set(hero.position.x, hero.position.y + (isWalking ? Math.abs(Math.sin(time * 10.8)) * 0.025 : Math.sin(time * 1.6) * 0.012), hero.position.z);
+    importedHeroVisual.rotation.y = hero.rotation.y;
   }
   if (importedHeroMixer) importedHeroMixer.update(delta);
   if (importedHeroIdleAction && importedHeroWalkAction) {
