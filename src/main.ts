@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
-import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
+import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -1117,6 +1117,8 @@ function makeMarker(x: number, z: number, color: string) {
 const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
+let enemyMaxHp = 80;
+let battlePurpose: 'forest' | 'party-trial' = 'forest';
 let battleTurn = 0;
 
 type HitEffect = { group: THREE.Group; age: number; duration: number; materials: THREE.Material[] };
@@ -1273,7 +1275,8 @@ function updateHud() {
     '南の道にいるリゼに近づいて「話す」',
     '東の王城前にいる王に近づいて「謁見する」',
     '王都の鍛冶場にいるグランに近づいて「話す」',
-    '奥の大きな光輪に近づいて「調べる」',
+    '時環の前で3人の力を試そう',
+    '時環を調べて次の時代へ',
     '第1章クリア'
   ][state.chapterStage];
   updateInteractLabel();
@@ -1361,8 +1364,8 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-hp').textContent = `${enemyHp} / 80`;
-  ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / 80 * 100)}%`;
+  $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
+  ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
 }
 
 function interact() {
@@ -1382,9 +1385,15 @@ function interact() {
     ]);
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
     forestBattle = true;
-    enemyHp = 80;
+    battlePurpose = 'forest';
+    enemyMaxHp = 80;
+    enemyHp = enemyMaxHp;
+    forestBeast.position.copy(forestPosition);
     forestBeast.visible = true;
     $('battle-action').hidden = false;
+    $('seria-skill').hidden = false;
+    $('gran-skill').hidden = state.chapterStage < 5;
+    $('combo-skill').hidden = state.chapterStage < 5;
     $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
@@ -1412,7 +1421,7 @@ function interact() {
       { speaker: '王', text: '……そうだな。今は問うまい。森の奥の光輪を調べよ。そなたたちの来た道に関わるものかもしれぬ。' }
     ]);
   } else if (state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5) {
-    state = { ...state, chapterStage: 6 };
+    state = { ...state, chapterStage: 6, hp: 100, mp: 30 };
     showDialogue([
       { speaker: 'グラン', text: '王から話は聞いた。時環を調べるなら、道中の護衛は俺が引き受けよう。' },
       { speaker: 'レオン', text: 'どうしてそこまで協力してくれるんだ？' },
@@ -1421,14 +1430,33 @@ function interact() {
       { speaker: 'グラン', text: '礼は旅の途中で聞かせてもらう。さあ、時環へ向かおう。' }
     ]);
   } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
-    state = { ...state, chapterStage: 7 };
+    forestBattle = true;
+    battlePurpose = 'party-trial';
+    enemyMaxHp = 150;
+    enemyHp = enemyMaxHp;
+    battleTurn = 0;
+    forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
+    forestBeast.visible = true;
+    $('battle-action').hidden = false;
+    $('seria-skill').hidden = false;
+    $('gran-skill').hidden = false;
+    $('combo-skill').hidden = false;
+    $('enemy-status').hidden = false;
+    updateEnemyHud();
+    $('objective').textContent = '時環の守護獣を3人で倒す';
+    showDialogue([
+      { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
+      { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
+    ]); 
+  } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
     showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
     showMessage(target);
   }
   updateHud();
@@ -1486,32 +1514,74 @@ document.addEventListener('visibilitychange', () => {
 $('interact').addEventListener('click', interact);
 $('dialogue-next').addEventListener('click', advanceDialogueView);
 $('opening-next').addEventListener('click', advanceOpening);
-$('battle-action').addEventListener('click', () => {
-  if (!forestBattle) return;
-  battleTurn += 1;
-  if (importedHeroAttackAction) {
-    isHeroAttacking = true;
-    importedHeroAttackAction.reset();
-    importedHeroAttackAction.play();
-  }
-  enemyHp = Math.max(0, enemyHp - 28);
-  spawnHitEffect();
-  updateEnemyHud();
-  forestBeast.rotation.y += 0.28;
-  if (enemyHp <= 0) {
-    forestBattle = false;
-    forestBeast.visible = false;
-    $('battle-action').hidden = true;
-    $('enemy-status').hidden = true;
+function finishBattle() {
+  if (enemyHp > 0) return false;
+  forestBattle = false;
+  forestBeast.visible = false;
+  $('battle-action').hidden = true;
+  $('seria-skill').hidden = true;
+  $('gran-skill').hidden = true;
+  $('combo-skill').hidden = true;
+  $('enemy-status').hidden = true;
+  if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
     showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
-    updateHud();
+  } else {
+    state = { ...state, chapterStage: 7, memory: 4 };
+    showDialogue([
+      { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
+      { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
+      { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]);
+  }
+  updateHud();
+  return true;
+}
+function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
+  if (!forestBattle) return;
+  const costs = { leon: 8, seria: 10, gran: 8, combo: 14 };
+  const result = useSkill(state, costs[action]);
+  if (!result.ok) {
+    showMessage(`MPが足りない！ 必要MP：${costs[action]}`);
     return;
   }
-  state = { ...state, hp: Math.max(1, state.hp - 7) };
+  state = result.state;
+  battleTurn += 1;
+  let damage = 0;
+  let message = '';
+  if (action === 'leon') {
+    damage = 42;
+    message = 'レオンの「蒼閃斬」！';
+    if (importedHeroAttackAction) {
+      isHeroAttacking = true;
+      importedHeroAttackAction.reset();
+      importedHeroAttackAction.play();
+    }
+  } else if (action === 'seria') {
+    state = healPlayer(state, 24);
+    damage = 0;
+    message = 'セリアの「やすらぎ」！ レオンのHPを回復した。';
+  } else if (action === 'gran') {
+    damage = 25;
+    message = 'グランの「守りの一撃」！ 次の反撃を軽減する。';
+  } else {
+    damage = 110;
+    message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
+  }
+  enemyHp = Math.max(0, enemyHp - damage);
+  if (damage > 0) spawnHitEffect();
+  updateEnemyHud();
+  forestBeast.rotation.y += 0.28;
+  if (finishBattle()) return;
+  const counterDamage = action === 'gran' ? 3 : action === 'combo' ? 0 : action === 'seria' ? 6 : 7;
+  if (counterDamage > 0) state = { ...state, hp: Math.max(1, state.hp - counterDamage) };
   updateHud();
-  showMessage(`攻撃！ 獣のHP ${enemyHp}/80。反撃を受けた！`);
-});
+  showMessage(counterDamage > 0 ? `${message} 獣の反撃を受けた（HP -${counterDamage}）。` : message);
+}
+$('battle-action').addEventListener('click', () => performPartyAction('leon'));
+$('seria-skill').addEventListener('click', () => performPartyAction('seria'));
+$('gran-skill').addEventListener('click', () => performPartyAction('gran'));
+$('combo-skill').addEventListener('click', () => performPartyAction('combo'));
 function saveGame(showFeedback = false) {
   try {
     localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
