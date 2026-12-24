@@ -1228,6 +1228,7 @@ function updateHud() {
   rize.visible = state.chapterStage >= 3;
 }
 let openingIndex = 0;
+let openingTransitioning = false;
 const openingLines = [
   { speaker: 'ナレーション', text: '超未来。人類は時空エネルギーの観測に成功し、世界の歴史を記録する研究施設を築いていた。' },
   { speaker: 'セリア', text: 'レオン、観測リングの出力が急上昇してる。昨日の予測値と全然違うよ！' },
@@ -1244,12 +1245,13 @@ function renderOpening() {
   $('opening-next').textContent = openingIndex === openingLines.length - 1 ? '時代を越える' : '次へ　▼';
 }
 function advanceOpening() {
-  if ($('opening').hidden) return;
+  if ($('opening').hidden || openingTransitioning) return;
   if (openingIndex < openingLines.length - 1) {
     openingIndex += 1;
     renderOpening();
     return;
   }
+  openingTransitioning = true;
   $('opening').classList.add('warping');
   window.setTimeout(() => {
     $('opening').hidden = true;
@@ -1386,6 +1388,7 @@ window.addEventListener('keydown', (event) => {
     advanceOpening();
     return;
   }
+  if (!$('opening').hidden) return;
   keys.add(key);
   if (key === ' ' || key === 'e' || key === 'enter') {
     event.preventDefault();
