@@ -109,7 +109,8 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
     const p = new THREE.Vector3(lx, 0, lz).applyEuler(house.rotation).add(house.position);
     collisionCircles.push({ x: p.x, z: p.z, radius });
   };
-  [[-2.15, -1.75, 0.72], [2.15, -1.75, 0.72], [-2.15, 1.75, 0.72], [2.15, 1.75, 0.72], [-2.35, 0, 0.72], [2.35, 0, 0.72], [0, -2.05, 1.85], [-1.45, 2.05, 0.62], [1.45, 2.05, 0.62]].forEach(([bx, bz, radius]) => addHouseBlocker(bx, bz, radius));
+  const houseBlockers: Array<[number, number, number]> = [[-2.15, -1.75, 0.72], [2.15, -1.75, 0.72], [-2.15, 1.75, 0.72], [2.15, 1.75, 0.72], [-2.35, 0, 0.72], [2.35, 0, 0.72], [0, -2.05, 0.75], [-1.45, 2.05, 0.62], [1.45, 2.05, 0.62]];
+  houseBlockers.forEach(([bx, bz, radius]) => addHouseBlocker(bx, bz, radius));
 
   const stone = material('#827d70');
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
@@ -336,7 +337,7 @@ rize.visible = false;
 scene.add(rize);
 
 // The village is populated from the first frame: residents stand around the square,
-// talk near the fountain and work beside their homes instead of appearing only in cutscenes.
+// talk around the plaza and work beside their homes instead of appearing only in cutscenes.
 const villagers = [
   { x: -5.8, z: 1.4, coat: '#a64f42', hair: '#382b2a', kind: 'elder' as const, turn: 0.8 },
   { x: 5.6, z: 2.1, coat: '#477b68', hair: '#4a3027', kind: 'girl' as const, turn: -0.8 },
@@ -438,6 +439,12 @@ function isBlocked(x: number, z: number): boolean {
   });
 }
 
+function updateInteractLabel() {
+  const nearElder = hero.position.distanceTo(elder.position) < 3.8;
+  const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
+  $('interact').textContent = nearElder || nearRize ? '話す' : '調べる';
+}
+
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
@@ -450,10 +457,7 @@ function updateHud() {
     '奥の大きな光輪に近づいて「調べる」',
     '第1章クリア'
   ][state.chapterStage];
-  const interactButton = $('interact') as HTMLButtonElement;
-  const nearElder = hero.position.distanceTo(elder.position) < 3.8;
-  const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
-  interactButton.textContent = nearElder || nearRize ? '話す' : '調べる';
+  updateInteractLabel();
   forestMarker.group.visible = state.chapterStage === 1;
   ruinMarker.group.visible = state.chapterStage === 2;
   rize.visible = state.chapterStage >= 3;
@@ -589,6 +593,7 @@ function animate() {
   } else {
     hero.position.y = 0;
   }
+  updateInteractLabel();
   const walkSwing = isWalking ? Math.sin(time * 10.5) * 0.58 : 0;
   const arms = hero.userData.walkArms as THREE.Mesh[];
   const legs = hero.userData.walkLegs as THREE.Mesh[];
