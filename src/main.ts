@@ -731,7 +731,14 @@ const villagers = [
   scene.add(npc);
   npc.rotation.y = person.turn;
   if (person.kind !== 'villager') npc.scale.setScalar(index % 3 === 0 ? 0.94 : index % 3 === 1 ? 0.86 : 1);
-  return { group: npc, homeX: person.x, homeZ: person.z, phase: index * 1.7 };
+  return {
+    group: npc,
+    homeX: person.x,
+    homeZ: person.z,
+    phase: index * 1.7,
+    idleArms: npc.userData.walkArms as THREE.Group[],
+    idleLegs: npc.userData.walkLegs as THREE.Group[]
+  };
 });
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
@@ -1160,8 +1167,17 @@ function animate() {
   villagers.forEach((person) => {
     person.group.position.x = person.homeX + Math.sin(time * 0.34 + person.phase) * 0.28;
     person.group.position.z = person.homeZ + Math.cos(time * 0.29 + person.phase) * 0.22;
+    const idle = time * 0.72 + person.phase;
     person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
+    // Subtle, offset gestures keep the residents from looking like frozen statues.
+    person.idleArms.forEach((arm, armIndex) => {
+      arm.rotation.x = Math.sin(idle + armIndex * Math.PI) * 0.055;
+      arm.rotation.z = (armIndex === 0 ? -1 : 1) * (0.025 + Math.sin(idle * 0.6 + person.phase) * 0.018);
+    });
+    person.idleLegs.forEach((leg, legIndex) => {
+      leg.rotation.x = Math.sin(idle * 0.45 + legIndex * Math.PI) * 0.012;
+    });
   });
   birds.forEach((bird, index) => {
     const phase = time * 0.32 + index * 1.25;
