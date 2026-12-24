@@ -679,6 +679,29 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let battleTurn = 0;
+
+type HitEffect = { group: THREE.Group; age: number; duration: number; materials: THREE.Material[] };
+const hitEffects: HitEffect[] = [];
+function spawnHitEffect() {
+  const group = new THREE.Group();
+  group.position.copy(forestBeast.position).add(new THREE.Vector3(0, 1.25, 0.65));
+  group.rotation.y = -0.45 + battleTurn * 0.31;
+  const slashMaterial = new THREE.MeshBasicMaterial({ color: '#d9fbff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const slash = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.075, 8, 32, Math.PI * 1.45), slashMaterial);
+  slash.rotation.z = -0.35;
+  group.add(slash);
+  const materials: THREE.Material[] = [slashMaterial];
+  for (let i = 0; i < 9; i += 1) {
+    const angle = i / 9 * Math.PI * 2;
+    const sparkMaterial = new THREE.MeshBasicMaterial({ color: i % 2 ? '#8feaff' : '#fff0b2', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.045 + (i % 3) * 0.018, 7, 6), sparkMaterial);
+    spark.position.set(Math.cos(angle) * 0.72, Math.sin(angle) * 0.62, (i % 3 - 1) * 0.12);
+    group.add(spark);
+    materials.push(sparkMaterial);
+  }
+  scene.add(group);
+  hitEffects.push({ group, age: 0, duration: 0.34, materials });
+}
 const forestBeast = new THREE.Group();
 forestBeast.position.set(-9, 0, -13);
 scene.add(forestBeast);
@@ -870,6 +893,7 @@ $('battle-action').addEventListener('click', () => {
   if (!forestBattle) return;
   battleTurn += 1;
   enemyHp = Math.max(0, enemyHp - 28);
+  spawnHitEffect();
   updateEnemyHud();
   forestBeast.rotation.y += 0.28;
   if (enemyHp <= 0) {
@@ -913,6 +937,24 @@ function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
+  for (let i = hitEffects.length - 1; i >= 0; i -= 1) {
+    const effect = hitEffects[i];
+    effect.age += delta;
+    const progress = Math.min(1, effect.age / effect.duration);
+    effect.group.scale.setScalar(0.72 + progress * 0.75);
+    effect.group.rotation.z += delta * 1.8;
+    effect.materials.forEach((mat) => {
+      if ('opacity' in mat) (mat as THREE.Material & { opacity: number }).opacity = 1 - progress;
+    });
+    if (progress >= 1) {
+      scene.remove(effect.group);
+      effect.group.traverse((object) => {
+        if (object instanceof THREE.Mesh) object.geometry.dispose();
+      });
+      effect.materials.forEach((mat) => mat.dispose());
+      hitEffects.splice(i, 1);
+    }
+  }
   let direction: Direction | undefined;
   if (held.has('up') || keys.has('w') || keys.has('arrowup')) direction = 'up';
   else if (held.has('down') || keys.has('s') || keys.has('arrowdown')) direction = 'down';
