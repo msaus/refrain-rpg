@@ -1117,6 +1117,8 @@ function makeMarker(x: number, z: number, color: string) {
 const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
+let enemyMaxHp = 80;
+let battlePurpose: 'forest' | 'party-trial' = 'forest';
 let battleTurn = 0;
 
 type HitEffect = { group: THREE.Group; age: number; duration: number; materials: THREE.Material[] };
@@ -1273,7 +1275,8 @@ function updateHud() {
     '南の道にいるリゼに近づいて「話す」',
     '東の王城前にいる王に近づいて「謁見する」',
     '王都の鍛冶場にいるグランに近づいて「話す」',
-    '奥の大きな光輪に近づいて「調べる」',
+    '時環の前で3人の力を試そう',
+    '時環を調べて次の時代へ',
     '第1章クリア'
   ][state.chapterStage];
   updateInteractLabel();
@@ -1361,8 +1364,8 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-hp').textContent = `${enemyHp} / 80`;
-  ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / 80 * 100)}%`;
+  $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
+  ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
 }
 
 function interact() {
@@ -1382,7 +1385,10 @@ function interact() {
     ]);
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
     forestBattle = true;
-    enemyHp = 80;
+    battlePurpose = 'forest';
+    enemyMaxHp = 80;
+    enemyHp = enemyMaxHp;
+    forestBeast.position.copy(forestPosition);
     forestBeast.visible = true;
     $('battle-action').hidden = false;
     $('seria-skill').hidden = false;
@@ -1424,14 +1430,33 @@ function interact() {
       { speaker: 'グラン', text: '礼は旅の途中で聞かせてもらう。さあ、時環へ向かおう。' }
     ]);
   } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
-    state = { ...state, chapterStage: 7 };
+    forestBattle = true;
+    battlePurpose = 'party-trial';
+    enemyMaxHp = 150;
+    enemyHp = enemyMaxHp;
+    battleTurn = 0;
+    forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
+    forestBeast.visible = true;
+    $('battle-action').hidden = false;
+    $('seria-skill').hidden = false;
+    $('gran-skill').hidden = false;
+    $('combo-skill').hidden = false;
+    $('enemy-status').hidden = false;
+    updateEnemyHud();
+    $('objective').textContent = '時環の守護獣を3人で倒す';
+    showDialogue([
+      { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
+      { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
+    ]); 
+  } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
     showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
     showMessage(target);
   }
   updateHud();
@@ -1498,8 +1523,17 @@ function finishBattle() {
   $('gran-skill').hidden = true;
   $('combo-skill').hidden = true;
   $('enemy-status').hidden = true;
-  state = { ...state, chapterStage: 2, memory: 1 };
-  showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
+  if (battlePurpose === 'forest') {
+    state = { ...state, chapterStage: 2, memory: 1 };
+    showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
+  } else {
+    state = { ...state, chapterStage: 7, memory: 4 };
+    showDialogue([
+      { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
+      { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
+      { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]);
+  }
   updateHud();
   return true;
 }
