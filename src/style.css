@@ -24,3 +24,6 @@ canvas{display:block;position:fixed;inset:0;z-index:0}
 button{cursor:pointer}
 @media(min-width:760px){.dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px)}.topbar strong{font-size:16px}.status{top:88px}}
 @media(max-height:620px){.status{top:68px}.dpad{grid-template-rows:repeat(2,36px)}.message{bottom:105px}.actions button{height:38px}}
+
+#battle-action{border-color:#ffb3a0;background:linear-gradient(145deg,#8c382fef,#431b24ef);box-shadow:0 5px 18px #7c1d1d66,inset 0 1px #ffffff35}
+#battle-action[hidden]{display:none}
