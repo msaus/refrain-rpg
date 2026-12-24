@@ -968,9 +968,6 @@ function interact() {
   } else if (state.chapterStage === 4 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 5 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
-  } else if (state.chapterStage === 4 && hero.position.distanceTo(portalPosition) < 5) {
-    state = { ...state, chapterStage: 5 };
-    showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.findIndex((villager) => villager === person);
