@@ -441,10 +441,11 @@ for (let i = 0; i < 64; i += 1) {
 
 function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager', variant = 0) {
   const group = new THREE.Group();
-  const skin = material('#f3c6a5', 0.72);
+  const skinTone = kind === 'villager' ? ['#f0c6a4', '#d99e78', '#f5d5b5', '#ad765c', '#e8b18e', '#c98f70', '#f2cdb0', '#98684f'][variant % 8] : '#f3c6a5';
+  const skin = material(skinTone, 0.72);
   const dark = material('#332b32');
   const eyeWhite = new THREE.MeshStandardMaterial({ color: '#fff8e9', roughness: 0.32 });
-  const iris = material(kind === 'girl' ? '#65b9c4' : '#527ba5', 0.3, 0.05);
+  const iris = material(kind === 'girl' ? '#65b9c4' : kind === 'villager' ? ['#527ba5', '#6b8a55', '#805b42', '#4f777d', '#8a684c', '#536b9a', '#6b7951', '#76546f'][variant % 8] : '#527ba5', 0.3, 0.05);
   const gold = material('#e6bd72', 0.35, 0.65);
   const cloth = material(coat);
   const hair = material(hairColor);
@@ -478,7 +479,8 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   }
 
   // Head and ears.
-  addMesh(new THREE.SphereGeometry(0.34, 24, 20), skin, 0, 1.99, 0, group);
+  const head = addMesh(new THREE.SphereGeometry(0.34, 24, 20), skin, 0, 1.99, 0, group);
+  if (kind === 'villager') head.scale.set([0.96, 1.04, 0.92, 1.08, 0.98, 1.02, 0.94, 1.06][variant % 8], [1.04, 0.96, 1.08, 0.94, 1.02, 0.98, 1.06, 0.92][variant % 8], 0.96);
   for (const side of [-1, 1]) {
     addMesh(new THREE.SphereGeometry(0.085, 12, 10), skin, side * 0.33, 1.98, 0, group);
     addMesh(new THREE.SphereGeometry(0.035, 10, 8), material('#c98778'), side * 0.365, 1.98, 0.025, group);
@@ -509,6 +511,46 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
     bang.rotation.z = (i - 2) * -0.13;
   }
   addMesh(new THREE.SphereGeometry(0.27, 16, 12), hair, 0, 2.0, -0.23, group);
+
+  if (kind === 'villager') {
+    // Eight distinct grooming profiles: buns, ponytails, curls, braids, beards and headwear.
+    const style = variant % 8;
+    if (style === 0) {
+      addMesh(new THREE.SphereGeometry(0.19, 14, 10), hair, 0.23, 2.22, -0.2, group);
+      addMesh(new THREE.CapsuleGeometry(0.055, 0.34, 5, 8), hair, 0.29, 1.91, -0.18, group).rotation.z = -0.18;
+    } else if (style === 1) {
+      const pony = addMesh(new THREE.CapsuleGeometry(0.09, 0.48, 5, 8), hair, -0.22, 1.91, -0.29, group);
+      pony.rotation.x = -0.35;
+      addMesh(new THREE.SphereGeometry(0.13, 12, 10), material('#d7b36d'), -0.22, 2.1, -0.27, group);
+    } else if (style === 2) {
+      for (let curl = 0; curl < 5; curl += 1) addMesh(new THREE.SphereGeometry(0.13, 10, 8), hair, (curl - 2) * 0.13, 2.27, -0.02, group);
+    } else if (style === 3) {
+      for (const side of [-1, 1]) {
+        const braid = addMesh(new THREE.CapsuleGeometry(0.07, 0.42, 5, 8), hair, side * 0.29, 1.83, -0.08, group);
+        braid.rotation.z = side * -0.12;
+        addMesh(new THREE.SphereGeometry(0.075, 10, 8), material('#d7b36d'), side * 0.29, 1.59, -0.08, group);
+      }
+    } else if (style === 4 || style === 6) {
+      addMesh(new THREE.ConeGeometry(0.22, 0.48, 8), hair, 0, 1.72, 0.18, group).rotation.x = -0.18;
+      if (style === 6) addMesh(new THREE.TorusGeometry(0.34, 0.045, 6, 20), material('#c69b5d'), 0, 2.17, 0, group).rotation.x = Math.PI / 2;
+    } else if (style === 5) {
+      addMesh(new THREE.TorusGeometry(0.35, 0.065, 8, 24), material('#c69b5d'), 0, 2.18, 0, group).rotation.x = Math.PI / 2;
+    } else {
+      addMesh(new THREE.SphereGeometry(0.16, 12, 10), hair, 0, 2.23, -0.19, group);
+      addMesh(new THREE.CapsuleGeometry(0.13, 0.25, 5, 8), hair, 0, 1.76, 0.2, group);
+    }
+    if ([1, 3, 4, 7].includes(style)) {
+      const beard = addMesh(new THREE.SphereGeometry(0.19, 14, 10), hair, 0, 1.81, 0.22, group);
+      beard.scale.set(1.0, 0.72, 0.55);
+    }
+    const trimColor = ['#d5b06c', '#b9d5d0', '#c77b62', '#d5c4a1'][style % 4];
+    if (style % 2 === 0) {
+      addMesh(new THREE.TorusGeometry(0.2, 0.055, 7, 18), material(trimColor), 0, 1.65, 0.02, group).rotation.x = Math.PI / 2;
+    } else {
+      const mantle = addMesh(new THREE.BoxGeometry(0.78, 0.18, 0.42), material(trimColor), 0, 1.52, -0.03, group);
+      mantle.rotation.z = (style - 3) * 0.035;
+    }
+  }
 
   if (kind === 'hero') {
     // Human-shaped dark fantasy knight: layered armor, flowing raven-black mantle and a clear sword silhouette.
@@ -621,14 +663,14 @@ scene.add(rize);
 // The village is populated from the first frame: residents stand around the square,
 // talk around the plaza and work beside their homes instead of appearing only in cutscenes.
 const villagers = [
-  { x: -5.8, z: 1.4, coat: '#a64f42', hair: '#382b2a', kind: 'elder' as const, turn: 0.8 },
-  { x: 5.6, z: 2.1, coat: '#477b68', hair: '#4a3027', kind: 'girl' as const, turn: -0.8 },
+  { x: -5.8, z: 1.4, coat: '#a64f42', hair: '#382b2a', kind: 'villager' as const, turn: 0.8 },
+  { x: 5.6, z: 2.1, coat: '#477b68', hair: '#4a3027', kind: 'villager' as const, turn: -0.8 },
   { x: -5.4, z: -6.2, coat: '#c18a42', hair: '#302b35', kind: 'villager' as const, turn: 0.3 },
-  { x: 6.2, z: -7.2, coat: '#526b9a', hair: '#b28a55', kind: 'elder' as const, turn: 2.4 },
-  { x: -7.0, z: 7.0, coat: '#8b5b86', hair: '#302b35', kind: 'girl' as const, turn: -1.8 },
+  { x: 6.2, z: -7.2, coat: '#526b9a', hair: '#b28a55', kind: 'villager' as const, turn: 2.4 },
+  { x: -7.0, z: 7.0, coat: '#8b5b86', hair: '#302b35', kind: 'villager' as const, turn: -1.8 },
   { x: 7.2, z: 7.3, coat: '#b5a06b', hair: '#513a2b', kind: 'villager' as const, turn: 1.7 },
-  { x: 2.6, z: 5.8, coat: '#527d91', hair: '#3b302a', kind: 'girl' as const, turn: 3.0 },
-  { x: -2.8, z: -8.2, coat: '#9a6c4d', hair: '#d0b58a', kind: 'elder' as const, turn: -2.7 }
+  { x: 2.6, z: 5.8, coat: '#527d91', hair: '#3b302a', kind: 'villager' as const, turn: 3.0 },
+  { x: -2.8, z: -8.2, coat: '#9a6c4d', hair: '#d0b58a', kind: 'villager' as const, turn: -2.7 }
 ].map((person, index) => {
   const npc = makeCharacter(person.coat, person.hair, person.kind, index);
   npc.position.set(person.x, 0, person.z);
