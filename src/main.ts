@@ -782,6 +782,27 @@ rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
 
+// A compact royal audience terrace on the eastern edge of the knight-era village.
+// The king is a distinct NPC; his reaction to Seria raises a question, not an answer.
+const kingCourt = new THREE.Group();
+kingCourt.position.set(14, 0, -23);
+scene.add(kingCourt);
+addBox(0, 0.18, 0, 10, 0.36, 5.2, '#777d82', kingCourt);
+addBox(0, 0.42, -1.15, 4.8, 0.42, 2.3, '#a9a39a', kingCourt);
+addBox(0, 0.72, -1.45, 2.8, 0.18, 1.3, '#6d4a42', kingCourt);
+for (const side of [-1, 1]) {
+  addBox(side * 4.1, 2.35, -1.8, 0.62, 4.7, 0.62, '#8b8276', kingCourt);
+  addBox(side * 4.1, 4.82, -1.8, 1.05, 0.3, 1.05, '#c4a56d', kingCourt);
+}
+addBox(0, 4.1, -2.05, 7.9, 0.32, 0.42, '#6c4850', kingCourt);
+const king = makeCharacter('#68404c', '#d8bd91', 'elder', 6);
+king.position.set(14, 0, -21.3);
+king.rotation.y = Math.PI;
+scene.add(king);
+addMesh(new THREE.ConeGeometry(0.34, 0.38, 5), material('#d7b65f', 0.34, 0.62), 14, 2.42, -21.3, king);
+addMesh(new THREE.BoxGeometry(0.52, 0.13, 0.08), material('#d7b65f', 0.34, 0.62), 14, 2.2, -21.0, king);
+
+
 // The village is populated from the first frame: residents stand around the square,
 // talk around the plaza and work beside their homes instead of appearing only in cutscenes.
 const villagers = [
@@ -1204,9 +1225,10 @@ const villagerDialogue = [
 function updateInteractLabel() {
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
+  const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 
@@ -1219,6 +1241,7 @@ function updateHud() {
     '森の青白い結晶に近づいて「調べる」',
     '遺跡の紫色の結晶に近づいて「調べる」',
     '南の道にいるリゼに近づいて「話す」',
+    '東の王城前にいる王に近づいて「謁見する」',
     '奥の大きな光輪に近づいて「調べる」',
     '第1章クリア'
   ][state.chapterStage];
@@ -1226,6 +1249,8 @@ function updateHud() {
   forestMarker.group.visible = state.chapterStage === 1;
   ruinMarker.group.visible = state.chapterStage === 2;
   rize.visible = state.chapterStage >= 3;
+  king.visible = state.chapterStage >= 4;
+  kingCourt.visible = state.chapterStage >= 4;
 }
 let openingIndex = 0;
 let openingTransitioning = false;
@@ -1343,15 +1368,24 @@ function interact() {
       { speaker: 'レオン', text: '君は何者だ？ どうして僕たちのことを知っている？' },
       { speaker: 'リゼ', text: '答えは時環の向こうにある。まずは、あの光輪を起動させましょう。' }
     ]);
-  } else if (state.chapterStage === 4 && hero.position.distanceTo(portalPosition) < 5) {
-    state = { ...state, chapterStage: 5 };
-    showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」プロローグ達成！');
+  } else if (state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5) {
+    state = { ...state, chapterStage: 5, memory: 4 };
+    showDialogue([
+      { speaker: '王', text: '……その顔立ち、その瞳。まさか、王妃に……いや、そんなはずはない。' },
+      { speaker: 'レオン', text: '王妃をご存じなのですか？ セリアは僕の幼なじみです。' },
+      { speaker: '王', text: '分かっている。そなたを王妃と呼ぶつもりはない。だが、なぜこれほど似ているのだ……。' },
+      { speaker: 'セリア', text: '私はセリアです。誰かの代わりではありません。それだけは、覚えておいてください。' },
+      { speaker: '王', text: '……そうだな。今は問うまい。森の奥の光輪を調べよ。そなたたちの来た道に関わるものかもしれぬ。' }
+    ]);
+  } else if (state.chapterStage === 5 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, chapterStage: 6 };
+    showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
     showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '奥の大きな光輪まで移動して「調べる」を押そう', '第1章クリア！'][state.chapterStage];
     showMessage(target);
   }
   updateHud();
@@ -1524,7 +1558,7 @@ function animate() {
   else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
-  if (direction && !forestBattle) {
+  if (direction && !forestBattle && !activeDialogue) {
     const proposed = movePlayer(state, direction, delta, 5.2);
     // Resolve each axis independently so the player can slide along walls.
     const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
