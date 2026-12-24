@@ -178,45 +178,47 @@ function addTree(x: number, z: number, scale = 1) {
   );
   const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, group);
   trunk.rotation.z = 0.035;
-  // Flared roots visibly merge the trunk into the terrain.
+  // Instanced roots, branches and foliage keep the forest affordable on iPhone.
+  const rootGeometry = new THREE.CylinderGeometry(0.035, 0.16, 1.05, 7);
+  const roots = new THREE.InstancedMesh(rootGeometry, bark, 5);
+  const branchGeometry = new THREE.CylinderGeometry(0.035, 0.13, 1, 8);
+  const branches = new THREE.InstancedMesh(branchGeometry, barkLight, 8);
+  const leafGeometry = new THREE.SphereGeometry(0.78, 14, 12);
+  const leaves = new THREE.InstancedMesh(leafGeometry, leafMaterials[0], 13);
+  const dummy = new THREE.Object3D();
   for (let i = 0; i < 5; i += 1) {
     const angle = i * Math.PI * 2 / 5;
-    const root = addMesh(new THREE.CylinderGeometry(0.035, 0.16, 1.05, 7), bark, Math.cos(angle) * 0.36, 0.34, Math.sin(angle) * 0.36, group);
-    root.rotation.z = Math.cos(angle) * 0.7;
-    root.rotation.x = Math.sin(angle) * 0.7;
+    dummy.position.set(Math.cos(angle) * 0.36, 0.34, Math.sin(angle) * 0.36);
+    dummy.rotation.set(Math.sin(angle) * 0.7, 0, Math.cos(angle) * 0.7);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    roots.setMatrixAt(i, dummy.matrix);
   }
-  // Irregular branches and smaller offshoots break the repeated cone-tree silhouette.
-  for (let i = 0; i < 7; i += 1) {
-    const angle = i * 2.399;
-    const y = 1.75 + (i % 3) * 0.42;
+  for (let i = 0; i < 8; i += 1) {
+    const angle = i * Math.PI * 2 / 8;
     const length = 1.0 + (i % 2) * 0.34;
-    const branch = addMesh(new THREE.CylinderGeometry(0.055, 0.13, length, 8), barkLight,
-      Math.cos(angle) * length * 0.34, y + length * 0.32, Math.sin(angle) * length * 0.34, group);
-    branch.rotation.z = Math.cos(angle) * 0.72;
-    branch.rotation.x = Math.sin(angle) * 0.72;
-    const twig = addMesh(new THREE.CylinderGeometry(0.025, 0.06, 0.7, 7), bark,
-      Math.cos(angle) * 0.95, y + 0.78, Math.sin(angle) * 0.95, group);
-    twig.rotation.z = Math.cos(angle) * 0.82;
-    twig.rotation.x = Math.sin(angle) * 0.82;
+    dummy.position.set(Math.cos(angle) * length * 0.34, 2.0 + (i % 3) * 0.38, Math.sin(angle) * length * 0.34);
+    dummy.rotation.set(Math.sin(angle) * 0.72, 0, Math.cos(angle) * 0.72);
+    dummy.scale.set(1, length, 1);
+    dummy.updateMatrix();
+    branches.setMatrixAt(i, dummy.matrix);
   }
-  // Smooth overlapping leaf masses with varied scale and hue create a broad natural crown.
   for (let i = 0; i < 13; i += 1) {
     const angle = i * 2.399;
     const ring = i < 8 ? 0 : 1;
     const radius = ring === 0 ? 0.78 : 0.38;
     const y = ring === 0 ? 3.05 + (i % 3) * 0.32 : 4.05 + (i % 3) * 0.24;
     const size = 0.72 + (i % 4) * 0.09;
-    const crown = addMesh(new THREE.SphereGeometry(0.78, 14, 12), leafMaterials[i % leafMaterials.length],
-      Math.cos(angle) * radius, y, Math.sin(angle) * radius, group);
-    crown.scale.set(size * 1.12, size * 0.92, size);
+    dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+    dummy.rotation.set(0, angle, 0);
+    dummy.scale.set(size * 1.12, size * 0.92, size);
+    dummy.updateMatrix();
+    leaves.setMatrixAt(i, dummy.matrix);
+    leaves.setColorAt(i, new THREE.Color(['#315b43', '#3e704e', '#4c8057', '#5b8b5c'][i % 4]));
   }
-  // A few sunlit leaf tips add depth without expensive transparency.
-  for (let i = 0; i < 5; i += 1) {
-    const angle = i * 2.399 + 0.4;
-    const leaf = addMesh(new THREE.SphereGeometry(0.34, 10, 8), leafMaterials[(i + 2) % leafMaterials.length],
-      Math.cos(angle) * 0.9, 4.15 + (i % 2) * 0.32, Math.sin(angle) * 0.9, group);
-    leaf.scale.set(1.25, 0.65, 0.85);
-  }
+  group.add(roots, branches, leaves);
+  roots.castShadow = branches.castShadow = leaves.castShadow = true;
+  roots.receiveShadow = branches.receiveShadow = leaves.receiveShadow = true;
 }
 for (let i = 0; i < 42; i += 1) {
   const angle = i * 2.399;
