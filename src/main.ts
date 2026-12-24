@@ -365,14 +365,34 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   addMesh(new THREE.SphereGeometry(0.27, 16, 12), hair, 0, 2.0, -0.23, group);
 
   if (kind === 'hero') {
-    // Adventurer's short cape, shoulder guard and sword.
-    const cape = addMesh(new THREE.ConeGeometry(0.55, 1.2, 7), material('#26364d'), 0, 0.82, -0.32, group);
-    cape.rotation.x = -0.2;
-    addMesh(new THREE.SphereGeometry(0.19, 12, 10), gold, -0.36, 1.54, 0.03, group);
-    const blade = addMesh(new THREE.BoxGeometry(0.075, 0.9, 0.11), material('#dceeff', 0.18, 0.85), 0.55, 1.18, 0.12, group);
-    blade.rotation.z = -0.22;
-    addBox(0.55, 0.68, 0.12, 0.22, 0.09, 0.2, '#bd9256', group);
-    addMesh(new THREE.ConeGeometry(0.12, 0.32, 6), gold, 0, 2.42, -0.02, group);
+    // Human-shaped dark fantasy knight: layered armor, flowing raven-black mantle and a clear sword silhouette.
+    const armor = material('#172333', 0.34, 0.62);
+    const edge = material('#9bb4c8', 0.26, 0.78);
+    const leather = material('#4b3028', 0.72, 0.08);
+    const cape = addMesh(new THREE.ConeGeometry(0.62, 1.38, 8), material('#111923', 0.62, 0.12), 0, 0.78, -0.37, group);
+    cape.rotation.x = -0.18;
+    cape.scale.set(1.0, 1.0, 0.48);
+    // Breastplate and raised central ridge keep the torso unmistakably human.
+    addMesh(new THREE.BoxGeometry(0.58, 0.68, 0.18), armor, 0, 1.22, 0.27, group);
+    addMesh(new THREE.BoxGeometry(0.1, 0.55, 0.045), edge, 0, 1.24, 0.375, group);
+    addMesh(new THREE.SphereGeometry(0.105, 12, 10), gold, 0, 1.48, 0.39, group);
+    for (const side of [-1, 1]) {
+      const pauldron = addMesh(new THREE.SphereGeometry(0.22, 14, 10), armor, side * 0.43, 1.55, 0.02, group);
+      pauldron.scale.set(1.25, 0.72, 1.05);
+      addMesh(new THREE.BoxGeometry(0.18, 0.36, 0.13), leather, side * 0.43, 0.96, 0.12, group);
+      addMesh(new THREE.BoxGeometry(0.22, 0.16, 0.25), armor, side * 0.18, 0.43, 0.06, group);
+    }
+    addMesh(new THREE.BoxGeometry(0.72, 0.12, 0.28), leather, 0, 0.83, 0.04, group);
+    addMesh(new THREE.BoxGeometry(0.18, 0.18, 0.08), gold, 0, 0.83, 0.205, group);
+    // Distinctive swept-back hair and a narrow circlet; no animal beak or bird head.
+    addMesh(new THREE.ConeGeometry(0.12, 0.34, 6), armor, 0, 2.43, -0.04, group);
+    addMesh(new THREE.TorusGeometry(0.29, 0.035, 6, 20), gold, 0, 2.16, 0, group).rotation.x = Math.PI / 2;
+    // Long steel blade, crossguard and leather grip.
+    const blade = addMesh(new THREE.BoxGeometry(0.085, 1.05, 0.07), material('#dceeff', 0.16, 0.9), 0.62, 1.2, 0.18, group);
+    blade.rotation.z = -0.16;
+    addMesh(new THREE.BoxGeometry(0.34, 0.075, 0.12), gold, 0.62, 0.69, 0.18, group);
+    addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.28, 8), leather, 0.62, 0.49, 0.18, group);
+    addMesh(new THREE.SphereGeometry(0.075, 10, 8), gold, 0.62, 0.34, 0.18, group);
   } else if (kind === 'elder') {
     addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), material('#8a6546'), 0, 2.37, 0, group);
     addMesh(new THREE.CylinderGeometry(0.045, 0.06, 1.4, 8), material('#72563d'), 0.48, 0.7, 0.12, group);
