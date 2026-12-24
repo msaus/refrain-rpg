@@ -1161,7 +1161,6 @@ for (let i = 0; i < 24; i += 1) {
 const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
-let activeDialogue: DialogueSession | null = null;
 const held = new Set<Direction>();
 const keys = new Set<string>();
 
