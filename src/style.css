@@ -65,3 +65,7 @@ button{cursor:pointer}
 @keyframes ring-pulse{0%,100%{transform:translate(-50%,-50%) scale(.94);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.06);opacity:1}}
 @keyframes warp-out{0%{filter:brightness(1);opacity:1}55%{filter:brightness(2.5) blur(1px)}100%{filter:brightness(4) blur(12px);opacity:0}}
 @media(max-height:620px){.opening-brand{top:4%}.opening-lab{top:34%;height:26vh}.opening-lab span{width:110px;height:110px}.opening-dialogue{bottom:42px;padding:10px 13px}.opening-dialogue p{margin:7px 0;font-size:12px}.opening-hint{display:none}}
+
+.battle-skill{border-color:#a8d9c5!important;background:linear-gradient(145deg,#285d50ef,#15352fef)!important}
+#combo-skill{border-color:#e8d49a!important;background:linear-gradient(145deg,#75602eef,#382c1cef)!important}
+.battle-skill[hidden]{display:none}
