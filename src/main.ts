@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 
@@ -92,6 +93,7 @@ for (let i = 0; i < 42; i += 1) {
 }
 [[-16, -15], [15, -13], [-18, 5], [18, 7], [-13, 18], [13, 19]].forEach(([x, z]) => addTree(x, z, 1.18));
 
+const houseFallbacks: THREE.Group[] = [];
 function addHouse(x: number, z: number, wallColor: string, roofColor: string, rotation: number) {
   const house = new THREE.Group();
   house.position.set(x, 0, z);
@@ -108,11 +110,52 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
     addBox(wx, 1.5, 2.2, 0.74, 0.07, 0.07, '#eadfbd', house);
   }
   addBox(0, 0.12, 2.5, 1.7, 0.16, 0.7, '#8b7257', house);
+  houseFallbacks.push(house);
+  return house;
 }
 addHouse(-10, -2, '#d7bc94', '#765047', -0.12);
 addHouse(10, -5, '#b8c4ad', '#526d65', 0.18);
 addHouse(-11, 9, '#c99f7d', '#76534b', 0.1);
 addHouse(12, 10, '#d8c8a6', '#8a6848', -0.2);
+
+// Real CC0 medieval architecture asset. Keep the lightweight blockout as a fallback
+// so the scene remains playable if the external asset host is unavailable.
+const gltfLoader = new GLTFLoader();
+const medievalHouseUrl = 'https://cdn.mint.gg/owned-artifacts/dcb8656470e200a74e52f6e1a17f2910dd2533ad0b958c2c44d8183d08058007';
+void gltfLoader.loadAsync(medievalHouseUrl).then(({ scene: source }) => {
+  const bounds = new THREE.Box3().setFromObject(source);
+  const size = new THREE.Vector3();
+  bounds.getSize(size);
+  const scale = 5.8 / Math.max(size.y, 0.001);
+  source.scale.setScalar(scale);
+  const centered = new THREE.Group();
+  centered.add(source);
+  const scaledBounds = new THREE.Box3().setFromObject(centered);
+  centered.position.y -= scaledBounds.min.y;
+  const placements = [
+    { x: -10, z: -2, rotation: 0.0 },
+    { x: 10, z: -5, rotation: Math.PI },
+    { x: -11, z: 9, rotation: 0.2 },
+    { x: 12, z: 10, rotation: -0.2 }
+  ];
+  for (const fallback of houseFallbacks) fallback.visible = false;
+  for (const placement of placements) {
+    const building = centered.clone(true);
+    building.position.set(placement.x, 0, placement.z);
+    building.rotation.y = placement.rotation;
+    building.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        if (Array.isArray(object.material)) object.material.forEach((mat) => { mat.needsUpdate = true; });
+        else object.material.needsUpdate = true;
+      }
+    });
+    scene.add(building);
+  }
+}).catch((error: unknown) => {
+  console.warn('CC0 medieval house asset could not be loaded; using fallback buildings.', error);
+});
 
 const fountain = new THREE.Group();
 fountain.position.set(0, 0, -2);
