@@ -77,7 +77,9 @@ const roadCurve = new THREE.CatmullRomCurve3([
 ]);
 addMesh(new THREE.TubeGeometry(roadCurve, 100, 2.05, 9, false), material('#c9b58e'), 0, 0, 0).castShadow = false;
 
+const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 function addTree(x: number, z: number, scale = 1) {
+  collisionCircles.push({ x, z, radius: 0.82 * scale });
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
@@ -101,6 +103,8 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   house.position.set(x, 0, z);
   house.rotation.y = rotation;
   scene.add(house);
+  // Conservative footprint radius prevents the player entering the house walls.
+  collisionCircles.push({ x, z, radius: 3.35 });
 
   const stone = material('#827d70');
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
@@ -174,6 +178,7 @@ addHouse(-11, 9, '#c99f7d', '#76534b', 0.1);
 addHouse(12, 10, '#d8c8a6', '#8a6848', -0.2);
 
 
+collisionCircles.push({ x: 0, z: -2, radius: 2.35 });
 const fountain = new THREE.Group();
 fountain.position.set(0, 0, -2);
 scene.add(fountain);
@@ -207,6 +212,9 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   const hair = material(hairColor);
   const boot = material('#493a39');
   const front = 0.285;
+  const walkArms: THREE.Mesh[] = [];
+  const walkLegs: THREE.Mesh[] = [];
+  const walkFeet: THREE.Mesh[] = [];
 
   // Silhouette, layered tunic, belt, shoulders, arms and boots.
   addMesh(new THREE.CapsuleGeometry(0.34, 0.76, 5, 12), cloth, 0, 1.13, 0, group);
@@ -216,9 +224,12 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   for (const side of [-1, 1]) {
     const arm = addMesh(new THREE.CapsuleGeometry(0.12, 0.48, 4, 8), cloth, side * 0.42, 1.16, 0, group);
     arm.rotation.z = side * -0.12;
+    walkArms.push(arm);
     addMesh(new THREE.SphereGeometry(0.13, 12, 10), skin, side * 0.45, 0.78, 0.02, group);
-    addMesh(new THREE.CapsuleGeometry(0.14, 0.36, 4, 8), boot, side * 0.18, 0.32, 0.02, group);
-    addMesh(new THREE.BoxGeometry(0.28, 0.14, 0.42), boot, side * 0.18, 0.12, 0.1, group);
+    const leg = addMesh(new THREE.CapsuleGeometry(0.14, 0.36, 4, 8), boot, side * 0.18, 0.32, 0.02, group);
+    walkLegs.push(leg);
+    const foot = addMesh(new THREE.BoxGeometry(0.28, 0.14, 0.42), boot, side * 0.18, 0.12, 0.1, group);
+    walkFeet.push(foot);
     addMesh(new THREE.SphereGeometry(0.14, 12, 10), skin, side * 0.31, 1.98, 0, group);
   }
 
@@ -274,6 +285,9 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
     const sideLock = addMesh(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), hair, 0.29, 1.84, -0.02, group);
     sideLock.rotation.z = -0.2;
   }
+  group.userData.walkArms = walkArms;
+  group.userData.walkLegs = walkLegs;
+  group.userData.walkFeet = walkFeet;
   return group;
 }
 const hero = makeCharacter('#426d9a', '#26384b', 'hero');
@@ -357,6 +371,16 @@ const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
 const held = new Set<Direction>();
 const keys = new Set<string>();
+
+function isBlocked(x: number, z: number): boolean {
+  const playerRadius = 0.42;
+  return collisionCircles.some((obstacle) => {
+    const dx = x - obstacle.x;
+    const dz = z - obstacle.z;
+    const minDistance = obstacle.radius + playerRadius;
+    return dx * dx + dz * dz < minDistance * minDistance;
+  });
+}
 
 function updateHud() {
   $('hp').textContent = String(state.hp);
@@ -458,11 +482,26 @@ function animate() {
   else if (held.has('down') || keys.has('s') || keys.has('arrowdown')) direction = 'down';
   else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
+  let isWalking = false;
   if (direction) {
-    state = movePlayer(state, direction, delta, 5.2);
-    hero.position.set(state.x, Math.abs(Math.sin(time * 11)) * 0.045, state.z);
+    const proposed = movePlayer(state, direction, delta, 5.2);
+    // Resolve each axis independently so the player can slide along walls.
+    const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
+    const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
+    state = { ...state, x: nextX, z: nextZ };
+    isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
+    hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
+  } else {
+    hero.position.y = 0;
   }
+  const walkSwing = isWalking ? Math.sin(time * 10.5) * 0.58 : 0;
+  const arms = hero.userData.walkArms as THREE.Mesh[];
+  const legs = hero.userData.walkLegs as THREE.Mesh[];
+  const feet = hero.userData.walkFeet as THREE.Mesh[];
+  arms.forEach((arm, index) => { arm.rotation.x = 0; arm.rotation.z = (index === 0 ? 0.12 : -0.12) + walkSwing * (index === 0 ? 1 : -1); });
+  legs.forEach((leg, index) => { leg.rotation.z = walkSwing * (index === 0 ? -0.72 : 0.72); });
+  feet.forEach((foot, index) => { foot.rotation.z = walkSwing * (index === 0 ? -0.35 : 0.35); });
   const desiredCamera = new THREE.Vector3(hero.position.x + 7, hero.position.y + 7.2, hero.position.z + 10);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
   camera.lookAt(hero.position.x, hero.position.y + 1, hero.position.z - 2);
