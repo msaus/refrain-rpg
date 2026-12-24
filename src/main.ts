@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
-import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
+import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -1385,6 +1385,9 @@ function interact() {
     enemyHp = 80;
     forestBeast.visible = true;
     $('battle-action').hidden = false;
+    $('seria-skill').hidden = false;
+    $('gran-skill').hidden = state.chapterStage < 5;
+    $('combo-skill').hidden = state.chapterStage < 5;
     $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
@@ -1486,32 +1489,65 @@ document.addEventListener('visibilitychange', () => {
 $('interact').addEventListener('click', interact);
 $('dialogue-next').addEventListener('click', advanceDialogueView);
 $('opening-next').addEventListener('click', advanceOpening);
-$('battle-action').addEventListener('click', () => {
+function finishBattle() {
+  if (enemyHp > 0) return false;
+  forestBattle = false;
+  forestBeast.visible = false;
+  $('battle-action').hidden = true;
+  $('seria-skill').hidden = true;
+  $('gran-skill').hidden = true;
+  $('combo-skill').hidden = true;
+  $('enemy-status').hidden = true;
+  state = { ...state, chapterStage: 2, memory: 1 };
+  showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
+  updateHud();
+  return true;
+}
+function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   if (!forestBattle) return;
-  battleTurn += 1;
-  if (importedHeroAttackAction) {
-    isHeroAttacking = true;
-    importedHeroAttackAction.reset();
-    importedHeroAttackAction.play();
-  }
-  enemyHp = Math.max(0, enemyHp - 28);
-  spawnHitEffect();
-  updateEnemyHud();
-  forestBeast.rotation.y += 0.28;
-  if (enemyHp <= 0) {
-    forestBattle = false;
-    forestBeast.visible = false;
-    $('battle-action').hidden = true;
-    $('enemy-status').hidden = true;
-    state = { ...state, chapterStage: 2, memory: 1 };
-    showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
-    updateHud();
+  const costs = { leon: 8, seria: 10, gran: 8, combo: 18 };
+  const result = useSkill(state, costs[action]);
+  if (!result.ok) {
+    showMessage(`MPが足りない！ 必要MP：${costs[action]}`);
     return;
   }
-  state = { ...state, hp: Math.max(1, state.hp - 7) };
+  state = result.state;
+  battleTurn += 1;
+  let damage = 0;
+  let message = '';
+  if (action === 'leon') {
+    damage = 42;
+    message = 'レオンの「蒼閃斬」！';
+    if (importedHeroAttackAction) {
+      isHeroAttacking = true;
+      importedHeroAttackAction.reset();
+      importedHeroAttackAction.play();
+    }
+  } else if (action === 'seria') {
+    state = healPlayer(state, 24);
+    damage = 0;
+    message = 'セリアの「やすらぎ」！ レオンたちのHPを回復した。';
+  } else if (action === 'gran') {
+    damage = 25;
+    message = 'グランの「守りの一撃」！ 次の反撃を軽減する。';
+  } else {
+    damage = 80;
+    message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
+  }
+  enemyHp = Math.max(0, enemyHp - damage);
+  if (damage > 0) spawnHitEffect();
+  updateEnemyHud();
+  forestBeast.rotation.y += 0.28;
+  if (finishBattle()) return;
+  const counterDamage = action === 'gran' ? 3 : action === 'combo' ? 0 : action === 'seria' ? 6 : 7;
+  if (counterDamage > 0) state = { ...state, hp: Math.max(1, state.hp - counterDamage) };
   updateHud();
-  showMessage(`攻撃！ 獣のHP ${enemyHp}/80。反撃を受けた！`);
-});
+  showMessage(counterDamage > 0 ? `${message} 獣の反撃を受けた（HP -${counterDamage}）。` : message);
+}
+$('battle-action').addEventListener('click', () => performPartyAction('leon'));
+$('seria-skill').addEventListener('click', () => performPartyAction('seria'));
+$('gran-skill').addEventListener('click', () => performPartyAction('gran'));
+$('combo-skill').addEventListener('click', () => performPartyAction('combo'));
 function saveGame(showFeedback = false) {
   try {
     localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
