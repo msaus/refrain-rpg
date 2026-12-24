@@ -67,15 +67,32 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 
 const roadCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, -0.04, 20),
-  new THREE.Vector3(1, -0.04, 10),
-  new THREE.Vector3(0, -0.04, 2),
-  new THREE.Vector3(-2, -0.04, -5),
-  new THREE.Vector3(-8, -0.04, -12),
-  new THREE.Vector3(-4, -0.04, -20),
-  new THREE.Vector3(0, -0.04, -29)
+  new THREE.Vector3(0, 0, 20), new THREE.Vector3(1, 0, 10),
+  new THREE.Vector3(0, 0, 2), new THREE.Vector3(-2, 0, -5),
+  new THREE.Vector3(-8, 0, -12), new THREE.Vector3(-4, 0, -20),
+  new THREE.Vector3(0, 0, -29)
 ]);
-addMesh(new THREE.TubeGeometry(roadCurve, 100, 2.05, 9, false), material('#c9b58e'), 0, 0, 0).castShadow = false;
+const roadPoints = roadCurve.getPoints(90);
+const roadShape = new THREE.Shape();
+const roadLeft: THREE.Vector2[] = [];
+const roadRight: THREE.Vector2[] = [];
+roadPoints.forEach((point, index) => {
+  const before = roadPoints[Math.max(0, index - 1)];
+  const after = roadPoints[Math.min(roadPoints.length - 1, index + 1)];
+  const dx = after.x - before.x;
+  const dz = after.z - before.z;
+  const length = Math.hypot(dx, dz) || 1;
+  roadLeft.push(new THREE.Vector2(point.x - dz / length * 1.65, point.z + dx / length * 1.65));
+  roadRight.push(new THREE.Vector2(point.x + dz / length * 1.65, point.z - dx / length * 1.65));
+});
+roadShape.moveTo(roadLeft[0].x, roadLeft[0].y);
+roadLeft.slice(1).forEach(p => roadShape.lineTo(p.x, p.y));
+roadRight.reverse().forEach(p => roadShape.lineTo(p.x, p.y));
+roadShape.closePath();
+const flatRoad = addMesh(new THREE.ShapeGeometry(roadShape), material('#c9b58e'), 0, -0.105, 0);
+flatRoad.rotation.x = -Math.PI / 2;
+flatRoad.castShadow = false;
+flatRoad.receiveShadow = true;
 
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 const houses: THREE.Group[] = [];
@@ -198,12 +215,63 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
     addBox(side * 2.53, 1.45, -0.55, 0.08, 1.7, 0.12, '#49372f', house);
     addMesh(new THREE.BoxGeometry(0.1, 0.62, 0.72), warmGlass, side * 2.53, 1.55, -0.5, house);
   }
+  house.scale.setScalar(HOUSE_SCALE);
   return house;
 }
 addHouse(-10, -2, '#d7bc94', '#765047', -0.12);
 addHouse(10, -5, '#b8c4ad', '#526d65', 0.18);
 addHouse(-11, 9, '#c99f7d', '#76534b', 0.1);
 addHouse(12, 10, '#d8c8a6', '#8a6848', -0.2);
+
+type HouseInterior = { x: number; z: number; rotation: number; radius: number; group: THREE.Group; roofParts: THREE.Object3D[] };
+const houseInteriors: HouseInterior[] = [];
+function registerInterior(x: number, z: number, rotation: number) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = rotation;
+  scene.add(group);
+  // Warm timber floor, rug, bed, table, chairs, shelves and fireplace.
+  addBox(0, 0.02, 0, 6.5, 0.08, 5.9, '#9a7654', group);
+  addBox(0, 0.09, 0.35, 3.1, 0.035, 2.2, '#9b5650', group);
+  addBox(-1.65, 0.55, -1.55, 1.65, 0.85, 2.0, '#76523e', group);
+  addBox(-1.65, 1.02, -1.55, 1.7, 0.16, 2.05, '#e5d7b9', group);
+  addBox(1.25, 0.62, -0.35, 1.2, 0.16, 1.0, '#68452f', group);
+  addBox(1.25, 0.32, -0.35, 0.12, 0.55, 0.12, '#68452f', group);
+  for (const side of [-1, 1]) addBox(1.25 + side * 0.42, 0.35, -0.35, 0.1, 0.62, 0.1, '#68452f', group);
+  addBox(2.45, 0.8, -1.7, 0.55, 1.5, 0.5, '#8b6848', group);
+  addBox(2.45, 1.62, -1.7, 0.7, 0.12, 0.65, '#5d4538', group);
+  addBox(-2.55, 0.7, 1.5, 0.8, 1.25, 0.35, '#634c3a', group);
+  addBox(-2.55, 1.38, 1.5, 0.9, 0.12, 0.42, '#ad865d', group);
+  addMesh(new THREE.CylinderGeometry(0.18, 0.24, 0.9, 10), material('#756050'), 2.55, 0.48, 1.55, group);
+  addMesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.9 }), 2.55, 1.12, 1.55, group);
+  group.visible = false;
+  houseInteriors.push({ x, z, rotation, radius: 5.2, group, roofParts: [] });
+}
+registerInterior(-10, -2, -0.12);
+registerInterior(10, -5, 0.18);
+registerInterior(-11, 9, 0.1);
+registerInterior(12, 10, -0.2);
+let activeInterior: HouseInterior | null = null;
+function updateInterior() {
+  if (activeInterior) {
+    const local = new THREE.Vector3(hero.position.x - activeInterior.x, 0, hero.position.z - activeInterior.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -activeInterior.rotation);
+    if (Math.abs(local.x) > 5.4 || Math.abs(local.z) > 5.0) {
+      activeInterior.group.visible = false;
+      activeInterior = null;
+      showMessage('家の外に出ました');
+    }
+  } else {
+    const found = houseInteriors.find(h => {
+      const local = new THREE.Vector3(hero.position.x - h.x, 0, hero.position.z - h.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -h.rotation);
+      return Math.abs(local.x) < 2.4 && local.z > 1.2 && local.z < 4.4;
+    });
+    if (found) {
+      activeInterior = found;
+      found.group.visible = true;
+      showMessage('家の中に入りました。家具や室内を近くで見られます。');
+    }
+  }
+}
 
 
 // The central raised fountain was removed: it obscured the plaza and had no story or gameplay purpose.
@@ -311,34 +379,8 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   group.userData.walkFeet = walkFeet;
   return group;
 }
-function makeRavenHero() {
-  const group = new THREE.Group();
-  const feather = material('#111923', 0.42, 0.22);
-  const featherLight = material('#263342', 0.38, 0.3);
-  const metal = material('#718092', 0.24, 0.82);
-  const gold = material('#e6ad45', 0.3, 0.55);
-  const eyes = new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#d87816', emissiveIntensity: 1.15 });
-  const arms = []; const legs = []; const feet = [];
-  addMesh(new THREE.CapsuleGeometry(0.34, 0.72, 5, 12), feather, 0, 1.12, 0, group);
-  const mantle = addMesh(new THREE.ConeGeometry(0.58, 1.28, 7), featherLight, 0, 0.78, -0.34, group); mantle.rotation.x = -0.18;
-  addMesh(new THREE.SphereGeometry(0.34, 20, 16), feather, 0, 2.02, 0, group);
-  const beak = addMesh(new THREE.ConeGeometry(0.15, 0.38, 5), gold, 0, 1.98, 0.37, group); beak.rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) {
-    addMesh(new THREE.SphereGeometry(0.055, 12, 10), eyes, s * 0.19, 2.08, 0.28, group);
-    const wing = addMesh(new THREE.ConeGeometry(0.2, 0.82, 5), featherLight, s * 0.43, 1.24, -0.02, group); wing.rotation.z = s * -0.9; arms.push(wing);
-    const leg = addMesh(new THREE.CapsuleGeometry(0.105, 0.38, 4, 8), metal, s * 0.17, 0.34, 0.02, group); legs.push(leg);
-    const foot = addMesh(new THREE.ConeGeometry(0.16, 0.34, 4), gold, s * 0.17, 0.1, 0.14, group); foot.rotation.x = Math.PI / 2; feet.push(foot);
-    const featherTip = addMesh(new THREE.ConeGeometry(0.13, 0.48, 5), feather, s * 0.25, 1.54, -0.38, group); featherTip.rotation.z = s * -0.55;
-  }
-  addMesh(new THREE.BoxGeometry(0.12, 0.14, 0.1), gold, 0, 0.92, 0.34, group);
-  const sword = addMesh(new THREE.BoxGeometry(0.07, 0.92, 0.12), metal, 0.58, 1.1, 0.08, group); sword.rotation.z = -0.28;
-  addMesh(new THREE.BoxGeometry(0.22, 0.08, 0.18), gold, 0.58, 0.62, 0.08, group);
-  group.userData.walkArms = arms; group.userData.walkLegs = legs; group.userData.walkFeet = feet;
-  return group;
-}
-// The protagonist is a human adventurer with a visible face, hair, arms and legs.
 const hero = makeCharacter('#263d59', '#20212b', 'hero');
-hero.position.set(state.x, 0, state.z);
+hero.position.set(0, 13, 0);
 scene.add(hero);
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
