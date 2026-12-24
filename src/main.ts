@@ -431,36 +431,53 @@ const hero = makeCharacter('#263d59', '#20212b', 'hero');
 hero.position.set(0, 0, 0);
 scene.add(hero);
 
-// Optional externally-authored character (Mixamo/Blender GLB).
+// CC0 KayKit knight: textured, skinned GLB with idle, walk, run and combat clips.
 let importedHeroMixer: THREE.AnimationMixer | undefined;
-let importedHeroAction: THREE.AnimationAction | undefined;
+let importedHeroIdleAction: THREE.AnimationAction | undefined;
+let importedHeroWalkAction: THREE.AnimationAction | undefined;
 const heroLoader = new GLTFLoader();
 heroLoader.load('https://gamecrew.ai/library/community--model-knight-016c53/file/model.glb', (gltf) => {
   const model = gltf.scene;
+  model.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+      if (object.material instanceof THREE.MeshStandardMaterial) {
+        object.material.envMapIntensity = 0.8;
+      }
+    }
+  });
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
   if (size.y > 0) {
-    const scale = 2.45 / size.y;
+    const scale = 2.05 / size.y;
     model.scale.setScalar(scale);
     model.position.y = -bounds.min.y * scale;
   }
-  // Keep the game-world hero root for movement/collision; replace only its visual mesh.
-  for (const child of [...hero.children]) {
-    hero.remove(child);
-  }
+  // Keep the movement/collision root and replace only its temporary visual model.
+  for (const child of [...hero.children]) hero.remove(child);
   hero.add(model);
   if (gltf.animations.length) {
     importedHeroMixer = new THREE.AnimationMixer(model);
-    const walkClip = gltf.animations.find((clip) => /walking_a|walking|walk/i.test(clip.name)) ?? gltf.animations.find((clip) => /idle/i.test(clip.name)) ?? gltf.animations[0];
-    importedHeroAction = importedHeroMixer.clipAction(walkClip);
-    importedHeroAction.enabled = true;
-    importedHeroAction.setLoop(THREE.LoopRepeat, Infinity);
-    importedHeroAction.play();
-    importedHeroAction.paused = true;
+    const idleClip = gltf.animations.find((clip) => /^idle(?:_a)?$/i.test(clip.name))
+      ?? gltf.animations.find((clip) => /idle/i.test(clip.name));
+    const walkClip = gltf.animations.find((clip) => /walking_a|walking|walk/i.test(clip.name));
+    const configureLoop = (clip: THREE.AnimationClip) => {
+      const action = importedHeroMixer!.clipAction(clip);
+      action.enabled = true;
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.play();
+      return action;
+    };
+    if (idleClip) importedHeroIdleAction = configureLoop(idleClip);
+    if (walkClip) importedHeroWalkAction = configureLoop(walkClip);
+    if (!importedHeroIdleAction && gltf.animations[0]) importedHeroIdleAction = configureLoop(gltf.animations[0]);
+    if (importedHeroIdleAction) importedHeroIdleAction.setEffectiveWeight(1);
+    if (importedHeroWalkAction) importedHeroWalkAction.setEffectiveWeight(0);
   }
 }, undefined, (error) => {
-  // Keep the built-in character if the hosted CC0 GLB cannot be loaded (for example, due to network/CORS restrictions).
-  console.info('Custom hero model not installed yet:', error);
+  // The local fallback remains visible if the remote CC0 asset is unavailable.
+  console.warn('CC0 knight model could not be loaded; using the built-in fallback.', error);
 });
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
@@ -724,15 +741,18 @@ function animate() {
     const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
     state = { ...state, x: nextX, z: nextZ };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
-    hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
+    hero.position.set(state.x, importedHeroMixer ? 0 : (isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0), state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
   } else {
     hero.position.y = 0;
   }
   if (importedHeroMixer) importedHeroMixer.update(delta);
-  if (importedHeroAction) {
-    importedHeroAction.paused = !isWalking;
-    importedHeroAction.timeScale = 1;
+  if (importedHeroIdleAction && importedHeroWalkAction) {
+    importedHeroIdleAction.setEffectiveWeight(1 - walkBlend);
+    importedHeroWalkAction.setEffectiveWeight(walkBlend);
+    importedHeroWalkAction.timeScale = 1;
+  } else if (importedHeroWalkAction) {
+    importedHeroWalkAction.paused = !isWalking;
   }
   updateInteractLabel();
   updateInterior();
