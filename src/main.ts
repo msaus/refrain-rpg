@@ -650,20 +650,56 @@ let battleTurn = 0;
 const forestBeast = new THREE.Group();
 forestBeast.position.set(-9, 0, -13);
 scene.add(forestBeast);
-const beastHide = material('#273c3a', 0.66);
-const beastGlow = new THREE.MeshStandardMaterial({ color: '#8ee5c4', emissive: '#3fc9a0', emissiveIntensity: 1.3, roughness: 0.25 });
-const beastBody = addMesh(new THREE.IcosahedronGeometry(0.9, 2), beastHide, 0, 1.15, 0, forestBeast);
-beastBody.scale.set(1.25, 0.82, 1.65);
-addMesh(new THREE.IcosahedronGeometry(0.62, 1), beastHide, 0, 1.95, 0.82, forestBeast);
+const beastHide = new THREE.MeshStandardMaterial({ color: '#263d3a', roughness: 0.82, metalness: 0.04 });
+const beastFur = new THREE.MeshStandardMaterial({ color: '#40594d', roughness: 0.94 });
+const beastBone = new THREE.MeshStandardMaterial({ color: '#b9c7ad', roughness: 0.48 });
+const beastGlow = new THREE.MeshStandardMaterial({ color: '#9cf5d2', emissive: '#35d8a2', emissiveIntensity: 2.1, roughness: 0.2 });
+const beastBody = addMesh(new THREE.SphereGeometry(0.9, 32, 24), beastHide, 0, 1.25, 0, forestBeast);
+beastBody.scale.set(1.25, 0.78, 1.68);
+const beastChest = addMesh(new THREE.SphereGeometry(0.72, 24, 18), beastFur, 0, 1.35, 0.86, forestBeast);
+beastChest.scale.set(0.94, 1.05, 0.78);
+const beastHead = new THREE.Group();
+beastHead.position.set(0, 1.78, 1.28);
+forestBeast.add(beastHead);
+const skull = addMesh(new THREE.SphereGeometry(0.56, 28, 20), beastHide, 0, 0, 0.22, beastHead);
+skull.scale.set(0.9, 0.88, 1.15);
+const muzzle = addMesh(new THREE.SphereGeometry(0.32, 20, 16), beastFur, 0, -0.16, 0.67, beastHead);
+muzzle.scale.set(0.9, 0.7, 1.18);
+addMesh(new THREE.SphereGeometry(0.14, 16, 12), material('#111b1b', 0.32), 0, -0.08, 0.96, beastHead);
 for (const side of [-1, 1]) {
-  const horn = addMesh(new THREE.ConeGeometry(0.16, 0.82, 7), material('#c4d6c5'), side * 0.4, 2.48, 0.72, forestBeast);
-  horn.rotation.z = side * -0.42;
-  addMesh(new THREE.SphereGeometry(0.13, 12, 10), beastGlow, side * 0.25, 2.0, 1.31, forestBeast);
-  const leg = addMesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), beastHide, side * 0.52, 0.48, 0.52, forestBeast);
-  leg.rotation.x = -0.15;
-  const rearLeg = addMesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), beastHide, side * 0.52, 0.48, -0.72, forestBeast);
-  rearLeg.rotation.x = 0.15;
+  const horn = addMesh(new THREE.ConeGeometry(0.17, 0.9, 12), beastBone, side * 0.38, 0.62, 0.06, beastHead);
+  horn.rotation.z = side * -0.52;
+  const eyeSocket = addMesh(new THREE.SphereGeometry(0.17, 16, 12), material('#101c1a', 0.3), side * 0.34, 0.12, 0.58, beastHead);
+  eyeSocket.scale.set(1, 0.8, 0.5);
+  addMesh(new THREE.SphereGeometry(0.09, 14, 10), beastGlow, side * 0.34, 0.12, 0.65, beastHead);
+  const ear = addMesh(new THREE.ConeGeometry(0.19, 0.58, 8), beastHide, side * 0.4, 0.55, -0.08, beastHead);
+  ear.rotation.z = side * -0.25;
+  // Layered mane plates run from the crown down the spine.
+  for (let i = 0; i < 4; i += 1) {
+    const mane = addMesh(new THREE.ConeGeometry(0.2, 0.62, 7), beastFur,
+      side * (0.42 - i * 0.035), 1.8 - i * 0.13, 0.68 - i * 0.48, forestBeast);
+    mane.rotation.z = side * -0.38;
+  }
 }
+// Four articulated-looking legs with broad paws ground the creature's silhouette.
+for (const side of [-1, 1]) {
+  for (const frontLeg of [true, false]) {
+    const z = frontLeg ? 0.92 : -1.05;
+    const leg = addMesh(new THREE.CapsuleGeometry(0.19, 0.62, 8, 14), beastHide,
+      side * 0.68, 0.58, z, forestBeast);
+    leg.rotation.x = frontLeg ? -0.08 : 0.12;
+    const paw = addMesh(new THREE.SphereGeometry(0.25, 16, 12), beastFur,
+      side * 0.68, 0.17, z + (frontLeg ? 0.12 : -0.12), forestBeast);
+    paw.scale.set(1.05, 0.55, 1.35);
+    for (let claw = 0; claw < 3; claw += 1) {
+      addMesh(new THREE.ConeGeometry(0.045, 0.18, 7), beastBone,
+        side * 0.68 + (claw - 1) * 0.12, 0.09, z + (frontLeg ? 0.32 : 0.08), forestBeast);
+    }
+  }
+}
+const tail = addMesh(new THREE.CapsuleGeometry(0.12, 0.9, 8, 12), beastFur, 0, 1.25, -1.65, forestBeast);
+tail.rotation.x = -0.8;
+const tailTip = addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeast);
 forestBeast.visible = false;
 
 const ruinMarker = makeMarker(9, -19, '#a9a0ff');
