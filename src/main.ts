@@ -104,7 +104,7 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   house.rotation.y = rotation;
   scene.add(house);
   // Conservative footprint radius prevents the player entering the house walls.
-  collisionCircles.push({ x, z, radius: 3.35 });
+  collisionCircles.push({ x, z, radius: 2.75 });
 
   const stone = material('#827d70');
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
@@ -290,7 +290,32 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   group.userData.walkFeet = walkFeet;
   return group;
 }
-const hero = makeCharacter('#426d9a', '#26384b', 'hero');
+function makeRavenHero() {
+  const group = new THREE.Group();
+  const feather = material('#111923', 0.42, 0.22);
+  const featherLight = material('#263342', 0.38, 0.3);
+  const metal = material('#718092', 0.24, 0.82);
+  const gold = material('#e6ad45', 0.3, 0.55);
+  const eyes = new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#d87816', emissiveIntensity: 1.15 });
+  const arms = []; const legs = []; const feet = [];
+  addMesh(new THREE.CapsuleGeometry(0.34, 0.72, 5, 12), feather, 0, 1.12, 0, group);
+  const mantle = addMesh(new THREE.ConeGeometry(0.58, 1.28, 7), featherLight, 0, 0.78, -0.34, group); mantle.rotation.x = -0.18;
+  addMesh(new THREE.SphereGeometry(0.34, 20, 16), feather, 0, 2.02, 0, group);
+  const beak = addMesh(new THREE.ConeGeometry(0.15, 0.38, 5), gold, 0, 1.98, 0.37, group); beak.rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) {
+    addMesh(new THREE.SphereGeometry(0.055, 12, 10), eyes, s * 0.19, 2.08, 0.28, group);
+    const wing = addMesh(new THREE.ConeGeometry(0.2, 0.82, 5), featherLight, s * 0.43, 1.24, -0.02, group); wing.rotation.z = s * -0.9; arms.push(wing);
+    const leg = addMesh(new THREE.CapsuleGeometry(0.105, 0.38, 4, 8), metal, s * 0.17, 0.34, 0.02, group); legs.push(leg);
+    const foot = addMesh(new THREE.ConeGeometry(0.16, 0.34, 4), gold, s * 0.17, 0.1, 0.14, group); foot.rotation.x = Math.PI / 2; feet.push(foot);
+    const featherTip = addMesh(new THREE.ConeGeometry(0.13, 0.48, 5), feather, s * 0.25, 1.54, -0.38, group); featherTip.rotation.z = s * -0.55;
+  }
+  addMesh(new THREE.BoxGeometry(0.12, 0.14, 0.1), gold, 0, 0.92, 0.34, group);
+  const sword = addMesh(new THREE.BoxGeometry(0.07, 0.92, 0.12), metal, 0.58, 1.1, 0.08, group); sword.rotation.z = -0.28;
+  addMesh(new THREE.BoxGeometry(0.22, 0.08, 0.18), gold, 0.58, 0.62, 0.08, group);
+  group.userData.walkArms = arms; group.userData.walkLegs = legs; group.userData.walkFeet = feet;
+  return group;
+}
+const hero = makeRavenHero();
 hero.position.set(state.x, 0, state.z);
 scene.add(hero);
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
@@ -499,9 +524,9 @@ function animate() {
   const arms = hero.userData.walkArms as THREE.Mesh[];
   const legs = hero.userData.walkLegs as THREE.Mesh[];
   const feet = hero.userData.walkFeet as THREE.Mesh[];
-  arms.forEach((arm, index) => { arm.rotation.x = 0; arm.rotation.z = (index === 0 ? 0.12 : -0.12) + walkSwing * (index === 0 ? 1 : -1); });
-  legs.forEach((leg, index) => { leg.rotation.z = walkSwing * (index === 0 ? -0.72 : 0.72); });
-  feet.forEach((foot, index) => { foot.rotation.z = walkSwing * (index === 0 ? -0.35 : 0.35); });
+  arms.forEach((arm, index) => { arm.rotation.x = walkSwing * (index === 0 ? 0.75 : -0.75); });
+  legs.forEach((leg, index) => { leg.rotation.x = walkSwing * (index === 0 ? -0.9 : 0.9); });
+  feet.forEach((foot, index) => { foot.rotation.x = walkSwing * (index === 0 ? -0.35 : 0.35); });
   const desiredCamera = new THREE.Vector3(hero.position.x + 7, hero.position.y + 7.2, hero.position.z + 10);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
   camera.lookAt(hero.position.x, hero.position.y + 1, hero.position.z - 2);
