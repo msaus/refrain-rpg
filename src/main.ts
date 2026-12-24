@@ -18,7 +18,9 @@ try {
   boot.textContent = `3D表示を開始できませんでした。SafariのWebGL設定を確認してください。 ${String(error)}`;
   throw error;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+const isCompactScreen = window.matchMedia('(max-width: 760px)').matches;
+const renderPixelRatio = Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
+renderer.setPixelRatio(renderPixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -35,7 +37,7 @@ scene.add(new THREE.HemisphereLight(0xdff5ff, 0x46513c, 1.8));
 const sun = new THREE.DirectionalLight(0xffdfb4, 2.8);
 sun.position.set(-18, 28, 14);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.mapSize.set(isCompactScreen ? 1024 : 1536, isCompactScreen ? 1024 : 1536);
 sun.shadow.camera.left = -35;
 sun.shadow.camera.right = 35;
 sun.shadow.camera.top = 35;
@@ -369,7 +371,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(renderPixelRatio);
 });
 boot.remove();
 $('hud').hidden = false;
