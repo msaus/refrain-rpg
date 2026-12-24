@@ -759,8 +759,12 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   return group;
 }
 const hero = makeCharacter('#263d59', '#20212b', 'hero');
-hero.position.set(0, 0, 0);
+hero.position.set(state.x, 0, state.z);
 scene.add(hero);
+const seria = makeCharacter('#477f91', '#d9b7a2', 'girl', 4);
+seria.position.set(state.x + 1.25, 0, state.z + 1.15);
+seria.visible = false;
+scene.add(seria);
 
 // Keep the bespoke humanoid dark-fantasy hero as the actual player model.
 // The previous remote KayKit GLB silently replaced this model after loading,
@@ -1223,6 +1227,47 @@ function updateHud() {
   ruinMarker.group.visible = state.chapterStage === 2;
   rize.visible = state.chapterStage >= 3;
 }
+let openingIndex = 0;
+let openingTransitioning = false;
+const openingLines = [
+  { speaker: 'ナレーション', text: '超未来。人類は時空エネルギーの観測に成功し、世界の歴史を記録する研究施設を築いていた。' },
+  { speaker: 'セリア', text: 'レオン、観測リングの出力が急上昇してる。昨日の予測値と全然違うよ！' },
+  { speaker: 'レオン', text: '制御装置が応答しない……セリア、そこから離れて！' },
+  { speaker: '研究システム', text: '警告。時空境界が崩壊。未知の時間座標を検出しました。' },
+  { speaker: 'セリア', text: 'レオン、手を離さないで！' },
+  { speaker: 'ナレーション', text: '白い閃光が二人を包む。次に目を開けたとき、そこは見知らぬ森の近くだった。遠くには、城へ続く街道が見える。' }
+];
+function renderOpening() {
+  const line = openingLines[openingIndex];
+  $('opening-speaker').textContent = line.speaker;
+  $('opening-text').textContent = line.text;
+  $('opening-progress').textContent = `${openingIndex + 1} / ${openingLines.length}`;
+  $('opening-next').textContent = openingIndex === openingLines.length - 1 ? '時代を越える' : '次へ　▼';
+}
+function advanceOpening() {
+  if ($('opening').hidden || openingTransitioning) return;
+  if (openingIndex < openingLines.length - 1) {
+    openingIndex += 1;
+    renderOpening();
+    return;
+  }
+  openingTransitioning = true;
+  $('opening').classList.add('warping');
+  window.setTimeout(() => {
+    $('opening').hidden = true;
+    $('hud').hidden = false;
+    $('era').textContent = '騎士の世界';
+    seria.visible = true;
+    seria.position.set(hero.position.x + 1.25, 0, hero.position.z + 1.15);
+    showDialogue([
+      { speaker: 'レオン', text: 'セリア！ 無事か？ ここは……研究施設じゃない。' },
+      { speaker: 'セリア', text: 'うん、私は大丈夫。空気も景色も、私たちの時代とはまるで違うね。' },
+      { speaker: 'レオン', text: '遠くに街が見える。まずは人を探して、ここがどこなのか確かめよう。' }
+    ]);
+    updateHud();
+  }, 900);
+}
+
 let activeDialogue: DialogueSession | null = null;
 function renderDialogue() {
   const panel = $('dialogue');
@@ -1338,6 +1383,12 @@ document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((button) => {
 });
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
+  if (!$('opening').hidden && (key === ' ' || key === 'e' || key === 'enter')) {
+    event.preventDefault();
+    advanceOpening();
+    return;
+  }
+  if (!$('opening').hidden) return;
   keys.add(key);
   if (key === ' ' || key === 'e' || key === 'enter') {
     event.preventDefault();
@@ -1357,6 +1408,7 @@ document.addEventListener('visibilitychange', () => {
 });
 $('interact').addEventListener('click', interact);
 $('dialogue-next').addEventListener('click', advanceDialogueView);
+$('opening-next').addEventListener('click', advanceOpening);
 $('battle-action').addEventListener('click', () => {
   if (!forestBattle) return;
   battleTurn += 1;
@@ -1584,6 +1636,12 @@ function animate() {
     bird.children.slice(1).forEach((wing, wingIndex) => { wing.rotation.z = (wingIndex === 0 ? -1 : 1) * (0.2 + Math.sin(time * 8 + index) * 0.48); });
   });
   elder.position.y = Math.sin(time * 1.5) * 0.025;
+  if (seria.visible) {
+    const companionTarget = hero.position.clone().add(new THREE.Vector3(1.25, 0, 1.15));
+    seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));
+    seria.position.y = Math.abs(Math.sin(time * 1.7 + 0.8)) * 0.025;
+    seria.rotation.y = Math.atan2(hero.position.x - seria.position.x, hero.position.z - seria.position.z);
+  }
   rize.position.y = Math.sin(time * 1.8) * 0.04;
   renderer.render(scene, camera);
 }
@@ -1594,6 +1652,8 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(renderPixelRatio);
 });
 boot.remove();
-$('hud').hidden = false;
+$('hud').hidden = true;
+$('opening').hidden = false;
+renderOpening();
 updateHud();
 animate();

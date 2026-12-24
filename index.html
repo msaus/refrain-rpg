@@ -9,11 +9,22 @@
 </head>
 <body>
   <div id="app">
+    <section id="opening" class="opening" aria-label="オープニング">
+      <div class="opening-sky"></div>
+      <div class="opening-lab" aria-hidden="true"><span></span><i></i><b></b></div>
+      <div class="opening-brand"><small>CHRONICLE OF TIME</small><strong>時環のリフレイン</strong><span>PROLOGUE — 超未来</span></div>
+      <div class="opening-dialogue">
+        <div class="opening-heading"><strong id="opening-speaker"></strong><span id="opening-progress"></span></div>
+        <p id="opening-text"></p>
+        <button id="opening-next" type="button">次へ　▼</button>
+      </div>
+      <div class="opening-hint">タップ / E / ENTER で進む</div>
+    </section>
     <div id="boot" role="status">世界を読み込んでいます…</div>
     <div id="hud" hidden>
       <header class="topbar">
         <div><strong>時環のリフレイン</strong><small>CHAPTER 01 — 時の目覚め</small></div>
-        <div class="objective"><b id="era">黎明の村</b><span id="objective">村長に話しかける</span></div>
+        <div class="objective"><b id="era">騎士の世界</b><span id="objective">村長に話しかける</span></div>
       </header>
       <section class="status">
         <span>HP <b id="hp">100</b></span>
