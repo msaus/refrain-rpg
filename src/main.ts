@@ -121,12 +121,12 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
 
   // Steep gabled roof with visible eaves and ridge.
   const leftRoof = addBox(-1.27, 3.03, 0, 3.05, 0.22, 5.0, roofColor, house);
-  leftRoof.rotation.z = -0.58;
+  leftRoof.rotation.z = 0.58;
   const rightRoof = addBox(1.27, 3.03, 0, 3.05, 0.22, 5.0, roofColor, house);
-  rightRoof.rotation.z = 0.58;
+  rightRoof.rotation.z = -0.58;
   addBox(0, 3.92, 0, 0.22, 0.22, 5.05, '#49372f', house);
-  addBox(-2.42, 2.65, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
-  addBox(2.42, 2.65, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
+  addBox(-2.42, 2.2, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
+  addBox(2.42, 2.2, 0, 0.18, 0.18, 5.25, '#d4bd91', house);
 
   // Front door with stone arch, handle and step.
   addBox(0, 1.2, 2.19, 1.08, 1.75, 0.16, '#392b28', house);
@@ -278,11 +278,14 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
 }
 const hero = makeCharacter('#426d9a', '#26384b', 'hero');
 hero.position.set(state.x, 0, state.z);
+scene.add(hero);
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
+scene.add(elder);
 const rize = makeCharacter('#8b6b9e', '#c9e6e6', 'girl');
 rize.position.set(-1, 0, -26);
 rize.visible = false;
+scene.add(rize);
 
 // The village is populated from the first frame: residents stand around the square,
 // talk near the fountain and work beside their homes instead of appearing only in cutscenes.
@@ -298,6 +301,7 @@ const villagers = [
 ].map((person, index) => {
   const npc = makeCharacter(person.coat, person.hair, person.kind);
   npc.position.set(person.x, 0, person.z);
+  scene.add(npc);
   npc.rotation.y = person.turn;
   npc.scale.setScalar(index % 3 === 0 ? 0.94 : index % 3 === 1 ? 0.86 : 1);
   return { group: npc, homeX: person.x, homeZ: person.z, phase: index * 1.7 };
