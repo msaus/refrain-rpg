@@ -96,7 +96,6 @@ for (let i = 0; i < 42; i += 1) {
 }
 [[-16, -15], [15, -13], [-18, 5], [18, 7], [-13, 18], [13, 19]].forEach(([x, z]) => addTree(x, z, 1.18));
 
-const houseFallbacks: THREE.Group[] = [];
 function addHouse(x: number, z: number, wallColor: string, roofColor: string, rotation: number) {
   const house = new THREE.Group();
   house.position.set(x, 0, z);
@@ -157,15 +156,15 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   dormer.position.set(-1.0, 3.35, 1.35);
   house.add(dormer);
   addBox(0, 0.35, 0, 1.0, 0.8, 0.7, wallColor, dormer);
-  const dormerRoof = addMesh(new THREE.ConeGeometry(0.82, 0.9, 4), roofMat, 0, 1.15, 0, dormer);
+  const dormerRoof = addMesh(new THREE.ConeGeometry(0.82, 0.9, 4), material(roofColor), 0, 1.15, 0, dormer);
   dormerRoof.rotation.y = Math.PI / 4;
-  addBox(0, 0.42, 0.37, 0.42, 0.48, 0.06, warmGlass, dormer);
+  addMesh(new THREE.BoxGeometry(0.42, 0.48, 0.06), warmGlass, 0, 0.42, 0.37, dormer);
   addMesh(new THREE.SphereGeometry(0.16, 10, 8), material('#e6c98e', 0.45, 0.25), 0, 4.16, 2.2, house);
 
   // Side-wall braces and small glowing windows.
   for (const side of [-1, 1]) {
     addBox(side * 2.53, 1.45, -0.55, 0.08, 1.7, 0.12, '#49372f', house);
-    addBox(side * 2.53, 1.55, -0.5, 0.1, 0.62, 0.72, warmGlass, house);
+    addMesh(new THREE.BoxGeometry(0.1, 0.62, 0.72), warmGlass, side * 2.53, 1.55, -0.5, house);
   }
   return house;
 }
