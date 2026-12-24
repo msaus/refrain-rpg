@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f3f5f7"/><stop offset="1" stop-color="#d8e0e8"/></linearGradient>
+ <linearGradient id="armor" x2="1" y2="1"><stop stop-color="#405c7a"/><stop offset=".55" stop-color="#24394f"/><stop offset="1" stop-color="#172638"/></linearGradient>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#e0e7ed"/><stop offset="1" stop-color="#718395"/></linearGradient>
+ <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#3274a8"/><stop offset="1" stop-color="#163d65"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/><rect x="28" y="28" width="1544" height="944" rx="18" fill="none" stroke="#61768a" stroke-width="2"/>
+<text x="70" y="92" fill="#1c2e40" font-family="serif" font-size="42" letter-spacing="3">REFRAIN RPG  /  CHARACTER DESIGN</text>
+<text x="70" y="145" fill="#315b80" font-family="sans-serif" font-size="54" font-weight="700">LEON — THE WAYFARER SWORD</text>
+<text x="72" y="183" fill="#526477" font-family="sans-serif" font-size="20">超未来出身の剣士｜軽快な体格・非対称肩装甲・斜めの胸部ライン</text>
+<path d="M70 210H1530" stroke="#8295a7" stroke-width="2"/>
+<g fill="#42566a" font-family="sans-serif" font-size="22" font-weight="700"><text x="310" y="255">FRONT</text><text x="770" y="255">SIDE</text><text x="1230" y="255">BACK</text></g>
+<g stroke="#aab8c5" stroke-dasharray="5 8"><path d="M535 245V870M1050 245V870"/></g>
+<!-- front -->
+<g transform="translate(300 300)">
+ <ellipse cx="0" cy="555" rx="105" ry="18" fill="#34485c" opacity=".16" filter="url(#shadow)"/>
+ <!-- hair -->
+ <path d="M-55 -75Q-85 -145 -18 -164Q25 -180 55 -132L72 -86L42 -105L21 -126L-5 -108L-30 -121L-53 -92Z" fill="#252631" stroke="#151b24" stroke-width="7"/>
+ <path d="M-35 -126L-58 -160L-19 -147L4 -171L16 -137L47 -153L43 -119" fill="#35333a"/>
+ <!-- head -->
+ <path d="M-49 -72Q-56 -145 0 -151Q56 -145 49 -72L36 -8Q0 30 -36 -8Z" fill="#e2b99b" stroke="#4c3d35" stroke-width="6"/>
+ <path d="M-31 -76L-12 -74M14 -74L32 -77" stroke="#252631" stroke-width="6" stroke-linecap="round"/>
+ <path d="M-24 -49Q-10 -40 0 -48M10 -48Q24 -40 34 -50" fill="none" stroke="#704c3d" stroke-width="4"/>
+ <path d="M-3 -58L-7 -37L4 -34" fill="none" stroke="#aa795f" stroke-width="3"/>
+ <path d="M-16 0L-18 36L18 36L16 0" fill="#d5a889"/>
+ <!-- torso undersuit -->
+ <path d="M-24 28L-70 48L-82 166L-52 210L52 210L82 166L70 48L24 28Z" fill="url(#armor)" stroke="#152638" stroke-width="8"/>
+ <!-- diagonal chest plate -->
+ <path d="M-53 58L47 42L65 84L-33 120Z" fill="url(#steel)" stroke="#53697c" stroke-width="6"/>
+ <path d="M-35 122L62 84L50 110L-25 144Z" fill="#9eb3c5" stroke="#53697c" stroke-width="4"/>
+ <path d="M-4 52L12 55L4 190L-14 190Z" fill="#172638"/>
+ <path d="M-5 68L6 67L-4 175L-14 177Z" fill="#53b9d7"/>
+ <!-- asym shoulder: right side large -->
+ <path d="M30 43Q70 2 118 39L137 90L105 120L55 100Z" fill="url(#steel)" stroke="#53697c" stroke-width="8"/>
+ <path d="M76 38L112 48L124 82L88 91L65 69Z" fill="#b7c7d3" stroke="#53697c" stroke-width="5"/>
+ <circle cx="96" cy="61" r="10" fill="#5dbbd5" stroke="#314d61" stroke-width="4"/>
+ <!-- left shoulder small -->
+ <path d="M-72 48L-112 68L-120 105L-81 120L-57 88Z" fill="#405b73" stroke="#172638" stroke-width="7"/>
+ <!-- arms -->
+ <path d="M-82 75L-111 177L-95 250L-65 248L-59 180L-43 120Z" fill="url(#armor)" stroke="#152638" stroke-width="7"/>
+ <path d="M81 91L112 176L96 247L66 245L58 177L45 122Z" fill="url(#armor)" stroke="#152638" stroke-width="7"/>
+ <path d="M-106 178L-94 241L-66 235L-61 181Z" fill="url(#steel)" stroke="#53697c" stroke-width="5"/>
+ <path d="M68 178L98 179L91 238L64 232Z" fill="url(#steel)" stroke="#53697c" stroke-width="5"/>
+ <!-- belt -->
+ <path d="M-63 203L64 203L70 232L-69 232Z" fill="#463a31" stroke="#201d1a" stroke-width="6"/>
+ <rect x="-11" y="205" width="24" height="24" rx="4" fill="#d7b66a" stroke="#55482f" stroke-width="4"/>
+ <!-- coat tails -->
+ <path d="M-58 228L-78 364L-37 398L-12 285Z" fill="url(#cloth)" stroke="#153653" stroke-width="6"/>
+ <path d="M38 230L70 356L43 395L18 280Z" fill="url(#cloth)" stroke="#153653" stroke-width="6"/>
+ <!-- legs -->
+ <path d="M-44 230L-52 360L-37 452L-7 452L7 360L20 230Z" fill="#1c2e40" stroke="#101f2e" stroke-width="7"/>
+ <path d="M22 230L10 360L28 452L59 452L72 360L44 230Z" fill="#1c2e40" stroke="#101f2e" stroke-width="7"/>
+ <path d="M-52 355L-7 355L-9 420L-47 422Z" fill="url(#steel)" stroke="#53697c" stroke-width="6"/>
+ <path d="M16 355L69 355L62 420L25 422Z" fill="url(#steel)" stroke="#53697c" stroke-width="6"/>
+ <path d="M-44 452L-37 507L-2 507L7 452ZM25 452L32 507L64 507L69 452Z" fill="#26394b" stroke="#101f2e" stroke-width="6"/>
+ <!-- boots -->
+ <path d="M-36 505L-43 548L-83 566L-79 584L-3 584L6 566L0 505Z" fill="#1d2935" stroke="#101820" stroke-width="7"/>
+ <path d="M34 505L28 548L2 566L7 584L82 584L87 566L62 548L62 505Z" fill="#1d2935" stroke="#101820" stroke-width="7"/>
+ <!-- sword -->
+ <path d="M-118 248L-183 408L-170 417L-101 265Z" fill="#8ee8f6" stroke="#2d7892" stroke-width="5"/>
+ <path d="M-119 245L-92 232L-82 246L-107 265Z" fill="#d7b66a" stroke="#55482f" stroke-width="4"/>
+</g>
+<!-- side -->
+<g transform="translate(790 300) scale(.86 1)">
+ <ellipse cx="0" cy="555" rx="95" ry="18" fill="#34485c" opacity=".16" filter="url(#shadow)"/>
+ <path d="M-42 -98Q-58 -156 -8 -166Q45 -166 58 -112L40 -78L5 -115L-23 -102Z" fill="#252631" stroke="#151b24" stroke-width="7"/>
+ <path d="M-42 -72Q-48 -145 6 -151Q59 -145 50 -72L37 -8Q5 30 -32 -8Z" fill="#e2b99b" stroke="#4c3d35" stroke-width="6"/>
+ <path d="M-28 -75L-10 -74M17 -74L34 -77" stroke="#252631" stroke-width="6" stroke-linecap="round"/>
+ <path d="M-14 0L-16 36L18 36L16 0" fill="#d5a889"/>
+ <path d="M-20 28L-60 48L-70 166L-45 210L48 210L64 165L48 48Z" fill="url(#armor)" stroke="#152638" stroke-width="8"/>
+ <path d="M-50 52L50 60L38 95L-47 84Z" fill="url(#steel)" stroke="#53697c" stroke-width="6"/>
+ <path d="M30 43Q70 2 118 39L137 90L105 120L55 100Z" fill="url(#steel)" stroke="#53697c" stroke-width="8"/>
+ <path d="M-60 75L-90 180L-73 250L-45 248L-39 180L-25 120Z" fill="url(#armor)" stroke="#152638" stroke-width="7"/>
+ <path d="M44 90L85 177L72 247L45 245L36 177Z" fill="url(#armor)" stroke="#152638" stroke-width="7"/>
+ <path d="M-58 205L60 205L67 232L-65 232Z" fill="#463a31" stroke="#201d1a" stroke-width="6"/>
+ <path d="M-55 230L-70 365L-35 398L-10 285Z" fill="url(#cloth)" stroke="#153653" stroke-width="6"/>
+ <path d="M35 230L72 356L44 395L18 280Z" fill="url(#cloth)" stroke="#153653" stroke-width="6"/>
+ <path d="M-42 230L-52 360L-37 452L-7 452L7 360L20 230Z" fill="#1c2e40" stroke="#101f2e" stroke-width="7"/>
+ <path d="M22 230L10 360L28 452L59 452L72 360L44 230Z" fill="#1c2e40" stroke="#101f2e" stroke-width="7"/>
+ <path d="M-45 452L-37 507L-2 507L7 452ZM25 452L32 507L64 507L69 452Z" fill="url(#steel)" stroke="#53697c" stroke-width="6"/>
+ <path d="M-36 505L-43 548L-83 566L-79 584L-3 584L6 566L0 505ZM34 505L28 548L2 566L7 584L82 584L87 566L62 548L62 505Z" fill="#1d2935" stroke="#101820" stroke-width="7"/>
+</g>
+<!-- back -->
+<g transform="translate(1290 300)">
+ <ellipse cx="0" cy="555" rx="105" ry="18" fill="#34485c" opacity=".16" filter="url(#shadow)"/>
+ <path d="M-55 -75Q-85 -145 -18 -164Q25 -180 55 -132L72 -86L42 -105L21 -126L-5 -108L-30 -121L-53 -92Z" fill="#252631" stroke="#151b24" stroke-width="7"/>
+ <path d="M-49 -72Q-56 -145 0 -151Q56 -145 49 -72L36 -8Q0 30 -36 -8Z" fill="#e2b99b" stroke="#4c3d35" stroke-width="6"/>
+ <path d="M-16 0L-18 36L18 36L16 0" fill="#d5a889"/>
+ <path d="M-24 28L-70 48L-82 166L-52 210L52 210L82 166L70 48L24 28Z" fill="url(#armor)" stroke="#152638" stroke-width="8"/>
+ <path d="M-72 48L-112 68L-120 105L-81 120L-57 88Z" fill="#405b73" stroke="#172638" stroke-width="7"/>
+ <path d="M30 43Q70 2 118 39L137 90L105 120L55 100Z" fill="url(#steel)" stroke="#53697c" stroke-width="8"/>
+ <path d="M-4 45L4 45L0 200L-4 200Z" fill="#53b9d7"/>
+ <path d="M-62 205L64 205L70 232L-69 232Z" fill="#463a31" stroke="#201d1a" stroke-width="6"/>
+ <path d="M-58 228L-78 364L-37 398L-12 285Z" fill="url(#cloth)" stroke="#153653" stroke-width="6"/>
+ <path d="M38 230L70 356L43 395L18 280Z" fill="url(#cloth)" stroke="#153653" stroke-width="6"/>
+ <path d="M-44 230L-52 360L-37 452L-7 452L7 360L20 230ZM22 230L10 360L28 452L59 452L72 360L44 230Z" fill="#1c2e40" stroke="#101f2e" stroke-width="7"/>
+ <path d="M-52 355L-7 355L-9 420L-47 422ZM16 355L69 355L62 420L25 422Z" fill="url(#steel)" stroke="#53697c" stroke-width="6"/>
+ <path d="M-36 505L-43 548L-83 566L-79 584L-3 584L6 566L0 505ZM34 505L28 548L2 566L7 584L82 584L87 566L62 548L62 505Z" fill="#1d2935" stroke="#101820" stroke-width="7"/>
+</g>
+<g font-family="sans-serif" fill="#34485c">
+ <text x="80" y="910" font-size="22" font-weight="700">SILHOUETTE</text><text x="80" y="940" font-size="18">athletic / medium-tall / asymmetric shoulder</text>
+ <text x="575" y="910" font-size="22" font-weight="700">SIGNATURE</text><text x="575" y="940" font-size="18">swept dark hair · diagonal chest plate · split blue tabard</text>
+ <text x="1210" y="910" font-size="22" font-weight="700">MATERIALS</text><text x="1210" y="940" font-size="18">future alloy · leather · luminous cyan edge</text>
+</g>
+</svg>
