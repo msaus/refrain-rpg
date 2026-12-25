@@ -448,364 +448,12 @@ for (let i = 0; i < 64; i += 1) {
   addMesh(new THREE.SphereGeometry(0.07, 8, 7), material(['#f2d5a0', '#e8a8a0', '#d5c3e8', '#f0e6c8'][i % 4]), x, 0.12, z).scale.y = 1.4;
 }
 
-function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager' | 'custom', variant = 0, designId?: CharacterDesignId) {
+function makeCharacter(_coat: string, _hairColor: string, kind: 'hero' | 'elder' | 'girl' | 'villager' | 'custom', variant = 0, designId?: CharacterDesignId) {
+  // NPC transform only. Visible character bodies are attached from external GLB assets.
   const group = new THREE.Group();
-  const skinTone = kind === 'villager' ? ['#f0c6a4', '#d99e78', '#f5d5b5', '#ad765c', '#e8b18e', '#c98f70', '#f2cdb0', '#98684f'][variant % 8] : '#f3c6a5';
-  const skin = material(skinTone, 0.72);
-  const dark = material('#332b32');
-  const eyeWhite = new THREE.MeshStandardMaterial({ color: '#fff8e9', roughness: 0.32 });
-  const iris = material(kind === 'girl' ? '#65b9c4' : kind === 'villager' ? ['#527ba5', '#6b8a55', '#805b42', '#4f777d', '#8a684c', '#536b9a', '#6b7951', '#76546f'][variant % 8] : '#527ba5', 0.3, 0.05);
-  const gold = material('#e6bd72', 0.35, 0.65);
-  const cloth = material(coat);
-  const hair = material(hairColor);
-  const boot = material('#493a39');
-  const front = 0.285;
-  const walkArms: THREE.Group[] = [];
-  const walkLegs: THREE.Group[] = [];
-
-  // Rounded torso and connected shoulder/hip pivots create a continuous human silhouette.
-  addMesh(new THREE.CapsuleGeometry(0.34, 0.76, 8, 20), cloth, 0, 1.13, 0, group);
-  addMesh(new THREE.SphereGeometry(0.34, 20, 14), material('#d7c49c'), 0, 1.48, 0.015, group);
-  addMesh(new THREE.TorusGeometry(0.32, 0.045, 10, 32), gold, 0, 0.92, 0, group).rotation.x = Math.PI / 2;
-  addMesh(new THREE.BoxGeometry(0.16, 0.13, 0.07), gold, 0, 0.92, 0.34, group);
-  for (const side of [-1, 1]) {
-    const armPivot = new THREE.Group();
-    armPivot.position.set(side * 0.42, 1.52, 0);
-    group.add(armPivot);
-    const upperArm = addMesh(new THREE.CapsuleGeometry(0.115, 0.43, 8, 14), cloth, 0, -0.27, 0, armPivot);
-    upperArm.rotation.z = side * -0.08;
-    addMesh(new THREE.SphereGeometry(0.125, 16, 12), skin, 0, -0.62, 0.025, armPivot);
-    walkArms.push(armPivot);
-
-    const legPivot = new THREE.Group();
-    legPivot.position.set(side * 0.18, 0.58, 0.015);
-    group.add(legPivot);
-    addMesh(new THREE.CapsuleGeometry(0.145, 0.42, 8, 14), boot, 0, -0.30, 0, legPivot);
-    const shoe = addMesh(new THREE.SphereGeometry(0.19, 16, 12), boot, 0, -0.56, 0.105, legPivot);
-    shoe.scale.set(0.82, 0.48, 1.35);
-    walkLegs.push(legPivot);
-    addMesh(new THREE.SphereGeometry(0.14, 16, 12), skin, side * 0.31, 1.98, 0, group);
-  }
-
-  // Head and ears.
-  const head = addMesh(new THREE.SphereGeometry(0.34, 24, 20), skin, 0, 1.99, 0, group);
-  if (kind === 'villager') head.scale.set([0.96, 1.04, 0.92, 1.08, 0.98, 1.02, 0.94, 1.06][variant % 8], [1.04, 0.96, 1.08, 0.94, 1.02, 0.98, 1.06, 0.92][variant % 8], 0.96);
-  for (const side of [-1, 1]) {
-    addMesh(new THREE.SphereGeometry(0.085, 12, 10), skin, side * 0.33, 1.98, 0, group);
-    addMesh(new THREE.SphereGeometry(0.035, 10, 8), material('#c98778'), side * 0.365, 1.98, 0.025, group);
-  }
-
-  // Expressive eyes: whites, irises, pupils, highlights and eyebrows.
-  for (const side of [-1, 1]) {
-    addMesh(new THREE.SphereGeometry(0.092, 16, 12), eyeWhite, side * 0.135, 2.025, front - 0.006, group);
-    addMesh(new THREE.SphereGeometry(0.054, 14, 10), iris, side * 0.135, 2.02, front + 0.067, group);
-    addMesh(new THREE.SphereGeometry(0.027, 12, 8), dark, side * 0.135, 2.018, front + 0.11, group);
-    addMesh(new THREE.SphereGeometry(0.018, 8, 8), eyeWhite, side * 0.115, 2.045, front + 0.132, group);
-    const brow = addBox(side * 0.14, 2.145, front - 0.005, 0.16, 0.035, 0.045, hairColor, group);
-    brow.rotation.z = side * 0.08;
-  }
-  // Nose and a curved, visible smile.
-  addMesh(new THREE.SphereGeometry(0.035, 10, 8), material('#d99f82'), 0, 1.94, 0.345, group);
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 18, Math.PI), material('#9e5e58'));
-  smile.position.set(0, 1.865, 0.326);
-  smile.rotation.z = Math.PI;
-  group.add(smile);
-
-  // Hair cap, fringe locks and rear hair silhouette.
-  addMesh(new THREE.SphereGeometry(0.355, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, 0, 2.12, -0.015, group);
-  for (let i = 0; i < 5; i += 1) {
-    const x = (i - 2) * 0.115;
-    const bang = addMesh(new THREE.SphereGeometry(0.13, 12, 10), hair, x, 2.12 - Math.abs(i - 2) * 0.025, 0.255, group);
-    bang.scale.set(0.78, 1.18, 0.72);
-    bang.rotation.z = (i - 2) * -0.13;
-  }
-  addMesh(new THREE.SphereGeometry(0.27, 16, 12), hair, 0, 2.0, -0.23, group);
-
-  if (kind === 'villager') {
-    // Eight distinct grooming profiles: buns, ponytails, curls, braids, beards and headwear.
-    const style = variant % 8;
-    if (style === 0) {
-      addMesh(new THREE.SphereGeometry(0.19, 14, 10), hair, 0.23, 2.22, -0.2, group);
-      addMesh(new THREE.CapsuleGeometry(0.055, 0.34, 5, 8), hair, 0.29, 1.91, -0.18, group).rotation.z = -0.18;
-    } else if (style === 1) {
-      const pony = addMesh(new THREE.CapsuleGeometry(0.09, 0.48, 5, 8), hair, -0.22, 1.91, -0.29, group);
-      pony.rotation.x = -0.35;
-      addMesh(new THREE.SphereGeometry(0.13, 12, 10), material('#d7b36d'), -0.22, 2.1, -0.27, group);
-    } else if (style === 2) {
-      for (let curl = 0; curl < 5; curl += 1) addMesh(new THREE.SphereGeometry(0.13, 10, 8), hair, (curl - 2) * 0.13, 2.27, -0.02, group);
-    } else if (style === 3) {
-      for (const side of [-1, 1]) {
-        const braid = addMesh(new THREE.CapsuleGeometry(0.07, 0.42, 5, 8), hair, side * 0.29, 1.83, -0.08, group);
-        braid.rotation.z = side * -0.12;
-        addMesh(new THREE.SphereGeometry(0.075, 10, 8), material('#d7b36d'), side * 0.29, 1.59, -0.08, group);
-      }
-    } else if (style === 4 || style === 6) {
-      addMesh(new THREE.ConeGeometry(0.22, 0.48, 8), hair, 0, 1.72, 0.18, group).rotation.x = -0.18;
-      if (style === 6) addMesh(new THREE.TorusGeometry(0.34, 0.045, 6, 20), material('#c69b5d'), 0, 2.17, 0, group).rotation.x = Math.PI / 2;
-    } else if (style === 5) {
-      addMesh(new THREE.TorusGeometry(0.35, 0.065, 8, 24), material('#c69b5d'), 0, 2.18, 0, group).rotation.x = Math.PI / 2;
-    } else {
-      addMesh(new THREE.SphereGeometry(0.16, 12, 10), hair, 0, 2.23, -0.19, group);
-      addMesh(new THREE.CapsuleGeometry(0.13, 0.25, 5, 8), hair, 0, 1.76, 0.2, group);
-    }
-    if ([1, 3, 4, 7].includes(style)) {
-      const beard = addMesh(new THREE.SphereGeometry(0.19, 14, 10), hair, 0, 1.81, 0.22, group);
-      beard.scale.set(1.0, 0.72, 0.55);
-    }
-    const trimColor = ['#d5b06c', '#b9d5d0', '#c77b62', '#d5c4a1'][style % 4];
-    if (style % 2 === 0) {
-      addMesh(new THREE.TorusGeometry(0.2, 0.055, 7, 18), material(trimColor), 0, 1.65, 0.02, group).rotation.x = Math.PI / 2;
-    } else {
-      const mantle = addMesh(new THREE.BoxGeometry(0.78, 0.18, 0.42), material(trimColor), 0, 1.52, -0.03, group);
-      mantle.rotation.z = (style - 3) * 0.035;
-    }
-  }
-
-  if (kind === 'hero') {
-    // Human-shaped dark fantasy knight: layered armor, flowing raven-black mantle and a clear sword silhouette.
-    const armor = material('#172333', 0.34, 0.62);
-    const edge = material('#9bb4c8', 0.26, 0.78);
-    const leather = material('#4b3028', 0.72, 0.08);
-    const cape = addMesh(new THREE.ConeGeometry(0.62, 1.38, 16), material('#111923', 0.62, 0.12), 0, 0.78, -0.37, group);
-    cape.rotation.x = -0.18;
-    cape.scale.set(1.0, 1.0, 0.48);
-    group.userData.walkCape = cape;
-    const coatTail = new THREE.Group();
-    coatTail.position.set(0, 0.83, -0.19);
-    group.add(coatTail);
-    for (const side of [-1, 1]) {
-      const panel = addMesh(new THREE.CapsuleGeometry(0.16, 0.62, 8, 12), material('#202d40', 0.7, 0.08), side * 0.19, -0.39, -0.02, coatTail);
-      panel.rotation.z = side * -0.12;
-      panel.scale.set(0.8, 1.0, 0.42);
-    }
-    group.userData.walkCoatTail = coatTail;
-    // Breastplate and raised central ridge keep the torso unmistakably human.
-    addMesh(new THREE.BoxGeometry(0.58, 0.68, 0.18), armor, 0, 1.22, 0.27, group);
-    addMesh(new THREE.BoxGeometry(0.1, 0.55, 0.045), edge, 0, 1.24, 0.375, group);
-    addMesh(new THREE.SphereGeometry(0.105, 12, 10), gold, 0, 1.48, 0.39, group);
-    for (const side of [-1, 1]) {
-      const pauldron = addMesh(new THREE.SphereGeometry(0.22, 14, 10), armor, side * 0.43, 1.55, 0.02, group);
-      pauldron.scale.set(1.25, 0.72, 1.05);
-      addMesh(new THREE.BoxGeometry(0.18, 0.36, 0.13), leather, side * 0.43, 0.96, 0.12, group);
-      addMesh(new THREE.BoxGeometry(0.22, 0.16, 0.25), armor, side * 0.18, 0.43, 0.06, group);
-    }
-    addMesh(new THREE.BoxGeometry(0.72, 0.12, 0.28), leather, 0, 0.83, 0.04, group);
-    addMesh(new THREE.BoxGeometry(0.18, 0.18, 0.08), gold, 0, 0.83, 0.205, group);
-    // Distinctive swept-back hair and a narrow circlet; no animal beak or bird head.
-    addMesh(new THREE.ConeGeometry(0.12, 0.34, 6), armor, 0, 2.43, -0.04, group);
-    addMesh(new THREE.TorusGeometry(0.29, 0.035, 6, 20), gold, 0, 2.16, 0, group).rotation.x = Math.PI / 2;
-    // Long steel blade, crossguard and leather grip.
-    const swordGrip = new THREE.Group();
-    swordGrip.position.set(0.02, -0.63, 0.12);
-    walkArms[1].add(swordGrip);
-    const blade = addMesh(new THREE.BoxGeometry(0.085, 1.05, 0.07), material('#dceeff', 0.16, 0.9), 0, 0.58, 0, swordGrip);
-    blade.rotation.z = -0.12;
-    addMesh(new THREE.BoxGeometry(0.34, 0.075, 0.12), gold, 0, 0.02, 0, swordGrip);
-    addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.28, 8), leather, 0, -0.16, 0, swordGrip);
-    addMesh(new THREE.SphereGeometry(0.075, 10, 8), gold, 0, -0.32, 0, swordGrip);
-  } else if (kind === 'elder') {
-    addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), material('#8a6546'), 0, 2.37, 0, group);
-    addMesh(new THREE.CylinderGeometry(0.045, 0.06, 1.4, 8), material('#72563d'), 0.48, 0.7, 0.12, group);
-    addMesh(new THREE.SphereGeometry(0.13, 12, 10), material('#e2d0b4'), 0, 1.78, 0.27, group);
-  } else if (kind === 'girl') {
-    addMesh(new THREE.TorusGeometry(0.37, 0.09, 8, 18), material('#75c7d0'), 0, 1.7, 0, group).rotation.x = Math.PI / 2;
-    addMesh(new THREE.ConeGeometry(0.13, 0.3, 8), material('#d9b36d'), 0, 2.35, -0.03, group);
-    const sideLock = addMesh(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), hair, 0.29, 1.84, -0.02, group);
-    sideLock.rotation.z = -0.2;
-  } else {
-    // Each resident receives a trade-specific silhouette and wearable details.
-    const accent = material(['#d8b36d', '#b9d5d0', '#c77b62', '#d5c4a1'][variant % 4], 0.48, 0.18);
-    const leather = material('#49352c', 0.82);
-    addMesh(new THREE.TorusGeometry(0.29, 0.055, 8, 24), accent, 0, 1.13, 0, group).rotation.x = Math.PI / 2;
-    if (variant % 4 === 0) {
-      // Market keeper: broad cloth cap and a cross-body satchel.
-      const cap = addMesh(new THREE.SphereGeometry(0.39, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), accent, 0, 2.17, -0.015, group);
-      cap.scale.y = 0.62;
-      addMesh(new THREE.CylinderGeometry(0.38, 0.38, 0.055, 20), accent, 0, 2.12, 0, group);
-      addMesh(new THREE.BoxGeometry(0.18, 0.58, 0.13), leather, -0.32, 1.16, 0.19, group).rotation.z = -0.45;
-      addMesh(new THREE.BoxGeometry(0.34, 0.3, 0.18), accent, -0.42, 0.86, 0.22, group);
-    } else if (variant % 4 === 1) {
-      // Village craftsperson: tied hair, leather apron and tool belt.
-      addMesh(new THREE.SphereGeometry(0.16, 12, 10), hair, 0, 2.18, -0.29, group);
-      addMesh(new THREE.BoxGeometry(0.48, 0.62, 0.055), leather, 0, 1.08, 0.31, group);
-      addMesh(new THREE.BoxGeometry(0.54, 0.09, 0.08), accent, 0, 0.84, 0.34, group);
-      addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), accent, 0.38, 1.08, 0.16, group).rotation.z = -0.25;
-    } else if (variant % 4 === 2) {
-      // Young courier: hood, shoulder wrap and a small travel pack.
-      const hood = addMesh(new THREE.SphereGeometry(0.4, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), cloth, 0, 2.12, -0.075, group);
-      hood.scale.set(1.08, 1.05, 0.95);
-      addMesh(new THREE.BoxGeometry(0.5, 0.22, 0.24), accent, 0, 1.58, -0.02, group);
-      addMesh(new THREE.BoxGeometry(0.42, 0.48, 0.22), leather, 0, 1.12, -0.34, group);
-    } else {
-      // Herbalist: head scarf, layered shoulder shawl and a herb pouch.
-      addMesh(new THREE.TorusGeometry(0.34, 0.075, 8, 24), accent, 0, 2.18, 0, group).rotation.x = Math.PI / 2;
-      addMesh(new THREE.BoxGeometry(0.72, 0.2, 0.36), accent, 0, 1.54, -0.015, group);
-      addMesh(new THREE.BoxGeometry(0.28, 0.28, 0.18), leather, 0.34, 0.92, 0.2, group);
-      for (let leaf = 0; leaf < 3; leaf += 1) {
-        const sprig = addMesh(new THREE.ConeGeometry(0.045, 0.24, 5), material('#78965d'), 0.28 + leaf * 0.07, 1.12, 0.2, group);
-        sprig.rotation.z = -0.35 + leaf * 0.28;
-      }
-    }
-    // Four additional trade signatures complete the eight-person cast.
-    if (variant === 1) {
-      // Blacksmith: heavy shoulder guard and a visible hammer.
-      addMesh(new THREE.SphereGeometry(0.25, 12, 8), leather, -0.31, 1.62, 0, group).scale.set(1.25, 0.55, 1);
-      const hammer = new THREE.Group();
-      addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.48, 8), leather, 0, 0, 0, hammer);
-      addMesh(new THREE.BoxGeometry(0.28, 0.13, 0.16), accent, 0, 0.24, 0, hammer);
-      hammer.position.set(0.43, 1.18, 0.22);
-      hammer.rotation.z = -0.3;
-      group.add(hammer);
-    } else if (variant === 3) {
-      // Herbalist: vial belt and a leaf clasp.
-      for (let vial = 0; vial < 3; vial += 1) {
-        addMesh(new THREE.CylinderGeometry(0.045, 0.055, 0.16, 8), material(['#8eaf8a', '#b7a2cf', '#d2b66f'][vial]), -0.22 + vial * 0.22, 0.91, 0.32, group);
-      }
-      addMesh(new THREE.SphereGeometry(0.075, 8, 6), material('#8ea96a'), 0.12, 1.57, 0.22, group);
-    } else if (variant === 4) {
-      // Carpenter: crossed timber straps and a carpenter's square.
-      addMesh(new THREE.BoxGeometry(0.1, 0.65, 0.09), accent, -0.22, 1.18, 0.34, group).rotation.z = -0.28;
-      addMesh(new THREE.BoxGeometry(0.1, 0.42, 0.09), accent, 0.22, 1.18, 0.34, group).rotation.z = 0.28;
-      addMesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12, Math.PI / 2), gold, 0.4, 0.93, 0.24, group);
-    } else if (variant === 5) {
-      // Baker: flour-dusted apron and a basket of fresh loaves.
-      addMesh(new THREE.BoxGeometry(0.5, 0.58, 0.06), material('#e6d7b7'), 0, 1.08, 0.33, group);
-      addMesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), leather, 0.34, 0.83, 0.28, group).rotation.x = Math.PI / 2;
-      for (let loaf = 0; loaf < 2; loaf += 1) {
-        addMesh(new THREE.SphereGeometry(0.09, 10, 8), material('#c99554'), 0.28 + loaf * 0.12, 0.89, 0.29, group).scale.set(1.3, 0.7, 0.8);
-      }
-    } else if (variant === 6) {
-      // Scholar: high collar, shoulder cape and a leather-bound book.
-      addMesh(new THREE.BoxGeometry(0.64, 0.22, 0.38), material('#667b91'), 0, 1.57, -0.02, group);
-      addMesh(new THREE.BoxGeometry(0.24, 0.31, 0.07), leather, 0.34, 1.06, 0.28, group).rotation.z = -0.18;
-      addMesh(new THREE.BoxGeometry(0.2, 0.26, 0.025), material('#d9c49a'), 0.34, 1.06, 0.325, group);
-    } else if (variant === 7) {
-      // Guard: metal-trimmed cuirass, shield and sword hilt.
-      addMesh(new THREE.BoxGeometry(0.55, 0.55, 0.1), material('#687b88', 0.38, 0.55), 0, 1.22, 0.31, group);
-      addMesh(new THREE.BoxGeometry(0.38, 0.52, 0.12), accent, -0.46, 1.17, 0.18, group);
-      addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 8), gold, 0.4, 0.9, 0.2, group).rotation.z = Math.PI / 2;
-    }
-
-    // Strong, readable silhouettes: each profession gets a distinct outer layer
-    // and a large prop, rather than relying on coat colour and small trinkets.
-    if (variant === 0) {
-      // Merchant: broad travelling mantle, layered collar and market canopy hat.
-      const mantle = addMesh(new THREE.ConeGeometry(0.68, 0.72, 8), material('#713c36'), 0, 1.28, -0.02, group);
-      mantle.scale.set(1.0, 0.72, 0.58);
-      addMesh(new THREE.CylinderGeometry(0.48, 0.38, 0.09, 12), accent, 0, 2.29, 0, group);
-      addMesh(new THREE.BoxGeometry(0.25, 0.32, 0.22), leather, -0.48, 0.92, 0.08, group);
-      addMesh(new THREE.BoxGeometry(0.25, 0.32, 0.22), leather, 0.48, 0.92, 0.08, group);
-    } else if (variant === 1) {
-      // Blacksmith: heavy leather apron, asymmetric pauldron and glowing-hot hammer head.
-      addMesh(new THREE.BoxGeometry(0.62, 0.76, 0.12), material('#382d2b'), 0, 1.08, 0.37, group);
-      addMesh(new THREE.SphereGeometry(0.29, 12, 8), material('#7c8589', 0.32, 0.7), -0.46, 1.57, 0, group);
-      addMesh(new THREE.BoxGeometry(0.34, 0.18, 0.2), material('#d47748', 0.35, 0.4), 0.44, 1.5, 0.02, group);
-    } else if (variant === 2) {
-      // Courier: long hooded travel cloak and tall backpack with rolled bedroll.
-      const cloak = addMesh(new THREE.ConeGeometry(0.52, 1.22, 8), material('#344c55'), 0, 0.93, -0.28, group);
-      cloak.scale.set(1.0, 1.0, 0.55);
-      addMesh(new THREE.BoxGeometry(0.52, 0.7, 0.34), material('#674b35'), 0, 1.22, -0.43, group);
-      addMesh(new THREE.CylinderGeometry(0.11, 0.11, 0.7, 8), material('#b69a6d'), 0, 1.67, -0.5, group).rotation.z = Math.PI / 2;
-    } else if (variant === 3) {
-      // Herbalist: layered shawl, herb satchel and a bundle of tall gathered stems.
-      const shawl = addMesh(new THREE.ConeGeometry(0.58, 0.9, 7), material('#586b4b'), 0, 1.18, -0.12, group);
-      shawl.scale.set(1.0, 0.9, 0.56);
-      addMesh(new THREE.BoxGeometry(0.32, 0.3, 0.2), material('#78533c'), 0.48, 0.88, 0.12, group);
-      for (let stem = 0; stem < 4; stem += 1) {
-        const sprig = addMesh(new THREE.ConeGeometry(0.055, 0.62, 5), material('#83a76c'), 0.46 + stem * 0.07, 1.55, -0.1, group);
-        sprig.rotation.z = -0.18 + stem * 0.12;
-      }
-    } else if (variant === 4) {
-      // Carpenter: workman's leather vest, timber tool roll and a broad hand saw.
-      addMesh(new THREE.BoxGeometry(0.64, 0.68, 0.13), material('#765039'), 0, 1.2, -0.12, group);
-      addMesh(new THREE.BoxGeometry(0.18, 0.72, 0.13), material('#c49a62'), -0.4, 1.12, -0.03, group);
-      const saw = addMesh(new THREE.BoxGeometry(0.38, 0.72, 0.035), material('#aab8bc', 0.3, 0.72), 0.48, 1.2, 0.23, group);
-      saw.rotation.z = -0.24;
-      addMesh(new THREE.BoxGeometry(0.18, 0.2, 0.13), leather, 0.48, 0.79, 0.22, group);
-    } else if (variant === 5) {
-      // Baker: tall baker's toque, oversized flour apron and bread basket.
-      addMesh(new THREE.CylinderGeometry(0.19, 0.23, 0.38, 12), material('#f1e9d7'), 0, 2.38, 0, group);
-      addMesh(new THREE.SphereGeometry(0.22, 12, 10), material('#fff8e9'), 0, 2.57, 0, group);
-      addMesh(new THREE.BoxGeometry(0.64, 0.82, 0.12), material('#eee0c7'), 0, 1.08, 0.37, group);
-      addMesh(new THREE.TorusGeometry(0.28, 0.055, 8, 18), material('#8b5d38'), 0.45, 0.83, 0.2, group).rotation.x = Math.PI / 2;
-    } else if (variant === 6) {
-      // Scholar: long academic mantle, raised collar and oversized tome.
-      const mantle = addMesh(new THREE.ConeGeometry(0.56, 1.05, 8), material('#394a68'), 0, 1.0, -0.17, group);
-      mantle.scale.set(1.0, 1.0, 0.52);
-      addMesh(new THREE.BoxGeometry(0.34, 0.42, 0.12), material('#6c4a35'), 0.49, 1.08, 0.16, group);
-      addMesh(new THREE.BoxGeometry(0.28, 0.36, 0.045), material('#e3d2a6'), 0.49, 1.08, 0.235, group);
-      addMesh(new THREE.TorusGeometry(0.18, 0.035, 6, 18), gold, 0, 1.62, 0.25, group);
-    } else if (variant === 7) {
-      // Guard: closed helm, reinforced chest, broad shield and a long spear.
-      const helm = addMesh(new THREE.SphereGeometry(0.39, 16, 12), material('#697c8c', 0.32, 0.72), 0, 2.15, -0.015, group);
-      helm.scale.set(1.0, 0.78, 0.92);
-      addMesh(new THREE.BoxGeometry(0.44, 0.12, 0.08), material('#1b2733'), 0, 2.02, 0.31, group);
-      addMesh(new THREE.ConeGeometry(0.07, 0.38, 6), gold, 0, 2.53, -0.02, group);
-      addMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.45, 8), material('#78583d'), -0.62, 1.14, 0.08, group).rotation.z = -0.08;
-      addMesh(new THREE.ConeGeometry(0.12, 0.42, 6), material('#c3d0d6', 0.28, 0.75), -0.62, 1.91, 0.08, group);
-    }
-  }
-  if (kind === 'villager') {
-    // Individual proportions make residents read as different people, not palette swaps.
-    const builds = [
-      [1.13, 0.94, 1.04], // stocky merchant
-      [0.91, 1.13, 0.91], // tall craftswoman
-      [0.84, 0.88, 0.86], // short courier
-      [0.94, 0.91, 0.96], // petite herbalist
-      [1.2, 1.02, 1.12], // broad carpenter
-      [1.02, 1.04, 0.92], // athletic baker
-      [0.9, 1.08, 0.9], // thin scholar
-      [0.96, 1.18, 0.94] // tall guard
-    ][variant % 8];
-    group.scale.set(builds[0], builds[1], builds[2]);
-    group.userData.build = variant % 8;
-  }
-  if (designId) {
-    const design = CHARACTER_DESIGNS[designId];
-    group.scale.set(...design.bodyScale);
-    group.userData.characterDesign = design;
-    const accent = material(design.palette.accent, 0.42, 0.42);
-    const secondary = material(design.palette.secondary, 0.72, 0.08);
-    // Large geometry cues make each silhouette readable beyond palette changes.
-    if (designId === 'seria') {
-      for (const side of [-1, 1]) {
-        const braid = addMesh(new THREE.CapsuleGeometry(0.075, 0.88, 6, 10), hair, side * 0.25, 1.35, -0.18, group);
-        braid.rotation.z = side * 0.12;
-        addMesh(new THREE.SphereGeometry(0.09, 10, 8), accent, side * 0.25, 0.86, -0.18, group);
-        const mantle = addMesh(new THREE.ConeGeometry(0.31, 0.98, 5), secondary, side * 0.22, 0.91, -0.28, group);
-        mantle.scale.set(0.68, 1, 0.22);
-        mantle.rotation.z = side * -0.08;
-      }
-      addMesh(new THREE.OctahedronGeometry(0.12), accent, 0, 1.48, 0.38, group);
-      const staff = new THREE.Group();
-      staff.position.set(-0.54, 0.2, 0.16);
-      group.add(staff);
-      addMesh(new THREE.CylinderGeometry(0.025, 0.035, 1.42, 8), secondary, 0, 0.72, 0, staff);
-      addMesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20), accent, 0, 1.48, 0, staff);
-    } else if (designId === 'rize') {
-      addMesh(new THREE.BoxGeometry(0.72, 0.82, 0.42), secondary, 0, 1.12, -0.42, group);
-      for (const side of [-1, 1]) addMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.58, 8), accent, side * 0.43, 1.2, -0.38, group);
-      const lens = addMesh(new THREE.TorusGeometry(0.18, 0.055, 8, 20), accent, 0.22, 2.1, 0.27, group);
-      lens.rotation.y = 0.18;
-      addMesh(new THREE.BoxGeometry(0.38, 0.13, 0.08), secondary, 0, 1.63, 0.32, group);
-      const gadget = addMesh(new THREE.BoxGeometry(0.18, 0.52, 0.2), accent, 0.48, 1.12, 0.14, group);
-      gadget.rotation.z = -0.24;
-    } else if (designId === 'gran') {
-      const shield = addMesh(new THREE.CylinderGeometry(0.42, 0.34, 0.12, 8), secondary, -0.62, 1.12, 0.12, group);
-      shield.rotation.z = Math.PI / 2;
-      addMesh(new THREE.ConeGeometry(0.12, 0.28, 6), accent, -0.62, 1.12, 0.2, group);
-      const pauldron = addMesh(new THREE.BoxGeometry(0.48, 0.3, 0.4), secondary, 0.42, 1.63, 0, group);
-      pauldron.rotation.z = -0.12;
-      addMesh(new THREE.BoxGeometry(0.68, 0.38, 0.12), secondary, 0, 0.62, 0.2, group);
-    } else if (designId === 'leon') {
-      const shoulder = addMesh(new THREE.BoxGeometry(0.5, 0.28, 0.42), secondary, -0.43, 1.58, 0, group);
-      shoulder.rotation.z = -0.16;
-      const chestLine = addMesh(new THREE.BoxGeometry(0.12, 0.68, 0.045), accent, -0.12, 1.23, 0.39, group);
-      chestLine.rotation.z = -0.34;
-    }
-  }
-  group.userData.walkArms = walkArms;
-  group.userData.walkLegs = walkLegs;
+  group.name = kind === 'villager' ? `VillagerPlaceholder${variant + 1}` : `Npc_${designId ?? kind}`;
+  group.userData.walkArms = [];
+  group.userData.walkLegs = [];
   return group;
 }
 const hero = createPartyModel('leon');
@@ -1021,24 +669,33 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
+    const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\\/+$/, '');
+    if (!npcBaseUrl) throw new Error('VITE_CHARACTER_ASSET_BASE_URL is not configured');
+    const npcAsset = (name: string) => `${npcBaseUrl}/npcs/${name}.glb`;
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
     ] = await Promise.all([
-      characterLoader.loadAsync('/assets/characters/villager-male.glb'),
-      characterLoader.loadAsync('/assets/characters/villager-female.glb'),
-      characterLoader.loadAsync('/assets/characters/man-ranger.glb'),
-      characterLoader.loadAsync('/assets/characters/man-peasant.glb'),
-      characterLoader.loadAsync('/assets/characters/woman-ranger.glb'),
-      characterLoader.loadAsync('/assets/characters/woman-peasant.glb'),
-      characterLoader.loadAsync('/assets/characters/hair-male.glb'),
-      characterLoader.loadAsync('/assets/characters/hair-female.glb'),
-      characterLoader.loadAsync('/assets/characters/headgear-male.glb'),
-      characterLoader.loadAsync('/assets/characters/animation-source.glb')
+      characterLoader.loadAsync(npcAsset('villager-male')),
+      characterLoader.loadAsync(npcAsset('villager-female')),
+      characterLoader.loadAsync(npcAsset('man-ranger')),
+      characterLoader.loadAsync(npcAsset('man-peasant')),
+      characterLoader.loadAsync(npcAsset('woman-ranger')),
+      characterLoader.loadAsync(npcAsset('woman-peasant')),
+      characterLoader.loadAsync(npcAsset('hair-male')),
+      characterLoader.loadAsync(npcAsset('hair-female')),
+      characterLoader.loadAsync(npcAsset('headgear-male')),
+      characterLoader.loadAsync(npcAsset('animation-source'))
     ]);
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
+
+    // Named story NPCs use the same authored rigged assets, not generated meshes.
+    elder.clear();
+    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', 1.0, 'VillageElder'));
+    king.clear();
+    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', 1.12, 'RoyalKing'));
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
@@ -1136,7 +793,7 @@ const loadCharacterModels = async () => {
       person.idleLegs = [];
     });
   } catch (error) {
-    console.warn('CC0 character models could not be loaded; using procedural fallback.', error);
+    console.error('External NPC GLB assets could not be loaded. Check the R2 URL and CORS configuration.', error);
   }
 };
 const residentMixers: THREE.AnimationMixer[] = [];
