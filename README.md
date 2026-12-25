@@ -32,9 +32,9 @@ Viteの `dist/` を静的アセットとして配信する構成にします。�
 
 ## Character art and assets
 
-The current player and village residents are bespoke Three.js procedural characters. The village has eight profession-specific resident variants with different proportions, faces, hairstyles, clothing, and equipment. Their idle gestures and ambient movement are animated in the scene.
+The player party now uses seven dedicated Three.js 3D mesh assemblies in `src/game/party-models.ts`: Leon, Seria, Rize, Gran, Gear, Asha, and Zelevan. Each humanoid has its own body proportions, head/hair silhouette, clothing shapes, and signature equipment; Gear is a non-humanoid mechanical lifeform. The generic Quaternius GLB loader is reserved for village residents and no longer replaces Leon at runtime.
 
-A separate concept-art sheet was generated as a visual direction reference. It is not currently shipped as a runtime asset. AI-generated concept art is not a substitute for rigged 3D character models; the runtime characters remain procedural until suitable redistributable models are integrated.
+These are procedural low-poly runtime meshes, not externally sculpted or fully skinned production GLB assets. Humanoid arm/leg pivots and Gear's mechanical clamp are separated for animation. The currently implemented walk and battle motion coverage is limited to the active story party; character-specific animation sets and in-browser visual polish remain separate work. Concept-art sheets are design references, not runtime models.
 
 ### Candidate free character resources
 

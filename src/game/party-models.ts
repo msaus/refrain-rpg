@@ -1,0 +1,265 @@
+import * as THREE from 'three';
+
+export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
+
+const mat = (color: string, roughness = 0.72, metalness = 0.04) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+function part<T extends THREE.BufferGeometry>(
+  parent: THREE.Object3D,
+  geometry: T,
+  material: THREE.Material,
+  position: [number, number, number],
+  scale?: [number, number, number],
+  rotation?: [number, number, number]
+) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  if (scale) mesh.scale.set(...scale);
+  if (rotation) mesh.rotation.set(...rotation);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function capsule(parent: THREE.Object3D, radius: number, length: number, material: THREE.Material,
+  position: [number, number, number], scale?: [number, number, number], rotation?: [number, number, number]) {
+  return part(parent, new THREE.CapsuleGeometry(radius, length, 6, 10), material, position, scale, rotation);
+}
+
+function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
+  width: number; height: number; depth: number; head: [number, number, number];
+  legGap: number; coat: string; hair?: string; skin?: string; boot?: string;
+}) {
+  const root = new THREE.Group();
+  root.name = `Party_${id}`;
+  root.userData.characterId = id;
+  const skin = mat(options.skin ?? '#e7b99b');
+  const cloth = mat(options.coat);
+  const boot = mat(options.boot ?? '#3c3434');
+  const hair = mat(options.hair ?? '#29252b');
+  const metal = mat('#9aa9b4', 0.34, 0.72);
+  const gold = mat('#d5b36c', 0.38, 0.7);
+  const arms: THREE.Group[] = [];
+  const legs: THREE.Group[] = [];
+
+  const torsoGeometry =
+    id === 'gran' ? new THREE.BoxGeometry(0.76, 0.94, 0.52) :
+    id === 'rize' ? new THREE.BoxGeometry(0.56, 0.68, 0.46) :
+    id === 'zelevan' ? new THREE.CylinderGeometry(0.22, 0.38, 1.02, 7) :
+    id === 'seria' ? new THREE.CapsuleGeometry(0.23, 0.88, 6, 10) :
+    id === 'asha' ? new THREE.CapsuleGeometry(0.28, 0.62, 5, 8) :
+    new THREE.CapsuleGeometry(0.3, 0.66, 6, 10);
+  const torso = part(root, torsoGeometry, cloth, [0, 1.18, 0], [options.width, options.height, options.depth]);
+  torso.name = 'Torso';
+  part(root, new THREE.SphereGeometry(0.29, 12, 10), cloth, [0, 1.48, 0],
+    [options.width * (id === 'gran' ? 1.3 : 1.12), id === 'zelevan' ? 0.52 : 0.68, options.depth]);
+  const armRadius = id === 'gran' ? 0.15 : id === 'seria' || id === 'zelevan' ? 0.08 : id === 'rize' ? 0.09 : 0.115;
+  const legRadius = id === 'gran' ? 0.17 : id === 'seria' || id === 'zelevan' ? 0.105 : id === 'rize' ? 0.11 : 0.135;
+  const armLength = id === 'seria' || id === 'zelevan' ? 0.52 : id === 'rize' ? 0.34 : 0.42;
+  const legLength = id === 'rize' ? 0.31 : id === 'seria' || id === 'zelevan' ? 0.5 : 0.43;
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.39 * options.width, 1.48, 0);
+    root.add(arm);
+    capsule(arm, armRadius, armLength, cloth, [0, -armLength * 0.58, 0], [1, 1, 1], [0, 0, side * -0.1]);
+    part(arm, new THREE.SphereGeometry(armRadius, 10, 8), skin, [0, -armLength - 0.1, 0.025]);
+    arms.push(arm);
+
+    const leg = new THREE.Group();
+    leg.position.set(side * options.legGap, 0.57, 0);
+    root.add(leg);
+    capsule(leg, legRadius, legLength, boot, [0, -legLength * 0.64, 0]);
+    part(leg, new THREE.BoxGeometry(legRadius * 2.15, 0.14, 0.42), boot, [0, -legLength - 0.12, 0.11]);
+    legs.push(leg);
+  }
+
+  const head = part(root, new THREE.SphereGeometry(0.31, 16, 12), skin, [0, 2.02, 0],
+    [options.head[0], options.head[1], options.head[2]]);
+  head.name = 'Head';
+  for (const side of [-1, 1]) {
+    part(root, new THREE.SphereGeometry(0.075, 10, 8), skin, [side * 0.3, 2.0, 0]);
+    part(root, new THREE.SphereGeometry(0.045, 10, 8), mat('#fff2df'), [side * 0.12, 2.05, 0.275]);
+    part(root, new THREE.SphereGeometry(0.023, 8, 6), mat('#38566a'), [side * 0.12, 2.05, 0.314]);
+  }
+  part(root, new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), hair,
+    [0, 2.14, -0.025], [1.02, 0.78, 0.98]);
+  root.userData.walkArms = arms;
+  root.userData.walkLegs = legs;
+  root.userData.walkCape = null;
+  return { root, skin, cloth, boot, hair, metal, gold, arms, legs };
+}
+
+function leon() {
+  const b = humanoid('leon', { width: 1.02, height: 1.02, depth: 0.95, head: [0.94, 1.08, 0.92], legGap: 0.19, coat: '#263d59', hair: '#20212b', boot: '#202a36' });
+  const { root, metal, gold, hair, arms } = b;
+  // Swept, angular fringe and short rear crest.
+  for (let i = 0; i < 4; i++) capsule(root, 0.075, 0.28, hair, [0.18 - i * 0.1, 2.23 - i * 0.035, 0.16], [1, 1, 0.7], [0, 0, -0.45 + i * 0.16]);
+  part(root, new THREE.BoxGeometry(0.18, 0.42, 0.34), mat('#172333', 0.38, 0.68), [-0.4, 1.52, 0], [1.2, 0.9, 1], [0, 0, -0.12]);
+  part(root, new THREE.BoxGeometry(0.58, 0.62, 0.12), mat('#172333', 0.32, 0.72), [0, 1.22, 0.25]);
+  part(root, new THREE.BoxGeometry(0.09, 0.52, 0.035), metal, [0.04, 1.24, 0.322], undefined, [0, 0, 0.2]);
+  part(root, new THREE.SphereGeometry(0.22, 10, 8), mat('#172333', 0.32, 0.7), [0.43, 1.56, 0], [1.2, 0.75, 1]);
+  part(root, new THREE.ConeGeometry(0.48, 1.18, 7), mat('#111923'), [0, 0.82, -0.34], [1, 1, 0.42], [-0.12, 0, 0]);
+  part(root, new THREE.BoxGeometry(0.64, 0.1, 0.12), mat('#4b3028'), [0, 0.82, 0.08]);
+  const sword = new THREE.Group();
+  sword.position.set(0.14, -0.5, 0.2);
+  sword.rotation.z = -0.12;
+  arms[1].add(sword);
+  part(sword, new THREE.BoxGeometry(0.075, 1.12, 0.055), mat('#dceeff', 0.2, 0.88), [0, 0.56, 0]);
+  part(sword, new THREE.BoxGeometry(0.34, 0.07, 0.1), gold, [0, 0.02, 0]);
+  part(sword, new THREE.CylinderGeometry(0.04, 0.04, 0.26, 8), mat('#49352d'), [0, -0.15, 0]);
+  arms[1].add(sword);
+  return root;
+}
+
+function seria() {
+  const b = humanoid('seria', { width: 0.78, height: 1.16, depth: 0.84, head: [0.92, 1.04, 0.88], legGap: 0.15, coat: '#477f91', hair: '#d9b7a2', skin: '#f0c9b6', boot: '#43565b' });
+  const { root, gold, arms } = b;
+  // Long ash-rose hair with two independently readable front braids.
+  const rose = mat('#d9b7a2');
+  capsule(root, 0.12, 0.78, rose, [0, 1.78, -0.25], [1.05, 1, 1.2]);
+  for (const side of [-1, 1]) {
+    capsule(root, 0.065, 0.82, rose, [side * 0.23, 1.47, 0.12], [1, 1, 0.9], [0, 0, side * -0.12]);
+    part(root, new THREE.SphereGeometry(0.075, 8, 6), gold, [side * 0.23, 1.0, 0.12]);
+    part(root, new THREE.BoxGeometry(0.23, 0.9, 0.06), mat('#d9e8e5'), [side * 0.28, 0.86, -0.22], undefined, [0, 0, side * -0.08]);
+  }
+  part(root, new THREE.ConeGeometry(0.35, 0.72, 5), mat('#d9e8e5'), [0, 0.96, -0.2], [0.85, 1, 0.25], [Math.PI, 0, 0]);
+  part(root, new THREE.OctahedronGeometry(0.11), gold, [0, 1.48, 0.3]);
+  const staff = new THREE.Group();
+  staff.position.set(0.64, 0.12, 0.12);
+  root.add(staff);
+  part(staff, new THREE.CylinderGeometry(0.035, 0.05, 1.85, 8), mat('#8a7255'), [0, 0.9, 0]);
+  part(staff, new THREE.TorusGeometry(0.19, 0.035, 7, 18), gold, [0, 1.85, 0]);
+  part(staff, new THREE.OctahedronGeometry(0.16), mat('#8bd3d4', 0.24, 0.38), [0, 2.03, 0]);
+  arms[0].add(staff);
+  return root;
+}
+
+function rize() {
+  const b = humanoid('rize', { width: 0.88, height: 0.83, depth: 0.88, head: [1.12, 1.08, 1.0], legGap: 0.2, coat: '#8b6b9e', hair: '#c9e6e6', skin: '#f0c6aa', boot: '#35404b' });
+  const { root, arms } = b;
+  // Cropped bob, one oversized goggle, square tool pack and one heat gauntlet.
+  part(root, new THREE.SphereGeometry(0.38, 12, 10), mat('#c9e6e6'), [0, 2.18, -0.03], [1.08, 0.78, 1]);
+  capsule(root, 0.09, 0.34, mat('#c9e6e6'), [0.25, 2.02, 0.12], [1, 1, 0.8], [0, 0, -0.35]);
+  part(root, new THREE.TorusGeometry(0.19, 0.055, 8, 18), mat('#d9b36d', 0.35, 0.65), [0.14, 2.04, 0.29]);
+  part(root, new THREE.CircleGeometry(0.13, 16), mat('#78cbd0', 0.25, 0.25), [0.14, 2.04, 0.34]);
+  part(root, new THREE.BoxGeometry(0.62, 0.72, 0.42), mat('#35404b'), [0, 1.2, -0.38]);
+  part(root, new THREE.CylinderGeometry(0.19, 0.19, 0.62, 8), mat('#d9b36d', 0.4, 0.5), [0, 1.58, -0.62], undefined, [Math.PI / 2, 0, 0]);
+  part(root, new THREE.BoxGeometry(0.28, 0.48, 0.24), mat('#c17d49', 0.68), [-0.44, 1.18, 0.02]);
+  part(root, new THREE.BoxGeometry(0.2, 0.34, 0.2), mat('#e0a34f', 0.4, 0.45), [-0.44, 1.18, 0.16]);
+  const tool = new THREE.Group();
+  tool.position.set(0.12, -0.5, 0.18);
+  arms[1].add(tool);
+  part(tool, new THREE.BoxGeometry(0.12, 0.68, 0.12), mat('#8a7255'), [0, 0.25, 0]);
+  part(tool, new THREE.BoxGeometry(0.34, 0.16, 0.2), mat('#d9b36d', 0.4, 0.65), [0, 0.55, 0]);
+  arms[1].add(tool);
+  return root;
+}
+
+function gran() {
+  const b = humanoid('gran', { width: 1.42, height: 1.08, depth: 1.2, head: [1.1, 0.98, 1.04], legGap: 0.25, coat: '#435b69', hair: '#292d32', skin: '#c99579', boot: '#29343d' });
+  const { root, metal, gold } = b;
+  part(root, new THREE.BoxGeometry(0.82, 0.76, 0.22), mat('#687b88', 0.34, 0.68), [0, 1.22, 0.23]);
+  for (const side of [-1, 1]) {
+    part(root, new THREE.BoxGeometry(0.38, 0.3, 0.34), metal, [side * 0.58, 1.55, 0], undefined, [0, 0, side * -0.12]);
+    part(root, new THREE.BoxGeometry(0.32, 0.45, 0.1), mat('#29343d', 0.5, 0.6), [side * 0.23, 0.79, 0.2]);
+  }
+  // Beard and close-cropped hair give him a different face profile.
+  part(root, new THREE.ConeGeometry(0.2, 0.42, 7), mat('#292d32'), [0, 1.78, 0.24], [1.1, 1, 0.6], [Math.PI, 0, 0]);
+  part(root, new THREE.BoxGeometry(0.44, 0.1, 0.12), gold, [0, 0.82, 0.33]);
+  const shield = new THREE.Group();
+  shield.position.set(-0.78, 1.0, 0.22);
+  root.add(shield);
+  part(shield, new THREE.CylinderGeometry(0.48, 0.42, 0.13, 6), mat('#7e8d95', 0.3, 0.75), [0, 0, 0], [1, 1.2, 0.55], [Math.PI / 2, 0, 0]);
+  part(shield, new THREE.BoxGeometry(0.08, 0.8, 0.04), gold, [0, 0, 0.08]);
+  const greatsword = new THREE.Group();
+  greatsword.position.set(0.14, -0.42, 0.2);
+  b.arms[1].add(greatsword);
+  part(greatsword, new THREE.BoxGeometry(0.14, 1.25, 0.07), metal, [0, 0.65, 0]);
+  part(greatsword, new THREE.BoxGeometry(0.42, 0.09, 0.12), gold, [0, 0.05, 0]);
+  return root;
+}
+
+function asha() {
+  const b = humanoid('asha', { width: 1.0, height: 0.92, depth: 0.9, head: [0.92, 1.0, 0.9], legGap: 0.21, coat: '#a65f3d', hair: '#8d452f', skin: '#dca98b', boot: '#4a4935' });
+  const { root, arms } = b;
+  const hair = mat('#8d452f');
+  capsule(root, 0.1, 0.68, hair, [0, 2.38, -0.22], [1, 1, 1], [-0.5, 0, 0]);
+  part(root, new THREE.SphereGeometry(0.14, 10, 8), mat('#d5b16b'), [0, 2.2, -0.2]);
+  part(root, new THREE.SphereGeometry(0.28, 10, 8), mat('#6e513a'), [-0.42, 1.55, 0], [1.3, 0.7, 1.1]);
+  part(root, new THREE.BoxGeometry(0.2, 0.56, 0.18), mat('#4a4935'), [-0.22, 0.38, 0.08]);
+  part(root, new THREE.BoxGeometry(0.14, 0.48, 0.14), mat('#a65f3d'), [0.24, 0.42, 0.08]);
+  for (const side of [-1, 1]) {
+    const dagger = new THREE.Group();
+    dagger.position.set(0, -0.62, 0.22);
+    dagger.rotation.z = side * -0.18;
+    arms[side === -1 ? 0 : 1].add(dagger);
+    part(dagger, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 6), mat('#4a4935'), [0, 0, 0]);
+    part(dagger, new THREE.ConeGeometry(0.075, 0.48, 5), mat('#d8d0b8', 0.3, 0.68), [0, 0.34, 0], undefined, [Math.PI, 0, 0]);
+    arms[side === -1 ? 0 : 1].add(dagger);
+  }
+  return root;
+}
+
+function zelevan() {
+  const b = humanoid('zelevan', { width: 0.72, height: 1.3, depth: 0.8, head: [0.9, 1.1, 0.88], legGap: 0.14, coat: '#3d315b', hair: '#b7bfd8', skin: '#e5d4cb', boot: '#171b31' });
+  const { root } = b;
+  const paleHair = mat('#b7bfd8');
+  capsule(root, 0.09, 1.0, paleHair, [0, 1.58, -0.28], [1, 1, 1], [-0.4, 0, 0]);
+  capsule(root, 0.1, 0.58, paleHair, [0.22, 2.04, 0.16], [1, 1, 0.7], [0, 0, -0.24]);
+  part(root, new THREE.ConeGeometry(0.56, 1.52, 7), mat('#171b31'), [0, 0.82, -0.1], [1, 1, 0.55]);
+  part(root, new THREE.BoxGeometry(0.56, 0.26, 0.2), mat('#3d315b'), [0, 1.55, 0]);
+  const staff = new THREE.Group();
+  staff.position.set(0.6, 0.1, 0.1);
+  root.add(staff);
+  part(staff, new THREE.CylinderGeometry(0.035, 0.045, 1.9, 8), mat('#8e83d8', 0.35, 0.48), [0, 0.95, 0]);
+  part(staff, new THREE.TorusGeometry(0.22, 0.035, 8, 20), mat('#8e83d8', 0.35, 0.48), [0, 1.95, 0]);
+  for (let i = 0; i < 3; i++) {
+    const crystal = part(root, new THREE.OctahedronGeometry(0.14), mat('#9c91e8', 0.25, 0.32),
+      [(i - 1) * 0.42, 2.2 + Math.abs(i - 1) * 0.12, -0.35]);
+    crystal.rotation.z = i * 0.62;
+  }
+  return root;
+}
+
+function gear() {
+  const root = new THREE.Group();
+  root.name = 'Party_gear';
+  root.userData.characterId = 'gear';
+  const shell = mat('#647985', 0.36, 0.62);
+  const dark = mat('#26333a', 0.42, 0.58);
+  const glow = new THREE.MeshStandardMaterial({ color: '#77d7ce', emissive: '#77d7ce', emissiveIntensity: 1.8, metalness: 0.3, roughness: 0.24 });
+  // A compact, non-humanoid chassis with a single offset clamp and a low sensor bar.
+  part(root, new THREE.BoxGeometry(0.9, 0.78, 0.66), shell, [0, 1.1, 0]);
+  part(root, new THREE.BoxGeometry(0.66, 0.14, 0.12), dark, [0, 1.76, 0.08]);
+  part(root, new THREE.BoxGeometry(0.48, 0.055, 0.04), glow, [0, 1.76, 0.15]);
+  part(root, new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), glow, [0, 1.1, 0.36], undefined, [Math.PI / 2, 0, 0]);
+  for (const side of [-1, 1]) {
+    part(root, new THREE.SphereGeometry(0.19, 10, 8), dark, [side * 0.54, 1.08, 0]);
+    part(root, new THREE.CylinderGeometry(0.15, 0.17, 0.72, 8), dark, [side * 0.62, 0.58, 0]);
+    part(root, new THREE.BoxGeometry(0.16, 0.12, 0.36), shell, [side * 0.62, 0.17, 0.12]);
+    const fin = part(root, new THREE.BoxGeometry(0.12, 0.58, 0.22), dark, [side * 0.34, 1.55, -0.44]);
+    fin.rotation.z = side * 0.18;
+  }
+  const clamp = new THREE.Group();
+  clamp.position.set(0.66, 1.12, 0.12);
+  root.add(clamp);
+  part(clamp, new THREE.BoxGeometry(0.28, 0.42, 0.24), shell, [0, 0, 0]);
+  part(clamp, new THREE.BoxGeometry(0.12, 0.42, 0.16), dark, [0, -0.36, 0]);
+  for (const side of [-1, 1]) part(clamp, new THREE.BoxGeometry(0.12, 0.34, 0.16), shell, [side * 0.18, -0.68, 0]);
+  root.userData.clamp = clamp;
+  return root;
+}
+
+export function createPartyModel(id: PartyCharacterId): THREE.Group {
+  switch (id) {
+    case 'leon': return leon();
+    case 'seria': return seria();
+    case 'rize': return rize();
+    case 'gran': return gran();
+    case 'gear': return gear();
+    case 'asha': return asha();
+    case 'zelevan': return zelevan();
+  }
+}

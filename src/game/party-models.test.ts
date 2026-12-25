@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { createPartyModel, type PartyCharacterId } from './party-models';
+
+const partyIds: PartyCharacterId[] = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+
+describe('bespoke party character meshes', () => {
+  it('creates an independent Three.js root for every party member', () => {
+    const models = partyIds.map((id) => createPartyModel(id));
+    expect(models).toHaveLength(7);
+    expect(new Set(models).size).toBe(7);
+    models.forEach((model, index) => {
+      expect(model).toBeInstanceOf(THREE.Group);
+      expect(model.userData.characterId).toBe(partyIds[index]);
+      expect(model.children.length).toBeGreaterThan(0);
+    });
+  });
+
+  it('gives each humanoid independent limb pivots for walk and battle motion', () => {
+    for (const id of ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'] as const) {
+      const model = createPartyModel(id);
+      expect(model.userData.walkArms).toHaveLength(2);
+      expect(model.userData.walkLegs).toHaveLength(2);
+      expect(model.userData.walkArms[0]).toBeInstanceOf(THREE.Group);
+      expect(model.userData.walkLegs[1]).toBeInstanceOf(THREE.Group);
+    }
+  });
+
+  it('keeps Gear non-humanoid and exposes its mechanical clamp as a separate pivot', () => {
+    const gear = createPartyModel('gear');
+    expect(gear.userData.walkArms).toBeUndefined();
+    expect(gear.userData.walkLegs).toBeUndefined();
+    expect(gear.userData.clamp).toBeInstanceOf(THREE.Group);
+    expect(gear.getObjectByName('Torso')).toBeUndefined();
+  });
+
+  it('uses different torso geometry for the broad, compact and tapered silhouettes', () => {
+    const torsoType = (id: PartyCharacterId) => {
+      const model = createPartyModel(id);
+      let type = '';
+      model.traverse((object) => {
+        if (object instanceof THREE.Mesh && object.name === 'Torso') type = object.geometry.type;
+      });
+      return type;
+    };
+    expect(torsoType('gran')).toBe('BoxGeometry');
+    expect(torsoType('rize')).toBe('BoxGeometry');
+    expect(torsoType('zelevan')).toBe('CylinderGeometry');
+    expect(torsoType('seria')).toBe('CapsuleGeometry');
+    expect(torsoType('leon')).toBe('CapsuleGeometry');
+  });
+});
