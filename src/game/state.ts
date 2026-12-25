@@ -1,12 +1,12 @@
 export type Direction = 'up' | 'down' | 'left' | 'right';
-export type MapId = 'village' | 'royal-ruins' | 'primitive' | 'civilization' | 'collapsed' | 'time-rift' | 'ultra-future' | 'queen-era';
+export type MapId = 'village' | 'royal-ruins' | 'primitive' | 'civilization' | 'collapsed' | 'time-rift' | 'ultra-future' | 'queen-era' | 'convergence';
 export type GameState = {
   x: number; z: number; hp: number; mp: number; memory: number;
-  chapterStage: number; dialogueOpen: boolean; mapId: MapId; ruinSeals: number; waterRunes: number; archiveData: number; powerCells: number; riftAnchors: number; futureData: number; queenSeals: number; savedAt?: number;
+  chapterStage: number; dialogueOpen: boolean; mapId: MapId; ruinSeals: number; waterRunes: number; archiveData: number; powerCells: number; riftAnchors: number; futureData: number; queenSeals: number; convergenceFragments: number; savedAt?: number;
 };
 export const INITIAL_STATE: GameState = {
   x: 0, z: 8, hp: 100, mp: 30, memory: 0, chapterStage: 0, dialogueOpen: false,
-  mapId: 'village', ruinSeals: 0, waterRunes: 0, archiveData: 0, powerCells: 0, riftAnchors: 0, futureData: 0, queenSeals: 0, queenSeals: 0
+  mapId: 'village', ruinSeals: 0, waterRunes: 0, archiveData: 0, powerCells: 0, riftAnchors: 0, futureData: 0, queenSeals: 0, convergenceFragments: 0, queenSeals: 0
 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const MAP_BOUNDS: Record<MapId, { minX: number; maxX: number; minZ: number; maxZ: number }> = {
@@ -18,6 +18,7 @@ const MAP_BOUNDS: Record<MapId, { minX: number; maxX: number; minZ: number; maxZ
   'time-rift': { minX: 494, maxX: 532, minZ: -34, maxZ: 20 },
   'ultra-future': { minX: 594, maxX: 632, minZ: -34, maxZ: 20 },
   'queen-era': { minX: 694, maxX: 732, minZ: -34, maxZ: 20 },
+  convergence: { minX: 794, maxX: 832, minZ: -34, maxZ: 20 },
   'queen-era': { minX: 694, maxX: 732, minZ: -34, maxZ: 20 }
 };
 
@@ -51,7 +52,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
-const isMapId = (value: unknown): value is MapId => value === 'village' || value === 'royal-ruins' || value === 'primitive' || value === 'civilization' || value === 'collapsed' || value === 'time-rift' || value === 'ultra-future' || value === 'queen-era';
+const isMapId = (value: unknown): value is MapId => value === 'village' || value === 'royal-ruins' || value === 'primitive' || value === 'civilization' || value === 'collapsed' || value === 'time-rift' || value === 'ultra-future' || value === 'queen-era' || value === 'convergence';
 
 export function deserializeState(raw: string): GameState {
   let parsed: unknown;
@@ -96,6 +97,9 @@ export function deserializeState(raw: string): GameState {
   if (parsed.queenSeals !== undefined && !isFiniteNumber(parsed.queenSeals)) {
     throw new Error('Invalid save data');
   }
+  if (parsed.convergenceFragments !== undefined && !isFiniteNumber(parsed.convergenceFragments)) {
+    throw new Error('Invalid save data');
+  }
   if (parsed.queenSeals !== undefined && !isFiniteNumber(parsed.queenSeals)) {
     throw new Error('Invalid save data');
   }
@@ -108,7 +112,7 @@ export function deserializeState(raw: string): GameState {
     hp: clamp(parsed.hp as number, 0, 100),
     mp: clamp(parsed.mp as number, 0, 30),
     memory: clamp(Math.floor(parsed.memory as number), 0, 4),
-    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 60),
+    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 68),
     dialogueOpen: parsed.dialogueOpen === true,
     mapId,
     ruinSeals: clamp(Math.floor((parsed.ruinSeals as number | undefined) ?? 0), 0, 3),
@@ -118,6 +122,7 @@ export function deserializeState(raw: string): GameState {
     riftAnchors: clamp(Math.floor((parsed.riftAnchors as number | undefined) ?? 0), 0, 7),
     futureData: clamp(Math.floor((parsed.futureData as number | undefined) ?? 0), 0, 7),
     queenSeals: clamp(Math.floor((parsed.queenSeals as number | undefined) ?? 0), 0, 7),
+    convergenceFragments: clamp(Math.floor((parsed.convergenceFragments as number | undefined) ?? 0), 0, 7),
     queenSeals: clamp(Math.floor((parsed.queenSeals as number | undefined) ?? 0), 0, 7),
     ...(parsed.savedAt === undefined ? {} : { savedAt: parsed.savedAt as number })
   };
