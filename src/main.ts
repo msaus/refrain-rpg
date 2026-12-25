@@ -1029,11 +1029,10 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').trim().replace(/\/+$/, '');
-    const loadNpcAssets = (useR2: boolean) => {
-      const npcAsset = (name: string) => useR2
-        ? `${npcBaseUrl}/npcs/${name}.glb`
-        : `/assets/characters/${name}.glb`;
+    // Leon is the only externally hosted character until the user approves his asset.
+    // Keep all NPCs on bundled local GLBs regardless of the R2 configuration.
+    const loadNpcAssets = () => {
+      const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return Promise.all([
         characterLoader.loadAsync(npcAsset('villager-male')),
         characterLoader.loadAsync(npcAsset('villager-female')),
@@ -1047,14 +1046,7 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('animation-source'))
       ]);
     };
-    // Prefer the CDN when configured, but transparently retry the bundled,
-    // license-documented assets if the bucket, CORS or an object is unavailable.
-    const loadedAssets = CHARACTER_ASSETS_CONFIGURED
-      ? await loadNpcAssets(true).catch((error: unknown) => {
-          console.warn('R2 NPC assets unavailable; retrying bundled GLBs.', error);
-          return loadNpcAssets(false);
-        })
-      : await loadNpcAssets(false);
+    const loadedAssets = await loadNpcAssets();
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
