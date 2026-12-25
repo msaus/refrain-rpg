@@ -82,6 +82,7 @@ export class CharacterAnimationController {
   private active: THREE.AnimationAction | null = null;
   private lastPosition = new THREE.Vector3();
   private disposed = false;
+  private oneShotActive = false;
 
   constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root);
@@ -93,7 +94,10 @@ export class CharacterAnimationController {
     }
     this.lastPosition.copy(root.position);
     this.mixer.addEventListener('finished', (event) => {
-      if (event.action === this.active) this.play('idle');
+      if (event.action === this.active) {
+        this.oneShotActive = false;
+        this.play('idle');
+      }
     });
     this.play('idle', 0);
   }
@@ -104,6 +108,7 @@ export class CharacterAnimationController {
       ?? this.actions.get('idle') ?? this.actions.values().next().value;
     if (!next || next === this.active) return;
     const oneShot = motion === 'attack' || motion === 'hurt' || motion === 'victory';
+    this.oneShotActive = oneShot;
     next.reset();
     next.enabled = true;
     next.setLoop(oneShot ? THREE.LoopOnce : THREE.LoopRepeat, oneShot ? 1 : Infinity);
@@ -117,9 +122,9 @@ export class CharacterAnimationController {
     if (this.disposed) return;
     const moved = this.root.position.distanceToSquared(this.lastPosition) > 0.00002;
     this.lastPosition.copy(this.root.position);
-    if (moved && this.actions.has('walk')) {
+    if (!this.oneShotActive && moved && this.actions.has('walk')) {
       if (this.active !== this.actions.get('walk')) this.play('walk');
-    } else if (!moved && this.active === this.actions.get('walk')) {
+    } else if (!this.oneShotActive && !moved && this.active === this.actions.get('walk')) {
       this.play('idle');
     }
     this.mixer.update(delta);
