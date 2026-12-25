@@ -1582,6 +1582,13 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
   renderer.setAnimationLoop(null);
+  residentMixers.forEach((mixer) => {
+    mixer.stopAllAction();
+    mixer.uncacheRoot(mixer.getRoot());
+  });
   for (const [, actor] of partyAssetActors) disposeCharacter(actor);
+  for (const person of villagers) disposeCharacter(person.group);
+  disposeCharacter(elder);
+  disposeCharacter(king);
   renderer.dispose();
 });
