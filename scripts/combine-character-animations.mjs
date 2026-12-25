@@ -32,7 +32,7 @@ for (const [file, expectedName] of inputs) {
     throw new Error(`${file}.glb: expected exactly one animation, got ${sourceAnimations.length}.`);
   }
 
-  // Merge first so channels and samplers belong to the same glTF property graph.
+  // Merge first so channels and samplers belong to the same glTF property graph. (KTX CLI installed by workflow.)
   // All imported animation channels are rebound to the canonical rig by joint name.
   const propertyMap = mergeDocuments(document, source);
   const animation = sourceAnimations[0];
