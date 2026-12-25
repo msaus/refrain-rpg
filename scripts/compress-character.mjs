@@ -21,9 +21,9 @@ try {
   run(['meshopt', etc1s, output, '--level', 'medium']);
   const before = (await stat(input)).size;
   const after = (await stat(output)).size;
-  console.log(`Leon GLB: ${(before / 1048576).toFixed(2)} MiB → ${(after / 1048576).toFixed(2)} MiB (${(100 - after / before * 100).toFixed(1)}% smaller)`);
+  console.log(`${output.split('/').at(-1)}: ${(before / 1048576).toFixed(2)} MiB → ${(after / 1048576).toFixed(2)} MiB (${(100 - after / before * 100).toFixed(1)}% smaller)`);
   if (after > 10 * 1048576) {
-    console.error('Optimized Leon GLB exceeds the 10 MiB initial-download budget.');
+    console.error(`Optimized ${output.split('/').at(-1)} exceeds the 10 MiB initial-download budget.`);
     process.exitCode = 1;
   }
 } finally {
