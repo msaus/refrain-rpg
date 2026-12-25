@@ -69,3 +69,9 @@ button{cursor:pointer}
 .battle-skill{border-color:#a8d9c5!important;background:linear-gradient(145deg,#285d50ef,#15352fef)!important}
 #combo-skill{border-color:#e8d49a!important;background:linear-gradient(145deg,#75602eef,#382c1cef)!important}
 .battle-skill[hidden]{display:none}
+
+
+.zoom-controls{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto;z-index:2}
+.zoom-controls button{width:42px;height:42px;border:1px solid #b9e7ff88;border-radius:12px;background:linear-gradient(145deg,#24435bef,#10283def);color:#fff;font-size:24px;line-height:1;box-shadow:0 5px 15px #0005,inset 0 1px #ffffff25;touch-action:manipulation}
+.zoom-controls span{min-width:42px;padding:3px 4px;border-radius:8px;background:#091725d9;color:#d8eaf5;text-align:center;font-size:10px;font-variant-numeric:tabular-nums}
+.zoom-controls button:active{background:#39799b}
