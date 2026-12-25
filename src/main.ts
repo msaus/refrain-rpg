@@ -17,6 +17,7 @@ import { advanceRuinPuzzle, RUIN_SEAL_SEQUENCE, type RuinSeal } from './game/rui
 import { activateWaterRune } from './game/water-runes';
 import { activateArchiveRelay } from './game/archive-relays';
 import { activatePowerCell } from './game/power-cells';
+import { activateRiftAnchor } from './game/rift-anchors';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1245,10 +1246,10 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' | 'archive-guardian' | 'collapsed-guardian' = 'forest';
+let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' | 'archive-guardian' | 'collapsed-guardian' | 'rift-warden' = 'forest';
 let battleTurn = 0;
 function getActiveEnemy(): THREE.Group {
-  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : battlePurpose === 'archive-guardian' ? archiveGuardian : battlePurpose === 'collapsed-guardian' ? collapsedGuardian : forestBeast;
+  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : battlePurpose === 'archive-guardian' ? archiveGuardian : battlePurpose === 'collapsed-guardian' ? collapsedGuardian : battlePurpose === 'rift-warden' ? riftWarden : forestBeast;
 }
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
@@ -1855,6 +1856,7 @@ const riftPortalPosition = new THREE.Vector3(516, 0, 14);
 const riftWardenPosition = new THREE.Vector3(516, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
+  timeRiftWorld.visible = mapId === 'time-rift';
   collapsedWorld.visible = mapId === 'collapsed';
   primitiveWorld.visible = mapId === 'primitive';
   royalRuinsWorld.visible = mapId === 'royal-ruins';
@@ -1875,6 +1877,10 @@ function setMapTheme(mapId: MapId) {
     scene.background = new THREE.Color('#77716a');
     fog.color.set('#77716a');
     fog.density = 0.018;
+  } else if (mapId === 'time-rift') {
+    scene.background = new THREE.Color('#201c3d');
+    fog.color.set('#201c3d');
+    fog.density = 0.022;
   } else {
     scene.background = new THREE.Color('#a9cbd2');
     fog.color.set('#a9cbd2');
@@ -2200,7 +2206,7 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'archive-guardian' ? '古代記録の守護機' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
+  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'archive-guardian' ? '古代記録の守護機' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器' : battlePurpose === 'rift-warden' ? '時空の番人' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
@@ -2679,9 +2685,9 @@ document.addEventListener('visibilitychange', () => {
 $('interact').addEventListener('click', interact);
 $('dialogue-next').addEventListener('click', advanceDialogueView);
 $('opening-next').addEventListener('click', advanceOpening);
-function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize' | 'gear') {
-  const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : action === 'rize' ? rize : action === 'gear' ? gear : hero;
-  const motion = action === 'leon' || action === 'rize' ? 'slash' : action === 'seria' || action === 'gear' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
+function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize' | 'gear' | 'zelevan') {
+  const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : action === 'rize' ? rize : action === 'gear' ? gear : action === 'zelevan' ? zelevan : hero;
+  const motion = action === 'leon' || action === 'rize' ? 'slash' : action === 'seria' || action === 'gear' ? 'heal' : action === 'gran' || action === 'zelevan' ? 'guard' : 'combo';
   battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
   const animator = actor.userData.animator as CharacterAnimationController | undefined;
   animator?.play('attack');
@@ -2747,9 +2753,9 @@ function finishBattle() {
   updateHud();
   return true;
 }
-function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize' | 'gear') {
+function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize' | 'gear' | 'zelevan') {
   if (!forestBattle) return;
-  const costs = { leon: 8, seria: 10, gran: 8, combo: 14, rize: 6, gear: 6 };
+  const costs = { leon: 8, seria: 10, gran: 8, combo: 14, rize: 6, gear: 6, zelevan: 10 };
   const result = useSkill(state, costs[action]);
   if (!result.ok) {
     showMessage(`MPが足りない！ 必要MP：${costs[action]}`);
@@ -2778,6 +2784,9 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize'
     state = healPlayer(state, 20);
     damage = 32;
     message = 'ギアの「修復パルス」！ レオンのHPを20回復し、敵の機構を乱した！';
+  } else if (action === 'zelevan') {
+    damage = 70;
+    message = 'ゼレヴァンの「時縛」！ 時間を止め、敵の行動を封じた！';
   } else {
     damage = 110;
     message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
