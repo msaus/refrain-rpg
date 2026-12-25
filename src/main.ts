@@ -1859,6 +1859,110 @@ const timeObserverPosition = new THREE.Vector3(516, 0, -3);
 const zelevanRiftPosition = new THREE.Vector3(508, 0, -9);
 const riftPortalPosition = new THREE.Vector3(516, 0, 14);
 const riftWardenPosition = new THREE.Vector3(516, 0, -26);
+
+// Chapter 7: a luminous orbital metropolis built around a distributed memory network.
+const ultraFutureWorld = new THREE.Group();
+ultraFutureWorld.position.set(600, 0, 0);
+scene.add(ultraFutureWorld);
+addBox(16, -0.34, -7, 38, 0.68, 54, '#253b50', ultraFutureWorld);
+addBox(16, -0.08, 3, 8, 0.12, 32, '#4d7188', ultraFutureWorld);
+const futureGlass = material('#5b8295', 0.18, 0.62);
+const futureMetal = material('#718b9d', 0.35, 0.7);
+const neonCyan = new THREE.MeshStandardMaterial({ color: '#8cf4ed', emissive: '#35c5d0', emissiveIntensity: 1.35, metalness: 0.4, roughness: 0.18 });
+const neonViolet = new THREE.MeshStandardMaterial({ color: '#c5a5ff', emissive: '#8555d9', emissiveIntensity: 1.1, metalness: 0.38, roughness: 0.18 });
+for (const tower of [{x:2,z:-5,h:11},{x:30,z:-5,h:14},{x:3,z:-29,h:13},{x:30,z:-30,h:10},{x:18,z:-8,h:8}]) {
+  const building = new THREE.Group();
+  building.position.set(tower.x, 0, tower.z);
+  ultraFutureWorld.add(building);
+  addBox(0, tower.h / 2, 0, 5.2, tower.h, 5.6, '#526c82', building);
+  for (let floor = 1; floor < Math.floor(tower.h / 2); floor += 1) {
+    addBox(0, floor * 2, 2.84, 4.2, 0.1, 0.08, '#70d5df', building);
+    addBox(0, floor * 2, -2.84, 4.2, 0.1, 0.08, '#70d5df', building);
+  }
+  addBox(0, tower.h + 0.25, 0, 5.7, 0.45, 6.1, '#8c9fb0', building);
+  addMesh(new THREE.SphereGeometry(0.42, 10, 8), neonCyan, 0, tower.h + 0.9, 0, building);
+  collisionCircles.push({ x: 600 + tower.x, z: tower.z, radius: 2.8 });
+}
+const skybridge = new THREE.Group();
+skybridge.position.set(616, 0, -12);
+scene.add(skybridge);
+addBox(0, 3.6, 0, 18, 0.42, 3.4, '#8099a8', skybridge);
+for (const side of [-1,1]) {
+  addBox(0, 4.3, side * 1.55, 18, 0.08, 0.08, '#72d9e6', skybridge);
+  for (let post = -8; post <= 8; post += 4) addBox(post, 3.95, side * 1.55, 0.12, 0.72, 0.12, '#7e9eaa', skybridge);
+}
+const maglev = new THREE.Group();
+maglev.position.set(616, 0.7, -2);
+scene.add(maglev);
+for (const rail of [-1.3, 1.3]) {
+  const beam = addMesh(new THREE.CylinderGeometry(0.12, 0.12, 28, 8), neonViolet, rail, 0, 0, maglev);
+  beam.rotation.z = Math.PI / 2;
+}
+const futureGarden = new THREE.Group();
+futureGarden.position.set(602, 0, -21);
+scene.add(futureGarden);
+addMesh(new THREE.CylinderGeometry(2.2, 2.5, 0.55, 10), futureMetal, 0, 0.28, 0, futureGarden);
+for (let plant = 0; plant < 7; plant += 1) {
+  const angle = plant * Math.PI * 2 / 7;
+  addMesh(new THREE.ConeGeometry(0.18, 1.1 + (plant % 3) * 0.25, 5), plant % 2 ? neonCyan : neonViolet, Math.cos(angle) * 1.35, 0.8, Math.sin(angle) * 1.35, futureGarden);
+}
+const futurePortal = new THREE.Group();
+futurePortal.position.set(616, 0, 14);
+scene.add(futurePortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), ring === 1 ? neonViolet : neonCyan, 0, 2.2 + ring * 0.16, 0, futurePortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const ora = new THREE.Group();
+ora.position.set(616, 0, -3);
+scene.add(ora);
+const oraBody = addMesh(new THREE.SphereGeometry(0.65, 16, 12), new THREE.MeshStandardMaterial({ color: '#b7fbff', emissive: '#53d9e5', emissiveIntensity: 1.6, transparent: true, opacity: 0.82, metalness: 0.35, roughness: 0.15 }), 0, 1.4, 0, ora);
+oraBody.scale.set(0.72, 1.6, 0.55);
+addMesh(new THREE.SphereGeometry(0.38, 14, 12), neonCyan, 0, 2.62, 0, ora);
+for (let ring = 0; ring < 2; ring += 1) {
+  const halo = addMesh(new THREE.TorusGeometry(0.9 + ring * 0.32, 0.045, 8, 24), neonViolet, 0, 1.5 + ring * 0.6, 0, ora);
+  halo.rotation.x = Math.PI / 2 + ring * 0.35;
+}
+const futureShardDefinitions = [
+  { id: 'north', x: 600, z: -16, bit: 1, color: '#7fe4f0', label: '北区の記憶片' },
+  { id: 'central', x: 616, z: -20, bit: 2, color: '#c2a0ff', label: '中央区の記憶片' },
+  { id: 'east', x: 628, z: -25, bit: 4, color: '#f0d18a', label: '東区の記憶片' }
+] as const;
+const futureDataShards = futureShardDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.76, 0.9, 0.42, 8), futureMetal, 0, 0.21, 0, group);
+  const crystal = addMesh(new THREE.OctahedronGeometry(0.62, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.55, metalness: 0.48, roughness: 0.16 }), 0, 1.55, 0, group);
+  return { ...definition, group, crystal };
+});
+const futureCorePosition = new THREE.Vector3(616, 0, -31);
+const futureCore = new THREE.Group();
+futureCore.position.copy(futureCorePosition);
+scene.add(futureCore);
+addMesh(new THREE.CylinderGeometry(2.1, 2.5, 0.7, 10), futureMetal, 0, 0.35, 0, futureCore);
+const futureCoreMaterial = new THREE.MeshStandardMaterial({ color: '#c7fbff', emissive: '#49d1df', emissiveIntensity: 0.55, metalness: 0.52, roughness: 0.14 });
+addMesh(new THREE.DodecahedronGeometry(1.25, 1), futureCoreMaterial, 0, 1.9, 0, futureCore);
+const orbitalSentinel = new THREE.Group();
+orbitalSentinel.position.set(616, 0, -26);
+scene.add(orbitalSentinel);
+const sentinelShell = material('#536b80', 0.25, 0.72);
+const sentinelCoreMaterial = new THREE.MeshStandardMaterial({ color: '#e5fbff', emissive: '#55dce8', emissiveIntensity: 1.8, metalness: 0.55, roughness: 0.14 });
+const sentinelCore = addMesh(new THREE.SphereGeometry(0.92, 16, 12), sentinelCoreMaterial, 0, 2.3, 0, orbitalSentinel);
+for (let arm = 0; arm < 4; arm += 1) {
+  const angle = arm * Math.PI / 2;
+  const panel = addMesh(new THREE.BoxGeometry(1.25, 0.22, 0.72), sentinelShell, Math.cos(angle) * 1.65, 2.2 + (arm % 2) * 0.55, Math.sin(angle) * 1.65, orbitalSentinel);
+  panel.rotation.y = angle;
+  addMesh(new THREE.OctahedronGeometry(0.3, 1), neonViolet, Math.cos(angle) * 2.3, 2.2 + (arm % 2) * 0.55, Math.sin(angle) * 2.3, orbitalSentinel);
+}
+orbitalSentinel.visible = false;
+const futureLights = [new THREE.PointLight(0x4bc9e2, 5.2, 28), new THREE.PointLight(0x9770e5, 4.4, 24)];
+futureLights[0].position.set(616, 5, -9);
+futureLights[1].position.set(616, 4, -30);
+futureLights.forEach((light) => scene.add(light));
+const oraPosition = new THREE.Vector3(616, 0, -3);
+const futurePortalPosition = new THREE.Vector3(616, 0, 14);
+const orbitalSentinelPosition = new THREE.Vector3(616, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   timeRiftWorld.visible = mapId === 'time-rift';
