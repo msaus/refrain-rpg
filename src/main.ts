@@ -1733,7 +1733,7 @@ function interact() {
         { speaker: 'レオン', text: 'ああ。記録を持ち帰って王に伝えよう。次は、最初の時代だ。' }
       ]);
     } else if (state.chapterStage === 13 && hero.position.distanceTo(ruinExitPosition) < 3.8) {
-      state = { ...state, mapId: 'village', x: 0, z: -29 };
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 14 };
       hero.position.set(state.x, 0, state.z);
       setMapTheme('village');
       showMessage('王都へ戻った。王妃の警告を胸に、次の時代へ進む準備が整った。第2章クリア！');
