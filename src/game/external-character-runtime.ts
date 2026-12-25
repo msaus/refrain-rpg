@@ -10,8 +10,8 @@ export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'vic
 const CHARACTER_ASSET_PATH = '/assets/characters';
 // Character GLBs are bundled with Vite's public assets and served by the same
 // Cloudflare Workers static-assets deployment as the game. No external bucket is used.
-// Keep disabled until the approved leon.glb is committed at the bundled asset path.
-export const CHARACTER_ASSETS_CONFIGURED = false; // Enabled only after the approved, optimized Leon GLB is committed.
+// The optimized Leon GLB is committed and validated by the asset build workflow.
+export const CHARACTER_ASSETS_CONFIGURED = true;
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
@@ -38,24 +38,6 @@ function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   inFlight.set(id, request);
   request.catch(() => inFlight.delete(id));
   return request;
-}
-
-const LEON_MOTION_FILES = ['idle', 'walk', 'attack', 'damage', 'victory'] as const;
-
-async function loadLeonSource(): Promise<{ gltf: GLTF; clips: THREE.AnimationClip[] }> {
-  const [gltf, ...motionGLTFs] = await Promise.all([
-    loader.loadAsync(`${CHARACTER_ASSET_PATH}/source/leon/rig.glb`),
-    ...LEON_MOTION_FILES.map((motion) =>
-      loader.loadAsync(`${CHARACTER_ASSET_PATH}/source/leon/${motion}.glb`)
-    ),
-  ]);
-  const clips = motionGLTFs.flatMap((motionGLTF) => motionGLTF.animations);
-  const required = ['Idle', 'Casual_Walk', 'Attack', 'BeHit_FlyUp', 'Victory_Cheer'];
-  const names = new Set(clips.map((clip) => clip.name));
-  for (const name of required) {
-    if (!names.has(name)) throw new Error(`Leon animation export is missing "${name}"`);
-  }
-  return { gltf, clips };
 }
 
 function classifyClip(name: string): CharacterMotion | null {
@@ -182,9 +164,7 @@ export async function loadCharacterIntoGroup(
   id: PartyCharacterId,
   target: THREE.Group
 ): Promise<CharacterAnimationController> {
-  const { gltf, clips } = id === 'leon'
-    ? await loadLeonSource()
-    : { gltf: await loadGLTF(id), clips: [] as THREE.AnimationClip[] };
+  const gltf = await loadGLTF(id);
   const model = cloneSkinnedModel(gltf.scene);
   model.name = `${id}_glb`;
   let hasSkinnedMesh = false;
@@ -198,7 +178,7 @@ export async function loadCharacterIntoGroup(
   });
 
   // Reject incomplete exports before replacing the visible local character.
-  const availableClips = id === 'leon' ? clips : gltf.animations;
+  const availableClips = gltf.animations;
   const hasLocomotionClip = availableClips.some((clip) =>
     /idle|stand|breath|walk|walking/i.test(clip.name)
   );
