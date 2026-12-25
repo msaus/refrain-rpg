@@ -1878,12 +1878,86 @@ function interact() {
         { speaker: 'レオン', text: 'ああ。記録を持ち帰って王に伝えよう。次は、最初の時代だ。' }
       ]);
     } else if (state.chapterStage === 13 && hero.position.distanceTo(ruinExitPosition) < 3.8) {
-      state = { ...state, mapId: 'village', x: 0, z: -29 };
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 14 };
       hero.position.set(state.x, 0, state.z);
       setMapTheme('village');
       showMessage('王都へ戻った。王妃の警告を胸に、次の時代へ進む準備が整った。第2章クリア！');
     } else {
       showMessage('遺跡の壁面には、王家と時環を結ぶ古い記録が刻まれている。');
+    }
+    updateHud();
+    return;
+  }
+  if (state.mapId === 'primitive') {
+    if (state.chapterStage === 14 && hero.position.distanceTo(tribalElderPosition) < 3.8) {
+      state = { ...state, chapterStage: 15 };
+      showDialogue([
+        { speaker: '部族の長', text: '遠い時代から来た旅人よ。谷の泉が枯れ、森の命が弱り始めている。' },
+        { speaker: '部族の長', text: '三つの水の石が眠り、泉の守り手まで腐蝕に呑まれた。石を目覚めさせなければ、水は戻らぬ。' },
+        { speaker: 'レオン', text: '王妃の記録が示した場所はここだ。僕たちにできることをさせてください。' },
+        { speaker: '部族の長', text: '狩人のアシャなら谷の道を知っている。まずは彼女と話すとよい。' }
+      ]);
+    } else if (state.chapterStage === 15 && hero.position.distanceTo(ashaPosition) < 4.2) {
+      state = { ...state, chapterStage: 16, waterRunes: 0 };
+      showDialogue([
+        { speaker: 'アシャ', text: '私がアシャ。泉の近くで変な影を見た。あれが水を止めているんだと思う。' },
+        { speaker: 'レオン', text: '水の石を三つ起動して、泉の守り手を倒す。力を貸してくれる？' },
+        { speaker: 'アシャ', text: 'もちろん。谷を守るのは私の役目。あなたたちの時代のことも、旅をしながら聞かせて。' },
+        { speaker: 'セリア', text: '一緒に行こう、アシャ。きっとこの谷の声が、時環の謎につながっている。' }
+      ]);
+    } else if (state.chapterStage === 16) {
+      const rune = waterRunestones.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!rune) {
+        showMessage('谷に散らばる川・雨・泉の三つの水の石を探そう。');
+      } else if ((state.waterRunes & rune.bit) !== 0) {
+        showMessage(`${rune.label}は、すでに水の光を取り戻している。`);
+      } else {
+        const waterRunes = state.waterRunes | rune.bit;
+        const complete = waterRunes === 7;
+        state = { ...state, waterRunes, ...(complete ? { chapterStage: 17 } : {}) };
+        updateHud();
+        if (complete) {
+          showDialogue([
+            { speaker: 'アシャ', text: '三つの水脈がつながった！ 泉の奥から、何かが目を覚ます気配がする。' },
+            { speaker: 'レオン', text: '最後の守り手が現れる前に、陣形を整えよう。' }
+          ]);
+        } else {
+          showMessage(`${rune.label}が青緑に輝き、水の流れが戻り始めた。`);
+        }
+      }
+    } else if (state.chapterStage === 17 && hero.position.distanceTo(springGuardianPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'spring-guardian';
+      battleTurn = 0;
+      enemyMaxHp = 240;
+      enemyHp = enemyMaxHp;
+      springGuardian.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'アシャ', text: '泉の守り手……こんな姿に変えられてしまったのか。もう苦しませない！' },
+        { speaker: 'グラン', text: '敵の動きを読むんだ。防御と連携を使い分けよう。' }
+      ]);
+    } else if (state.chapterStage === 18 && hero.position.distanceTo(springCorePosition) < 4.2) {
+      state = { ...state, chapterStage: 19 };
+      springCrystalMaterial.emissiveIntensity = 2.4;
+      showDialogue([
+        { speaker: 'レオン', text: '水源の核が応えている。三つの水脈が、ここで一つにつながったんだ。' },
+        { speaker: 'アシャ', text: '見て！ 地面の下から水音が戻ってくる。谷に、また命が流れ始めた！' },
+        { speaker: 'セリア', text: '石の紋様が王妃のペンダントと同じ形に……この時代にも、時環を知る人がいたのね。' },
+        { speaker: 'レオン', text: 'この変化が、未来のどこかにも届くはずだ。王都へ戻って確かめよう。' }
+      ]);
+    } else if (state.chapterStage === 19 && hero.position.distanceTo(primitivePortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 20 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('水源の谷に清らかな流れが戻った。アシャが仲間に加わり、第3章クリア！');
+    } else {
+      showMessage('谷の石碑には、水と時の流れを結ぶ古い紋様が刻まれている。');
     }
     updateHud();
     return;
@@ -1972,8 +2046,15 @@ function interact() {
       { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
       { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
     ]);
-  } else if (state.chapterStage === 13 && hero.position.distanceTo(portalPosition) < 5) {
-    showMessage('第2章は完了している。次の時代へ続く時環は、まだ安定していない。');
+  } else if (state.chapterStage === 14 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'primitive', x: 206, z: 14 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('primitive');
+    showDialogue([
+      { speaker: 'レオン', text: '王妃の記録が示した、最初の時代……ここが原始の世界か。' },
+      { speaker: 'セリア', text: '空気も大地も、時環の光も違う。ずっと昔から、この場所に何かが眠っている気がする。' },
+      { speaker: 'グラン', text: '遠くに集落が見える。まずは、あの人たちに話を聞こう。' }
+    ]);
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
