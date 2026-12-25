@@ -1677,8 +1677,8 @@ function animate() {
     const legs = motion.actor.userData.walkLegs as THREE.Group[] | undefined;
     if (motion.action === 'slash') {
       motion.actor.position.x = motion.origin.x - pulse * 0.55;
-      if (arms?.[0]) arms[0].rotation.x = -1.9 * pulse;
-      if (arms?.[1]) arms[1].rotation.x = 0.35 * pulse;
+      if (arms?.[0]) arms[0].rotation.x = 0.35 * pulse;
+      if (arms?.[1]) arms[1].rotation.x = -1.9 * pulse;
     } else if (motion.action === 'heal') {
       if (arms?.[0]) arms[0].rotation.x = -2.25 * pulse;
       if (arms?.[1]) arms[1].rotation.x = -2.25 * pulse;
