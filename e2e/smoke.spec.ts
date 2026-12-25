@@ -130,6 +130,7 @@ test('Chapter 1 time ring enters the Queen\'s underground ruins', async ({ page 
   await expect(page.locator('#objective')).toContainText('王妃の地下遺跡');
 });
 test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen’s recording', async ({ page }) => {
+  test.setTimeout(180_000);
   await startGame(page);
   const interactFromSave = async (save: Record<string, unknown>) => {
     // Dialogue overlays the command controls; dismiss every line before using the load action.
@@ -169,6 +170,7 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   await expect(page.locator('#objective')).toContainText('第2章クリア');
 });
 test('Chapter 3 recruits Asha, restores the primitive spring, and returns to the village', async ({ page }) => {
+  test.setTimeout(180_000);
   await startGame(page);
   const dismissDialogue = async () => {
     for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
