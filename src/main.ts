@@ -2063,6 +2063,89 @@ const royalArchivistPosition = new THREE.Vector3(716, 0, -3);
 const queenEchoPosition = new THREE.Vector3(708, 0, -9);
 const queenPortalPosition = new THREE.Vector3(716, 0, 14);
 const oathGuardianPosition = new THREE.Vector3(716, 0, -26);
+
+// Chapter 9: the Convergence Realm overlays fragments of every visited era.
+const convergenceWorld = new THREE.Group();
+convergenceWorld.position.set(800, 0, 0);
+scene.add(convergenceWorld);
+addBox(16, -0.36, -7, 38, 0.72, 54, '#555565', convergenceWorld);
+addBox(8, -0.08, 2, 13, 0.12, 22, '#8e887e', convergenceWorld);
+addBox(24, -0.05, -17, 10, 0.1, 20, '#5e6c75', convergenceWorld);
+const convergenceStone = material('#6c667d', 0.62, 0.32);
+const convergenceMetal = material('#66777d', 0.46, 0.58);
+const convergenceGold = material('#b79b70', 0.35, 0.55);
+// Village fragment: familiar stone walls and a broken watchtower.
+addBox(2, 1.5, -3, 6, 3, 0.6, '#8a8375', convergenceWorld);
+addBox(2, 3.4, -3, 6.6, 0.28, 0.8, '#625d55', convergenceWorld);
+// Primitive fragment: enormous roots and a weathered standing stone.
+for (let root = 0; root < 5; root += 1) {
+  const branch = addMesh(new THREE.CylinderGeometry(0.16, 0.38, 6.2, 7), material('#675e49'), 6 + root * 0.65, 0.7, -24, convergenceWorld);
+  branch.rotation.z = -0.42 + root * 0.16;
+}
+addMesh(new THREE.DodecahedronGeometry(1.5, 0), material('#8a806a'), 8, 1.0, -29, convergenceWorld);
+// Canal fragment: an old stone arch crossing the fractured path.
+for (const side of [-1,1]) addMesh(new THREE.CylinderGeometry(0.32, 0.42, 4.8, 8), convergenceStone, 24 + side * 3.5, 2.4, -5, convergenceWorld);
+addBox(24, 5.0, -5, 8, 0.6, 1.1, '#a89d88', convergenceWorld);
+// Ruined future fragment: an exposed power conduit and a rusted shell.
+addBox(28, 1.7, -28, 4.8, 3.4, 5.0, '#6a625d', convergenceWorld);
+addMesh(new THREE.CylinderGeometry(0.18, 0.18, 6.5, 8), convergenceMetal, 28, 2.0, -24, convergenceWorld).rotation.x = Math.PI / 2;
+// Orbital fragment: a small luminous tower and a suspended transit ring.
+addBox(15, 4.2, -4, 2.6, 8.4, 2.6, '#5d7e8d', convergenceWorld);
+addMesh(new THREE.TorusGeometry(2.0, 0.08, 8, 32), new THREE.MeshStandardMaterial({ color: '#8de7ee', emissive: '#3db9cb', emissiveIntensity: 1.3, metalness: 0.5 }), 15, 7.0, -4, convergenceWorld).rotation.x = Math.PI / 2;
+const convergencePortal = new THREE.Group();
+convergencePortal.position.set(816, 0, 14);
+scene.add(convergencePortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), ring === 1 ? convergenceGold : material('#a7a0cb'), 0, 2.2 + ring * 0.16, 0, convergencePortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const celiaEcho = new THREE.Group();
+celiaEcho.position.set(808, 0, -9);
+scene.add(celiaEcho);
+const celiaEchoMaterial = new THREE.MeshStandardMaterial({ color: '#d5d8f2', emissive: '#8b9fe0', emissiveIntensity: 0.75, transparent: true, opacity: 0.68, metalness: 0.22, roughness: 0.2 });
+addMesh(new THREE.CapsuleGeometry(0.46, 1.2, 6, 10), celiaEchoMaterial, 0, 1.05, 0, celiaEcho);
+addMesh(new THREE.SphereGeometry(0.4, 14, 12), celiaEchoMaterial, 0, 2.12, 0, celiaEcho);
+addMesh(new THREE.TorusGeometry(0.48, 0.075, 8, 24), convergenceGold, 0, 2.5, 0, celiaEcho).rotation.x = Math.PI / 2;
+const convergenceFragmentDefinitions = [
+  { id: 'village', x: 800, z: -17, bit: 1, color: '#e1bd85', label: '故郷の断片' },
+  { id: 'future', x: 814, z: -14, bit: 2, color: '#8bdce8', label: '未来の断片' },
+  { id: 'queen', x: 828, z: -25, bit: 4, color: '#d7a9e8', label: '王妃の断片' }
+] as const;
+const convergenceFragments = convergenceFragmentDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.82, 0.96, 0.46, 8), convergenceStone, 0, 0.23, 0, group);
+  const crystal = addMesh(new THREE.TetrahedronGeometry(0.66, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.55, metalness: 0.42, roughness: 0.16 }), 0, 1.8, 0, group);
+  return { ...definition, group, crystal };
+});
+const convergenceCorePosition = new THREE.Vector3(816, 0, -31);
+const convergenceCore = new THREE.Group();
+convergenceCore.position.copy(convergenceCorePosition);
+scene.add(convergenceCore);
+addMesh(new THREE.CylinderGeometry(2.15, 2.5, 0.7, 10), convergenceStone, 0, 0.35, 0, convergenceCore);
+const convergenceCoreMaterial = new THREE.MeshStandardMaterial({ color: '#f0e4ff', emissive: '#a88be6', emissiveIntensity: 0.55, metalness: 0.5, roughness: 0.13 });
+addMesh(new THREE.IcosahedronGeometry(1.28, 1), convergenceCoreMaterial, 0, 1.95, 0, convergenceCore);
+const conductorHerald = new THREE.Group();
+conductorHerald.position.set(816, 0, -26);
+scene.add(conductorHerald);
+const heraldCoreMaterial = new THREE.MeshStandardMaterial({ color: '#f0e9ff', emissive: '#c36edc', emissiveIntensity: 1.7, metalness: 0.5, roughness: 0.14 });
+const heraldCore = addMesh(new THREE.IcosahedronGeometry(1.05, 1), heraldCoreMaterial, 0, 2.25, 0, conductorHerald);
+const heraldShards: THREE.Mesh[] = [];
+for (let shard = 0; shard < 7; shard += 1) {
+  const angle = shard * Math.PI * 2 / 7;
+  const piece = addMesh(new THREE.OctahedronGeometry(0.38 + (shard % 3) * 0.08, 1), convergenceGold, Math.cos(angle) * 1.75, 2.0 + Math.sin(angle * 2) * 0.72, Math.sin(angle) * 1.75, conductorHerald);
+  piece.rotation.set(angle * 0.6, angle, -angle * 0.3);
+  heraldShards.push(piece);
+}
+conductorHerald.visible = false;
+const convergenceLights = [new THREE.PointLight(0x9a83df, 4.8, 28), new THREE.PointLight(0x6fcbd7, 4.1, 22)];
+convergenceLights[0].position.set(816, 5, -8);
+convergenceLights[1].position.set(816, 4, -30);
+convergenceLights.forEach((light) => scene.add(light));
+const celiaEchoPosition = new THREE.Vector3(808, 0, -9);
+const convergencePortalPosition = new THREE.Vector3(816, 0, 14);
+const conductorHeraldPosition = new THREE.Vector3(816, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   queenEraWorld.visible = mapId === 'queen-era';
