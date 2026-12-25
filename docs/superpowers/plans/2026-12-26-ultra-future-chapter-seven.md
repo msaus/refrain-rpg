@@ -24,3 +24,10 @@
 - Add Playwright coverage for the complete Chapter 7 flow.
 - Run typecheck, unit tests, build, Chromium/WebKit E2E; fix failures.
 - Review mobile HUD, map isolation, save compatibility, and chapter continuity; open PR and merge after CI passes.
+
+## Execution status
+
+- [x] Ultra-future orbital city, ORA hologram, data shard puzzle, and orbital sentinel implemented.
+- [x] ORA memory restoration and Conductor revelation story flow added.
+- [x] Unit and Playwright acceptance coverage authored.
+- [ ] CI verification on the exact PR head.
