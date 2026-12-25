@@ -1760,6 +1760,99 @@ const survivorLeaderPosition = new THREE.Vector3(416, 0, -3);
 const gearPosition = new THREE.Vector3(408, 0, -9);
 const collapsedPortalPosition = new THREE.Vector3(414, 0, 14);
 const collapsedGuardianPosition = new THREE.Vector3(414, 0, -26);
+
+// Chapter 6: the time-rift is a fractured space between eras, not a conventional landscape.
+const timeRiftWorld = new THREE.Group();
+timeRiftWorld.position.set(500, 0, 0);
+scene.add(timeRiftWorld);
+const riftStone = material('#514d78', 0.7, 0.28);
+const riftEdge = material('#8279a9', 0.5, 0.4);
+addBox(8, -0.42, 3, 17, 0.84, 18, '#454364', timeRiftWorld);
+addBox(18, -0.4, -12, 14, 0.8, 18, '#4b456e', timeRiftWorld);
+addBox(8, -0.38, -28, 16, 0.76, 12, '#4c456f', timeRiftWorld);
+addBox(18, -0.2, -3, 3.2, 0.36, 16, '#6d6590', timeRiftWorld);
+addBox(18, -0.2, -24, 3.2, 0.36, 12, '#6d6590', timeRiftWorld);
+for (const shard of [{x:1,z:-10,s:1.2},{x:26,z:-5,s:1.1},{x:27,z:-30,s:1.3},{x:2,z:-32,s:0.9}]) {
+  const fragment = addMesh(new THREE.OctahedronGeometry(1.4 * shard.s, 0), riftStone, shard.x, -0.7, shard.z, timeRiftWorld);
+  fragment.rotation.set(0.35, shard.x * 0.1, 0.45);
+}
+const riftRingMaterial = new THREE.MeshStandardMaterial({ color: '#a59bd6', emissive: '#6656ba', emissiveIntensity: 0.9, metalness: 0.6, roughness: 0.22 });
+const riftClockwork = new THREE.Group();
+riftClockwork.position.set(508, 5.5, -8);
+scene.add(riftClockwork);
+for (let ring = 0; ring < 3; ring += 1) {
+  const clockRing = addMesh(new THREE.TorusGeometry(2.4 + ring * 0.72, 0.08, 10, 44), riftRingMaterial, 0, 0, 0, riftClockwork);
+  clockRing.rotation.x = Math.PI / 2 + ring * 0.28;
+  clockRing.rotation.z = ring * 0.36;
+}
+addMesh(new THREE.CylinderGeometry(0.14, 0.14, 3.6, 8), riftRingMaterial, 0, 0, 0, riftClockwork).rotation.z = Math.PI / 2;
+addMesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 8), riftRingMaterial, 0, 0, 0, riftClockwork).rotation.x = Math.PI / 2;
+const hourglassPillars = [{x:2,z:-4},{x:25,z:-18},{x:8,z:-31}];
+for (const pillar of hourglassPillars) {
+  const column = new THREE.Group();
+  column.position.set(pillar.x, 0, pillar.z);
+  timeRiftWorld.add(column);
+  addMesh(new THREE.CylinderGeometry(0.48, 0.7, 2.8, 7), riftEdge, 0, 1.4, 0, column);
+  addMesh(new THREE.ConeGeometry(0.82, 0.75, 7), riftRingMaterial, 0, 2.9, 0, column);
+  addMesh(new THREE.ConeGeometry(0.82, 0.75, 7), riftRingMaterial, 0, 0.0, 0, column).rotation.z = Math.PI;
+}
+const riftEnergyMaterial = new THREE.MeshStandardMaterial({ color: '#9c7bf2', emissive: '#7455e5', emissiveIntensity: 1.3, transparent: true, opacity: 0.8, metalness: 0.45, roughness: 0.16 });
+const energyCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(501, 0.3, -4), new THREE.Vector3(506, 1.1, -9), new THREE.Vector3(514, 0.35, -11), new THREE.Vector3(520, 0.9, -19), new THREE.Vector3(516, 0.3, -29)]);
+addMesh(new THREE.TubeGeometry(energyCurve, 48, 0.11, 8, false), riftEnergyMaterial, 0, 0, 0, scene);
+const riftPortal = new THREE.Group();
+riftPortal.position.set(516, 0, 14);
+scene.add(riftPortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), new THREE.MeshStandardMaterial({ color: ring === 1 ? '#d8b6f2' : '#89d7ef', emissive: '#6748ba', emissiveIntensity: 1.2, metalness: 0.62 }), 0, 2.2 + ring * 0.16, 0, riftPortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const timeObserver = makeCharacter('#544c76', '#d0c9e2', 'elder', 8);
+timeObserver.position.set(516, 0, -3);
+scene.add(timeObserver);
+addMesh(new THREE.TorusGeometry(0.32, 0.07, 8, 18), material('#8bd9e8'), 0, 2.58, 0, timeObserver).rotation.x = Math.PI / 2;
+zelevan.position.set(508, 0, -9);
+zelevan.rotation.y = Math.PI / 2;
+const riftAnchorDefinitions = [
+  { id: 'past', x: 500, z: -17, bit: 1, color: '#79c5f2', label: '過去の錨' },
+  { id: 'present', x: 514, z: -13, bit: 2, color: '#d58de8', label: '現在の錨' },
+  { id: 'future', x: 526, z: -24, bit: 4, color: '#f0cb82', label: '未来の錨' }
+] as const;
+const riftAnchors = riftAnchorDefinitions.map((definition, index) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.78, 0.95, 0.48, 8), riftStone, 0, 0.24, 0, group);
+  addMesh(new THREE.OctahedronGeometry(0.72, 1), riftRingMaterial, 0, 1.55, 0, group);
+  const crystal = addMesh(new THREE.TetrahedronGeometry(0.62, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.5, metalness: 0.42, roughness: 0.18 }), 0, 2.55, 0, group);
+  crystal.rotation.set(index * 0.35, index * 0.7, 0.2);
+  return { ...definition, group, crystal };
+});
+const timeCorePosition = new THREE.Vector3(516, 0, -31);
+const timeCore = new THREE.Group();
+timeCore.position.copy(timeCorePosition);
+scene.add(timeCore);
+addMesh(new THREE.TorusGeometry(2.0, 0.12, 10, 32), riftRingMaterial, 0, 0.4, 0, timeCore).rotation.x = Math.PI / 2;
+const timeCoreMaterial = new THREE.MeshStandardMaterial({ color: '#e1d1ff', emissive: '#9875ef', emissiveIntensity: 0.55, metalness: 0.48, roughness: 0.12 });
+addMesh(new THREE.IcosahedronGeometry(1.25, 1), timeCoreMaterial, 0, 1.85, 0, timeCore);
+const riftWarden = new THREE.Group();
+riftWarden.position.set(516, 0, -26);
+scene.add(riftWarden);
+const wardenCoreMaterial = new THREE.MeshStandardMaterial({ color: '#e4d4ff', emissive: '#9c72f4', emissiveIntensity: 1.65, metalness: 0.45, roughness: 0.14 });
+const wardenCore = addMesh(new THREE.IcosahedronGeometry(1.05, 1), wardenCoreMaterial, 0, 2.2, 0, riftWarden);
+for (let shard = 0; shard < 6; shard += 1) {
+  const angle = shard * Math.PI / 3;
+  const crystal = addMesh(new THREE.OctahedronGeometry(0.48 + (shard % 2) * 0.12, 1), riftRingMaterial, Math.cos(angle) * 1.65, 2.0 + Math.sin(angle * 2) * 0.65, Math.sin(angle) * 1.65, riftWarden);
+  crystal.rotation.set(angle, angle * 0.6, -angle);
+}
+riftWarden.visible = false;
+const timeRiftLights = [new THREE.PointLight(0x8868e8, 4.8, 28), new THREE.PointLight(0x5bbde1, 4.2, 22)];
+timeRiftLights[0].position.set(516, 6, -8);
+timeRiftLights[1].position.set(516, 4, -30);
+timeRiftLights.forEach((light) => scene.add(light));
+const timeObserverPosition = new THREE.Vector3(516, 0, -3);
+const zelevanRiftPosition = new THREE.Vector3(508, 0, -9);
+const riftPortalPosition = new THREE.Vector3(516, 0, 14);
+const riftWardenPosition = new THREE.Vector3(516, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   collapsedWorld.visible = mapId === 'collapsed';
