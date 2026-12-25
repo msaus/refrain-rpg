@@ -23,3 +23,12 @@ export const VILLAGER_APPEARANCES: readonly VillagerAppearance[] = [
   { isFemale: true, isGuard: false, scale: 0.98, hairStyles: ['Hair_SidePart'], hairTint: '#382b2a', outfitTint: '#527d91', headgear: { name: 'Circlet', tint: '#c4a35e' } },
   { isFemale: false, isGuard: true, scale: 1.08, hairStyles: ['Hair_Buzzed', 'Beard_Short'], hairTint: '#4a3027', outfitTint: '#52635b', headgear: { name: 'Iron_Helm', tint: '#9ba8b2' } }
 ] as const;
+
+import * as THREE from 'three';
+
+/** Apply a colour multiplier to standard materials used by villager accessories. */
+export function applyVillagerTint(material: THREE.Material, tint: THREE.Color): void {
+  if (material instanceof THREE.MeshStandardMaterial) {
+    material.color.multiply(tint);
+  }
+}
