@@ -15,3 +15,12 @@ test('holding the up direction moves the player north', async ({ page }) => {
   const after = await page.evaluate(() => window.__gameDebug!().z);
   expect(after).toBeLessThan(before);
 });
+
+test('game scene stays free of uncaught runtime errors', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(pageErrors).toEqual([]);
+});
