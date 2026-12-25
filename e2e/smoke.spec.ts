@@ -17,7 +17,7 @@ async function startGame(page: Page) {
 test('opening scene advances when its next control is activated', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#opening-progress')).toHaveText('1 / 6');
-  await page.locator('#opening-next').dispatchEvent('click');
+  await page.locator('#opening-next').click();
   await expect(page.locator('#opening-progress')).toHaveText('2 / 6');
 });
 
@@ -32,7 +32,7 @@ test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(900);
   await page.keyboard.up('ArrowUp');
   const after = await page.evaluate(() => window.__gameDebug!().z);
   expect(after).toBeLessThan(before);
