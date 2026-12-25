@@ -2126,6 +2126,80 @@ function interact() {
     showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
+  if (state.mapId === 'collapsed') {
+    if (state.chapterStage === 29 && hero.position.distanceTo(survivorLeaderPosition) < 3.8) {
+      state = { ...state, chapterStage: 30 };
+      showDialogue([
+        { speaker: '生存者の代表', text: 'この区画に残った人々は、中央発電機のわずかな電力で生き延びている。だが制御兵器が暴走し、発電所への道を塞いでしまった。' },
+        { speaker: 'レオン', text: '制御兵器を止めれば、発電機を再起動できるんですね。' },
+        { speaker: '生存者の代表', text: 'ギアという機械生命体が、避難所を守ってくれている。あの子なら発電所への道を知っている。' }
+      ]);
+    } else if (state.chapterStage === 30 && hero.position.distanceTo(gearPosition) < 4.2) {
+      state = { ...state, chapterStage: 31 };
+      showDialogue([
+        { speaker: 'ギア', text: '識別完了。君たちは別の時代から来た。避難所の人々を守るため、私はここに残っていた。' },
+        { speaker: 'レオン', text: '一緒に発電機を直そう。ここを守るためにも、君の力が必要だ。' },
+        { speaker: 'ギア', text: '提案を受諾。私はギア。仲間として同行し、全員の生存率を最大化する。' },
+        { speaker: 'アシャ', text: 'ギア、よろしくね。今度は私たちも、この場所を守るよ。' }
+      ]);
+    } else if (state.chapterStage === 32) {
+      const cell = powerCellActors.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!cell) {
+        showMessage('避難所・高架線・炉心区画にある三つの電池セルを探そう。');
+      } else if ((state.powerCells & cell.bit) !== 0) {
+        showMessage(`${cell.label}は、すでに電力を回復している。`);
+      } else {
+        const result = activatePowerCell(state.powerCells, cell.bit);
+        state = { ...state, powerCells: result.progress, ...(result.complete ? { chapterStage: 33 } : {}) };
+        updateHud();
+        if (result.complete) {
+          showDialogue([
+            { speaker: 'ギア', text: '三系統の蓄電を確認。中央発電機への電力供給が可能になった。' },
+            { speaker: 'レオン', text: '残るは制御兵器だけだ。みんな、準備しよう。' }
+          ]);
+        } else {
+          showMessage(`${cell.label}が起動し、避難所への電力が少し戻った。`);
+        }
+      }
+    } else if (state.chapterStage === 33 && hero.position.distanceTo(collapsedGuardianPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'collapsed-guardian';
+      battleTurn = 0;
+      enemyMaxHp = 230;
+      enemyHp = enemyMaxHp;
+      collapsedGuardian.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('rize-skill').hidden = false;
+      $('gear-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'ギア', text: '対象を確認。中央制御兵器が防衛命令を誤認している。修復パルスで味方を支援しながら停止させる。' },
+        { speaker: 'グラン', text: '敵の動きを読むんだ。防御と連携も忘れるな！' }
+      ]);
+    } else if (state.chapterStage === 34 && hero.position.distanceTo(generatorCorePosition) < 4.2) {
+      state = { ...state, chapterStage: 35 };
+      generatorCoreMaterial.emissiveIntensity = 2.5;
+      showDialogue([
+        { speaker: 'ギア', text: '中央発電機、再起動。避難所の生命維持系統が安定した。' },
+        { speaker: '生存者の代表', text: '灯りが戻った……これで、みんなが明日を迎えられる。ありがとう。' },
+        { speaker: 'レオン', text: 'この記録には、時環の暴走が未来で起きるとある。でも、まだ止められるはずだ。' },
+        { speaker: 'セリア', text: '未来を変えるためにも、もっと先の時代へ進みましょう。' }
+      ]);
+    } else if (state.chapterStage === 35 && hero.position.distanceTo(collapsedPortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 36 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('避難所に電力が戻り、ギアが仲間に加わった。第5章クリア！');
+    } else {
+      showMessage('崩壊した街の壁には、避難所と発電所を結ぶ古い配線図が残っている。');
+    }
+    updateHud();
+    return;
+  }
   if (state.mapId === 'civilization') {
     if (state.chapterStage === 21 && hero.position.distanceTo(cityArchivistPosition) < 3.8) {
       state = { ...state, chapterStage: 22 };
@@ -2417,6 +2491,15 @@ function interact() {
       { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
       { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
       { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 28 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'collapsed', x: 414, z: 14 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('collapsed');
+    showDialogue([
+      { speaker: 'レオン', text: '時環が映し出したのは、崩壊した未来……街が瓦礫に埋もれている。' },
+      { speaker: 'セリア', text: 'でも、遠くに灯りが見える。まだ誰かが生きているわ。' },
+      { speaker: 'グラン', text: '急ごう。あの灯りを守っている人たちがいるはずだ。' }
     ]);
   } else if (state.chapterStage === 20 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, mapId: 'civilization', x: 316, z: 14 };
