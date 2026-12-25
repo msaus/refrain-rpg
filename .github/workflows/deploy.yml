@@ -34,6 +34,10 @@ jobs:
           node --version
           npm --version
       - run: npm ci
+      # E2E boots the game before the production build runs its prebuild hook.
+      # Copy the Basis Universal decoder into public/ so Vite serves it during tests.
+      - name: Copy Basis Universal transcoder assets
+        run: npm run copy:basis
       - name: TypeScript type check
         run: npm run typecheck
       - name: Unit tests
