@@ -13,7 +13,7 @@ const CHARACTER_ASSET_PATH = '/assets/characters';
 // The optimized Leon GLB is committed and validated by the asset build workflow.
 export const CHARACTER_ASSETS_CONFIGURED = true;
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
-  leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
+  leon: 2.42, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
