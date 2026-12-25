@@ -1482,6 +1482,12 @@ runButton.addEventListener('click', () => setRunEnabled(!runEnabled));
 const keys = new Set<string>();
 
 function isBlocked(x: number, z: number): boolean {
+  if (
+    state.mapId === 'royal-ruins'
+    && ruinDoor.visible
+    && Math.abs(x - 106) < 4
+    && Math.abs(z + 22) < 0.85
+  ) return true;
   const playerRadius = 0.42;
   return collisionCircles.some((obstacle) => {
     const dx = x - obstacle.x;
