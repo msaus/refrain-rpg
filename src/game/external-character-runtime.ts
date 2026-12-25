@@ -40,6 +40,24 @@ function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   return request;
 }
 
+const LEON_MOTION_FILES = ['idle', 'walk', 'attack', 'damage', 'victory'] as const;
+
+async function loadLeonSource(): Promise<{ gltf: GLTF; clips: THREE.AnimationClip[] }> {
+  const [gltf, ...motionGLTFs] = await Promise.all([
+    loader.loadAsync(`${CHARACTER_ASSET_PATH}/source/leon/rig.glb`),
+    ...LEON_MOTION_FILES.map((motion) =>
+      loader.loadAsync(`${CHARACTER_ASSET_PATH}/source/leon/${motion}.glb`)
+    ),
+  ]);
+  const clips = motionGLTFs.flatMap((motionGLTF) => motionGLTF.animations);
+  const required = ['Idle', 'Casual_Walk', 'Attack', 'BeHit_FlyUp', 'Victory_Cheer'];
+  const names = new Set(clips.map((clip) => clip.name));
+  for (const name of required) {
+    if (!names.has(name)) throw new Error(`Leon animation export is missing "${name}"`);
+  }
+  return { gltf, clips };
+}
+
 function classifyClip(name: string): CharacterMotion | null {
   if (/idle|stand|breath/i.test(name)) return 'idle';
   if (/walk|walking/i.test(name)) return 'walk';
@@ -164,7 +182,9 @@ export async function loadCharacterIntoGroup(
   id: PartyCharacterId,
   target: THREE.Group
 ): Promise<CharacterAnimationController> {
-  const gltf = await loadGLTF(id);
+  const { gltf, clips } = id === 'leon'
+    ? await loadLeonSource()
+    : { gltf: await loadGLTF(id), clips: [] as THREE.AnimationClip[] };
   const model = cloneSkinnedModel(gltf.scene);
   model.name = `${id}_glb`;
   let hasSkinnedMesh = false;
@@ -178,7 +198,8 @@ export async function loadCharacterIntoGroup(
   });
 
   // Reject incomplete exports before replacing the visible local character.
-  const hasLocomotionClip = gltf.animations.some((clip) =>
+  const availableClips = id === 'leon' ? clips : gltf.animations;
+  const hasLocomotionClip = availableClips.some((clip) =>
     /idle|stand|breath|walk|walking/i.test(clip.name)
   );
   if (!hasSkinnedMesh) {
@@ -213,7 +234,7 @@ export async function loadCharacterIntoGroup(
   // validated. Only now is it safe to attach the GLB and hide the fallback.
   let animator: CharacterAnimationController;
   try {
-    animator = new CharacterAnimationController(model, gltf.animations, target);
+    animator = new CharacterAnimationController(model, availableClips, target);
   } catch (error) {
     disposeCharacter(model);
     throw error;
