@@ -1456,6 +1456,105 @@ const ruinGuardianPosition = new THREE.Vector3(106, 0, -24);
 const recordingCrystalPosition = new THREE.Vector3(106, 0, -27.2);
 const ruinExitPosition = new THREE.Vector3(106, 0, 1.5);
 const ruinSequenceLabel = RUIN_SEAL_SEQUENCE.map((seal) => seal === 'moon' ? '月' : seal === 'sun' ? '太陽' : '星').join(' → ');
+
+// Chapter 3: the primitive era is a separate, lush valley with its own visual language.
+const primitiveWorld = new THREE.Group();
+primitiveWorld.position.set(200, 0, 0);
+scene.add(primitiveWorld);
+addBox(9, -0.34, -7, 30, 0.68, 54, '#345642', primitiveWorld);
+addBox(8, -0.16, 2, 5.2, 0.12, 34, '#b69a67', primitiveWorld);
+addBox(8, -0.08, -19, 3.2, 0.1, 16, '#c5aa73', primitiveWorld);
+const primitiveWater = new THREE.MeshStandardMaterial({ color: '#3daaa4', roughness: 0.18, metalness: 0.08, transparent: true, opacity: 0.82, emissive: '#145f61', emissiveIntensity: 0.24 });
+addMesh(new THREE.BoxGeometry(24, 0.12, 3.4), primitiveWater, 9, -0.05, -22, primitiveWorld);
+addMesh(new THREE.BoxGeometry(3.8, 0.14, 6.2), material('#c4a879'), 8, 0.02, -22, primitiveWorld);
+for (const tree of [{x:-4,z:-4,s:1.1},{x:2,z:-17,s:1.25},{x:22,z:-4,s:1.05},{x:23,z:-17,s:1.3},{x:-3,z:-28,s:1.2},{x:16,z:-31,s:1.1}]) {
+  collisionCircles.push({ x: 200 + tree.x, z: tree.z, radius: 1.05 * tree.s });
+  const trunk = addMesh(new THREE.CylinderGeometry(0.32 * tree.s, 0.52 * tree.s, 4.6 * tree.s, 7), material('#76513a'), tree.x, 2.3 * tree.s, tree.z, primitiveWorld);
+  trunk.rotation.z = (tree.x % 2 ? 1 : -1) * 0.08;
+  for (let crown = 0; crown < 3; crown += 1) {
+    const canopy = addMesh(new THREE.IcosahedronGeometry(2.15 * tree.s, 1), material(['#245c43','#2e704b','#397a52'][crown]), tree.x + (crown - 1) * 0.72, 4.1 * tree.s + crown * 0.48, tree.z + (crown % 2 ? 0.55 : -0.45), primitiveWorld);
+    canopy.scale.set(1.15, 0.78, 1.08);
+  }
+}
+const tribalHuts = [{x:2,z:-2},{x:14,z:-4},{x:18,z:-10}];
+for (const hut of tribalHuts) {
+  const shelter = new THREE.Group();
+  shelter.position.set(hut.x, 0, hut.z);
+  primitiveWorld.add(shelter);
+  for (const side of [-1, 1]) {
+    addBox(side * 1.55, 1.25, 0, 0.22, 2.5, 0.22, '#79543a', shelter);
+    addBox(side * 1.55, 1.25, -2.4, 0.22, 2.5, 0.22, '#79543a', shelter);
+  }
+  addBox(0, 0.2, -1.2, 3.3, 0.38, 3.1, '#9c8159', shelter);
+  const roof = addMesh(new THREE.ConeGeometry(2.55, 1.65, 5), material('#8a633d'), 0, 3.1, -1.2, shelter);
+  roof.rotation.y = Math.PI / 5;
+  addBox(0, 1.25, 0.45, 1.15, 2.2, 0.16, '#5a3d2d', shelter);
+}
+const primitivePortal = new THREE.Group();
+primitivePortal.position.set(206, 0, 14);
+scene.add(primitivePortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), new THREE.MeshStandardMaterial({ color: ring === 1 ? '#b3e8bb' : '#6ed6c5', emissive: '#277d70', emissiveIntensity: 1.15, metalness: 0.5 }), 0, 2.2 + ring * 0.16, 0, primitivePortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const tribalElder = makeCharacter('#7b5738', '#30251d', 'elder', 4);
+tribalElder.position.set(206, 0, -3);
+scene.add(tribalElder);
+const elderHeadband = addMesh(new THREE.TorusGeometry(0.34, 0.075, 8, 20), material('#d1a64d'), 0, 2.58, 0, tribalElder);
+elderHeadband.rotation.x = Math.PI / 2;
+for (let feather = 0; feather < 3; feather += 1) {
+  const plume = addMesh(new THREE.ConeGeometry(0.12, 0.72 + feather * 0.12, 5), material(['#d45b43','#e0b34f','#4b9d87'][feather]), (feather - 1) * 0.22, 3.12 + feather * 0.04, -0.02, tribalElder);
+  plume.rotation.z = (feather - 1) * -0.22;
+}
+asha.position.set(200, 0, -9);
+asha.rotation.y = Math.PI / 2;
+const waterRuneDefinitions = [
+  { id: 'river', x: 198, z: -16, color: '#62d9d0', label: '川の石' },
+  { id: 'rain', x: 211, z: -13, color: '#8ab8f4', label: '雨の石' },
+  { id: 'spring', x: 218, z: -24, color: '#a6e68c', label: '泉の石' }
+] as const;
+const waterRunestones = waterRuneDefinitions.map((definition, index) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.82, 1.02, 0.48, 7), material('#87775a'), 0, 0.24, 0, group);
+  addMesh(new THREE.BoxGeometry(0.82, 1.45, 0.42), material('#a99a75'), 0, 1.08, 0, group).rotation.z = (index - 1) * 0.08;
+  const crystal = addMesh(new THREE.OctahedronGeometry(0.46, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.45, metalness: 0.24, roughness: 0.3 }), 0, 1.98, 0, group);
+  addMesh(new THREE.TorusGeometry(0.62, 0.055, 8, 28), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.35 }), 0, 1.1, 0.02, group).rotation.x = Math.PI / 2;
+  return { ...definition, bit: 1 << index, group, crystal };
+});
+const springCorePosition = new THREE.Vector3(212, 0, -30);
+const springCore = new THREE.Group();
+springCore.position.copy(springCorePosition);
+scene.add(springCore);
+addMesh(new THREE.CylinderGeometry(2.0, 2.35, 0.58, 10), material('#8e8062'), 0, 0.29, 0, springCore);
+const springCrystalMaterial = new THREE.MeshStandardMaterial({ color: '#8ce7d0', emissive: '#3aa98f', emissiveIntensity: 0.45, metalness: 0.28, roughness: 0.18 });
+addMesh(new THREE.OctahedronGeometry(1.05, 1), springCrystalMaterial, 0, 1.75, 0, springCore);
+const springGuardian = new THREE.Group();
+springGuardian.position.set(212, 0, -25);
+scene.add(springGuardian);
+const springHide = material('#426b5d', 0.92, 0.08);
+const springScale = material('#8c9d68', 0.74, 0.18);
+const springFin = material('#57b8a6', 0.38, 0.42);
+const guardianBody = addMesh(new THREE.SphereGeometry(1, 18, 14), springHide, 0, 1.15, 0, springGuardian);
+guardianBody.scale.set(1.55, 0.92, 1.9);
+addMesh(new THREE.SphereGeometry(0.68, 14, 12), springScale, 0, 1.72, 1.35, springGuardian).scale.set(1.12, 0.82, 1.2);
+for (const side of [-1, 1]) {
+  addMesh(new THREE.ConeGeometry(0.34, 1.05, 7), springFin, side * 1.15, 1.45, -0.55, springGuardian).rotation.z = side * -0.75;
+  addMesh(new THREE.CapsuleGeometry(0.22, 0.75, 5, 8), springHide, side * 0.92, 0.62, 0.8, springGuardian).rotation.z = side * 0.45;
+  const eye = addMesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: '#ffe08a', emissive: '#d48d32', emissiveIntensity: 1.5 }), side * 0.38, 1.95, 1.82, springGuardian);
+  eye.scale.set(1, 0.72, 0.6);
+}
+addMesh(new THREE.ConeGeometry(0.3, 1.4, 7), springScale, 0, 1.05, -2.15, springGuardian).rotation.x = Math.PI / 2;
+springGuardian.visible = false;
+const primitiveLights = [new THREE.PointLight(0x73d7b4, 4.5, 26), new THREE.PointLight(0x6fc6df, 5, 18)];
+primitiveLights[0].position.set(206, 6, -5);
+primitiveLights[1].position.set(212, 3.5, -29);
+primitiveLights.forEach((light) => scene.add(light));
+const tribalElderPosition = new THREE.Vector3(206, 0, -3);
+const ashaPosition = new THREE.Vector3(200, 0, -9);
+const primitivePortalPosition = new THREE.Vector3(206, 0, 14);
+const springGuardianPosition = new THREE.Vector3(212, 0, -25);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   if (mapId === 'royal-ruins') {
