@@ -8,13 +8,25 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      NODE_OPTIONS: --use-openssl-ca
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+      PIP_CERT: /etc/ssl/certs/ca-certificates.crt
+      REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
           cache: npm
+      - name: Match Cloudflare npm version
+        run: |
+          npm install --global npm@10.9.2
+          node --version
+          npm --version
+          uname -a
+          lsb_release -a
       - run: npm ci
       - run: npm test
       - run: npm run build
