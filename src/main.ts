@@ -2379,16 +2379,6 @@ function updateInteractLabel() {
   const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : nearFuturePortal ? '超未来へ進む' : nearQueenPortal ? '王妃の時代へ進む' : nearConvergencePortal ? '時代の収束点へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
-apterStage === 28 && hero.position.distanceTo(portalPosition) < 5;
-  const nearRiftPortal = state.chapterStage === 36 && hero.position.distanceTo(portalPosition) < 5;
-  const nearFuturePortal = state.chapterStage === 44 && hero.position.distanceTo(portalPosition) < 5;
-  const nearQueenPortal = state.chapterStage === 52 && hero.position.distanceTo(portalPosition) < 5;
-  const nearConvergencePortal = state.chapterStage === 60 && hero.position.distanceTo(portalPosition) < 5;
-  const villager = nearestVillager();
-  const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : nearFuturePortal ? '超未来へ進む' : nearQueenPortal ? '王妃の時代へ進む' : nearConvergencePortal ? '時代の収束点へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
-  $('interact').textContent = label;
-}
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
