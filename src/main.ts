@@ -1666,7 +1666,6 @@ scene.add(collapsedWorld);
 addBox(10, -0.36, -7, 32, 0.72, 54, '#55534e', collapsedWorld);
 addBox(10, -0.08, 3, 6.2, 0.12, 30, '#77736b', collapsedWorld);
 addBox(10, -0.06, -14, 4.2, 0.1, 22, '#706b61', collapsedWorld);
-const ashGround = material('#494b48', 0.98, 0.02);
 const rustMetal = material('#8b573c', 0.78, 0.22);
 const deadConcrete = material('#77766d', 0.96, 0.04);
 for (const ruin of [{x:1,z:-5,h:7,lean:-0.12},{x:24,z:-7,h:9,lean:0.16},{x:2,z:-29,h:6,lean:0.2},{x:24,z:-30,h:8,lean:-0.18}]) {
