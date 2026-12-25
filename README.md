@@ -21,29 +21,33 @@ npm run dev
 ```
 
 ## Cloudflare Workersへの配置
-Viteの `dist/` を静的アセットとして配信する構成にします。既存WorkerのHTML文字列返却処理に、このHTMLを埋め込まず、Viteのビルド成果物一式を静的アセットとして配信してください。Workersのデプロイ方式（Wrangler設定）は既存プロジェクトに合わせて追加が必要です。
+Viteの dist/ を静的アセットとして配信する構成です。既存WorkerのHTML文字列返却処理にビルド成果物を埋め込まず、wrangler.jsonc の assets 設定に従って dist/ を配信します。
+
+## キャラクターGLB配信（Cloudflare R2）
+
+独自ドメインがなくても、開発・検証中はCloudflare R2のPublic Development URL（r2.dev）で配信できます。R2バケットを作成し、Settings → Public Development URL → Enable から公開URLを有効にしてください。r2.devはCloudflareが開発用途向けに提供するURLで、レート制限があるため本番CDN用途には使わないでください。
+
+設定手順、必要な17個のGLBオブジェクト、CORS JSON、GitHub Actions変数、検証コマンドは [Cloudflare R2 character asset guide](docs/character-art/cloudflare-r2-character-assets.md) を参照してください。
+
+ローカルでは .env.example を .env.local にコピーし、VITE_CHARACTER_ASSET_BASE_URL にR2のPublic Bucket URLを設定します。GitHub ActionsではRepository → Settings → Secrets and variables → Actions → Variablesに、同名のVITE_CHARACTER_ASSET_BASE_URLを登録してください。これは公開URLなのでSecretではなくVariableです。
+
+```bash
+VITE_CHARACTER_ASSET_BASE_URL=https://pub-xxxxxxxx.r2.dev npm run verify:r2-assets
+```
+
+この検証はパーティ7体とNPC10体のGLB URLにHEADリクエストを送り、欠落やアクセス不可を検出します。実際のブラウザ表示・アニメーション・iPhone Safari実機検証の代わりにはなりません。
 
 ## 現時点の範囲
-- 実装済み: Three.jsの3Dシーン、主人公、村の簡易環境、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台
-- テスト: 移動4方向、会話中の移動停止、マップ境界、HP/MP、セーブデータ検証、Playwright起動/操作スモーク
+- 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、外部GLB読み込みランタイム
+- テスト: 移動、会話中の移動停止、マップ境界、HP/MP、セーブデータ検証、Playwright起動/操作スモーク
 - 未実装: 完成版の会話演出、敵AI、戦闘UI、仲間加入、ダンジョン、章全体のシナリオ、音楽/アニメーション
+- GLBバイナリはまだR2にアップロードされていません。R2オブジェクトとCORSの設定が完了するまではキャラクターのモデルルートは空のままです。
 - iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。テストを実行したと偽っていません。
 
-
-## Character art and assets
-
-All playable party members, village residents and named story NPC bodies are loaded from externally hosted rigged GLB assets. `src/game/party-models.ts` now creates gameplay transforms only; it does not assemble character bodies from Three.js primitives. Party GLBs are loaded lazily when a character becomes visible, with one AnimationMixer per instance and crossfades between clips actually present in each model.
-
-Set `VITE_CHARACTER_ASSET_BASE_URL` and upload the required party and NPC assets listed in [the Cloudflare R2 character asset guide](docs/character-art/cloudflare-r2-character-assets.md). No character GLB binaries are committed to this repository. Until the R2 objects and CORS rules are configured, character roots remain empty and report loading errors. Story props and profession accessories remain separate attachments.
-
 ### Tripo character production
-
-- [Tripo production pipeline and seven character turnaround references](docs/character-art/tripo-production-pipeline.md) — draft multi-view references, model settings, rigging guidance, and runtime integration acceptance criteria.
+- [Tripo production pipeline and seven character turnaround references](docs/character-art/tripo-production-pipeline.md)
 
 ### Candidate free character resources
-
-- [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) — CC0, humanoid rig, GLTF/FBX/Blend, optimized game topology. Confirm the exact downloaded Standard pack contents before integration.
-- [Vinish.Dev Base Bodies](https://vinish.dev/free-3d-models/base-bodies) — GLB, rigged humanoid bodies, CC BY 4.0; attribution required.
-- [Vinish.Dev Character Animations](https://vinish.dev/free-3d-models/character-animations) — GLB animation clips, CC BY 4.0; attribution required.
-
-No external character model is currently bundled into the game. Any future integration must preserve license notices and be tested for mobile download size and animation compatibility.
+- [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) — CC0
+- [Vinish.Dev Base Bodies](https://vinish.dev/free-3d-models/base-bodies) — CC BY 4.0; attribution required
+- [Vinish.Dev Character Animations](https://vinish.dev/free-3d-models/character-animations) — CC BY 4.0; attribution required
