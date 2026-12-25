@@ -4,6 +4,7 @@ import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js'
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
+import { createPartyModel } from './game/party-models';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
@@ -874,10 +875,10 @@ function makeFutureCompanion(designId: 'gear' | 'asha' | 'zelevan') {
   }
   return group;
 }
-const hero = makeCharacter('#263d59', '#20212b', 'hero', 0, 'leon');
+const hero = createPartyModel('leon');
 hero.position.set(state.x, 0, state.z);
 scene.add(hero);
-const seria = makeCharacter('#477f91', '#d9b7a2', 'girl', 4, 'seria');
+const seria = createPartyModel('seria');
 seria.position.set(state.x + 1.25, 0, state.z + 1.15);
 seria.visible = false;
 scene.add(seria);
@@ -893,19 +894,19 @@ let isHeroAttacking = false;
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
-const gear = makeFutureCompanion('gear');
+const gear = createPartyModel('gear');
 gear.position.set(34, 0, -34);
 gear.visible = false;
 scene.add(gear);
-const asha = makeFutureCompanion('asha');
+const asha = createPartyModel('asha');
 asha.position.set(-34, 0, -34);
 asha.visible = false;
 scene.add(asha);
-const zelevan = makeFutureCompanion('zelevan');
+const zelevan = createPartyModel('zelevan');
 zelevan.position.set(0, 0, -48);
 zelevan.visible = false;
 scene.add(zelevan);
-const rize = makeCharacter('#8b6b9e', '#c9e6e6', 'girl', 0, 'rize');
+const rize = createPartyModel('rize');
 rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
@@ -945,7 +946,7 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
   addBox(x, 1.95, -0.15, 0.16, 1.35, 0.16, '#624b3b', royalTown);
 }
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
-const gran = makeCharacter('#435b69', '#292d32', 'villager', 7, 'gran');
+const gran = createPartyModel('gran');
 gran.position.set(18, 0, -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
 scene.add(gran);
