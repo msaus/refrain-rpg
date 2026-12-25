@@ -20,7 +20,7 @@ The production deployment workflow repeats the checks on main, builds the static
 
 Cloudflare's GitHub integration creates a preview deployment for pull requests. On the preview, verify that /assets/characters/leon.glb, /basis/basis_transcoder.js, and the corresponding WASM transcoder load successfully; Leon appears without a flash of the procedural fallback; all five animation transitions render; load failure preserves the local fallback; and touch controls, reload cleanup, and WebGL context recovery work.
 
-Playwright browser emulation is not a substitute for physical iPhone Safari testing. Record visual acceptance and physical-device QA separately before merging the character runtime change into production.
+Playwright browser emulation is not a substitute for physical iPhone Safari testing. The maintainer has authorized merge when all CI checks pass; physical-device QA remains a separate post-merge release validation and must not be reported as completed until an actual iPhone Safari check is performed.
 
 ## Runtime fallback
 
