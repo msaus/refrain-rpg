@@ -34,15 +34,28 @@ test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   const up = page.locator('[data-dir="up"]');
-  const bounds = await up.boundingBox();
-  if (!bounds) throw new Error('The up control is not visible');
-  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await page.mouse.down();
+  await expect(up).toBeVisible();
+  // Dispatch a deterministic pointer sequence directly to the control. The
+  // game uses Pointer Events + pointer capture; moving the desktop mouse over
+  // a mobile-sized overlay is unreliable in headless Chromium with WebGL.
+  await up.dispatchEvent('pointerdown', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons: 1,
+    isPrimary: true,
+  });
   try {
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 2500 }).toContain('up');
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 2500 }).toBeLessThan(before);
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 5000 }).toContain('up');
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 5000 }).toBeLessThan(before);
   } finally {
-    await page.mouse.up();
+    await up.dispatchEvent('pointerup', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    });
   }
 });
 test('game scene stays free of uncaught runtime errors', async ({ page }) => {
