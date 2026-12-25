@@ -116,3 +116,18 @@ test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({
   await page.waitForTimeout(500);
   expect(assetFailures).toEqual([]);
 });
+test('battle shows the enemy intent and advances it after a surviving turn', async ({ page }) => {
+  await startGame(page);
+  await page.evaluate(() => {
+    localStorage.setItem('refrain-ch1', JSON.stringify({
+      x: -9, z: -13, hp: 100, mp: 30, memory: 0, chapterStage: 1, dialogueOpen: false
+    }));
+  });
+  await page.locator('#load').click();
+  await page.locator('#interact').click();
+  await expect(page.locator('#enemy-status')).toBeVisible();
+  await expect(page.locator('#enemy-intent')).toHaveText('爪撃');
+  await page.locator('#battle-action').click();
+  await expect(page.locator('#enemy-intent')).toHaveText('時蝕波');
+  await expect(page.locator('#hp')).toHaveText('92');
+});
