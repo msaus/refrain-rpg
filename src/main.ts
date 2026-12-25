@@ -2933,7 +2933,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize'
 
   const enemyTurn = resolveEnemyIntent(currentIntent, {
     guarded: action === 'gran',
-    interrupted: action === 'combo'
+    interrupted: action === 'combo' || action === 'zelevan'
   });
   if (enemyTurn.damage > 0) {
     state = { ...state, hp: Math.max(1, state.hp - enemyTurn.damage) };
