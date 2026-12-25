@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    name: Typecheck, unit tests and production build
     runs-on: ubuntu-24.04
     env:
       NODE_OPTIONS: --use-openssl-ca
@@ -30,14 +31,45 @@ jobs:
       - run: npm ci
       - name: TypeScript type check
         run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
+  e2e:
+    name: E2E (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: webkit-mobile
+            browser: webkit
+          - project: chromium-desktop
+            browser: chromium
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+      - run: npm ci
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-${{ matrix.browser }}-
+      - name: Install browser and system dependencies
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run browser tests
+        run: npm run test:e2e -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
 
@@ -55,6 +87,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.22.1
+          cache: npm
       - name: Match Cloudflare npm version
         run: |
           npm install --global npm@10.9.2
