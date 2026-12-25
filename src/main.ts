@@ -923,7 +923,7 @@ const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
   outfitPrefix: 'Peasant' | 'Ranger',
-  scale: number,
+  bodyScale: readonly [number, number, number],
   name: string
 ) => {
   const character = cloneSkinnedModel(outfitSource);
@@ -952,7 +952,7 @@ const buildDressedCharacter = (
     object.receiveShadow = true;
     character.add(object);
   });
-  character.scale.setScalar(scale);
+  character.scale.set(...bodyScale);
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.frustumCulled = true;
@@ -1030,9 +1030,11 @@ const loadCharacterModels = async () => {
         headSource,
         outfitSource,
         outfitPrefix,
-        appearance.scale,
+        appearance.bodyScale,
         `QuaterniusResident${index + 1}`
       );
+      // Apply per-axis proportions after the shared uniform scale so residents have distinct silhouettes.
+      resident.scale.multiply(new THREE.Vector3(...appearance.bodyScale));
       const outfitTint = new THREE.Color(appearance.outfitTint);
       resident.traverse((object) => {
         if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
@@ -1669,15 +1671,19 @@ const clock = new THREE.Clock();
 const personIndexGesture = (person: (typeof villagers)[number], armIndex: number, now: number) => {
   const wave = Math.sin(now * 2.2 + person.phase);
   switch (villagers.indexOf(person)) {
-    case 1: // Blacksmith: a measured hammering motion.
-      return { x: armIndex === 0 ? -0.18 + Math.max(0, wave) * 0.42 : 0, z: 0 };
-    case 3: // Herbalist: carefully tending a small vial.
+    case 1: // Herbalist: keeps one hand near the long gathering staff.
+      return { x: armIndex === 1 ? -0.1 + wave * 0.06 : 0, z: armIndex === 1 ? 0.06 : 0 };
+    case 2: // Tinkerer: alternates small, precise tool-adjustment movements.
+      return { x: -0.08 + Math.max(0, wave) * 0.12, z: (armIndex === 0 ? -1 : 1) * 0.045 };
+    case 3: // Apothecary: carefully checks the hanging medicine vials.
       return { x: armIndex === 1 ? -0.12 + wave * 0.08 : 0, z: armIndex === 1 ? 0.08 : 0 };
-    case 5: // Baker: hands move as if shaping dough.
-      return { x: -0.12 + wave * 0.1, z: (armIndex === 0 ? -1 : 1) * 0.08 };
+    case 4: // Blacksmith: a measured hammering motion.
+      return { x: armIndex === 0 ? -0.18 + Math.max(0, wave) * 0.42 : 0, z: 0 };
+    case 5: // Farmer: a gentle carrying and tending motion.
+      return { x: -0.1 + wave * 0.07, z: (armIndex === 0 ? -1 : 1) * 0.055 };
     case 6: // Scholar: periodically raises the book to read.
       return { x: armIndex === 0 ? -0.22 + Math.max(0, wave) * 0.12 : 0, z: 0 };
-    case 7: // Guard: one hand rests near the sword.
+    case 7: // Guard: one hand rests near the spear and shield.
       return { x: armIndex === 0 ? -0.16 : 0, z: armIndex === 0 ? -0.06 : 0 };
     default:
       return { x: 0, z: 0 };
