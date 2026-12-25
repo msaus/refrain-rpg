@@ -31,9 +31,13 @@ test('game boots and shows the mobile controls', async ({ page }) => {
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
-  await page.keyboard.down('ArrowUp');
+  const up = page.locator('[data-dir="up"]');
+  const bounds = await up.boundingBox();
+  expect(bounds).not.toBeNull();
+  await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+  await page.mouse.down();
   await page.waitForTimeout(900);
-  await page.keyboard.up('ArrowUp');
+  await page.mouse.up();
   const after = await page.evaluate(() => window.__gameDebug!().z);
   expect(after).toBeLessThan(before);
 });
