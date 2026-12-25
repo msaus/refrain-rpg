@@ -91,3 +91,28 @@ test('optimized Leon GLB serves the rig and all five compressed animation clips'
     'Idle', 'Walk', 'Attack', 'Damage', 'Victory'
   ]);
 });
+
+test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({ page }) => {
+  const assetFailures: string[] = [];
+  page.on('response', (response) => {
+    const url = new URL(response.url());
+    if (
+      (url.pathname.endsWith('/assets/characters/leon.glb')
+        || url.pathname.endsWith('/basis/basis_transcoder.js')
+        || url.pathname.endsWith('/basis/basis_transcoder.wasm'))
+      && response.status() >= 400
+    ) {
+      assetFailures.push(`${response.status()} ${url.pathname}`);
+    }
+  });
+
+  await startGame(page);
+  await page.waitForResponse((response) =>
+    response.url().endsWith('/assets/characters/leon.glb') && response.status() === 200
+  );
+  await page.waitForResponse((response) =>
+    response.url().endsWith('/basis/basis_transcoder.js') && response.status() === 200
+  );
+  await page.waitForTimeout(500);
+  expect(assetFailures).toEqual([]);
+});
