@@ -32,7 +32,11 @@ test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 2500 }).toBeLessThan(before);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys), { timeout: 1500 }).toContain('arrowup');
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().z),
+    { timeout: 2500, message: async () => `Movement debug: ${JSON.stringify(await page.evaluate(() => window.__gameDebug!()))}` }
+  ).toBeLessThan(before);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', bubbles: true })));
 });
 
