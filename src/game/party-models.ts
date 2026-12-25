@@ -103,7 +103,7 @@ function leon() {
 
 function seria() {
   const b = humanoid('seria', { width: 0.78, height: 1.16, depth: 0.84, head: [0.92, 1.04, 0.88], legGap: 0.15, coat: '#477f91', skin: '#f0c9b6', boot: '#43565b' });
-  const { root, hair, gold, arms } = b;
+  const { root, gold, arms } = b;
   // Long ash-rose hair with two independently readable front braids.
   const rose = mat('#d9b7a2');
   capsule(root, 0.12, 0.78, rose, [0, 1.78, -0.25], [1.05, 1, 1.2]);
