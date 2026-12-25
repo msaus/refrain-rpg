@@ -9,7 +9,8 @@ export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'vic
 const CHARACTER_ASSET_PATH = '/assets/characters';
 // Character GLBs are bundled with Vite's public assets and served by the same
 // Cloudflare Workers static-assets deployment as the game. No external bucket is used.
-export const CHARACTER_ASSETS_CONFIGURED = true;
+// Keep disabled until the approved leon.glb is committed at the bundled asset path.
+export const CHARACTER_ASSETS_CONFIGURED = false;
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
