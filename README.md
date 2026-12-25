@@ -32,9 +32,9 @@ Viteの `dist/` を静的アセットとして配信する構成にします。�
 
 ## Character art and assets
 
-The player party now uses seven dedicated Three.js 3D mesh assemblies in `src/game/party-models.ts`: Leon, Seria, Rize, Gran, Gear, Asha, and Zelevan. Each humanoid has its own body proportions, head/hair silhouette, clothing shapes, and signature equipment; Gear is a non-humanoid mechanical lifeform. The generic Quaternius GLB loader is reserved for village residents and no longer replaces Leon at runtime.
+All playable party members, village residents and named story NPC bodies are loaded from externally hosted rigged GLB assets. `src/game/party-models.ts` now creates gameplay transforms only; it does not assemble character bodies from Three.js primitives. Party GLBs are loaded lazily when a character becomes visible, with one AnimationMixer per instance and crossfades between clips actually present in each model.
 
-These are procedural low-poly runtime meshes, not externally sculpted or fully skinned production GLB assets. Humanoid arm/leg pivots and Gear's mechanical clamp are separated for animation. The currently implemented walk and battle motion coverage is limited to the active story party; character-specific animation sets and in-browser visual polish remain separate work. Concept-art sheets are design references, not runtime models.
+Set `VITE_CHARACTER_ASSET_BASE_URL` and upload the required party and NPC assets listed in [the Cloudflare R2 character asset guide](docs/character-art/cloudflare-r2-character-assets.md). No character GLB binaries are committed to this repository. Until the R2 objects and CORS rules are configured, character roots remain empty and report loading errors. Story props and profession accessories remain separate attachments.
 
 ### Tripo character production
 
