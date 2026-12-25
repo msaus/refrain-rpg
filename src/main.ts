@@ -3066,6 +3066,18 @@ function animate() {
     machineTorso.rotation.z = -0.06 + Math.sin(time * 2.2) * 0.035;
     collapsedGuardian.rotation.y = Math.sin(time * 0.62) * 0.07;
   }
+  riftClockwork.rotation.y = time * 0.16;
+  riftPortal.rotation.y = Math.sin(time * 0.44) * 0.1;
+  riftAnchors.forEach((anchor, index) => {
+    anchor.crystal.rotation.y += delta * (0.5 + index * 0.13);
+    anchor.crystal.position.y = 2.55 + Math.sin(time * 1.6 + index * 1.3) * 0.09;
+  });
+  timeCore.rotation.y = time * 0.3;
+  if (riftWarden.visible) {
+    wardenCore.rotation.y += delta * 0.9;
+    wardenCore.position.y = 2.2 + Math.sin(time * 2.1) * 0.12;
+    riftWarden.rotation.y = Math.sin(time * 0.58) * 0.07;
+  }
   archiveRelays.forEach((relay, index) => {
     relay.crystal.rotation.y += delta * (0.5 + index * 0.12);
     relay.crystal.position.y = 2.1 + Math.sin(time * 1.8 + index * 1.4) * 0.07;
@@ -3163,6 +3175,14 @@ function animate() {
     gear.position.lerp(gearTarget, 1 - Math.pow(0.00055, delta));
     gear.position.y = Math.abs(Math.sin(time * 1.3 + 0.7)) * 0.018;
     gear.rotation.y = hero.rotation.y;
+  }
+  const zelevanMotionActive = battleMotions.some((motion) => motion.actor === zelevan);
+  if (zelevan.visible && state.chapterStage >= 39 && !zelevanMotionActive) {
+    const zelevanTargetData = getFollowerTarget(hero.position, hero.rotation.y, [-1.75, 0, -4.55]);
+    const zelevanTarget = new THREE.Vector3(zelevanTargetData.x, zelevanTargetData.y, zelevanTargetData.z);
+    zelevan.position.lerp(zelevanTarget, 1 - Math.pow(0.0006, delta));
+    zelevan.position.y = Math.abs(Math.sin(time * 1.1 + 1.1)) * 0.02;
+    zelevan.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
     getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
