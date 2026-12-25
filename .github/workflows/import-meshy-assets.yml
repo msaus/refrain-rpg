@@ -4,27 +4,27 @@ on:
   workflow_dispatch:
     inputs:
       rig_task_id:
-        description: Meshy rig task ID
+        description: Existing Meshy rig task ID
         required: true
         type: string
       idle_task_id:
-        description: Meshy Idle animation task ID
+        description: Existing Meshy Idle animation task ID
         required: true
         type: string
       walk_task_id:
-        description: Meshy Walk animation task ID
+        description: Existing Meshy Walk animation task ID
         required: true
         type: string
       attack_task_id:
-        description: Meshy Attack animation task ID
+        description: Existing Meshy Attack animation task ID
         required: true
         type: string
       damage_task_id:
-        description: Meshy Damage animation task ID
+        description: Existing Meshy Damage animation task ID
         required: true
         type: string
       victory_task_id:
-        description: Meshy Victory animation task ID
+        description: Existing Meshy Victory animation task ID
         required: true
         type: string
 
@@ -37,8 +37,12 @@ concurrency:
 
 jobs:
   import:
-    environment: meshy
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MESHY_CONFIG_DIR: ${{ runner.temp }}/meshy-config
+      MESHY_KEYRING: file
+      MESHY_CLI_NO_BROWSER: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,14 +51,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
-      - name: Download and validate Meshy GLBs
+      - name: Install official Meshy CLI
+        run: npm install --global meshy-cli@latest
+      - name: Authenticate Meshy account
+        run: |
+          echo "Meshy will print a one-time device code below."
+          echo "Open the displayed verification URL, sign in to the Meshy account that owns the six tasks, and approve access."
+          meshy auth login
+      - name: Download existing rig and animation GLBs
         env:
-          MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-          MESHY_TASKS: ${{ toJSON(inputs) }}
-        run: node scripts/download-meshy-assets.mjs
+          RIG_TASK_ID: ${{ inputs.rig_task_id }}
+          IDLE_TASK_ID: ${{ inputs.idle_task_id }}
+          WALK_TASK_ID: ${{ inputs.walk_task_id }}
+          ATTACK_TASK_ID: ${{ inputs.attack_task_id }}
+          DAMAGE_TASK_ID: ${{ inputs.damage_task_id }}
+          VICTORY_TASK_ID: ${{ inputs.victory_task_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/characters/source/leon
+          meshy download "$RIG_TASK_ID" -o public/assets/characters/source/leon/rig.glb
+          meshy download "$IDLE_TASK_ID" -o public/assets/characters/source/leon/idle.glb
+          meshy download "$WALK_TASK_ID" -o public/assets/characters/source/leon/walk.glb
+          meshy download "$ATTACK_TASK_ID" -o public/assets/characters/source/leon/attack.glb
+          meshy download "$DAMAGE_TASK_ID" -o public/assets/characters/source/leon/damage.glb
+          meshy download "$VICTORY_TASK_ID" -o public/assets/characters/source/leon/victory.glb
+          for file in public/assets/characters/source/leon/*.glb; do
+            test -s "$file"
+            test "$(head -c 4 "$file")" = "glTF"
+            printf '%s: %s bytes\n' "$file" "$(wc -c < "$file")"
+          done
       - name: Commit source GLBs
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
