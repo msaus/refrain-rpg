@@ -2165,7 +2165,7 @@ function interact() {
       forestBattle = true;
       battlePurpose = 'collapsed-guardian';
       battleTurn = 0;
-      enemyMaxHp = 230;
+      enemyMaxHp = 180;
       enemyHp = enemyMaxHp;
       collapsedGuardian.visible = true;
       $('battle-action').hidden = false;
