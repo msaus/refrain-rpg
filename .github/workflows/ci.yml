@@ -28,6 +28,8 @@ jobs:
           uname -a
           lsb_release -a
       - run: npm ci
+      - name: TypeScript type check
+        run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
@@ -60,4 +62,5 @@ jobs:
           npm --version
           uname -a
       - run: npm ci
+      - run: npm run typecheck
       - run: npm run build
