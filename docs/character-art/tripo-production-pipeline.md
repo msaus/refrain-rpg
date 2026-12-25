@@ -107,6 +107,9 @@ Official references:
 
 ## Next step
 
-Generate one pilot model (Leon or Rize) in Tripo P2, inspect topology and
-materials, and verify GLB import into the existing Three.js scene. Only after
-the pilot passes should the remaining six models be generated.
+Use the first two available Tripo P2 trial generations on representative edge
+cases: **Leon** as the standard bipedal party member and **Gear** as the
+non-humanoid mechanical character. Inspect topology, materials, and GLB import
+into the existing Three.js scene. This validates both the humanoid and
+mechanical workflows before spending credits on the other five models. If the
+Tripo Studio plan only permits one trial export, prioritize Leon first.
