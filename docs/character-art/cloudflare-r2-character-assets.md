@@ -1,6 +1,6 @@
 # External character assets on Cloudflare R2
 
-Playable party members, villagers and named story NPC bodies can load from externally hosted rigged GLB files. The repository retains distinct local character models as an immediate fallback; an external GLB replaces a visible fallback only after its skinned mesh, named locomotion clip and model bounds pass validation. Profession props and story-specific accessories remain separate scene attachments.
+現在の外部配信対象はLeon 1体のみです。Seria、Rize、Gran、Gear、Asha、Zelevanおよび村人・NPCは既存のローカルモデルを使います。 The repository retains distinct local character models as an immediate fallback; an external GLB replaces a visible fallback only after its skinned mesh, named locomotion clip and model bounds pass validation. Profession props and story-specific accessories remain separate scene attachments.
 
 ## Recommended setup: Cloudflare-managed r2.dev URL
 
@@ -24,28 +24,13 @@ Official instructions: https://developers.cloudflare.com/r2/buckets/public-bucke
 
 ## R2 object layout
 
-Upload these objects to the bucket, preserving exact lowercase paths:
+現段階でアップロードするのはLeonのGLB 1ファイルだけです。オブジェクトキーは次のとおりです。
 
     characters/leon.glb
-    characters/seria.glb
-    characters/rize.glb
-    characters/gran.glb
-    characters/gear.glb
-    characters/asha.glb
-    characters/zelevan.glb
 
-    npcs/villager-male.glb
-    npcs/villager-female.glb
-    npcs/man-ranger.glb
-    npcs/man-peasant.glb
-    npcs/woman-ranger.glb
-    npcs/woman-peasant.glb
-    npcs/hair-male.glb
-    npcs/hair-female.glb
-    npcs/headgear-male.glb
-    npcs/animation-source.glb
+GLBにはスキンメッシュと、少なくとも名前を識別できるIdleまたはWalkのロコモーションアニメーションを含めてください。ランタイムは1つのGLB内のアニメーションクリップを読み込みます。別々のGLBに保存したAttack / Hurt / Victoryクリップは、現状のランタイムでは自動結合・リターゲットされません。別ファイルのままアップロードしても再生されないため、Leon用GLBへ統合してからアップロードしてください。
 
-Set each GLB object's Content-Type to model/gltf-binary. Keep filenames and paths stable; the game constructs URLs from these names.
+オブジェクトのContent-Typeは `model/gltf-binary` に設定します。ファイル名・パスは固定してください。
 
 ## CORS policy
 
@@ -72,10 +57,10 @@ GitHub Actions variables are made available to a workflow only when explicitly m
 
 ## Upload and verification
 
-1. Upload the seven party GLBs and ten NPC GLBs using the R2 dashboard Objects → Upload. Verify the resulting object keys exactly match the list above.
+1. R2ダッシュボードのObjects → Uploadから `characters/leon.glb` をアップロードします。
 2. For each object, verify its details show the expected content type and that its public URL returns HTTP 200.
 3. From a browser on the game origin, check DevTools Network for successful GLB requests and no CORS errors.
-4. Run npm run verify:r2-assets after setting VITE_CHARACTER_ASSET_BASE_URL in the shell environment. This sends HEAD requests to every expected asset and reports missing/unreachable objects. A successful HEAD check does not replace loading the assets in the game.
+4. Run npm run verify:r2-assets after setting VITE_CHARACTER_ASSET_BASE_URL in the shell environment. This sends a HEAD request to Leon's asset and checks availability and Content-Type. A successful HEAD check does not replace loading the asset in the game.
 5. Test the game in desktop Chrome and physical iPhone Safari. Check first load, lazy loading, animation clips, reload memory behavior and WebGL context recovery.
 
 ## Mixamo authoring
