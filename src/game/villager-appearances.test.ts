@@ -24,7 +24,6 @@ describe('villager appearance profiles', () => {
     expect(VILLAGER_APPEARANCES[7].headgear?.name).toBe('Iron_Helm');
     expect(VILLAGER_APPEARANCES[6].headgear?.name).toBe('Circlet');
   });
-});
 
   it('applies accessory tint to single standard materials', () => {
     const material = new THREE.MeshStandardMaterial({ color: '#808080' });
@@ -33,3 +32,4 @@ describe('villager appearance profiles', () => {
     expect(material.color.g).toBe(0);
     expect(material.color.b).toBe(0);
   });
+});
