@@ -267,3 +267,29 @@ describe('convergence exploration state', () => {
     expect(parsed.convergenceFragments).toBe(7);
   });
 });
+describe('origin gate ending state', () => {
+  it('uses original time gate movement bounds', () => {
+    const gate = { ...INITIAL_STATE, mapId: 'origin-gate' as const, x: 932, z: 0 };
+    expect(movePlayer(gate, 'right', 0.1).x).toBe(932);
+    expect(movePlayer({ ...gate, x: 894 }, 'left', 0.1).x).toBe(894);
+  });
+
+  it('defaults final locks and ending choice for legacy saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', finalLocks: 0, endingChoice: null });
+  });
+
+  it('round-trips origin gate map, final locks, and ending choice', () => {
+    const gate = { ...INITIAL_STATE, mapId: 'origin-gate' as const, chapterStage: 74, finalLocks: 7, endingChoice: 'flow' as const };
+    expect(deserializeState(serializeState(gate))).toMatchObject({ mapId: 'origin-gate', chapterStage: 74, finalLocks: 7, endingChoice: 'flow' });
+  });
+
+  it('rejects invalid map IDs and ending choices, and clamps final progress', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'endless' }))).toThrow('Invalid save data');
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, endingChoice: 'rewind' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'origin-gate', chapterStage: 99, finalLocks: 99 }));
+    expect(parsed.chapterStage).toBe(76);
+    expect(parsed.finalLocks).toBe(7);
+    expect(parsed.endingChoice).toBeNull();
+  });
+});
