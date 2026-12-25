@@ -902,7 +902,7 @@ function ensurePartyAsset(actor: THREE.Group): void {
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;
-      showMessage('外部キャラクターを読み込めませんでした。ローカルモデルで続行します。R2のURL・GLB・CORS設定を確認してください。');
+      showMessage('外部キャラクターを読み込めませんでした。ローカルモデルで続行します。同梱GLBファイルを確認してください。');
     }
   }).finally(() => partyAssetLoading.delete(actor));
 }
