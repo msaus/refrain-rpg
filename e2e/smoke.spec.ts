@@ -33,7 +33,7 @@ test('holding the up direction moves the player north', async ({ page }) => {
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 2500 }).toBeLessThan(before);
-  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', bubbles: true }));
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', bubbles: true })));
 });
 
 test('game scene stays free of uncaught runtime errors', async ({ page }) => {
