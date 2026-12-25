@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
-import type { CharacterDesignId } from './game/character-designs';
+import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
 import { disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
