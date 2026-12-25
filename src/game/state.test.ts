@@ -219,3 +219,27 @@ describe('ultra-future exploration state', () => {
     expect(parsed.futureData).toBe(7);
   });
 });
+describe('Queen-era exploration state', () => {
+  it('uses Queen-era map movement bounds', () => {
+    const palace = { ...INITIAL_STATE, mapId: 'queen-era' as const, x: 732, z: 0 };
+    expect(movePlayer(palace, 'right', 0.1).x).toBe(732);
+    expect(movePlayer({ ...palace, x: 694 }, 'left', 0.1).x).toBe(694);
+  });
+
+  it('defaults oath seal progress for legacy saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', queenSeals: 0 });
+  });
+
+  it('round-trips Queen-era map and oath seal progress', () => {
+    const palace = { ...INITIAL_STATE, mapId: 'queen-era' as const, chapterStage: 56, queenSeals: 5 };
+    expect(deserializeState(serializeState(palace))).toMatchObject({ mapId: 'queen-era', chapterStage: 56, queenSeals: 5 });
+  });
+
+  it('rejects unknown maps and clamps oath seal progress and chapter stage', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'royal-memory' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'queen-era', chapterStage: 99, queenSeals: 99 }));
+    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.queenSeals).toBe(7);
+  });
+});
