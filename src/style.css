@@ -75,3 +75,7 @@ button{cursor:pointer}
 .zoom-controls button{width:42px;height:42px;border:1px solid #b9e7ff88;border-radius:12px;background:linear-gradient(145deg,#24435bef,#10283def);color:#fff;font-size:24px;line-height:1;box-shadow:0 5px 15px #0005,inset 0 1px #ffffff25;touch-action:manipulation}
 .zoom-controls span{min-width:42px;padding:3px 4px;border-radius:8px;background:#091725d9;color:#d8eaf5;text-align:center;font-size:10px;font-variant-numeric:tabular-nums}
 .zoom-controls button:active{background:#39799b}
+
+
+.run-toggle{pointer-events:auto;align-self:end;min-width:66px;height:42px;margin:0 8px 2px;padding:0 10px;border:1px solid #f3d18b99;border-radius:12px;background:linear-gradient(145deg,#71512bef,#3b2b20ef);color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em;box-shadow:0 5px 15px #0005,inset 0 1px #ffffff25;touch-action:manipulation}
+.run-toggle.active{background:linear-gradient(145deg,#b77a2f,#70451f);border-color:#ffe0a6;box-shadow:0 0 16px #ffca6b66,inset 0 1px #ffffff45}
