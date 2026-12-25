@@ -2685,6 +2685,88 @@ function interact() {
     showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : battlePurpose === 'orbital-sentinel' ? '軌道センチネルと対峙している。仲間のスキルを組み合わせよう。' : battlePurpose === 'oath-guardian' ? '誓約の守護者と対峙している。仲間と連携しよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
+  if (state.mapId === 'convergence') {
+    if (state.chapterStage === 61 && hero.position.distanceTo(celiaEchoPosition) < 4.2) {
+      state = { ...state, chapterStage: 62 };
+      showDialogue([
+        { speaker: 'セリアの記憶', text: 'ここは、すべての時代の記憶が重なる場所。あなたたちが進むほど、私の中に眠る声が強くなる。' },
+        { speaker: 'レオン', text: '君はセリアなのか？ それとも、別の誰かの記憶なのか？' },
+        { speaker: 'セリアの記憶', text: '私は、まだ完全な答えを持っていない。もう一度、私の声を聞いて。' }
+      ]);
+    } else if (state.chapterStage === 62 && hero.position.distanceTo(celiaEchoPosition) < 4.2) {
+      state = { ...state, chapterStage: 63 };
+      showDialogue([
+        { speaker: 'セリアの記憶', text: '王妃の時の鍵が砕けたとき、その記憶の一部が時代を越えて分かれた。今のセリアは、その欠片から生まれた別の人。' },
+        { speaker: 'セリア', text: '私は王妃そのものではない。でも、あの人が残した願いを受け継いでいるのね。' },
+        { speaker: 'ゼレヴァン', text: '三つの時代の断片を集めれば、コンダクターの使徒を呼び出せる。' }
+      ]);
+    } else if (state.chapterStage === 63) {
+      const fragment = convergenceFragments.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!fragment) {
+        showMessage('故郷・未来・王妃、それぞれの領域に重なる三つの断片を探そう。');
+      } else if ((state.convergenceFragments & fragment.bit) !== 0) {
+        showMessage(`${fragment.label}は、すでに収束領域へ結びついている。`);
+      } else {
+        const result = activateConvergenceFragment(state.convergenceFragments, fragment.bit);
+        state = { ...state, convergenceFragments: result.progress, ...(result.complete ? { chapterStage: 64 } : {}) };
+        updateHud();
+        if (result.complete) {
+          showDialogue([
+            { speaker: 'ゼレヴァン', text: '三つの断片が同期した。コンダクターの使徒が、中心に現れる。' },
+            { speaker: 'レオン', text: 'ここで止める。最後の時環へ進むためにも！' }
+          ]);
+        } else {
+          showMessage(`${fragment.label}が安定し、重なった景色が少しずつ分離した。`);
+        }
+      }
+    } else if (state.chapterStage === 64 && hero.position.distanceTo(conductorHeraldPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'conductor-herald';
+      battleTurn = 0;
+      enemyMaxHp = 200;
+      enemyHp = enemyMaxHp;
+      heraldCoreMaterial.emissive.set('#c36edc');
+      heraldCoreMaterial.emissiveIntensity = 1.7;
+      conductorHerald.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('rize-skill').hidden = false;
+      $('gear-skill').hidden = false;
+      $('zelevan-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'コンダクターの使徒', text: '時代の収束を妨げる者よ。すべての記憶を一つに戻せば、争いも喪失もなくなる。' },
+        { speaker: 'セリア', text: '違う。失ったものも、選んだ道も、私たちが生きた証よ。' }
+      ]);
+    } else if (state.chapterStage === 65 && hero.position.distanceTo(convergenceCorePosition) < 4.2) {
+      state = { ...state, chapterStage: 66 };
+      convergenceCoreMaterial.emissiveIntensity = 2.7;
+      showDialogue([
+        { speaker: 'ゼレヴァン', text: '収束の核が開いた。コンダクターは、最初の時環が生まれた瞬間を狙っている。' },
+        { speaker: 'レオン', text: 'なら、最初の時環へ向かうしかない。' },
+        { speaker: 'セリア', text: '最後に、もう一度だけ私の記憶を確かめたい。' }
+      ]);
+    } else if (state.chapterStage === 66 && hero.position.distanceTo(celiaEchoPosition) < 4.2) {
+      state = { ...state, chapterStage: 67 };
+      showDialogue([
+        { speaker: 'セリアの記憶', text: 'あなたは王妃の再来ではない。王妃が未来へ託した願いから生まれ、自分自身の選択で歩いてきた人。' },
+        { speaker: 'セリア', text: 'それなら、私は私の意思で未来を選ぶ。みんなと一緒に。' },
+        { speaker: 'レオン', text: '行こう。最後の時環で、コンダクターを止める。' }
+      ]);
+    } else if (state.chapterStage === 67 && hero.position.distanceTo(convergencePortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 68 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('セリアの記憶の真実を知り、最後の時環への道が開いた。第9章クリア！');
+    } else {
+      showMessage('異なる時代の景色が重なり、足元の道さえゆっくりと形を変えている。');
+    }
+    updateHud();
+    return;
+  }
   if (state.mapId === 'queen-era') {
     if (state.chapterStage === 53 && hero.position.distanceTo(royalArchivistPosition) < 3.8) {
       state = { ...state, chapterStage: 54 };
@@ -3276,6 +3358,15 @@ function interact() {
       { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
       { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
       { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 60 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'convergence', x: 816, z: 14 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('convergence');
+    showDialogue([
+      { speaker: 'レオン', text: '今度の時環は、これまで訪れた時代を一つに重ねている。' },
+      { speaker: 'セリア', text: '私の中の記憶が、ここへ来るように呼んでいる……。' },
+      { speaker: 'ゼレヴァン', text: 'コンダクターが最後の準備を始めた。急ごう。' }
     ]);
   } else if (state.chapterStage === 52 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, mapId: 'queen-era', x: 716, z: 14 };
