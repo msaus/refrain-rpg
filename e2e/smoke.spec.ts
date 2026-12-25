@@ -33,10 +33,15 @@ test('holding the up direction moves the player north', async ({ page }) => {
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys), { timeout: 1500 }).toContain('arrowup');
-  await expect.poll(
-    () => page.evaluate(() => window.__gameDebug!().z),
-    { timeout: 2500, message: 'ArrowUp was received, but the player position did not change' }
-  ).toBeLessThan(before);
+  try {
+    await expect.poll(
+      () => page.evaluate(() => window.__gameDebug!().z),
+      { timeout: 2500, message: 'ArrowUp was received, but the player position did not change' }
+    ).toBeLessThan(before);
+  } catch {
+    const debug = await page.evaluate(() => window.__gameDebug!());
+    throw new Error(`Movement failed: ${JSON.stringify(debug)}`);
+  }
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', bubbles: true })));
 });
 
