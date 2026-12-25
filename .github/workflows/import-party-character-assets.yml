@@ -42,7 +42,7 @@ jobs:
         run: |
           echo "Meshy will print a one-time device code below."
           echo "Open the verification URL, sign in to the Meshy account that owns these existing tasks, and approve access."
-          meshy auth login --format json
+          meshy auth login
       - name: Download existing character rigs and animation clips
         shell: bash
         run: |
@@ -51,13 +51,13 @@ jobs:
             local id="$1" rig="$2" idle="$3" walk="$4" attack="$5" damage="$6" victory="$7"
             local dir="public/assets/characters/source/$id"
             mkdir -p "$dir"
-            meshy download "$rig" -o "$dir/rig.glb" --format json
-            meshy download "$rig" --asset basic_animations.running_glb_url -o "$dir/run.glb" --format json
-            meshy download "$idle" -o "$dir/idle.glb" --format json
-            meshy download "$walk" -o "$dir/walk.glb" --format json
-            meshy download "$attack" -o "$dir/attack.glb" --format json
-            meshy download "$damage" -o "$dir/damage.glb" --format json
-            meshy download "$victory" -o "$dir/victory.glb" --format json
+            meshy download "$rig" -o "$dir/rig.glb"
+            meshy download "$rig" --asset basic_animations.running_glb_url -o "$dir/run.glb"
+            meshy download "$idle" -o "$dir/idle.glb"
+            meshy download "$walk" -o "$dir/walk.glb"
+            meshy download "$attack" -o "$dir/attack.glb"
+            meshy download "$damage" -o "$dir/damage.glb"
+            meshy download "$victory" -o "$dir/victory.glb"
           }
 
           download_character leon             01a2ad38-621b-7798-a1c8-5b00a8bb4aa4             01a2ad39-9339-7455-b61c-9ed6dacf1dbe             01a2ad39-9957-72d7-bc0c-a91f4a02bb8e             01a2ad39-9f07-727b-96d4-249eaf6d2c0f             01a2ad39-a47f-73dc-a9de-5412877bf706             01a2ad39-a9bf-71c4-91e4-1d1280da9050
@@ -73,7 +73,7 @@ jobs:
           download_character zelevan             01a2ad3c-be26-74a8-997d-d02ee75aff5b             01a2ad3d-fca8-703c-821b-aac207106d02             01a2ad3e-035c-7467-ab9b-d4a0d4195453             01a2ad3e-3ea6-7344-a90c-93a885a3ef7d             01a2ad3e-4562-70df-829c-029b98694cdd             01a2ad3e-671b-7291-ace8-fe9fad5f8835
 
           mkdir -p public/assets/characters/source/gear
-          meshy download 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d             -o public/assets/characters/source/gear/gear.glb --format json
+          meshy download 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d             -o public/assets/characters/source/gear/gear.glb
 
           for file in public/assets/characters/source/*/*.glb; do
             test -s "$file"
