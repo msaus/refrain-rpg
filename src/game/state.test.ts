@@ -67,7 +67,7 @@ describe('save data', () => {
 });
 describe('map-aware exploration state', () => {
   it('uses the royal ruins movement bounds instead of village bounds', () => {
-    const ruins = { ...INITIAL_STATE, mapId: 'royal-ruins', x: 118, z: 0 };
+    const ruins = { ...INITIAL_STATE, mapId: 'royal-ruins' as const, x: 118, z: 0 };
     expect(movePlayer(ruins, 'right', 0.1).x).toBe(118);
     expect(movePlayer({ ...ruins, x: 94 }, 'left', 0.1).x).toBe(94);
   });
@@ -78,7 +78,7 @@ describe('map-aware exploration state', () => {
   });
 
   it('round-trips the current map and ruin puzzle progress', () => {
-    const state = { ...INITIAL_STATE, mapId: 'royal-ruins', ruinSeals: 2, chapterStage: 10 };
+    const state = { ...INITIAL_STATE, mapId: 'royal-ruins' as const, ruinSeals: 2, chapterStage: 10 };
     expect(deserializeState(serializeState(state))).toMatchObject({
       mapId: 'royal-ruins', ruinSeals: 2, chapterStage: 10
     });
