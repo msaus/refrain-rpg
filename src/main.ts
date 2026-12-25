@@ -10,7 +10,7 @@ import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCha
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
-import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
+import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState, type MapId } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { advanceRuinPuzzle, RUIN_SEAL_SEQUENCE, type RuinSeal } from './game/ruin-puzzle';
@@ -1663,7 +1663,7 @@ function interact() {
       state = { ...state, chapterStage: 10, ruinSeals: 0 };
       showDialogue([
         { speaker: 'レオン', text: '王家の紋章が刻まれた祭壇だ。三つの封印が、まだ眠っている。' },
-        { speaker: 'セリア', text: '記録の断片が流れてくる……月、太陽、星。その順に触れれば道が開くみたい。' },
+        { speaker: 'セリア', text: `記録の断片が流れてくる……${ruinSequenceLabel}。その順に触れれば道が開くみたい。` },
         { speaker: 'グラン', text: '順番を違えれば封印が戻る。慎重に進もう。' }
       ]);
     } else if (state.chapterStage === 10) {
@@ -1998,6 +1998,7 @@ $('load').addEventListener('click', () => {
   }
   try {
     state = { ...deserializeState(raw), dialogueOpen: false };
+    setMapTheme(state.mapId);
     activeDialogue = null;
     renderDialogue();
     hero.position.set(state.x, 0, state.z);
@@ -2076,9 +2077,10 @@ function animate() {
   if (enemyLunge > 0 && enemyLungeOrigin) {
     enemyLunge = Math.max(0, enemyLunge - delta * 2.8);
     const lungeProgress = 1 - enemyLunge;
-    forestBeast.position.lerpVectors(enemyLungeOrigin, enemyLungeOrigin.clone().add(new THREE.Vector3(0, 0, 0.7)), Math.sin(lungeProgress * Math.PI));
+    const enemy = getActiveEnemy();
+    enemy.position.lerpVectors(enemyLungeOrigin, enemyLungeOrigin.clone().add(new THREE.Vector3(0, 0, 0.7)), Math.sin(lungeProgress * Math.PI));
     if (enemyLunge === 0) {
-      forestBeast.position.copy(enemyLungeOrigin);
+      enemy.position.copy(enemyLungeOrigin);
       enemyLungeOrigin = null;
     }
   }
@@ -2208,10 +2210,11 @@ function animate() {
     seria.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
-    forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
-  } else {
+    getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
+  } else if (forestBeast.visible) {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
+  if (ruinGuardian.visible && !forestBattle) ruinGuardian.rotation.y = Math.sin(time * 0.8) * 0.025;
   rize.position.y = Math.sin(time * 1.8) * 0.04;
   gear.position.y = gear.visible ? Math.sin(time * 1.4) * 0.035 : 0;
   asha.position.y = asha.visible ? Math.abs(Math.sin(time * 1.9)) * 0.018 : 0;
