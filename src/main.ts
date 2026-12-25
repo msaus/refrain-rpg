@@ -5,7 +5,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -1910,3 +1910,19 @@ $('opening').hidden = false;
 renderOpening();
 updateHud();
 renderer.setAnimationLoop(animate);
+
+renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  renderer.setAnimationLoop(null);
+  showMessage('3D描画が一時停止しました。端末の状態を確認しています。');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  renderer.setAnimationLoop(animate);
+  showMessage('3D描画を再開しました。');
+});
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
+  renderer.setAnimationLoop(null);
+  for (const [, actor] of partyAssetActors) disposeCharacter(actor);
+  renderer.dispose();
+});
