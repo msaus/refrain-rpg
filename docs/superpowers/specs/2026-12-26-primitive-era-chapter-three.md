@@ -21,7 +21,7 @@ Advance the playable story into the primitive era. Build a distinct jungle-and-t
 
 ## Map and state
 - Add MapId 'primitive' with world-space bounds separated from the village and royal ruins.
-- Add `waterRunes` integer (0–3), default 0 for old saves.
+- Add `waterRunes` three-bit mask (0–7), one bit per unique runestone, default 0 for old saves.
 - Chapter stages 14–20 represent portal entry, tribal elder, Asha recruitment, runestones, guardian, spring restoration, and return.
 - Legacy saves without mapId/waterRunes remain valid and default to village / zero.
 - Asha is visible as an NPC before recruitment and follows the party after joining.
