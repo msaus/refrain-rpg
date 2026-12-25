@@ -18,6 +18,7 @@ import { activateWaterRune } from './game/water-runes';
 import { activateArchiveRelay } from './game/archive-relays';
 import { activatePowerCell } from './game/power-cells';
 import { activateRiftAnchor } from './game/rift-anchors';
+import { activateFutureData } from './game/future-data';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1246,10 +1247,10 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' | 'archive-guardian' | 'collapsed-guardian' | 'rift-warden' = 'forest';
+let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' | 'archive-guardian' | 'collapsed-guardian' | 'rift-warden' | 'orbital-sentinel' = 'forest';
 let battleTurn = 0;
 function getActiveEnemy(): THREE.Group {
-  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : battlePurpose === 'archive-guardian' ? archiveGuardian : battlePurpose === 'collapsed-guardian' ? collapsedGuardian : battlePurpose === 'rift-warden' ? riftWarden : forestBeast;
+  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : battlePurpose === 'archive-guardian' ? archiveGuardian : battlePurpose === 'collapsed-guardian' ? collapsedGuardian : battlePurpose === 'rift-warden' ? riftWarden : battlePurpose === 'orbital-sentinel' ? orbitalSentinel : forestBeast;
 }
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
@@ -1866,7 +1867,6 @@ ultraFutureWorld.position.set(600, 0, 0);
 scene.add(ultraFutureWorld);
 addBox(16, -0.34, -7, 38, 0.68, 54, '#253b50', ultraFutureWorld);
 addBox(16, -0.08, 3, 8, 0.12, 32, '#4d7188', ultraFutureWorld);
-const futureGlass = material('#5b8295', 0.18, 0.62);
 const futureMetal = material('#718b9d', 0.35, 0.7);
 const neonCyan = new THREE.MeshStandardMaterial({ color: '#8cf4ed', emissive: '#35c5d0', emissiveIntensity: 1.35, metalness: 0.4, roughness: 0.18 });
 const neonViolet = new THREE.MeshStandardMaterial({ color: '#c5a5ff', emissive: '#8555d9', emissiveIntensity: 1.1, metalness: 0.38, roughness: 0.18 });
@@ -1965,6 +1965,7 @@ const futurePortalPosition = new THREE.Vector3(616, 0, 14);
 const orbitalSentinelPosition = new THREE.Vector3(616, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
+  ultraFutureWorld.visible = mapId === 'ultra-future';
   timeRiftWorld.visible = mapId === 'time-rift';
   collapsedWorld.visible = mapId === 'collapsed';
   primitiveWorld.visible = mapId === 'primitive';
@@ -1990,6 +1991,10 @@ function setMapTheme(mapId: MapId) {
     scene.background = new THREE.Color('#201c3d');
     fog.color.set('#201c3d');
     fog.density = 0.022;
+  } else if (mapId === 'ultra-future') {
+    scene.background = new THREE.Color('#0e2238');
+    fog.color.set('#0e2238');
+    fog.density = 0.014;
   } else {
     scene.background = new THREE.Color('#a9cbd2');
     fog.color.set('#a9cbd2');
@@ -2359,7 +2364,7 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'archive-guardian' ? '古代記録の守護機' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器' : battlePurpose === 'rift-warden' ? '時空の番人' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
+  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'archive-guardian' ? '古代記録の守護機' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器' : battlePurpose === 'rift-warden' ? '時空の番人' : battlePurpose === 'orbital-sentinel' ? '軌道センチネル' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
