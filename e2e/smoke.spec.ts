@@ -451,3 +451,51 @@ test('Chapter 8 reveals the Queen memory and the origin of Celia’s pendant', a
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(60);
   await expect(page.locator('#objective')).toContainText('第8章クリア');
 });
+test('Chapter 9 resolves Celia’s memory and defeats the Conductor Herald', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 60, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 7, futureData: 7, queenSeals: 7, convergenceFragments: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('convergence');
+
+  const realm = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'convergence', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 7, futureData: 7, queenSeals: 7 };
+  await interactFromSave({ ...realm, x: 808, z: -9, chapterStage: 61, convergenceFragments: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(62);
+  await interactFromSave({ ...realm, x: 808, z: -9, chapterStage: 62, convergenceFragments: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(63);
+
+  await interactFromSave({ ...realm, x: 800, z: -17, chapterStage: 63, convergenceFragments: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().convergenceFragments)).toBe(1);
+  await interactFromSave({ ...realm, x: 814, z: -14, chapterStage: 63, convergenceFragments: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().convergenceFragments)).toBe(3);
+  await interactFromSave({ ...realm, x: 828, z: -25, chapterStage: 63, convergenceFragments: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(64);
+
+  await interactFromSave({ ...realm, x: 816, z: -26, chapterStage: 64, convergenceFragments: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('コンダクターの使徒');
+  await dismissDialogue();
+  await page.locator('#rize-skill').click();
+  await page.locator('#combo-skill').click();
+  await page.locator('#battle-action').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(65);
+
+  await interactFromSave({ ...realm, x: 816, z: -31, chapterStage: 65, convergenceFragments: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(66);
+  await interactFromSave({ ...realm, x: 808, z: -9, chapterStage: 66, convergenceFragments: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(67);
+  await interactFromSave({ ...realm, x: 816, z: 14, chapterStage: 67, convergenceFragments: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(68);
+  await expect(page.locator('#objective')).toContainText('第9章クリア');
+});
