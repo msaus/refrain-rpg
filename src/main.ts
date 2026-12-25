@@ -23,8 +23,8 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; canvasConnected: boolean; canvasCount: number; canvasSize: [number, number]; contextLost: boolean } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, canvasConnected: renderer?.domElement?.isConnected ?? false, canvasCount: document.querySelectorAll('#app > canvas').length, canvasSize: [renderer?.domElement?.width ?? 0, renderer?.domElement?.height ?? 0], contextLost: renderer?.getContext().isContextLost() ?? false });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -34,7 +34,8 @@ try {
   throw error;
 }
 const isCompactScreen = window.matchMedia('(max-width: 760px)').matches;
-const renderPixelRatio = Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
+// A capped pixel ratio keeps the 3D scene responsive on mobile GPUs and CI runners.
+const renderPixelRatio = Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.1 : 1.25);
 renderer.setPixelRatio(renderPixelRatio);
 configureCharacterAssetLoaders(renderer);
 renderer.setSize(window.innerWidth, window.innerHeight);
