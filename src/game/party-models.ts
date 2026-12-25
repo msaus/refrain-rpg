@@ -253,9 +253,44 @@ function asha() {
   part(root, new THREE.SphereGeometry(0.14, 12, 10), mat('#d5b16b'), [0.02, 2.18, -0.19]);
   capsule(root, 0.07, 0.46, hair, [0.06, 2.55, -0.47], [1, 1, 0.85], [-0.85, 0, -0.12]);
   part(root, new THREE.SphereGeometry(0.14, 10, 8), mat('#d5b16b'), [0, 2.2, -0.2]);
+  // Layered hunter kit: a compact hide mantle, bone charms and a back quiver
+  // make Asha read as a field hunter rather than a recoloured generic fighter.
   part(root, new THREE.SphereGeometry(0.28, 10, 8), mat('#6e513a'), [-0.42, 1.55, 0], [1.3, 0.7, 1.1]);
   part(root, new THREE.BoxGeometry(0.2, 0.56, 0.18), mat('#4a4935'), [-0.22, 0.38, 0.08]);
   part(root, new THREE.BoxGeometry(0.14, 0.48, 0.14), mat('#a65f3d'), [0.24, 0.42, 0.08]);
+  const hide = mat('#6b5039', 0.94);
+  const bone = mat('#dfd0ad', 0.88);
+  // One-sided layered shoulder mantle with visible hide fringe.
+  part(root, new THREE.BoxGeometry(0.42, 0.18, 0.34), hide, [-0.42, 1.69, -0.02], undefined, [0, 0, -0.18]);
+  for (let fringe = 0; fringe < 5; fringe++) {
+    const x = -0.59 + fringe * 0.085;
+    part(root, new THREE.ConeGeometry(0.045, 0.2 + (fringe % 2) * 0.05, 5), bone,
+      [x, 1.56, 0.04], undefined, [0, 0, Math.PI]);
+  }
+  // Small carved bone talismans hang from the belt and move with her hips.
+  const charmCord = part(root, new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5),
+    mat('#3c3025'), [0.34, 0.79, 0.23], undefined, [0, 0, -0.35]);
+  charmCord.name = 'BoneCharmCord';
+  for (let charm = 0; charm < 3; charm++) {
+    const tooth = part(root, new THREE.ConeGeometry(0.045, 0.16, 5), bone,
+      [0.31 + charm * 0.075, 0.67 - (charm % 2) * 0.04, 0.24], undefined, [Math.PI, 0, 0]);
+    tooth.name = 'HunterTalisman';
+  }
+  // Compact diagonal quiver and exposed arrow fletching break the rear outline.
+  const quiver = new THREE.Group();
+  quiver.position.set(-0.43, 1.13, -0.36);
+  quiver.rotation.z = -0.24;
+  root.add(quiver);
+  part(quiver, new THREE.CylinderGeometry(0.105, 0.13, 0.72, 7), hide, [0, 0, 0]);
+  for (let arrow = 0; arrow < 3; arrow++) {
+    const shaft = part(quiver, new THREE.CylinderGeometry(0.012, 0.012, 0.48, 5),
+      mat('#b99a6b'), [(arrow - 1) * 0.055, 0.43, 0.015]);
+    shaft.rotation.z = (arrow - 1) * 0.08;
+    part(quiver, new THREE.ConeGeometry(0.035, 0.1, 5), bone,
+      [(arrow - 1) * 0.055, 0.69, 0.015]);
+    part(quiver, new THREE.BoxGeometry(0.07, 0.11, 0.025), mat('#a65f3d'),
+      [(arrow - 1) * 0.055, 0.2, 0.015], undefined, [0, 0, (arrow - 1) * 0.35]);
+  }
   for (const side of [-1, 1]) {
     const dagger = new THREE.Group();
     dagger.position.set(0, -0.62, 0.22);

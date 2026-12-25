@@ -8,13 +8,25 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      NODE_OPTIONS: --use-openssl-ca
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+      PIP_CERT: /etc/ssl/certs/ca-certificates.crt
+      REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.22.1
           cache: npm
+      - name: Match Cloudflare npm version
+        run: |
+          npm install --global npm@10.9.2
+          node --version
+          npm --version
+          uname -a
+          lsb_release -a
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -26,3 +38,26 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  cloudflare-head-build:
+    name: Build exact PR head commit
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      NODE_OPTIONS: --use-openssl-ca
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - name: Match Cloudflare npm version
+        run: |
+          npm install --global npm@10.9.2
+          node --version
+          npm --version
+          uname -a
+      - run: npm ci
+      - run: npm run build
