@@ -1243,10 +1243,10 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' = 'forest';
+let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' | 'archive-guardian' = 'forest';
 let battleTurn = 0;
 function getActiveEnemy(): THREE.Group {
-  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : forestBeast;
+  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : battlePurpose === 'archive-guardian' ? archiveGuardian : forestBeast;
 }
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
@@ -1660,6 +1660,7 @@ function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   primitiveWorld.visible = mapId === 'primitive';
   royalRuinsWorld.visible = mapId === 'royal-ruins';
+  civilizationWorld.visible = mapId === 'civilization';
   if (mapId === 'royal-ruins') {
     scene.background = new THREE.Color('#101927');
     fog.color.set('#101927');
@@ -1668,6 +1669,10 @@ function setMapTheme(mapId: MapId) {
     scene.background = new THREE.Color('#83b99a');
     fog.color.set('#83b99a');
     fog.density = 0.009;
+  } else if (mapId === 'civilization') {
+    scene.background = new THREE.Color('#8bbdc1');
+    fog.color.set('#8bbdc1');
+    fog.density = 0.012;
   } else {
     scene.background = new THREE.Color('#a9cbd2');
     fog.color.set('#a9cbd2');
@@ -1906,7 +1911,7 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
+  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'archive-guardian' ? '古代記録の守護機' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
@@ -2221,8 +2226,8 @@ document.addEventListener('visibilitychange', () => {
 $('interact').addEventListener('click', interact);
 $('dialogue-next').addEventListener('click', advanceDialogueView);
 $('opening-next').addEventListener('click', advanceOpening);
-function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
-  const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : hero;
+function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize') {
+  const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : action === 'rize' ? rize : hero;
   const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
   battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
   const animator = actor.userData.animator as CharacterAnimationController | undefined;
@@ -2273,9 +2278,9 @@ function finishBattle() {
   updateHud();
   return true;
 }
-function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
+function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize') {
   if (!forestBattle) return;
-  const costs = { leon: 8, seria: 10, gran: 8, combo: 14 };
+  const costs = { leon: 8, seria: 10, gran: 8, combo: 14, rize: 6 };
   const result = useSkill(state, costs[action]);
   if (!result.ok) {
     showMessage(`MPが足りない！ 必要MP：${costs[action]}`);
@@ -2297,6 +2302,9 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   } else if (action === 'gran') {
     damage = 25;
     message = 'グランの「守りの一撃」！';
+  } else if (action === 'rize') {
+    damage = 50;
+    message = 'リゼの「電磁パルス」！ 記録端末の技術を応用した電撃を放つ！';
   } else {
     damage = 110;
     message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
