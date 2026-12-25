@@ -6,6 +6,7 @@ on:
       - feat/external-glb-mobile-runtime
     paths:
       - package.json
+      - .github/workflows/refresh-npm-lockfile.yml
 
 permissions:
   contents: write
