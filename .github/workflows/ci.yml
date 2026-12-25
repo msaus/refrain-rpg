@@ -37,7 +37,7 @@ jobs:
         run: npm run build
 
   e2e:
-    name: E2E (${{ matrix.project }}, shard ${{ matrix.shard }}/2)
+    name: E2E (${{ matrix.project }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -46,16 +46,8 @@ jobs:
         include:
           - project: webkit-mobile
             browser: webkit
-            shard: 1
-          - project: webkit-mobile
-            browser: webkit
-            shard: 2
           - project: chromium-desktop
             browser: chromium
-            shard: 1
-          - project: chromium-desktop
-            browser: chromium
-            shard: 2
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -74,12 +66,12 @@ jobs:
             playwright-${{ runner.os }}-${{ matrix.browser }}-
       - name: Install browser and system dependencies
         run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Run Playwright shard
-        run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+      - name: Run browser E2E suite
+        run: npm run test:e2e -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
 
