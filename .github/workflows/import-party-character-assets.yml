@@ -93,7 +93,7 @@ jobs:
       - name: Commit and push finished character assets
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           ASSET_BRANCH="feat/party-character-assets-${GITHUB_RUN_ID}"
           git checkout -b "$ASSET_BRANCH"
           git add public/assets/characters src/game/character-assets.generated.ts
