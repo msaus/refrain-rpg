@@ -2167,7 +2167,7 @@ function updateInteractLabel() {
     const nearMemory = hero.position.distanceTo(queenMemoryPosition) < 4.2;
     const nearPortal = hero.position.distanceTo(queenPortalPosition) < 4.8;
     $('interact').textContent = state.chapterStage === 53 && nearArchivist ? '王宮の記録官と話す'
-      : state.chapterStage === 54 && nearQueen ? '王妃の記憶と話す'
+      : (state.chapterStage === 54 || state.chapterStage === 55) && nearQueen ? '王妃の記憶と話す'
       : state.chapterStage === 56 && nearSeal ? '誓約の封印を起動する'
       : state.chapterStage === 57 && nearGuardian ? '誓約の守護者に挑む'
       : state.chapterStage === 58 && nearMemory ? '王妃の記憶を再生する'
@@ -2409,7 +2409,7 @@ function updateHud() {
   primitivePortal.visible = inPrimitive;
   cityPortal.visible = inCivilization;
   royalArchivist.visible = inQueenEra && state.chapterStage === 53;
-  queenEcho.visible = inQueenEra && state.chapterStage === 54;
+  queenEcho.visible = inQueenEra && (state.chapterStage === 54 || state.chapterStage === 55);
   queenSeals.forEach((seal) => {
     seal.group.visible = inQueenEra && state.chapterStage === 56;
     const lit = (state.queenSeals & seal.bit) !== 0;
@@ -2586,6 +2586,12 @@ function interact() {
         { speaker: '王妃の記憶', text: '私は未来に訪れる災厄から人々を救うため、最初の時環を作りました。だが、時間を変える代償を知るのが遅すぎた。' },
         { speaker: 'セリア', text: 'その声……私のペンダントが、あなたの記憶に反応している。' },
         { speaker: '王妃の記憶', text: 'そのペンダントは、私が持っていた時の鍵の欠片。三つの誓約を戻せば、最後の記憶を見せましょう。' }
+      ]);
+    } else if (state.chapterStage === 55 && hero.position.distanceTo(queenEchoPosition) < 4.2) {
+      state = { ...state, chapterStage: 56 };
+      showDialogue([
+        { speaker: '王妃の記憶', text: '誓約は、約束・犠牲・希望。庭園、王宮前、観測所の三か所に封じました。' },
+        { speaker: 'グラン', text: '三つを起動して、守護者のもとへ向かおう。' }
       ]);
     } else if (state.chapterStage === 56) {
       const seal = queenSeals.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
