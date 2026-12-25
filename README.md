@@ -36,6 +36,10 @@ The player party now uses seven dedicated Three.js 3D mesh assemblies in `src/ga
 
 These are procedural low-poly runtime meshes, not externally sculpted or fully skinned production GLB assets. Humanoid arm/leg pivots and Gear's mechanical clamp are separated for animation. The currently implemented walk and battle motion coverage is limited to the active story party; character-specific animation sets and in-browser visual polish remain separate work. Concept-art sheets are design references, not runtime models.
 
+### Tripo character production
+
+- [Tripo production pipeline and seven character turnaround references](docs/character-art/tripo-production-pipeline.md) — draft multi-view references, model settings, rigging guidance, and runtime integration acceptance criteria.
+
 ### Candidate free character resources
 
 - [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) — CC0, humanoid rig, GLTF/FBX/Blend, optimized game topology. Confirm the exact downloaded Standard pack contents before integration.
