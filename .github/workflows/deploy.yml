@@ -20,17 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Verify configured R2 character assets
-        if: ${{ vars.VITE_CHARACTER_ASSET_BASE_URL != '' }}
-        run: npm run verify:r2-assets
-        env:
-          VITE_CHARACTER_ASSET_BASE_URL: ${{ vars.VITE_CHARACTER_ASSET_BASE_URL }}
-      - name: Build with public R2 character asset URL
-        run: |
-          # R2 is optional: the game keeps its local character models when unset.
-          npm run build
-        env:
-          VITE_CHARACTER_ASSET_BASE_URL: ${{ vars.VITE_CHARACTER_ASSET_BASE_URL }}
+      - run: npm run build
       - name: Deploy static assets to Cloudflare Workers
         run: npx wrangler deploy
         env:
