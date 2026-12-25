@@ -815,11 +815,6 @@ scene.add(seria);
 // Keep the bespoke humanoid dark-fantasy hero as the actual player model.
 // The previous remote KayKit GLB silently replaced this model after loading,
 // which made the designed character appear unchanged and depended on third-party CORS.
-let importedHeroMixer: THREE.AnimationMixer | undefined;
-let importedHeroIdleAction: THREE.AnimationAction | undefined;
-let importedHeroWalkAction: THREE.AnimationAction | undefined;
-let importedHeroAttackAction: THREE.AnimationAction | undefined;
-let isHeroAttacking = false;
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
 elder.position.set(4, 0, -1);
 scene.add(elder);
@@ -1017,53 +1012,8 @@ const loadCharacterModels = async () => {
       characterLoader.loadAsync('/assets/characters/animation-source.glb')
     ]);
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
-    const walkClip = animationAsset.animations.find((clip) => /walk/i.test(clip.name));
-    const attackClip = animationAsset.animations.find((clip) => /sword_attack/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
-
-    const playerModel = buildDressedCharacter(maleHead.scene, maleRanger.scene, 'Ranger', 1.16, 'QuaterniusPlayerCharacter');
-    playerModel.position.set(0, 0, 0);
-    attachRiggedAccessories(playerModel, maleHair.scene, ['Hair_Man_SidePart', 'Beard_Stubble'], '#4a3027');
-    attachRiggedAccessories(playerModel, headgear.scene, ['Iron_Helm'], '#b4bcc4');
-    // A long mantle and a steel sword give the hero a recognisable silhouette.
-    const mantle = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.78, 1.05, 6, 8),
-      new THREE.MeshStandardMaterial({ color: '#542d3c', roughness: 0.94, side: THREE.DoubleSide })
-    );
-    mantle.position.set(0, 1.12, -0.24);
-    mantle.rotation.x = -0.08;
-    mantle.name = 'PlayerMantle';
-    playerModel.add(mantle);
-    const sword = new THREE.Group();
-    sword.name = 'PlayerSword';
-    const steel = material('#c8d5dc', 0.32, 0.82);
-    const gold = material('#d2ad63', 0.38, 0.72);
-    addMesh(new THREE.BoxGeometry(0.065, 0.9, 0.035), steel, 0, 0.48, 0, sword);
-    addMesh(new THREE.BoxGeometry(0.3, 0.065, 0.085), gold, 0, 0.02, 0, sword);
-    addMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 8), material('#49352d'), 0, -0.13, 0, sword);
-    sword.position.set(0.48, 0.88, 0.2);
-    sword.rotation.z = -0.16;
-    playerModel.add(sword);
-    scene.add(playerModel);
-    hero.visible = false;
-    importedHeroVisual = playerModel as THREE.Group;
-    if (idleClip && walkClip) {
-      importedHeroMixer = new THREE.AnimationMixer(playerModel);
-      importedHeroIdleAction = importedHeroMixer.clipAction(idleClip);
-      importedHeroWalkAction = importedHeroMixer.clipAction(walkClip);
-      if (attackClip) {
-        importedHeroAttackAction = importedHeroMixer.clipAction(attackClip);
-        importedHeroAttackAction.setLoop(THREE.LoopOnce, 1);
-        importedHeroAttackAction.clampWhenFinished = true;
-        importedHeroMixer.addEventListener('finished', (event) => {
-          if (event.action === importedHeroAttackAction) isHeroAttacking = false;
-        });
-      }
-      importedHeroIdleAction.play();
-      importedHeroWalkAction.play();
-      importedHeroWalkAction.setEffectiveWeight(0);
-    }
 
     villagers.forEach((person, index) => {
       const isGuard = index === 7;
@@ -1140,7 +1090,6 @@ const loadCharacterModels = async () => {
     console.warn('CC0 character models could not be loaded; using procedural fallback.', error);
   }
 };
-let importedHeroVisual: THREE.Group | undefined;
 const residentMixers: THREE.AnimationMixer[] = [];
 void loadCharacterModels();
 
@@ -1624,11 +1573,6 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   if (action === 'leon') {
     damage = 42;
     message = 'レオンの「蒼閃斬」！';
-    if (importedHeroAttackAction) {
-      isHeroAttacking = true;
-      importedHeroAttackAction.reset();
-      importedHeroAttackAction.play();
-    }
   } else if (action === 'seria') {
     state = healPlayer(state, 24);
     damage = 0;
@@ -1798,25 +1742,12 @@ function animate() {
     const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
     state = { ...state, x: nextX, z: nextZ };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
-    hero.position.set(state.x, importedHeroMixer ? 0 : (isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0), state.z);
+    hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
   } else if (!battleMotions.some((motion) => motion.actor === hero)) {
     hero.position.y = 0;
   }
-  if (importedHeroVisual) {
-    importedHeroVisual.position.set(hero.position.x, hero.position.y + (isWalking ? Math.abs(Math.sin(time * 10.8)) * 0.025 : Math.sin(time * 1.6) * 0.012), hero.position.z);
-    importedHeroVisual.rotation.y = hero.rotation.y;
-  }
-  if (importedHeroMixer) importedHeroMixer.update(delta);
   residentMixers.forEach((mixer) => mixer.update(delta));
-  if (importedHeroIdleAction && importedHeroWalkAction) {
-    importedHeroIdleAction.setEffectiveWeight(isHeroAttacking ? 0 : 1 - walkBlend);
-    importedHeroWalkAction.setEffectiveWeight(isHeroAttacking ? 0 : walkBlend);
-    importedHeroWalkAction.timeScale = 1;
-    importedHeroAttackAction?.setEffectiveWeight(isHeroAttacking ? 1 : 0);
-  } else if (importedHeroWalkAction) {
-    importedHeroWalkAction.paused = !isWalking;
-  }
   updateInteractLabel();
   updateInterior();
   // Ease into and out of a continuous alternating gait instead of snapping limbs on/off.
