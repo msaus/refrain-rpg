@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
@@ -10,6 +11,7 @@ const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
