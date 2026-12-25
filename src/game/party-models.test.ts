@@ -26,6 +26,24 @@ describe('bespoke party character meshes', () => {
     }
   });
 
+  it('creates exactly two eye whites, irises, pupils and ears for each humanoid', () => {
+    for (const id of ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'] as const) {
+      const model = createPartyModel(id);
+      const countNamed = (name: string) => {
+        let count = 0;
+        model.traverse((object) => {
+          if (object.name === name) count += 1;
+        });
+        return count;
+      };
+
+      expect(countNamed('EyeWhite')).toBe(2);
+      expect(countNamed('Iris')).toBe(2);
+      expect(countNamed('Pupil')).toBe(2);
+      expect(countNamed('Ear')).toBe(2);
+    }
+  });
+
   it('applies the seven distinct authored body proportions', () => {
     expect(createPartyModel('rize').scale.x).toBeCloseTo(0.82);
     expect(createPartyModel('gran').scale.x).toBeCloseTo(1.22);
