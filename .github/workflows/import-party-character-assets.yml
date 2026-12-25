@@ -115,13 +115,20 @@ jobs:
             find "$RUNNER_TEMP/ktx" -maxdepth 4 -type f -print >&2
             exit 1
           fi
-          echo "$(dirname "$ktx_bin")" >> "$GITHUB_PATH"
-          lib_dir="$(dirname "$ktx_bin")"
+          ktx_dir="$(dirname "$ktx_bin")"
+          lib_dir="$ktx_dir"
           if [ -d "$lib_dir/../lib" ]; then
             lib_dir="$lib_dir/../lib"
           fi
+
+          # GitHub Actions applies GITHUB_PATH/GITHUB_ENV to subsequent steps
+          # only. Export both values here as this step also verifies the CLI.
+          echo "$ktx_dir" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$lib_dir:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-          ktx --version || ktx --help
+          export PATH="$ktx_dir:$PATH"
+          export LD_LIBRARY_PATH="$lib_dir:${LD_LIBRARY_PATH:-}"
+
+          "$ktx_bin" --version || "$ktx_bin" --help
 
       - name: Combine and compress all six humanoid rigs
         run: |
