@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      MESHY_CONFIG_DIR: ${{ runner.temp }}/meshy-config
+      MESHY_CONFIG_DIR: ${{ github.workspace }}/.meshy-config
       MESHY_KEYRING: file
       MESHY_CLI_NO_BROWSER: "1"
     steps:
