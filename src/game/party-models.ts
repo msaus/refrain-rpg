@@ -140,17 +140,17 @@ function leon() {
   const { root, metal, gold, hair, arms } = b;
   // Swept, angular fringe and short rear crest.
   for (let i = 0; i < 4; i++) capsule(root, 0.075, 0.28, hair, [0.18 - i * 0.1, 2.23 - i * 0.035, 0.16], [1, 1, 0.7], [0, 0, -0.45 + i * 0.16]);
-  part(root, new THREE.BoxGeometry(0.18, 0.42, 0.34), mat('#172333', 0.38, 0.68), [-0.4, 1.52, 0], [1.2, 0.9, 1], [0, 0, -0.12]);
+  part(root, new THREE.BoxGeometry(0.18, 0.42, 0.34), mat('#172333', 0.38, 0.68), [-0.4, 1.52, 0], [1.2, 0.9, 1], [0, 0, -0.12]).name = 'Leon_AsymmetricPauldron';
   part(root, new THREE.BoxGeometry(0.58, 0.62, 0.12), mat('#172333', 0.32, 0.72), [0, 1.22, 0.25]);
   part(root, new THREE.BoxGeometry(0.09, 0.52, 0.035), metal, [0.04, 1.24, 0.322], undefined, [0, 0, 0.2]);
   part(root, new THREE.SphereGeometry(0.22, 10, 8), mat('#172333', 0.32, 0.7), [0.43, 1.56, 0], [1.2, 0.75, 1]);
-  part(root, new THREE.ConeGeometry(0.48, 1.18, 7), mat('#111923'), [0, 0.82, -0.34], [1, 1, 0.42], [-0.12, 0, 0]);
+  part(root, new THREE.ConeGeometry(0.48, 1.18, 7), mat('#111923'), [0, 0.82, -0.34], [1, 1, 0.42], [-0.12, 0, 0]).name = 'Leon_SplitTabard';
   part(root, new THREE.BoxGeometry(0.64, 0.1, 0.12), mat('#4b3028'), [0, 0.82, 0.08]);
   const sword = new THREE.Group();
   sword.position.set(0.14, -0.5, 0.2);
   sword.rotation.z = -0.12;
   arms[1].add(sword);
-  part(sword, new THREE.BoxGeometry(0.075, 1.12, 0.055), mat('#dceeff', 0.2, 0.88), [0, 0.56, 0]);
+  part(sword, new THREE.BoxGeometry(0.075, 1.12, 0.055), mat('#dceeff', 0.2, 0.88), [0, 0.56, 0]).name = 'Leon_CyanSword';
   part(sword, new THREE.BoxGeometry(0.34, 0.07, 0.1), gold, [0, 0.02, 0]);
   part(sword, new THREE.CylinderGeometry(0.04, 0.04, 0.26, 8), mat('#49352d'), [0, -0.15, 0]);
   arms[1].add(sword);
@@ -187,7 +187,7 @@ function seria() {
   const staff = new THREE.Group();
   staff.position.set(0.64, 0.12, 0.12);
   root.add(staff);
-  part(staff, new THREE.CylinderGeometry(0.035, 0.05, 1.85, 8), mat('#8a7255'), [0, 0.9, 0]);
+  part(staff, new THREE.CylinderGeometry(0.035, 0.05, 1.85, 8), mat('#8a7255'), [0, 0.9, 0]).name = 'Seria_ResonanceStaff';
   part(staff, new THREE.TorusGeometry(0.19, 0.035, 7, 18), gold, [0, 1.85, 0]);
   part(staff, new THREE.OctahedronGeometry(0.16), mat('#8bd3d4', 0.24, 0.38), [0, 2.03, 0]);
   arms[0].add(staff);
@@ -204,12 +204,12 @@ function rize() {
   capsule(root, 0.09, 0.3, mat('#c9e6e6'), [-0.18, 2.25, 0.18], [1, 1, 0.7], [0, 0, 0.48]);
   part(root, new THREE.BoxGeometry(0.12, 0.16, 0.12), mat('#d9b36d', 0.4, 0.55), [-0.3, 2.1, 0.25]);
   capsule(root, 0.09, 0.34, mat('#c9e6e6'), [0.25, 2.02, 0.12], [1, 1, 0.8], [0, 0, -0.35]);
-  part(root, new THREE.TorusGeometry(0.19, 0.055, 8, 18), mat('#d9b36d', 0.35, 0.65), [0.14, 2.04, 0.29]);
+  part(root, new THREE.TorusGeometry(0.19, 0.055, 8, 18), mat('#d9b36d', 0.35, 0.65), [0.14, 2.04, 0.29]).name = 'Rize_OversizedGoggle';
   part(root, new THREE.CircleGeometry(0.13, 16), mat('#78cbd0', 0.25, 0.25), [0.14, 2.04, 0.34]);
-  part(root, new THREE.BoxGeometry(0.62, 0.72, 0.42), mat('#35404b'), [0, 1.2, -0.38]);
+  part(root, new THREE.BoxGeometry(0.62, 0.72, 0.42), mat('#35404b'), [0, 1.2, -0.38]).name = 'Rize_ToolPack';
   part(root, new THREE.CylinderGeometry(0.19, 0.19, 0.62, 8), mat('#d9b36d', 0.4, 0.5), [0, 1.58, -0.62], undefined, [Math.PI / 2, 0, 0]);
   part(root, new THREE.BoxGeometry(0.28, 0.48, 0.24), mat('#c17d49', 0.68), [-0.44, 1.18, 0.02]);
-  part(root, new THREE.BoxGeometry(0.2, 0.34, 0.2), mat('#e0a34f', 0.4, 0.45), [-0.44, 1.18, 0.16]);
+  part(root, new THREE.BoxGeometry(0.2, 0.34, 0.2), mat('#e0a34f', 0.4, 0.45), [-0.44, 1.18, 0.16]).name = 'Rize_HeatGauntlet';
   const tool = new THREE.Group();
   tool.position.set(0.12, -0.5, 0.18);
   arms[1].add(tool);
@@ -240,12 +240,12 @@ function gran() {
   const shield = new THREE.Group();
   shield.position.set(-0.78, 1.0, 0.22);
   root.add(shield);
-  part(shield, new THREE.CylinderGeometry(0.48, 0.42, 0.13, 6), mat('#7e8d95', 0.3, 0.75), [0, 0, 0], [1, 1.2, 0.55], [Math.PI / 2, 0, 0]);
+  part(shield, new THREE.CylinderGeometry(0.48, 0.42, 0.13, 6), mat('#7e8d95', 0.3, 0.75), [0, 0, 0], [1, 1.2, 0.55], [Math.PI / 2, 0, 0]).name = 'Gran_TowerShield';
   part(shield, new THREE.BoxGeometry(0.08, 0.8, 0.04), gold, [0, 0, 0.08]);
   const greatsword = new THREE.Group();
   greatsword.position.set(0.14, -0.42, 0.2);
   b.arms[1].add(greatsword);
-  part(greatsword, new THREE.BoxGeometry(0.14, 1.25, 0.07), metal, [0, 0.65, 0]);
+  part(greatsword, new THREE.BoxGeometry(0.14, 1.25, 0.07), metal, [0, 0.65, 0]).name = 'Gran_Greatsword';
   part(greatsword, new THREE.BoxGeometry(0.42, 0.09, 0.12), gold, [0, 0.05, 0]);
   return root;
 }
@@ -288,7 +288,7 @@ function asha() {
   quiver.position.set(-0.43, 1.13, -0.36);
   quiver.rotation.z = -0.24;
   root.add(quiver);
-  part(quiver, new THREE.CylinderGeometry(0.105, 0.13, 0.72, 7), hide, [0, 0, 0]);
+  part(quiver, new THREE.CylinderGeometry(0.105, 0.13, 0.72, 7), hide, [0, 0, 0]).name = 'Asha_Quiver';
   for (let arrow = 0; arrow < 3; arrow++) {
     const shaft = part(quiver, new THREE.CylinderGeometry(0.012, 0.012, 0.48, 5),
       mat('#b99a6b'), [(arrow - 1) * 0.055, 0.43, 0.015]);
@@ -303,7 +303,7 @@ function asha() {
     dagger.position.set(0, -0.62, 0.22);
     dagger.rotation.z = side * -0.18;
     arms[side === -1 ? 0 : 1].add(dagger);
-    part(dagger, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 6), mat('#4a4935'), [0, 0, 0]);
+    part(dagger, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 6), mat('#4a4935'), [0, 0, 0]).name = 'Asha_DaggerHandle';
     part(dagger, new THREE.ConeGeometry(0.075, 0.48, 5), mat('#d8d0b8', 0.3, 0.68), [0, 0.34, 0], undefined, [Math.PI, 0, 0]);
     arms[side === -1 ? 0 : 1].add(dagger);
   }
@@ -330,7 +330,7 @@ function zelevan() {
   const staff = new THREE.Group();
   staff.position.set(0.6, 0.1, 0.1);
   root.add(staff);
-  part(staff, new THREE.CylinderGeometry(0.035, 0.045, 1.9, 8), mat('#8e83d8', 0.35, 0.48), [0, 0.95, 0]);
+  part(staff, new THREE.CylinderGeometry(0.035, 0.045, 1.9, 8), mat('#8e83d8', 0.35, 0.48), [0, 0.95, 0]).name = 'Zelevan_TimeStaff';
   part(staff, new THREE.TorusGeometry(0.22, 0.035, 8, 20), mat('#8e83d8', 0.35, 0.48), [0, 1.95, 0]);
   for (let i = 0; i < 3; i++) {
     const crystal = part(root, new THREE.OctahedronGeometry(0.14), mat('#9c91e8', 0.25, 0.32),
@@ -350,8 +350,8 @@ function gear() {
   // A compact, non-humanoid chassis with a single offset clamp and a low sensor bar.
   part(root, new THREE.BoxGeometry(0.9, 0.78, 0.66), shell, [0, 1.1, 0]);
   part(root, new THREE.BoxGeometry(0.66, 0.14, 0.12), dark, [0, 1.76, 0.08]);
-  part(root, new THREE.BoxGeometry(0.48, 0.055, 0.04), glow, [0, 1.76, 0.15]);
-  part(root, new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), glow, [0, 1.1, 0.36], undefined, [Math.PI / 2, 0, 0]);
+  part(root, new THREE.BoxGeometry(0.48, 0.055, 0.04), glow, [0, 1.76, 0.15]).name = 'Gear_SensorBar';
+  part(root, new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), glow, [0, 1.1, 0.36], undefined, [Math.PI / 2, 0, 0]).name = 'Gear_ExposedCore';
   part(root, new THREE.TorusGeometry(0.31, 0.045, 8, 24), mat('#d4b06b', 0.3, 0.78),
     [0, 1.1, 0.41], undefined, [Math.PI / 2, 0, 0]);
   for (const side of [-1, 1]) {
@@ -370,7 +370,7 @@ function gear() {
   const clamp = new THREE.Group();
   clamp.position.set(0.66, 1.12, 0.12);
   root.add(clamp);
-  part(clamp, new THREE.BoxGeometry(0.28, 0.42, 0.24), shell, [0, 0, 0]);
+  part(clamp, new THREE.BoxGeometry(0.28, 0.42, 0.24), shell, [0, 0, 0]).name = 'Gear_ClampBase';
   part(clamp, new THREE.BoxGeometry(0.12, 0.42, 0.16), dark, [0, -0.36, 0]);
   for (const side of [-1, 1]) part(clamp, new THREE.BoxGeometry(0.12, 0.34, 0.16), shell, [side * 0.18, -0.68, 0]);
   root.userData.clamp = clamp;
