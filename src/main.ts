@@ -43,6 +43,48 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+let cameraZoom = 1;
+const MIN_CAMERA_ZOOM = 0.68;
+const MAX_CAMERA_ZOOM = 1.65;
+function setCameraZoom(value: number) {
+  cameraZoom = THREE.MathUtils.clamp(value, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM);
+  const readout = $('zoom-level');
+  if (readout) readout.textContent = `${Math.round(cameraZoom * 100)}%`;
+}
+function changeCameraZoom(amount: number) {
+  setCameraZoom(cameraZoom + amount);
+}
+const zoomPointers = new Map<number, THREE.Vector2>();
+let pinchStartDistance = 0;
+let pinchStartZoom = cameraZoom;
+renderer.domElement.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch') return;
+  zoomPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
+  if (zoomPointers.size === 2) {
+    const points = [...zoomPointers.values()];
+    pinchStartDistance = points[0].distanceTo(points[1]);
+    pinchStartZoom = cameraZoom;
+  }
+});
+renderer.domElement.addEventListener('pointermove', (event) => {
+  if (!zoomPointers.has(event.pointerId)) return;
+  zoomPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
+  if (zoomPointers.size < 2 || pinchStartDistance <= 0) return;
+  const points = [...zoomPointers.values()];
+  const distance = points[0].distanceTo(points[1]);
+  setCameraZoom(pinchStartZoom * distance / pinchStartDistance);
+});
+const releaseZoomPointer = (event: PointerEvent) => {
+  zoomPointers.delete(event.pointerId);
+  if (zoomPointers.size < 2) pinchStartDistance = 0;
+};
+renderer.domElement.addEventListener('pointerup', releaseZoomPointer);
+renderer.domElement.addEventListener('pointercancel', releaseZoomPointer);
+renderer.domElement.addEventListener('lostpointercapture', releaseZoomPointer);
+renderer.domElement.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  changeCameraZoom(event.deltaY < 0 ? 0.08 : -0.08);
+}, { passive: false });
 scene.add(new THREE.HemisphereLight(0xdff5ff, 0x46513c, 1.8));
 const sun = new THREE.DirectionalLight(0xffdfb4, 2.8);
 sun.position.set(-18, 28, 14);
@@ -1546,6 +1588,9 @@ function interact() {
   updateHud();
 }
 
+$('zoom-in').addEventListener('click', () => changeCameraZoom(-0.12));
+$('zoom-out').addEventListener('click', () => changeCameraZoom(0.12));
+
 document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((button) => {
   const direction = button.dataset.dir as Direction;
   const down = (event: Event) => {
@@ -1848,8 +1893,8 @@ function animate() {
     house.visible = house !== activeHouse;
   });
   const cameraOffset = activeInterior
-    ? new THREE.Vector3(0, 7.2, 6.0)
-    : new THREE.Vector3(4.5, 5.4, 7.6);
+    ? new THREE.Vector3(0, 7.2, 6.0).multiplyScalar(cameraZoom)
+    : new THREE.Vector3(4.5, 5.4, 7.6).multiplyScalar(cameraZoom);
   const desiredCamera = hero.position.clone().add(cameraOffset);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
   const lookTarget = activeInterior
