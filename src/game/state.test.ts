@@ -123,3 +123,27 @@ describe('primitive era exploration state', () => {
     expect(parsed.waterRunes).toBe(7);
   });
 });
+describe('civilization era exploration state', () => {
+  it('uses civilization map movement bounds', () => {
+    const city = { ...INITIAL_STATE, mapId: 'civilization' as const, x: 326, z: 0 };
+    expect(movePlayer(city, 'right', 0.1).x).toBe(326);
+    expect(movePlayer({ ...city, x: 294 }, 'left', 0.1).x).toBe(294);
+  });
+
+  it('defaults archive progress for old saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', archiveData: 0 });
+  });
+
+  it('round-trips civilization map and archive relay progress', () => {
+    const city = { ...INITIAL_STATE, mapId: 'civilization' as const, chapterStage: 24, archiveData: 5 };
+    expect(deserializeState(serializeState(city))).toMatchObject({ mapId: 'civilization', chapterStage: 24, archiveData: 5 });
+  });
+
+  it('rejects unknown map IDs and clamps archive progress', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'space-station' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'civilization', chapterStage: 99, archiveData: 99 }));
+    expect(parsed.chapterStage).toBe(28);
+    expect(parsed.archiveData).toBe(7);
+  });
+});
