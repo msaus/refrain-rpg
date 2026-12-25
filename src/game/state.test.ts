@@ -119,7 +119,7 @@ describe('primitive era exploration state', () => {
 
   it('clamps primitive progress to supported values', () => {
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'primitive', chapterStage: 99, waterRunes: 99 }));
-    expect(parsed.chapterStage).toBe(20);
+    expect(parsed.chapterStage).toBe(28);
     expect(parsed.waterRunes).toBe(7);
   });
 });
