@@ -2228,7 +2228,7 @@ $('dialogue-next').addEventListener('click', advanceDialogueView);
 $('opening-next').addEventListener('click', advanceOpening);
 function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize') {
   const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : action === 'rize' ? rize : hero;
-  const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
+  const motion = action === 'leon' || action === 'rize' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
   battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
   const animator = actor.userData.animator as CharacterAnimationController | undefined;
   animator?.play('attack');
@@ -2249,6 +2249,7 @@ function finishBattle() {
   $('seria-skill').hidden = true;
   $('gran-skill').hidden = true;
   $('combo-skill').hidden = true;
+  $('rize-skill').hidden = true;
   $('enemy-status').hidden = true;
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
@@ -2266,6 +2267,13 @@ function finishBattle() {
       { speaker: 'アシャ', text: 'やった！ 泉を縛っていた腐蝕の根が弱まっている。あとは水源の核を起こすだけだ。' },
       { speaker: 'セリア', text: 'この力……王妃の記録にあった時空エネルギーと同じ響きがする。' },
       { speaker: 'レオン', text: 'ここが時環の起点なのかもしれない。泉の核を調べよう。' }
+    ]);
+  } else if (battlePurpose === 'archive-guardian') {
+    state = { ...state, chapterStage: 26 };
+    showDialogue([
+      { speaker: 'リゼ', text: 'やった！ 中央制御機が停止した。これならアーカイブの記録を復元できる。' },
+      { speaker: 'レオン', text: 'この記録が、時環の始まりを知る手がかりになるはずだ。' },
+      { speaker: 'セリア', text: '王妃の時代より、もっと古い……同じ光が、ここにも残っている。' }
     ]);
   } else {
     state = { ...state, chapterStage: 12 };
@@ -2336,6 +2344,7 @@ $('battle-action').addEventListener('click', () => performPartyAction('leon'));
 $('seria-skill').addEventListener('click', () => performPartyAction('seria'));
 $('gran-skill').addEventListener('click', () => performPartyAction('gran'));
 $('combo-skill').addEventListener('click', () => performPartyAction('combo'));
+$('rize-skill').addEventListener('click', () => performPartyAction('rize'));
 function saveGame(showFeedback = false) {
   try {
     localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
