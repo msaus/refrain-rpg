@@ -70,7 +70,7 @@ function classifyClip(name: string): CharacterMotion | null {
 
 function makeInPlace(clip: THREE.AnimationClip): THREE.AnimationClip {
   const copy = clip.clone();
-  for (const track of copy.tracks) track.name = track.name.replace(/^mixamorig\d*:/i, 'mixamorig');
+  // Keep exported node names intact: GLTFLoader binds tracks by exact node name.
   const hips = copy.tracks.find((track) => /(?:^|[.:])(?:mixamorig)?hips\.position$/i.test(track.name));
   if (hips && hips.values.length >= 3) {
     const values = hips.values;
