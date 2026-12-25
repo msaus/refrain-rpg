@@ -26,13 +26,13 @@ Viteの `dist/` をWorkersの静的アセットとして配信します。ゲー
 ## キャラクターGLB
 Leonの承認済みGLBを `public/assets/characters/leon.glb` に配置すると、Viteが `dist/assets/characters/leon.glb` として同梱し、ゲームは `/assets/characters/leon.glb` から読み込みます。他の6人とNPCは既存のローカルモデルを維持します。GLB未配置・読み込み失敗時はローカルLeonを表示します。
 
-GLBはスキンメッシュと名前を判別できるIdleまたはWalkクリップを含む必要があります。Attack / Hurt / Victoryも同一GLB内に含まれている場合だけ再生対象になります。別GLBのアニメーションを自動結合・リターゲットする機能はありません。詳しくは [character asset guide](docs/character-art/cloudflare-workers-character-assets.md) を参照してください。
+GLBはスキンメッシュと名前を判別できるIdleまたはWalkクリップを含む必要があります。Attack / Hurt / Victoryも同一GLB内に含まれている場合だけ再生対象になります。別GLBのアニメーションを自動結合・リターゲットする機能はありません。圧縮手順は [Meshopt + KTX2 mobile pipeline](docs/character-art/meshopt-ktx2-mobile-pipeline.md)、配信設定は [Cloudflare Workers asset guide](docs/character-art/cloudflare-workers-character-assets.md) を参照してください。
 
 ## 現時点の範囲
 - 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、Leon限定のローカルGLB読み込みランタイム
 - テスト: 移動、会話中の移動停止、マップ境界、HP/MP、セーブデータ検証、Playwright起動/操作スモーク
 - 未実装: 完成版の会話演出、敵AI、戦闘UI、仲間加入、ダンジョン、章全体のシナリオ、音楽/アニメーション
-- LeonのGLB実ファイルはまだリポジトリに配置されていません。配置と実機表示確認が終わるまでは、ローカルモデルが表示されます。
+- Meshopt + KTX2/Basis の読み込み・圧縮・サイズ検証パイプラインを追加済み。LeonのGLB実ファイルはまだ未配置のため、現時点ではローカルモデルが表示されます。
 - iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。テストを実行したと偽っていません。
 
 ### Tripo character production
