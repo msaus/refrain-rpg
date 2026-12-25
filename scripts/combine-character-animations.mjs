@@ -1,5 +1,5 @@
 import { NodeIO } from '@gltf-transform/core';
-import { dedup, mergeDocuments, prune } from '@gltf-transform/functions';
+import { dedup, mergeDocuments, prune, unpartition } from '@gltf-transform/functions';
 import { mkdir, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
@@ -62,7 +62,7 @@ for (const [file, expectedName] of inputs) {
   console.log(`Attached ${expectedName}: ${actualChannels} channels`);
 }
 
-await document.transform(dedup(), prune());
+await document.transform(dedup(), prune(), unpartition());
 await mkdir(dirname(output), { recursive: true });
 await io.write(output, document);
 
