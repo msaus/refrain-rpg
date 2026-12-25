@@ -107,8 +107,9 @@ export class CharacterAnimationController {
 
   play(motion: CharacterMotion, fadeSeconds = 0.22): void {
     if (this.disposed) return;
-    const next = this.actions.get(motion) ?? (motion === 'run' ? this.actions.get('walk') : undefined)
-      ?? this.actions.get('idle') ?? this.actions.values().next().value;
+    const next = this.actions.get(motion)
+      ?? (motion === 'run' ? this.actions.get('walk') : undefined)
+      ?? (motion === 'idle' ? undefined : this.actions.get('idle'));
     if (!next || next === this.active) return;
     const oneShot = motion === 'attack' || motion === 'hurt' || motion === 'victory';
     this.oneShotActive = oneShot;
@@ -195,11 +196,17 @@ export async function loadCharacterIntoGroup(
   }
   // The authored local model remains visible until the external rig is fully
   // validated. Only now is it safe to attach the GLB and hide the fallback.
+  let animator: CharacterAnimationController;
+  try {
+    animator = new CharacterAnimationController(model, gltf.animations, target);
+  } catch (error) {
+    disposeCharacter(model);
+    throw error;
+  }
   target.add(model);
   for (const child of target.children) {
     if (child !== model) child.visible = false;
   }
-  const animator = new CharacterAnimationController(model, gltf.animations, target);
   target.userData.animator = animator;
   target.userData.glbModel = model;
   return animator;
