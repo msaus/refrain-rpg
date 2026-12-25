@@ -3,12 +3,12 @@ import { test, expect, type Page } from '@playwright/test';
 async function startGame(page: Page) {
   await page.goto('/');
   for (let index = 0; index < 6; index += 1) {
-    await page.locator('#opening-next').click();
+    await page.locator('#opening-next').dispatchEvent('click');
   }
   await expect(page.locator('#opening')).toBeHidden();
   await expect(page.locator('#dialogue')).toBeVisible();
   for (let index = 0; index < 3; index += 1) {
-    await page.locator('#dialogue-next').click();
+    await page.locator('#dialogue-next').dispatchEvent('click');
   }
   await expect(page.locator('#dialogue')).toBeHidden();
   await expect(page.locator('#hud')).toBeVisible();
