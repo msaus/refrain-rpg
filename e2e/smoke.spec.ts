@@ -132,6 +132,10 @@ test('Chapter 1 time ring enters the Queen\'s underground ruins', async ({ page 
 test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen’s recording', async ({ page }) => {
   await startGame(page);
   const interactFromSave = async (save: Record<string, unknown>) => {
+    // Dialogue overlays the command controls; dismiss every line before using the load action.
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.locator('#dialogue-next').click();
+    }
     await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
     await page.locator('#load').click();
     await page.locator('#interact').click();
