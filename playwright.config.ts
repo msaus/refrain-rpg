@@ -2,8 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   fullyParallel: true,
-  workers: process.env.CI ? 2 : undefined,
-  timeout: 60_000,
+  // Each test boots a full WebGL scene. Keep CI browser contexts serial to avoid
+  // simultaneous software-renderer initialization starving the main thread.
+  workers: process.env.CI ? 1 : undefined,
+  timeout: 90_000,
   testDir: './e2e',
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
