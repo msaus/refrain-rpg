@@ -695,9 +695,9 @@ const loadCharacterModels = async () => {
 
     // Named story NPCs use the same authored rigged assets, not generated meshes.
     elder.clear();
-    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.0, 1.0, 1.0], 'VillageElder'));
+    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', 1.0, 'VillageElder'));
     king.clear();
-    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.12, 1.12], 'RoyalKing'));
+    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', 1.12, 'RoyalKing'));
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
