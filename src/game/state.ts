@@ -1,17 +1,18 @@
 export type Direction = 'up' | 'down' | 'left' | 'right';
-export type MapId = 'village' | 'royal-ruins';
+export type MapId = 'village' | 'royal-ruins' | 'primitive';
 export type GameState = {
   x: number; z: number; hp: number; mp: number; memory: number;
-  chapterStage: number; dialogueOpen: boolean; mapId: MapId; ruinSeals: number; savedAt?: number;
+  chapterStage: number; dialogueOpen: boolean; mapId: MapId; ruinSeals: number; waterRunes: number; savedAt?: number;
 };
 export const INITIAL_STATE: GameState = {
   x: 0, z: 8, hp: 100, mp: 30, memory: 0, chapterStage: 0, dialogueOpen: false,
-  mapId: 'village', ruinSeals: 0
+  mapId: 'village', ruinSeals: 0, waterRunes: 0
 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const MAP_BOUNDS: Record<MapId, { minX: number; maxX: number; minZ: number; maxZ: number }> = {
   village: { minX: -22, maxX: 22, minZ: -30, maxZ: 20 },
-  'royal-ruins': { minX: 94, maxX: 118, minZ: -30, maxZ: 20 }
+  'royal-ruins': { minX: 94, maxX: 118, minZ: -30, maxZ: 20 },
+  primitive: { minX: 194, maxX: 224, minZ: -34, maxZ: 20 }
 };
 
 export function movePlayer(state: GameState, direction: Direction, seconds: number, speed = 5): GameState {
@@ -44,7 +45,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
-const isMapId = (value: unknown): value is MapId => value === 'village' || value === 'royal-ruins';
+const isMapId = (value: unknown): value is MapId => value === 'village' || value === 'royal-ruins' || value === 'primitive';
 
 export function deserializeState(raw: string): GameState {
   let parsed: unknown;
@@ -80,10 +81,10 @@ export function deserializeState(raw: string): GameState {
     hp: clamp(parsed.hp as number, 0, 100),
     mp: clamp(parsed.mp as number, 0, 30),
     memory: clamp(Math.floor(parsed.memory as number), 0, 4),
-    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 13),
+    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 20),
     dialogueOpen: parsed.dialogueOpen === true,
     mapId,
-    ruinSeals: clamp(Math.floor((parsed.ruinSeals as number | undefined) ?? 0), 0, 3),
+    ruinSeals: clamp(Math.floor((parsed.ruinSeals as number | undefined) ?? 0), 0, 3),\n    waterRunes: clamp(Math.floor((parsed.waterRunes as number | undefined) ?? 0), 0, 3),
     ...(parsed.savedAt === undefined ? {} : { savedAt: parsed.savedAt as number })
   };
 }
