@@ -5,7 +5,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { loadPartyCharacters, type CharacterAnimationController } from './game/external-character-runtime';
+import { loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -839,17 +839,26 @@ rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
 
-const partyAnimationActors: ReadonlyArray<readonly [ 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan', THREE.Group ]> = [
+const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> = [
   ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
-// GLBs are fetched directly from the configured Cloudflare R2 public domain.
-// A failed request leaves the character root empty and reports the missing asset;
-// no primitive character is substituted.
-void loadPartyCharacters(partyAnimationActors, (id, error) => {
-  console.error(`Failed to load external character asset: ${id}`, error);
-  showMessage(`${id}.glb を読み込めませんでした。アセットURLとR2のCORS設定を確認してください。`);
-});
+const partyAssetLoading = new Set<THREE.Group>();
+const partyAssetAttempted = new Set<THREE.Group>();
+function ensurePartyAsset(actor: THREE.Group): void {
+  if (actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
+  const entry = partyAssetActors.find(([, group]) => group === actor);
+  if (!entry) return;
+  const [id] = entry;
+  partyAssetAttempted.add(actor);
+  partyAssetLoading.add(actor);
+  // Load only when a party member becomes visible to avoid downloading all
+  // seven full-resolution rigs into iPhone memory at the opening scene.
+  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
+    console.error(`Failed to load external character asset: ${id}`, error);
+    showMessage(`${id}.glb を読み込めませんでした。アセットURLとR2のCORS設定を確認してください。`);
+  }).finally(() => partyAssetLoading.delete(actor));
+}
 
 // A compact royal audience terrace on the eastern edge of the knight-era village.
 // The king is a distinct NPC; his reaction to Seria raises a question, not an answer.
@@ -1795,6 +1804,7 @@ function animate() {
   // protagonist's input, so they naturally ease in/out as they catch up.
   for (const actor of [hero, seria, rize, gran, gear, asha, zelevan]) {
     if (!actor.visible) continue;
+    ensurePartyAsset(actor);
     const animator = actor.userData.animator as CharacterAnimationController | undefined;
     if (animator) animator.update(delta);
     else if (!battleMotions.some((motion) => motion.actor === actor)) updateCharacterLocomotion(actor, delta);
