@@ -19,3 +19,17 @@ Files:
 The base head and outfit assets share the same 65-bone humanoid rig. At runtime, the app combines the head meshes with the selected outfit skeleton and hides unused outfit variants. Files are loaded locally; no external model hosting or runtime CORS dependency is used.
 
 The source asset bundle and license manifest are documented in https://github.com/marginsystems/the-lost-storm. Original Quaternius licensing applies to the model assets; this project's source code remains under its repository license.
+
+
+## Original party character models
+
+The game-specific party models are imported from the project's existing Meshy tasks and bundled locally:
+
+- Humanoid rigs: Leon, Seria, Rize, Gran, Asha and Zelevan.
+- Each humanoid GLB contains Idle, Walk, Run, Attack, Damage and Victory clips.
+- Gear is a distinct non-humanoid crawler. Its static GLB is paired with procedural chassis motion in the runtime.
+- Final runtime assets are `leon.glb`, `seria.glb`, `rize.glb`, `gran.glb`, `asha.glb`, `zelevan.glb` and `gear.glb`.
+- Downloaded source rigs and animation clips are retained under `source/{character}/`.
+- Task IDs, import steps and character design prompts are recorded in `docs/character-art/meshy-party-assets.md`.
+
+All final GLBs are compressed with KTX2/Basis textures and Meshopt geometry/animation data. The runtime loads each asset only when its character becomes visible, keeping initial iPhone downloads and memory use bounded.
