@@ -2424,6 +2424,79 @@ function interact() {
     showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
+  if (state.mapId === 'ultra-future') {
+    if (state.chapterStage === 45 && hero.position.distanceTo(oraPosition) < 3.8) {
+      state = { ...state, chapterStage: 46 };
+      showDialogue([
+        { speaker: 'ORA', text: 'ようこそ、軌道都市へ。私は都市管理知性ORA。中央メモリーの記録が三分割され、過去のログが破損しています。' },
+        { speaker: 'レオン', text: '記録を復元すれば、時環の異常について分かる？' },
+        { speaker: 'ORA', text: '肯定。三つの記憶片を回収してください。中央区の軌道センチネルが、コアへの接続を拒否しています。' }
+      ]);
+    } else if (state.chapterStage === 47) {
+      const shard = futureDataShards.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!shard) {
+        showMessage('北区・中央区・東区の三つの記憶片を探そう。');
+      } else if ((state.futureData & shard.bit) !== 0) {
+        showMessage(`${shard.label}は、すでにメモリーへ転送されている。`);
+      } else {
+        const result = activateFutureData(state.futureData, shard.bit);
+        state = { ...state, futureData: result.progress, ...(result.complete ? { chapterStage: 48 } : {}) };
+        updateHud();
+        if (result.complete) {
+          showDialogue([
+            { speaker: 'ORA', text: '三つの記憶片を統合。中央メモリーへのアクセス経路が復旧しました。' },
+            { speaker: 'リゼ', text: 'センチネルを止めれば、コアのロックを解除できるはず。' }
+          ]);
+        } else {
+          showMessage(`${shard.label}を回収した。破損した記録の一部が復元された。`);
+        }
+      }
+    } else if (state.chapterStage === 48 && hero.position.distanceTo(orbitalSentinelPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'orbital-sentinel';
+      battleTurn = 0;
+      enemyMaxHp = 200;
+      enemyHp = enemyMaxHp;
+      orbitalSentinel.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('rize-skill').hidden = false;
+      $('gear-skill').hidden = false;
+      $('zelevan-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'ORA', text: '警告。軌道センチネルが防衛プロトコルを実行。味方識別を拒否しています。' },
+        { speaker: 'グラン', text: 'ここを突破して、メモリーコアを取り戻そう！' }
+      ]);
+    } else if (state.chapterStage === 49 && hero.position.distanceTo(futureCorePosition) < 4.2) {
+      state = { ...state, chapterStage: 50 };
+      futureCoreMaterial.emissiveIntensity = 2.7;
+      showDialogue([
+        { speaker: 'リゼ', text: '復元できた。ログには、全時代を同時に同期させようとする外部信号が残っている。' },
+        { speaker: 'ゼレヴァン', text: '時環の外側から、各時代の座標を操作している存在がいる。' },
+        { speaker: 'レオン', text: 'ORA、その信号の発信者を特定できる？' }
+      ]);
+    } else if (state.chapterStage === 50 && hero.position.distanceTo(oraPosition) < 3.8) {
+      state = { ...state, chapterStage: 51 };
+      showDialogue([
+        { speaker: 'ORA', text: '最後の未破損ログを再生します。発信者の識別名は「コンダクター」。目的は、すべての時代を一つの時点へ収束させることです。' },
+        { speaker: 'セリア', text: 'それが実現したら、今までの歴史はすべて消えてしまう……。' },
+        { speaker: 'レオン', text: '止める方法を探そう。次の時代へ向かう。' }
+      ]);
+    } else if (state.chapterStage === 51 && hero.position.distanceTo(futurePortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 52 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('コンダクターの存在と時代収束計画が判明した。第7章クリア！');
+    } else {
+      showMessage('軌道都市の案内板には、コンダクターの記録だけが消去されている。');
+    }
+    updateHud();
+    return;
+  }
   if (state.mapId === 'time-rift') {
     if (state.chapterStage === 37 && hero.position.distanceTo(timeObserverPosition) < 3.8) {
       state = { ...state, chapterStage: 38 };
@@ -2863,6 +2936,15 @@ function interact() {
       { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
       { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
       { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 44 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'ultra-future', x: 616, z: 14 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('ultra-future');
+    showDialogue([
+      { speaker: 'レオン', text: '時環の光が、空の上に広がる都市を映している。ここが超未来の時代か。' },
+      { speaker: 'セリア', text: '建物も乗り物も光で動いている……でも、街全体に不自然な沈黙がある。' },
+      { speaker: 'リゼ', text: 'この時代の記録システムなら、時環の信号を解析できるはず。' }
     ]);
   } else if (state.chapterStage === 36 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, mapId: 'time-rift', x: 516, z: 14 };
