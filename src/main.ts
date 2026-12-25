@@ -1771,6 +1771,11 @@ const riftEdge = material('#8279a9', 0.5, 0.4);
 addBox(8, -0.42, 3, 17, 0.84, 18, '#454364', timeRiftWorld);
 addBox(18, -0.4, -12, 14, 0.8, 18, '#4b456e', timeRiftWorld);
 addBox(8, -0.38, -28, 16, 0.76, 12, '#4c456f', timeRiftWorld);
+addBox(2, -0.4, -17, 12, 0.8, 12, '#4b456e', timeRiftWorld);
+addBox(16, -0.4, -28, 18, 0.8, 14, '#4c456f', timeRiftWorld);
+addBox(26, -0.42, -24, 12, 0.84, 12, '#4b456e', timeRiftWorld);
+addBox(11, -0.2, -16, 9, 0.36, 3.2, '#6d6590', timeRiftWorld);
+addBox(22, -0.2, -21, 8, 0.36, 3.2, '#6d6590', timeRiftWorld);
 addBox(18, -0.2, -3, 3.2, 0.36, 16, '#6d6590', timeRiftWorld);
 addBox(18, -0.2, -24, 3.2, 0.36, 12, '#6d6590', timeRiftWorld);
 for (const shard of [{x:1,z:-10,s:1.2},{x:26,z:-5,s:1.1},{x:27,z:-30,s:1.3},{x:2,z:-32,s:0.9}]) {
