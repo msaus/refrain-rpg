@@ -21,19 +21,21 @@ npm run dev
 ```
 
 ## Cloudflare Workersへの配置
-Viteの `dist/` をWorkersの静的アセットとして配信します。ゲーム本体とキャラクターGLBは同じWorker・同じオリジンから配信します。独自ドメイン、R2バケット、外部アセットURL、CORS設定は不要です。
+Viteの dist/ をWorkersの静的アセットとして配信します。ゲーム本体とキャラクターGLBは同じWorker・同じオリジンから配信します。独自ドメイン、R2バケット、外部アセットURL、CORS設定は不要です。
+
+本番デプロイは main へのpushでGitHub Actionsが実行します。TypeScript検査、単体テスト、PlaywrightのChromium/WebKit E2E、本番ビルド、GLB/Basisアセット検証がすべて成功した後にWranglerで配信します。手動実行も main 以外からの本番デプロイはできません。GitHub Actionsの cloudflare environmentに既存の CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID が必要です。
 
 ## キャラクターGLB
-Leonの統合・圧縮済みGLB `public/assets/characters/leon.glb` はGitにコミット済みです。Viteが `dist/assets/characters/leon.glb` として同梱し、ゲームは `/assets/characters/leon.glb` から読み込みます。他の6人とNPCは既存のローカルモデルを維持します。GLB読み込み失敗時はローカルLeonを表示します。
+Leonの統合・圧縮済みGLB public/assets/characters/leon.glb はGitにコミット済みです。Viteが dist/assets/characters/leon.glb として同梱し、ゲームは /assets/characters/leon.glb から読み込みます。他の6人とNPCは既存のローカルモデルを維持します。GLB読み込み失敗時はローカルLeonを表示します。
 
-GLBはスキンメッシュと名前を判別できるIdleまたはWalkクリップを含む必要があります。Attack / Hurt / Victoryも同一GLB内に含まれている場合だけ再生対象になります。6つのMeshy出力は `npm run combine:leon` で同一Rigへ統合し、5種類のアニメーションを1つのGLBに収録しています。圧縮手順は [Meshopt + KTX2 mobile pipeline](docs/character-art/meshopt-ktx2-mobile-pipeline.md)、配信設定は [Cloudflare Workers asset guide](docs/character-art/cloudflare-workers-character-assets.md) を参照してください。
+GLBはスキンメッシュと5種類のアニメーション（Idle / Walk / Attack / Damage / Victory）を含みます。Meshopt + KTX2/Basisで圧縮し、約1.22 MiBです。圧縮・検証手順は docs/character-art/meshopt-ktx2-mobile-pipeline.md、配信設定は docs/character-art/cloudflare-workers-character-assets.md を参照してください。
 
 ## 現時点の範囲
-- 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、Leon限定のローカルGLB読み込みランタイム
+- 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、Leon限定のGLB読み込みランタイム
 - テスト: 移動、会話中の移動停止、マップ境界、HP/MP、セーブデータ検証、Playwright起動/操作スモーク
-- 未実装: 完成版の会話演出、敵AI、戦闘UI、仲間加入、ダンジョン、章全体のシナリオ、音楽/アニメーション
-- Leonの統合GLB（約1.22 MiB）を配置済み。Idle / Walk / Attack / Damage / Victoryを収録し、Meshopt + KTX2/Basisの圧縮検証に成功しています。
-- iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。テストを実行したと偽っていません。
+- 未実装: 完成版の会話演出、敵AI、戦闘UI、仲間加入、ダンジョン、章全体のシナリオ、ゲーム全体の音楽・効果音
+- LeonのIdle / Walk / Attack / Damage / VictoryアニメーションはGLBに収録済みです。ゲーム全体の演出・各キャラクター固有モーションは今後の開発対象です。
+- iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。Playwrightで実機確認を代替したとは扱いません。
 
 ### Tripo character production
 - [Tripo production pipeline and seven character turnaround references](docs/character-art/tripo-production-pipeline.md)
