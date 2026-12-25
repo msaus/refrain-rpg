@@ -25,6 +25,10 @@ The models were authored as separate designs rather than recolors of one base bo
 - **Zelevan:** tall slender time mage, icy blue-white hair, deep-violet mantle with star embroidery, midnight robes and floating crystals.
 - **Gear:** low asymmetrical bronze/slate crawler, exposed cyan core, horizontal sensor slit, articulated clamp and stabilizer legs; deliberately no humanoid face or limbs.
 
+## Village residents
+
+The eight village residents retain separate role profiles in `src/game/villager-appearances.ts`: merchant, herbalist, tinkerer, apothecary, blacksmith, farmer, scholar and guard. Each has a distinct silhouette, body proportions, hair styling, outfit tint and profession prop. This party-asset import does not replace or homogenize those NPC designs.
+
 ## Gear
 
 Gear is a non-humanoid crawler, so it uses a static model with procedural chassis movement rather than a biped skeleton.
