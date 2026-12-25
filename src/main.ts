@@ -671,7 +671,7 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\\/+$/, '');
+    const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\/+$/, '');
     if (!npcBaseUrl) throw new Error('VITE_CHARACTER_ASSET_BASE_URL is not configured');
     const npcAsset = (name: string) => `${npcBaseUrl}/npcs/${name}.glb`;
     const [
