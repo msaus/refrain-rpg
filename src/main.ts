@@ -886,6 +886,7 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
 ];
 const partyAssetLoading = new Set<THREE.Group>();
 const partyAssetAttempted = new Set<THREE.Group>();
+let partyAssetFailureMessageShown = false;
 function ensurePartyAsset(actor: THREE.Group): void {
   if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
   const entry = partyAssetActors.find(([, group]) => group === actor);
@@ -897,7 +898,10 @@ function ensurePartyAsset(actor: THREE.Group): void {
   // seven full-resolution rigs into iPhone memory at the opening scene.
   void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
     console.error(`Failed to load external character asset: ${id}`, error);
-    showMessage(`${id}.glb を読み込めませんでした。アセットURLとR2のCORS設定を確認してください。`);
+    if (!partyAssetFailureMessageShown) {
+      partyAssetFailureMessageShown = true;
+      showMessage('外部キャラクターを読み込めませんでした。ローカルモデルで続行します。R2のURL・GLB・CORS設定を確認してください。');
+    }
   }).finally(() => partyAssetLoading.delete(actor));
 }
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
@@ -1148,7 +1152,8 @@ const loadCharacterModels = async () => {
       person.idleLegs = [];
     });
   } catch (error) {
-    console.error('External NPC GLB assets could not be loaded. Check the R2 URL and CORS configuration.', error);
+    console.error('External NPC GLB assets could not be loaded. Local resident models remain active.', error);
+    showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
   }
 };
 const residentMixers: THREE.AnimationMixer[] = [];
