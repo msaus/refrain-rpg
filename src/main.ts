@@ -2808,6 +2808,16 @@ function animate() {
   waterwheel.rotation.z = time * 0.72;
   observatory.rotation.y = Math.sin(time * 0.18) * 0.035;
   archiveCore.rotation.y = time * 0.22;
+  collapsedPortal.rotation.y = Math.sin(time * 0.4) * 0.1;
+  powerCellActors.forEach((cell, index) => {
+    cell.cell.rotation.y += delta * (0.52 + index * 0.11);
+    cell.cell.position.y = 2.08 + Math.sin(time * 1.75 + index * 1.3) * 0.07;
+  });
+  generatorCore.rotation.y = time * 0.18;
+  if (collapsedGuardian.visible) {
+    machineTorso.rotation.z = -0.06 + Math.sin(time * 2.2) * 0.035;
+    collapsedGuardian.rotation.y = Math.sin(time * 0.62) * 0.07;
+  }
   archiveRelays.forEach((relay, index) => {
     relay.crystal.rotation.y += delta * (0.5 + index * 0.12);
     relay.crystal.position.y = 2.1 + Math.sin(time * 1.8 + index * 1.4) * 0.07;
@@ -2897,6 +2907,14 @@ function animate() {
     rize.position.lerp(rizeTarget, 1 - Math.pow(0.00065, delta));
     rize.position.y = Math.abs(Math.sin(time * 1.55 + 2.0)) * 0.022;
     rize.rotation.y = hero.rotation.y;
+  }
+  const gearMotionActive = battleMotions.some((motion) => motion.actor === gear);
+  if (gear.visible && state.chapterStage >= 31 && !gearMotionActive) {
+    const gearTargetData = getFollowerTarget(hero.position, hero.rotation.y, [0.15, 0, -4.15]);
+    const gearTarget = new THREE.Vector3(gearTargetData.x, gearTargetData.y, gearTargetData.z);
+    gear.position.lerp(gearTarget, 1 - Math.pow(0.00055, delta));
+    gear.position.y = Math.abs(Math.sin(time * 1.3 + 0.7)) * 0.018;
+    gear.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
     getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
