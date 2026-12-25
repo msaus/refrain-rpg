@@ -25,3 +25,10 @@
 - Add Playwright coverage for the complete Chapter 6 path and Time Bind combat effect.
 - Run typecheck, unit tests, production build, Chromium/WebKit E2E; fix failures.
 - Review map isolation, mobile layout, save compatibility, and chapter continuity; open PR and merge only after CI succeeds.
+
+## Execution status
+
+- [x] Time-rift map, Zelevan reunion, temporal anchor puzzle, and crystalline warden implemented.
+- [x] Zelevan follower and Time Bind interruption skill added.
+- [x] Unit and Playwright acceptance coverage authored.
+- [ ] CI verification on the exact PR head.
