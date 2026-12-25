@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { VILLAGER_APPEARANCES } from './villager-appearances';
 
 describe('villager appearance profiles', () => {
-  it('defines eight distinct residents with individual outfit colours', () => {
+  it('defines eight distinct residents with explicit identities, props and outfit colours', () => {
     expect(VILLAGER_APPEARANCES).toHaveLength(8);
     expect(new Set(VILLAGER_APPEARANCES.map((person) => person.outfitTint)).size).toBe(8);
+    expect(new Set(VILLAGER_APPEARANCES.map((person) => person.id)).size).toBe(8);
+    expect(new Set(VILLAGER_APPEARANCES.map((person) => person.role)).size).toBe(8);
+    expect(new Set(VILLAGER_APPEARANCES.map((person) => person.prop)).size).toBe(8);
+    for (const person of VILLAGER_APPEARANCES) {
+      expect(person.signature.length).toBeGreaterThan(0);
+    }
   });
 
   it('uses hair assets that match each resident model gender', () => {
