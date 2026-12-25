@@ -44,22 +44,34 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
   const arms: THREE.Group[] = [];
   const legs: THREE.Group[] = [];
 
-  const torso = capsule(root, 0.3, 0.66, cloth, [0, 1.18, 0], [options.width, options.height, options.depth]);
+  const torsoGeometry =
+    id === 'gran' ? new THREE.BoxGeometry(0.76, 0.94, 0.52) :
+    id === 'rize' ? new THREE.BoxGeometry(0.56, 0.68, 0.46) :
+    id === 'zelevan' ? new THREE.CylinderGeometry(0.22, 0.38, 1.02, 7) :
+    id === 'seria' ? new THREE.CapsuleGeometry(0.23, 0.88, 6, 10) :
+    id === 'asha' ? new THREE.CapsuleGeometry(0.28, 0.62, 5, 8) :
+    new THREE.CapsuleGeometry(0.3, 0.66, 6, 10);
+  const torso = part(root, torsoGeometry, cloth, [0, 1.18, 0], [options.width, options.height, options.depth]);
   torso.name = 'Torso';
-  part(root, new THREE.SphereGeometry(0.29, 12, 10), cloth, [0, 1.48, 0], [options.width * 1.12, 0.68, options.depth]);
+  part(root, new THREE.SphereGeometry(0.29, 12, 10), cloth, [0, 1.48, 0],
+    [options.width * (id === 'gran' ? 1.3 : 1.12), id === 'zelevan' ? 0.52 : 0.68, options.depth]);
+  const armRadius = id === 'gran' ? 0.15 : id === 'seria' || id === 'zelevan' ? 0.08 : id === 'rize' ? 0.09 : 0.115;
+  const legRadius = id === 'gran' ? 0.17 : id === 'seria' || id === 'zelevan' ? 0.105 : id === 'rize' ? 0.11 : 0.135;
+  const armLength = id === 'seria' || id === 'zelevan' ? 0.52 : id === 'rize' ? 0.34 : 0.42;
+  const legLength = id === 'rize' ? 0.31 : id === 'seria' || id === 'zelevan' ? 0.5 : 0.43;
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(side * 0.39 * options.width, 1.48, 0);
     root.add(arm);
-    capsule(arm, 0.105, 0.42, cloth, [0, -0.25, 0], [1, 1, 1], [0, 0, side * -0.1]);
-    part(arm, new THREE.SphereGeometry(0.105, 10, 8), skin, [0, -0.55, 0.025]);
+    capsule(arm, armRadius, armLength, cloth, [0, -armLength * 0.58, 0], [1, 1, 1], [0, 0, side * -0.1]);
+    part(arm, new THREE.SphereGeometry(armRadius, 10, 8), skin, [0, -armLength - 0.1, 0.025]);
     arms.push(arm);
 
     const leg = new THREE.Group();
     leg.position.set(side * options.legGap, 0.57, 0);
     root.add(leg);
-    capsule(leg, 0.13, 0.43, boot, [0, -0.28, 0]);
-    part(leg, new THREE.BoxGeometry(0.28, 0.14, 0.42), boot, [0, -0.54, 0.11]);
+    capsule(leg, legRadius, legLength, boot, [0, -legLength * 0.64, 0]);
+    part(leg, new THREE.BoxGeometry(legRadius * 2.15, 0.14, 0.42), boot, [0, -legLength - 0.12, 0.11]);
     legs.push(leg);
   }
 
