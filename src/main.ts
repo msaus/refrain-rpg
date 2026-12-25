@@ -923,7 +923,7 @@ const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
   outfitPrefix: 'Peasant' | 'Ranger',
-  scale: number,
+  bodyScale: readonly [number, number, number],
   name: string
 ) => {
   const character = cloneSkinnedModel(outfitSource);
@@ -952,7 +952,7 @@ const buildDressedCharacter = (
     object.receiveShadow = true;
     character.add(object);
   });
-  character.scale.setScalar(scale);
+  character.scale.set(...bodyScale);
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.frustumCulled = true;
@@ -1030,7 +1030,7 @@ const loadCharacterModels = async () => {
         headSource,
         outfitSource,
         outfitPrefix,
-        appearance.scale,
+        appearance.bodyScale,
         `QuaterniusResident${index + 1}`
       );
       const outfitTint = new THREE.Color(appearance.outfitTint);
