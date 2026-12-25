@@ -6,7 +6,7 @@ export type GameState = {
 };
 export const INITIAL_STATE: GameState = {
   x: 0, z: 8, hp: 100, mp: 30, memory: 0, chapterStage: 0, dialogueOpen: false,
-  mapId: 'village', ruinSeals: 0, waterRunes: 0, archiveData: 0, powerCells: 0, riftAnchors: 0, futureData: 0, queenSeals: 0
+  mapId: 'village', ruinSeals: 0, waterRunes: 0, archiveData: 0, powerCells: 0, riftAnchors: 0, futureData: 0, queenSeals: 0, queenSeals: 0
 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const MAP_BOUNDS: Record<MapId, { minX: number; maxX: number; minZ: number; maxZ: number }> = {
@@ -17,6 +17,7 @@ const MAP_BOUNDS: Record<MapId, { minX: number; maxX: number; minZ: number; maxZ
   collapsed: { minX: 394, maxX: 426, minZ: -34, maxZ: 20 },
   'time-rift': { minX: 494, maxX: 532, minZ: -34, maxZ: 20 },
   'ultra-future': { minX: 594, maxX: 632, minZ: -34, maxZ: 20 },
+  'queen-era': { minX: 694, maxX: 732, minZ: -34, maxZ: 20 },
   'queen-era': { minX: 694, maxX: 732, minZ: -34, maxZ: 20 }
 };
 
@@ -95,6 +96,9 @@ export function deserializeState(raw: string): GameState {
   if (parsed.queenSeals !== undefined && !isFiniteNumber(parsed.queenSeals)) {
     throw new Error('Invalid save data');
   }
+  if (parsed.queenSeals !== undefined && !isFiniteNumber(parsed.queenSeals)) {
+    throw new Error('Invalid save data');
+  }
 
   const mapId: MapId = parsed.mapId === undefined ? 'village' : parsed.mapId;
   const bounds = MAP_BOUNDS[mapId];
@@ -113,6 +117,7 @@ export function deserializeState(raw: string): GameState {
     powerCells: clamp(Math.floor((parsed.powerCells as number | undefined) ?? 0), 0, 7),
     riftAnchors: clamp(Math.floor((parsed.riftAnchors as number | undefined) ?? 0), 0, 7),
     futureData: clamp(Math.floor((parsed.futureData as number | undefined) ?? 0), 0, 7),
+    queenSeals: clamp(Math.floor((parsed.queenSeals as number | undefined) ?? 0), 0, 7),
     queenSeals: clamp(Math.floor((parsed.queenSeals as number | undefined) ?? 0), 0, 7),
     ...(parsed.savedAt === undefined ? {} : { savedAt: parsed.savedAt as number })
   };
