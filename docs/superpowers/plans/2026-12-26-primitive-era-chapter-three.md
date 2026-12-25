@@ -1,11 +1,11 @@
 # Chapter 3 — Primitive Era Implementation Plan
 
 **Goal:** Deliver a complete playable Chapter 3 vertical slice with a new map, Asha recruitment, a three-stone restoration objective, and a guardian battle.
-**Architecture:** Extend the map-aware save model with a primitive map ID and a compact puzzle counter. Keep the existing Three.js scene and battle framework; build the new world as a separate world-space scene group.
+**Architecture:** Extend the map-aware save model with a primitive map ID and a three-bit runestone activation mask. Keep the existing Three.js scene and battle framework; build the new world as a separate world-space scene group.
 **Spec:** docs/superpowers/specs/2026-12-26-primitive-era-chapter-three.md
 
 ## Task 1 — Save model and tests
-- Add MapId `primitive`, its world-space movement bounds, and `waterRunes` to GameState.
+- Add MapId `primitive`, its world-space movement bounds, and `waterRunes` (three-bit mask) to GameState.
 - Add failing tests first for map bounds, save round-trip, legacy defaults, invalid map IDs, and clamping.
 - Extend chapter-stage validation through 20.
 - Run unit tests and typecheck.
