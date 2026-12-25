@@ -126,7 +126,7 @@ function seria() {
 
 function rize() {
   const b = humanoid('rize', { width: 0.88, height: 0.83, depth: 0.88, head: [1.12, 1.08, 1.0], legGap: 0.2, coat: '#8b6b9e', skin: '#f0c6aa', boot: '#35404b' });
-  const { root, hair, arms } = b;
+  const { root, arms } = b;
   // Cropped bob, one oversized goggle, square tool pack and one heat gauntlet.
   part(root, new THREE.SphereGeometry(0.38, 12, 10), mat('#c9e6e6'), [0, 2.18, -0.03], [1.08, 0.78, 1]);
   capsule(root, 0.09, 0.34, mat('#c9e6e6'), [0.25, 2.02, 0.12], [1, 1, 0.8], [0, 0, -0.35]);
