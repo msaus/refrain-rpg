@@ -6,7 +6,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -887,7 +887,7 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
 const partyAssetLoading = new Set<THREE.Group>();
 const partyAssetAttempted = new Set<THREE.Group>();
 function ensurePartyAsset(actor: THREE.Group): void {
-  if (actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
+  if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
   const entry = partyAssetActors.find(([, group]) => group === actor);
   if (!entry) return;
   const [id] = entry;
@@ -1023,8 +1023,8 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\/+$/, '');
-    if (!npcBaseUrl) throw new Error('VITE_CHARACTER_ASSET_BASE_URL is not configured');
+    const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').trim().replace(/\/+$/, '');
+    if (!CHARACTER_ASSETS_CONFIGURED) return;
     const npcAsset = (name: string) => `${npcBaseUrl}/npcs/${name}.glb`;
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
