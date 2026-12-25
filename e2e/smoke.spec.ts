@@ -115,3 +115,17 @@ test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({
   await expect.poll(() => observedAssets.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
   expect(assetFailures).toEqual([]);
 });
+test('Chapter 1 time ring enters the Queen\'s underground ruins', async ({ page }) => {
+  await startGame(page);
+  await page.evaluate(() => {
+    localStorage.setItem('refrain-ch1', JSON.stringify({
+      x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 8,
+      dialogueOpen: false, mapId: 'village', ruinSeals: 0
+    }));
+  });
+  await page.locator('#load').click();
+  await page.locator('#interact').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('royal-ruins');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(9);
+  await expect(page.locator('#objective')).toContainText('王妃の地下遺跡');
+});
