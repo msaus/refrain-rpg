@@ -95,7 +95,7 @@ export function createLeonV2Protagonist(): THREE.Group {
     part(root, new THREE.BoxGeometry(.19, .24, .16), leather, 'ToolPouch', [side * .35, .89, .13]);
     part(root, new THREE.BoxGeometry(.18, .06, .03), leatherHi, 'PouchFlap', [side * .35, .99, .22]);
     part(root, new THREE.SphereGeometry(.025, 8, 6), brass, 'PouchClasp', [side * .35, .97, .245]);
-    const strap = part(root, new THREE.CylinderGeometry(.025, .025, .76, 8), leatherHi, 'BackHarness',
+    part(root, new THREE.CylinderGeometry(.025, .025, .76, 8), leatherHi, 'BackHarness',
       [side * -.01, 1.47, -.22], undefined, [0, 0, side * .40]);
   }
   part(root, new THREE.BoxGeometry(.34, .38, .16), leather, 'BackToolPack', [0, 1.42, -.25]);
