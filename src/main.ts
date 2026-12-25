@@ -1657,6 +1657,107 @@ const cityArchivistPosition = new THREE.Vector3(316, 0, -3);
 const rizeCityPosition = new THREE.Vector3(308, 0, -9);
 const cityPortalPosition = new THREE.Vector3(316, 0, 14);
 const archiveGuardianPosition = new THREE.Vector3(316, 0, -26);
+
+// Chapter 5: a collapsed future district where survivors protect a failing generator.
+const collapsedWorld = new THREE.Group();
+collapsedWorld.position.set(400, 0, 0);
+scene.add(collapsedWorld);
+addBox(10, -0.36, -7, 32, 0.72, 54, '#55534e', collapsedWorld);
+addBox(10, -0.08, 3, 6.2, 0.12, 30, '#77736b', collapsedWorld);
+addBox(10, -0.06, -14, 4.2, 0.1, 22, '#706b61', collapsedWorld);
+const ashGround = material('#494b48', 0.98, 0.02);
+const rustMetal = material('#8b573c', 0.78, 0.22);
+const deadConcrete = material('#77766d', 0.96, 0.04);
+for (const ruin of [{x:1,z:-5,h:7,lean:-0.12},{x:24,z:-7,h:9,lean:0.16},{x:2,z:-29,h:6,lean:0.2},{x:24,z:-30,h:8,lean:-0.18}]) {
+  const shell = new THREE.Group();
+  shell.position.set(ruin.x, 0, ruin.z);
+  collapsedWorld.add(shell);
+  const tower = addBox(0, ruin.h / 2, 0, 5.2, ruin.h, 5.4, deadConcrete, shell);
+  tower.rotation.z = ruin.lean;
+  for (let floor = 1; floor < 4; floor += 1) {
+    addBox(0, floor * 1.75, 2.74, 4.2, 0.14, 0.12, rustMetal, shell);
+    addBox(-1.4, floor * 1.75 + 0.65, 2.76, 0.16, 1.2, 0.12, rustMetal, shell);
+  }
+  addBox(0, ruin.h + 0.16, 0, 5.6, 0.32, 5.8, rustMetal, shell);
+  collisionCircles.push({ x: 400 + ruin.x, z: ruin.z, radius: 2.8 });
+}
+for (const rubble of [{x:4,z:-16,s:1.1},{x:18,z:-9,s:0.9},{x:25,z:-19,s:1.2},{x:5,z:-31,s:1.0},{x:19,z:-29,s:0.85}]) {
+  const debris = addMesh(new THREE.DodecahedronGeometry(1.15 * rubble.s, 0), deadConcrete, rubble.x, 0.62 * rubble.s, rubble.z, collapsedWorld);
+  debris.rotation.set(rubble.x * 0.13, rubble.z * 0.08, rubble.z * -0.04);
+}
+const toxicWater = new THREE.MeshStandardMaterial({ color: '#647b56', roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.82, emissive: '#324a2c', emissiveIntensity: 0.35 });
+for (const pool of [{x:5,z:-22,sx:3.4,sz:2.0},{x:23,z:-20,sx:2.5,sz:3.0},{x:14,z:-32,sx:3.2,sz:1.5}]) {
+  addMesh(new THREE.CircleGeometry(1, 18), toxicWater, pool.x, -0.005, pool.z, collapsedWorld).scale.set(pool.sx, pool.sz, 1);
+}
+const survivorShelter = new THREE.Group();
+survivorShelter.position.set(15, 0, 1);
+collapsedWorld.add(survivorShelter);
+addBox(0, 1.25, 0, 7.2, 2.5, 5.4, '#625c50', survivorShelter);
+addBox(0, 2.65, 0, 7.6, 0.3, 5.8, rustMetal, survivorShelter);
+for (const side of [-1,1]) {
+  addBox(side * 3.4, 1.35, 0, 0.22, 2.7, 5.6, '#a06a45', survivorShelter);
+  addMesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: '#a7e5e5', emissive: '#3f9d9e', emissiveIntensity: 1.4 }), side * 2.6, 1.8, 2.75, survivorShelter);
+}
+const survivorLeader = makeCharacter('#61594d', '#b47d49', 'elder', 7);
+survivorLeader.position.set(416, 0, -3);
+scene.add(survivorLeader);
+addMesh(new THREE.TorusGeometry(0.34, 0.075, 8, 18), material('#b77b4d'), 0, 2.5, 0, survivorLeader).rotation.x = Math.PI / 2;
+gear.position.set(408, 0, -9);
+gear.rotation.y = -Math.PI / 2;
+const powerCellDefinitions = [
+  { id: 'shelter', x: 400, z: -17, bit: 1, color: '#70d5d0', label: '避難所の電池' },
+  { id: 'transit', x: 414, z: -15, bit: 2, color: '#e1a25e', label: '高架線の電池' },
+  { id: 'reactor', x: 422, z: -24, bit: 4, color: '#a8c7f2', label: '炉心区画の電池' }
+] as const;
+const powerCellActors = powerCellDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.78, 0.88, 0.42, 8), rustMetal, 0, 0.21, 0, group);
+  const battery = addMesh(new THREE.BoxGeometry(0.92, 1.45, 0.64), material('#5b625f', 0.45, 0.55), 0, 1.12, 0, group);
+  battery.rotation.z = 0.035;
+  const cell = addMesh(new THREE.OctahedronGeometry(0.48, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.5, metalness: 0.35, roughness: 0.2 }), 0, 2.08, 0, group);
+  return { ...definition, group, cell };
+});
+const generatorCorePosition = new THREE.Vector3(414, 0, -31);
+const generatorCore = new THREE.Group();
+generatorCore.position.copy(generatorCorePosition);
+scene.add(generatorCore);
+addMesh(new THREE.CylinderGeometry(2.2, 2.7, 0.75, 9), rustMetal, 0, 0.38, 0, generatorCore);
+const generatorCoreMaterial = new THREE.MeshStandardMaterial({ color: '#b9e9df', emissive: '#4ca6a0', emissiveIntensity: 0.4, metalness: 0.45, roughness: 0.16 });
+addMesh(new THREE.IcosahedronGeometry(1.25, 1), generatorCoreMaterial, 0, 1.95, 0, generatorCore);
+const collapsedGuardian = new THREE.Group();
+collapsedGuardian.position.set(414, 0, -26);
+scene.add(collapsedGuardian);
+const warMachineIron = material('#424b4a', 0.46, 0.7);
+const warMachineRust = material('#a25e3d', 0.62, 0.42);
+const warMachineGlow = new THREE.MeshStandardMaterial({ color: '#ffd19b', emissive: '#d85d32', emissiveIntensity: 1.8, metalness: 0.35, roughness: 0.2 });
+const machineTorso = addMesh(new THREE.BoxGeometry(2.0, 2.25, 1.2), warMachineIron, 0, 1.85, 0, collapsedGuardian);
+machineTorso.rotation.z = -0.06;
+addMesh(new THREE.BoxGeometry(1.5, 0.9, 1.05), warMachineRust, 0.12, 3.35, 0.08, collapsedGuardian);
+addMesh(new THREE.CylinderGeometry(0.54, 0.7, 0.32, 9), warMachineGlow, 0.12, 2.2, 0.68, collapsedGuardian).rotation.x = Math.PI / 2;
+for (const side of [-1,1]) {
+  addMesh(new THREE.CylinderGeometry(0.55, 0.7, 0.85, 8), warMachineRust, side * 1.25, 2.8, 0, collapsedGuardian).rotation.z = Math.PI / 2;
+  addMesh(new THREE.CapsuleGeometry(0.32, 1.0, 5, 8), warMachineIron, side * 1.42, 1.7, 0, collapsedGuardian).rotation.z = side * -0.16;
+  addMesh(new THREE.BoxGeometry(0.82, 0.45, 0.8), warMachineRust, side * 1.5, 0.95, 0.05, collapsedGuardian);
+  addMesh(new THREE.CylinderGeometry(0.34, 0.42, 1.0, 8), warMachineIron, side * 0.62, 0.5, 0, collapsedGuardian);
+}
+collapsedGuardian.visible = false;
+const collapsedPortal = new THREE.Group();
+collapsedPortal.position.set(414, 0, 14);
+scene.add(collapsedPortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), new THREE.MeshStandardMaterial({ color: ring === 1 ? '#e6b07b' : '#83d5d3', emissive: '#286f79', emissiveIntensity: 1.1, metalness: 0.55 }), 0, 2.2 + ring * 0.16, 0, collapsedPortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const collapsedLights = [new THREE.PointLight(0xd17a4c, 3.2, 26), new THREE.PointLight(0x62c4c4, 4.5, 20)];
+collapsedLights[0].position.set(414, 5, -7);
+collapsedLights[1].position.set(414, 4, -30);
+collapsedLights.forEach((light) => scene.add(light));
+const survivorLeaderPosition = new THREE.Vector3(416, 0, -3);
+const gearPosition = new THREE.Vector3(408, 0, -9);
+const collapsedPortalPosition = new THREE.Vector3(414, 0, 14);
+const collapsedGuardianPosition = new THREE.Vector3(414, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   primitiveWorld.visible = mapId === 'primitive';
