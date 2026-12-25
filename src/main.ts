@@ -1579,9 +1579,12 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
   battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
   const animator = actor.userData.animator as CharacterAnimationController | undefined;
-  animator?.play(action === 'seria' ? 'attack' : 'attack');
-
+  animator?.play('attack');
   if (action === 'combo') {
+    for (const companion of [seria, gran]) {
+      const companionAnimator = companion.userData.animator as CharacterAnimationController | undefined;
+      companionAnimator?.play('attack');
+    }
     battleMotions.push({ actor: seria, action: 'combo', elapsed: 0, duration: 0.9, origin: seria.position.clone() });
     battleMotions.push({ actor: gran, action: 'combo', elapsed: 0, duration: 0.9, origin: gran.position.clone() });
   }
