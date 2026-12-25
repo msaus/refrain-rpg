@@ -245,7 +245,8 @@ export function loadPartyCharacters(
 ): Promise<void> {
   return Promise.all(entries.map(async ([id, group]) => {
     try {
-      await loadCharacterIntoGroup(id, group);
+      if (id === 'gear') await loadStaticCharacterIntoGroup(id, group);
+      else await loadCharacterIntoGroup(id, group);
     } catch (error) {
       onFailure(id, error);
     }
