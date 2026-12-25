@@ -59,11 +59,12 @@ export function createLeonV2Protagonist(): THREE.Group {
   }
 
   // Layered shirt, short jacket, asymmetric shoulder armor and crossing harness.
+  capsule(root, 'Torso', .29, .53, teal, [0, 1.43, 0]);
   capsule(root, 'CreamShirt', .25, .49, cream, [0, 1.43, 0]);
   part(root, new THREE.BoxGeometry(.68, .69, .42), teal, 'ShortTealJacket', [0, 1.43, 0]);
   part(root, new THREE.BoxGeometry(.17, .60, .035), cream, 'OpenShirtPanel', [0, 1.43, .224]);
   for (const side of [-1, 1]) {
-    part(root, new THREE.BoxGeometry(.29, .22, .30), leather, side < 0 ? 'AsymmetricPauldron' : 'ShoulderPatch',
+    part(root, new THREE.BoxGeometry(.29, .22, .30), leather, side < 0 ? 'Leon_AsymmetricPauldron' : 'ShoulderPatch',
       [side * .34, 1.74, 0], undefined, [0, 0, side * -.12]);
     for (let i = 0; i < 3; i++) {
       part(root, new THREE.SphereGeometry(.025, 8, 6), brass, 'PauldronRivet',
@@ -91,6 +92,7 @@ export function createLeonV2Protagonist(): THREE.Group {
   // Belt, pouches and back-mounted tool pack.
   part(root, new THREE.BoxGeometry(.72, .10, .43), leather, 'UtilityBelt', [0, 1.04, 0]);
   part(root, new THREE.BoxGeometry(.16, .14, .04), brass, 'BeltBuckle', [0, 1.04, .235]);
+  part(root, new THREE.BoxGeometry(.56, .16, .08), teal, 'Leon_SplitTabard', [0, .91, -.23]);
   for (const side of [-1, 1]) {
     part(root, new THREE.BoxGeometry(.19, .24, .16), leather, 'ToolPouch', [side * .35, .89, .13]);
     part(root, new THREE.BoxGeometry(.18, .06, .03), leatherHi, 'PouchFlap', [side * .35, .99, .22]);
@@ -128,7 +130,7 @@ export function createLeonV2Protagonist(): THREE.Group {
   spikes.forEach(([x,y,z,tilt],i) => part(head, new THREE.ConeGeometry(.095,.24,7), i % 3 ? hair : hairHi,
     'HairLock_' + i, [x,y,z], undefined, [0,0,tilt]));
   const goggles = new THREE.Group();
-  goggles.name = 'BrassGoggles';
+  goggles.name = 'ForeheadGoggles';
   goggles.position.set(0, .31, .19);
   head.add(goggles);
   for (const side of [-1, 1]) {
@@ -147,7 +149,7 @@ export function createLeonV2Protagonist(): THREE.Group {
   part(root,new THREE.CylinderGeometry(.018,.018,.23,8),steel,'ScrewdriverShaft',[-.47,.81,.19]);
   part(root,new THREE.SphereGeometry(.045,10,8),leatherHi,'ScrewdriverGrip',[-.47,.94,.19]);
   const blade = new THREE.Group();
-  blade.name = 'Leon_CyanWorkshopBlade';
+  blade.name = 'Leon_CyanSword';
   blade.position.set(.56,.72,-.02);
   blade.rotation.z = -.18;
   root.add(blade);
