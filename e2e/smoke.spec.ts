@@ -32,20 +32,18 @@ test('game boots and shows the mobile controls', async ({ page }) => {
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
-  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys), { timeout: 1500 }).toContain('arrowup');
+  const up = page.locator('[data-dir="up"]');
+  const bounds = await up.boundingBox();
+  if (!bounds) throw new Error('The up control is not visible');
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
   try {
-    await expect.poll(
-      () => page.evaluate(() => window.__gameDebug!().z),
-      { timeout: 2500, message: 'ArrowUp was received, but the player position did not change' }
-    ).toBeLessThan(before);
-  } catch {
-    const debug = await page.evaluate(() => window.__gameDebug!());
-    throw new Error(`Movement failed: ${JSON.stringify(debug)}`);
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 2500 }).toContain('up');
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 2500 }).toBeLessThan(before);
+  } finally {
+    await page.mouse.up();
   }
-  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', bubbles: true })));
 });
-
 test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(`${error.message}\n${error.stack ?? 'No stack available'}`));
