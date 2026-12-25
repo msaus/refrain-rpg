@@ -159,4 +159,8 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   await interactFromSave({ ...base, x: 106, z: -27.2, chapterStage: 12, ruinSeals: 3 });
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(13);
   await expect(page.locator('#dialogue')).toBeVisible();
+
+  await interactFromSave({ ...base, x: 106, z: 1.5, chapterStage: 13, ruinSeals: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect(page.locator('#objective')).toContainText('第2章クリア');
 });
