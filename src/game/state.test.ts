@@ -171,3 +171,27 @@ describe('collapsed future exploration state', () => {
     expect(parsed.powerCells).toBe(7);
   });
 });
+describe('time-rift exploration state', () => {
+  it('uses time-rift movement bounds', () => {
+    const rift = { ...INITIAL_STATE, mapId: 'time-rift' as const, x: 532, z: 0 };
+    expect(movePlayer(rift, 'right', 0.1).x).toBe(532);
+    expect(movePlayer({ ...rift, x: 500 }, 'left', 0.1).x).toBe(500);
+  });
+
+  it('defaults temporal anchor progress for legacy saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', riftAnchors: 0 });
+  });
+
+  it('round-trips time-rift map and anchor progress', () => {
+    const rift = { ...INITIAL_STATE, mapId: 'time-rift' as const, chapterStage: 40, riftAnchors: 5 };
+    expect(deserializeState(serializeState(rift))).toMatchObject({ mapId: 'time-rift', chapterStage: 40, riftAnchors: 5 });
+  });
+
+  it('rejects unknown map IDs and clamps rift progress and chapter stage', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'chronosphere' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'time-rift', chapterStage: 99, riftAnchors: 99 }));
+    expect(parsed.chapterStage).toBe(44);
+    expect(parsed.riftAnchors).toBe(7);
+  });
+});
