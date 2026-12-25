@@ -2572,6 +2572,79 @@ function interact() {
     showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : battlePurpose === 'orbital-sentinel' ? '軌道センチネルと対峙している。仲間のスキルを組み合わせよう。' : battlePurpose === 'oath-guardian' ? '誓約の守護者と対峙している。仲間と連携しよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
+  if (state.mapId === 'queen-era') {
+    if (state.chapterStage === 53 && hero.position.distanceTo(royalArchivistPosition) < 3.8) {
+      state = { ...state, chapterStage: 54 };
+      showDialogue([
+        { speaker: '王宮の記録官', text: '王妃は最後の研究記録を三つの誓約に分け、庭園と観測所に封じました。あの方の記憶は、時環に触れる者にだけ開かれます。' },
+        { speaker: 'レオン', text: '王妃は何を守ろうとしていたんですか？' },
+        { speaker: '王宮の記録官', text: 'それを知るには、王妃の記憶の声を聞く必要があります。庭園の光の中に現れるでしょう。' }
+      ]);
+    } else if (state.chapterStage === 54 && hero.position.distanceTo(queenEchoPosition) < 4.2) {
+      state = { ...state, chapterStage: 55 };
+      showDialogue([
+        { speaker: '王妃の記憶', text: '私は未来に訪れる災厄から人々を救うため、最初の時環を作りました。だが、時間を変える代償を知るのが遅すぎた。' },
+        { speaker: 'セリア', text: 'その声……私のペンダントが、あなたの記憶に反応している。' },
+        { speaker: '王妃の記憶', text: 'そのペンダントは、私が持っていた時の鍵の欠片。三つの誓約を戻せば、最後の記憶を見せましょう。' }
+      ]);
+    } else if (state.chapterStage === 56) {
+      const seal = queenSeals.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!seal) {
+        showMessage('庭園・王宮前・観測所にある三つの誓約の封印を探そう。');
+      } else if ((state.queenSeals & seal.bit) !== 0) {
+        showMessage(`${seal.label}は、すでに共鳴している。`);
+      } else {
+        const result = activateQueenSeal(state.queenSeals, seal.bit);
+        state = { ...state, queenSeals: result.progress, ...(result.complete ? { chapterStage: 57 } : {}) };
+        updateHud();
+        if (result.complete) {
+          showDialogue([
+            { speaker: '王妃の記憶', text: '三つの誓約が戻りました。最後の記憶を守る者が、観測所の奥で待っています。' },
+            { speaker: 'グラン', text: '王妃の真意を知るためにも、先へ進もう。' }
+          ]);
+        } else {
+          showMessage(`${seal.label}が共鳴し、王宮の記憶が少しずつ戻ってきた。`);
+        }
+      }
+    } else if (state.chapterStage === 57 && hero.position.distanceTo(oathGuardianPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'oath-guardian';
+      battleTurn = 0;
+      enemyMaxHp = 220;
+      enemyHp = enemyMaxHp;
+      oathGuardian.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('rize-skill').hidden = false;
+      $('gear-skill').hidden = false;
+      $('zelevan-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: '王妃の記憶', text: 'この守護者は、私の最後の誓約を守っています。力だけでなく、仲間との信頼を示してください。' },
+        { speaker: 'レオン', text: '必ず、あなたの記憶を受け取る。みんな、行こう！' }
+      ]);
+    } else if (state.chapterStage === 58 && hero.position.distanceTo(queenMemoryPosition) < 4.2) {
+      state = { ...state, chapterStage: 59 };
+      queenMemoryMaterial.emissiveIntensity = 2.6;
+      showDialogue([
+        { speaker: '王妃の記憶', text: '時の鍵は砕かれ、欠片は未来へ渡されました。その一つが、あなたのペンダントに宿っています。' },
+        { speaker: 'セリア', text: '私が持っていたのは、王妃の時の鍵……。でも、どうして私のもとへ？' },
+        { speaker: '王妃の記憶', text: 'その答えは、まだ時環の外にあります。コンダクターが鍵を集める前に、真実へたどり着いて。' }
+      ]);
+    } else if (state.chapterStage === 59 && hero.position.distanceTo(queenPortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 60 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('王妃の最後の誓約を受け取り、セリアのペンダントの由来が明らかになった。第8章クリア！');
+    } else {
+      showMessage('王宮の壁画には、時環を囲む三つの誓約が描かれている。');
+    }
+    updateHud();
+    return;
+  }
   if (state.mapId === 'ultra-future') {
     if (state.chapterStage === 45 && hero.position.distanceTo(oraPosition) < 3.8) {
       state = { ...state, chapterStage: 46 };
@@ -3084,6 +3157,15 @@ function interact() {
       { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
       { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
       { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 52 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'queen-era', x: 716, z: 14 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('queen-era');
+    showDialogue([
+      { speaker: 'レオン', text: '次に時環が映し出したのは、王妃が生きていた時代だ。' },
+      { speaker: 'セリア', text: '私のペンダントが、ここへ来てからずっと温かい。何かを覚えているみたい。' },
+      { speaker: 'ゼレヴァン', text: '王妃が残した記録に、時環の最初の設計があるはずだ。' }
     ]);
   } else if (state.chapterStage === 44 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, mapId: 'ultra-future', x: 616, z: 14 };
