@@ -13,6 +13,7 @@ import { VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
+import { advanceRuinPuzzle, RUIN_SEAL_SEQUENCE, type RuinSeal } from './game/ruin-puzzle';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1325,6 +1326,31 @@ tail.rotation.x = -0.8;
 addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeast);
 forestBeast.visible = false;
 
+// A distinct stone-and-bronze sentinel guards the Queen's sealed archive.
+const ruinGuardian = new THREE.Group();
+ruinGuardian.position.set(106, 0, -24);
+scene.add(ruinGuardian);
+const guardianStone = material('#555b68', 0.94, 0.12);
+const guardianDarkStone = material('#303746', 0.9, 0.18);
+const guardianBronze = material('#9c7544', 0.42, 0.62);
+const guardianCore = new THREE.MeshStandardMaterial({ color: '#8bd9ff', emissive: '#318bce', emissiveIntensity: 2.2, metalness: 0.45, roughness: 0.24 });
+const guardianTorso = addMesh(new THREE.BoxGeometry(1.55, 1.9, 0.9), guardianStone, 0, 1.75, 0, ruinGuardian);
+guardianTorso.rotation.z = -0.035;
+addMesh(new THREE.BoxGeometry(1.12, 0.8, 0.8), guardianDarkStone, 0, 3.05, 0.04, ruinGuardian);
+addMesh(new THREE.OctahedronGeometry(0.48, 1), guardianCore, 0, 2.02, 0.53, ruinGuardian);
+for (const side of [-1, 1]) {
+  const shoulder = addMesh(new THREE.DodecahedronGeometry(0.72, 0), guardianBronze, side * 1.02, 2.62, 0, ruinGuardian);
+  shoulder.scale.set(1.18, 0.92, 1.12);
+  const arm = addMesh(new THREE.CapsuleGeometry(0.28, 0.92, 6, 10), guardianDarkStone, side * 1.22, 1.62, 0.08, ruinGuardian);
+  arm.rotation.z = side * -0.12;
+  addMesh(new THREE.BoxGeometry(0.72, 0.42, 0.7), guardianBronze, side * 1.26, 0.92, 0.12, ruinGuardian);
+  const leg = addMesh(new THREE.CapsuleGeometry(0.32, 0.72, 6, 10), guardianStone, side * 0.48, 0.48, 0, ruinGuardian);
+  leg.rotation.z = side * -0.06;
+  addMesh(new THREE.BoxGeometry(0.72, 0.32, 0.92), guardianDarkStone, side * 0.48, 0.16, 0.12, ruinGuardian);
+  addMesh(new THREE.ConeGeometry(0.15, 0.65, 8), guardianBronze, side * 0.42, 3.6, -0.05, ruinGuardian).rotation.z = side * -0.18;
+}
+ruinGuardian.visible = false;
+
 const ruinMarker = makeMarker(9, -19, '#a9a0ff');
 const portal = new THREE.Group();
 portal.position.set(0, 0, -29);
@@ -1344,6 +1370,89 @@ for (let i = 0; i < 24; i += 1) {
 const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
+
+// Chapter 2 is a separate underground map offset from the village world.
+// World-space coordinates keep camera following, collision, and save positions consistent.
+const royalRuinsWorld = new THREE.Group();
+royalRuinsWorld.position.set(100, 0, 0);
+scene.add(royalRuinsWorld);
+addBox(6, -0.32, -5, 24, 0.64, 52, '#34343d', royalRuinsWorld);
+addBox(-6.2, 2.5, -5, 0.8, 5, 52, '#4a4650', royalRuinsWorld);
+addBox(18.2, 2.5, -5, 0.8, 5, 52, '#4a4650', royalRuinsWorld);
+addBox(6, 2.5, -31.2, 24, 5, 0.8, '#4a4650', royalRuinsWorld);
+addBox(-1.5, 2.5, 21.2, 9, 5, 0.8, '#4a4650', royalRuinsWorld);
+addBox(13.5, 2.5, 21.2, 9, 5, 0.8, '#4a4650', royalRuinsWorld);
+for (const z of [-3, -11, -19, -27]) {
+  for (const x of [-3.7, 15.7]) {
+    addBox(x, 2.2, z, 0.95, 4.4, 0.95, '#625b60', royalRuinsWorld);
+    collisionCircles.push({ x: 100 + x, z, radius: 0.82 });
+  }
+}
+const ruinsAltar = new THREE.Group();
+ruinsAltar.position.set(106, 0, -7);
+scene.add(ruinsAltar);
+addBox(0, 0.38, 0, 3.6, 0.76, 2.7, '#716b70', ruinsAltar);
+addBox(0, 0.82, 0, 2.5, 0.16, 1.8, '#b49b73', ruinsAltar);
+addMesh(new THREE.CylinderGeometry(0.82, 0.96, 0.28, 8), guardianBronze, 0, 1.02, 0, ruinsAltar);
+const altarCrystal = addMesh(new THREE.OctahedronGeometry(0.55, 1), guardianCore, 0, 1.78, 0, ruinsAltar);
+altarCrystal.rotation.y = Math.PI / 4;
+
+const ruinSealDefinitions: ReadonlyArray<{ id: RuinSeal; x: number; z: number; color: string }> = [
+  { id: 'moon', x: 100, z: -15, color: '#79d8ff' },
+  { id: 'sun', x: 106, z: -19, color: '#ffc76b' },
+  { id: 'star', x: 112, z: -15, color: '#b99aff' }
+];
+const ruinSealActors = ruinSealDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addBox(0, 0.38, 0, 1.8, 0.76, 1.8, '#59545e', group);
+  addBox(0, 0.82, 0, 1.35, 0.12, 1.35, '#9d8b78', group);
+  const glow = new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.24 });
+  const crystal = addMesh(definition.id === 'moon' ? new THREE.TorusGeometry(0.42, 0.13, 10, 28, Math.PI * 1.55) : definition.id === 'sun' ? new THREE.SphereGeometry(0.43, 18, 14) : new THREE.OctahedronGeometry(0.58, 0), glow, 0, 1.45, 0, group);
+  if (definition.id === 'moon') crystal.rotation.z = -0.5;
+  if (definition.id === 'sun') {
+    for (let ray = 0; ray < 8; ray += 1) {
+      const angle = ray * Math.PI / 4;
+      const spike = addMesh(new THREE.ConeGeometry(0.075, 0.32, 6), glow, Math.cos(angle) * 0.62, 1.45 + Math.sin(angle) * 0.62, 0, group);
+      spike.rotation.z = -angle;
+    }
+  }
+  return { ...definition, group, crystal };
+});
+const ruinDoor = new THREE.Group();
+ruinDoor.position.set(106, 0, -22);
+scene.add(ruinDoor);
+addBox(-3.2, 2.3, 0, 1.1, 4.6, 0.9, '#57505b', ruinDoor);
+addBox(3.2, 2.3, 0, 1.1, 4.6, 0.9, '#57505b', ruinDoor);
+addBox(0, 4.35, 0, 7.5, 0.7, 0.9, '#85735f', ruinDoor);
+const recordingCrystal = new THREE.Group();
+recordingCrystal.position.set(106, 0, -27.2);
+scene.add(recordingCrystal);
+addMesh(new THREE.CylinderGeometry(0.72, 0.9, 0.32, 8), guardianBronze, 0, 0.16, 0, recordingCrystal);
+const recordingCore = addMesh(new THREE.OctahedronGeometry(0.72, 1), guardianCore, 0, 1.18, 0, recordingCrystal);
+recordingCore.rotation.y = 0.3;
+const ruinExitPortal = new THREE.Group();
+ruinExitPortal.position.set(106, 0, 1.5);
+scene.add(ruinExitPortal);
+for (let ring = 0; ring < 2; ring += 1) {
+  const mesh = addMesh(new THREE.TorusGeometry(1.6 + ring * 0.32, 0.075, 10, 40), new THREE.MeshStandardMaterial({ color: ring ? '#c7a9ff' : '#78d9ef', emissive: '#5a9fcf', emissiveIntensity: 1.1, metalness: 0.55 }), 0, 2.2 + ring * 0.12, 0, ruinExitPortal);
+  mesh.rotation.y = ring * 0.3;
+}
+const ruinsLights = [
+  new THREE.PointLight(0x8bbcff, 7, 18),
+  new THREE.PointLight(0xffbd72, 6, 16),
+  new THREE.PointLight(0x8bbcff, 7, 18)
+];
+ruinsLights[0].position.set(106, 3.2, -7);
+ruinsLights[1].position.set(100, 3, -17);
+ruinsLights[2].position.set(106, 3.2, -25);
+ruinsLights.forEach((light) => scene.add(light));
+const ruinsAltarPosition = new THREE.Vector3(106, 0, -7);
+const ruinGuardianPosition = new THREE.Vector3(106, 0, -24);
+const recordingCrystalPosition = new THREE.Vector3(106, 0, -27.2);
+const ruinExitPosition = new THREE.Vector3(106, 0, 1.5);
+
 const held = new Set<Direction>();
 let runEnabled = false;
 const runButton = $('run-toggle');
