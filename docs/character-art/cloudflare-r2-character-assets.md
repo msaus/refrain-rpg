@@ -1,88 +1,28 @@
-# External character assets on Cloudflare R2
+# Character GLB assets on Cloudflare Workers
 
-現在の外部配信対象はLeon 1体のみです。Seria、Rize、Gran、Gear、Asha、Zelevanおよび村人・NPCは既存のローカルモデルを使います。 The repository retains distinct local character models as an immediate fallback; an external GLB replaces a visible fallback only after its skinned mesh, named locomotion clip and model bounds pass validation. Profession props and story-specific accessories remain separate scene attachments.
+Character models are bundled with the game and deployed as ordinary Vite static assets. Cloudflare Workers serves both the application and the GLB files from the same deployment; no R2 bucket, public bucket URL, CORS policy, external asset hostname, or custom domain is required.
 
-## Recommended setup: Cloudflare-managed r2.dev URL
+## Asset layout
 
-No custom domain is required for development and preview. Use the R2 Public Development URL (https://pub-....r2.dev) until a production domain is available.
+Place the approved Leon model at:
 
-Important: Cloudflare explicitly limits r2.dev to development/non-production traffic. It can be throttled and does not provide the same cache, WAF or bot-management features as a custom domain. Do not treat it as the final production asset CDN. Once enabled, the bucket is publicly readable; anyone who knows an object URL can download that object. Do not store secrets, private user data or unpublished sensitive files in this bucket.
+    public/assets/characters/leon.glb
 
-### Create and expose the bucket
+Vite copies this file unchanged to dist/assets/characters/leon.glb. The runtime requests it from the same origin at /assets/characters/leon.glb. Other party members and NPCs continue using their existing local models until Leon is approved.
 
-1. Open https://dash.cloudflare.com/ and select R2 Object Storage.
-2. Create a bucket named refrain-rpg-character-assets (or another unique name).
-3. Open the bucket and select Settings.
-4. Under Public Development URL, select Enable.
-5. Confirm by typing allow and selecting Allow.
-6. Confirm the settings page shows Public URL Access: Allowed and copy the displayed Public Bucket URL. It will look like https://pub-<unique-id>.r2.dev.
-7. Do not create a CNAME pointing at the r2.dev URL. Cloudflare documents that as unsupported.
+The GLB must contain a skinned mesh and at least one named Idle or Walk animation. Attack, Hurt, and Victory clips are played only when embedded in this same GLB and named so the runtime can classify them. Separate animation files are not merged or retargeted automatically.
 
-Cloudflare currently does not expose bucket object listings at the public URL root. Test a known object URL, for example https://pub-<id>.r2.dev/characters/leon.glb.
+## Validation
 
-Official instructions: https://developers.cloudflare.com/r2/buckets/public-buckets/.
+- Run npm run typecheck.
+- Run npm test.
+- Run npm run build.
+- Confirm dist/assets/characters/leon.glb exists and has a non-zero size.
+- Open the Cloudflare Workers preview and check the GLB request returns HTTP 200 with no CORS request (same-origin).
+- Test first load, movement/animation transitions, reload cleanup, touch input and WebGL context recovery on a physical iPhone Safari.
 
-## R2 object layout
+The local authored Leon model remains visible if the GLB is absent, invalid, or fails to load. Do not mark the character asset complete until the actual GLB is committed and visually reviewed.
 
-現段階でアップロードするのはLeonのGLB 1ファイルだけです。オブジェクトキーは次のとおりです。
+## Cloudflare deployment
 
-    characters/leon.glb
-
-GLBにはスキンメッシュと、少なくとも名前を識別できるIdleまたはWalkのロコモーションアニメーションを含めてください。ランタイムは1つのGLB内のアニメーションクリップを読み込みます。別々のGLBに保存したAttack / Hurt / Victoryクリップは、現状のランタイムでは自動結合・リターゲットされません。別ファイルのままアップロードしても再生されないため、Leon用GLBへ統合してからアップロードしてください。
-
-オブジェクトのContent-Typeは `model/gltf-binary` に設定します。ファイル名・パスは固定してください。
-
-## CORS policy
-
-In the bucket, open Settings → CORS Policy → Add CORS policy → JSON and paste the contents of r2-cors-policy.json in this directory.
-
-This project uses publicly readable static GLB assets and browser GET/HEAD requests only. The policy intentionally permits any origin because the objects are public assets and preview/production origins may vary; CORS is not an access-control mechanism for public objects. Do not put private files in this bucket. The policy exposes ETag and Content-Length for browser diagnostics. If the game later adds authenticated/private asset requests, redesign this policy and delivery path rather than assuming CORS protects the files.
-
-Cloudflare reference: https://developers.cloudflare.com/r2/buckets/cors/.
-
-## Game build configuration
-
-Copy .env.example to .env.local for local development and replace the placeholder with the exact Public Bucket URL from the R2 settings page:
-
-    VITE_CHARACTER_ASSET_BASE_URL=https://pub-<your-bucket-id>.r2.dev
-
-Do not append a trailing slash. Do not add /characters or /npcs; the runtime adds those path segments. The value is public client configuration, not a secret. Never put bucket credentials, API tokens or private keys in a VITE_* variable.
-
-For GitHub Actions, add the same value as a repository Actions Variable named VITE_CHARACTER_ASSET_BASE_URL:
-- Repository → Settings → Secrets and variables → Actions → Variables → New repository variable.
-- Name: VITE_CHARACTER_ASSET_BASE_URL
-- Value: the exact https://pub-....r2.dev URL.
-
-GitHub Actions variables are made available to a workflow only when explicitly mapped into the build step, so map the variable in .github/workflows/deploy.yml. This URL is not secret and belongs in Variables, not Secrets.
-
-## Upload and verification
-
-1. R2ダッシュボードのObjects → Uploadから `characters/leon.glb` をアップロードします。
-2. For each object, verify its details show the expected content type and that its public URL returns HTTP 200.
-3. From a browser on the game origin, check DevTools Network for successful GLB requests and no CORS errors.
-4. Run npm run verify:r2-assets after setting VITE_CHARACTER_ASSET_BASE_URL in the shell environment. This sends a HEAD request to Leon's asset and checks availability and Content-Type. A successful HEAD check does not replace loading the asset in the game.
-5. Test the game in desktop Chrome and physical iPhone Safari. Check first load, lazy loading, animation clips, reload memory behavior and WebGL context recovery.
-
-## Mixamo authoring
-
-- Download each character With Skin, FBX Binary, in a T-pose.
-- Download animation clips Without Skin, selecting the same character.
-- Download locomotion clips with In Place enabled because game movement owns the world transform.
-- Prefer compatible clips embedded in the character GLB. Separately stored clips must be retargeted to the exact target rig before runtime use.
-- Preserve actual clip names. The runtime maps only clips that exist: Idle, Walk, Run, Attack, Hurt and Victory.
-- Check bone names, rest pose, scale and track coverage before playback. Do not play a clip on a different skeleton just because both assets came from Mixamo.
-- Gear uses a mechanical rig; do not apply a biped Mixamo skeleton.
-
-## Optimization and QA
-
-1. Inspect every GLB and animation file before optimizing. Record bounds, bone/node names, clip names, texture dimensions, file size and GPU memory.
-2. Keep the source GLB. For rigged characters, start with the animated optimization preset; do not simplify away skeletons, animation tracks, attachment nodes or named parts.
-3. Use KTX2/Basis only when the runtime has the matching transcoder configured. Meshopt is preferred for animated geometry; Draco does not replace animation compression.
-4. Compare source and optimized renders from identical views and test every clip. Record measured download and GPU-memory savings.
-5. Test on physical iPhone Safari: initial download, memory under reloads, animation transitions, touch input and WebGL context recovery.
-
-## Runtime lifecycle
-
-Each animated model instance owns one AnimationMixer. Skinned models are cloned with SkeletonUtils.clone. State changes crossfade between real clips; horizontal root motion is flattened for in-place gameplay. On unload, stop actions, uncache the mixer root, dispose geometries/materials/textures and remove the model.
-
-The repository pins Three.js 0.160.0. Upstream THREE.Timer examples target r183+ and are not compatible with this pinned version, so the current Clock API is retained until a deliberate Three.js upgrade.
+The existing Wrangler configuration deploys dist/ as Workers static assets. GitHub Actions deploys the built output to the existing Worker after changes reach main or a workflow_dispatch is started. Preview deployments are generated by the Cloudflare Git integration for pull requests. No character-specific Cloudflare credentials or environment variables are needed.
