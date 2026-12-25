@@ -24,3 +24,10 @@
 - Add Playwright coverage for the complete Chapter 8 path.
 - Run typecheck, unit tests, build, Chromium/WebKit E2E; fix failures.
 - Review mobile layout, save compatibility, and chapter continuity; open PR and merge after CI passes.
+
+## Execution status
+
+- [x] Queen-era palace garden, Queen memory echo, oath seals, and guardian implemented.
+- [x] Queen's motive and Celia's pendant origin dialogue added.
+- [x] Unit and Playwright acceptance coverage authored.
+- [ ] CI verification on the exact PR head.
