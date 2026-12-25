@@ -7,7 +7,8 @@ if (!apiKey) throw new Error("MESHY_API_KEY repository secret is required.");
 const tasks = JSON.parse(process.env.MESHY_TASKS ?? "{}");
 const expected = ["rig", "idle", "walk", "attack", "damage", "victory"];
 for (const name of expected) {
-  if (typeof tasks[name] !== "string" || !tasks[name]) {
+  const taskId = tasks[name] ?? tasks[`${name}_task_id`];
+  if (typeof taskId !== "string" || !taskId) {
     throw new Error(`Missing Meshy task ID for ${name}.`);
   }
 }
@@ -46,6 +47,7 @@ async function download(url, name) {
 }
 
 for (const name of expected) {
-  const url = await getTask(tasks[name], name);
+  const taskId = tasks[name] ?? tasks[`${name}_task_id`];
+  const url = await getTask(taskId, name);
   await download(url, name);
 }
