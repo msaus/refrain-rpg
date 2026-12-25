@@ -131,7 +131,6 @@ test('Chapter 1 time ring enters the Queen\'s underground ruins', async ({ page 
 });
 test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen’s recording', async ({ page }) => {
   test.setTimeout(180_000);
-  test.setTimeout(120_000);
   await startGame(page);
   const interactFromSave = async (save: Record<string, unknown>) => {
     // Dialogue overlays the command controls; dismiss every line before using the load action.
