@@ -1556,6 +1556,106 @@ const tribalElderPosition = new THREE.Vector3(206, 0, -3);
 const ashaPosition = new THREE.Vector3(200, 0, -9);
 const primitivePortalPosition = new THREE.Vector3(206, 0, 14);
 const springGuardianPosition = new THREE.Vector3(212, 0, -25);
+
+// Chapter 4: a canal city where early engineers studied the same time-energy signature.
+const civilizationWorld = new THREE.Group();
+civilizationWorld.position.set(300, 0, 0);
+scene.add(civilizationWorld);
+addBox(10, -0.34, -7, 32, 0.68, 54, '#9b9d8c', civilizationWorld);
+addBox(10, -0.08, 3, 7.2, 0.12, 30, '#c7bda2', civilizationWorld);
+const canalWater = new THREE.MeshStandardMaterial({ color: '#328f9b', roughness: 0.16, metalness: 0.12, transparent: true, opacity: 0.86, emissive: '#155b70', emissiveIntensity: 0.28 });
+addMesh(new THREE.BoxGeometry(25, 0.14, 4.4), canalWater, 10, -0.03, -13, civilizationWorld);
+addMesh(new THREE.BoxGeometry(4.8, 0.22, 6.4), material('#d0c6ad'), 10, 0.04, -13, civilizationWorld);
+addMesh(new THREE.BoxGeometry(25, 0.14, 3.2), canalWater, 10, -0.03, -25, civilizationWorld);
+addMesh(new THREE.BoxGeometry(4.8, 0.22, 5.2), material('#d0c6ad'), 10, 0.04, -25, civilizationWorld);
+const cityBuildings = [{x:1,z:-3,s:1.0},{x:20,z:-4,s:1.1},{x:2,z:-29,s:1.2},{x:21,z:-31,s:1.15}];
+for (const building of cityBuildings) {
+  const block = new THREE.Group();
+  block.position.set(building.x, 0, building.z);
+  civilizationWorld.add(block);
+  addBox(0, 2.0 * building.s, 0, 5.2 * building.s, 4.0 * building.s, 5.2 * building.s, '#c5c2b2', block);
+  addBox(0, 4.1 * building.s, 0, 5.7 * building.s, 0.36, 5.7 * building.s, '#8c9b9a', block);
+  for (const side of [-1,1]) {
+    addBox(side * 1.35 * building.s, 2.1 * building.s, 2.64 * building.s, 0.72, 1.35 * building.s, 0.12, '#4b7d85', block);
+    addBox(side * 1.35 * building.s, 2.1 * building.s, -2.64 * building.s, 0.72, 1.35 * building.s, 0.12, '#4b7d85', block);
+  }
+  collisionCircles.push({ x: 300 + building.x, z: building.z, radius: 2.6 * building.s });
+}
+const waterwheel = new THREE.Group();
+waterwheel.position.set(303, 1.65, -13);
+scene.add(waterwheel);
+const wheelRing = addMesh(new THREE.TorusGeometry(1.45, 0.16, 10, 28), material('#a96f43', 0.48, 0.5), 0, 0, 0, waterwheel);
+for (let blade = 0; blade < 10; blade += 1) {
+  const angle = blade * Math.PI * 2 / 10;
+  const paddle = addMesh(new THREE.BoxGeometry(0.18, 0.68, 0.22), material('#bd8a55'), Math.cos(angle) * 1.35, Math.sin(angle) * 1.35, 0, waterwheel);
+  paddle.rotation.z = -angle;
+}
+const observatory = new THREE.Group();
+observatory.position.set(316, 0, -27);
+scene.add(observatory);
+addMesh(new THREE.CylinderGeometry(4.0, 4.6, 0.85, 10), material('#b8b5a3'), 0, 0.42, 0, observatory);
+addMesh(new THREE.CylinderGeometry(2.8, 3.4, 3.6, 10), material('#8d9b9b'), 0, 2.55, 0, observatory);
+const observatoryDome = addMesh(new THREE.SphereGeometry(2.95, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6cabb0', metalness: 0.42, roughness: 0.18, transparent: true, opacity: 0.86, emissive: '#2d7181', emissiveIntensity: 0.25 }), 0, 4.35, 0, observatory);
+observatoryDome.scale.y = 0.78;
+const cityPortal = new THREE.Group();
+cityPortal.position.set(316, 0, 14);
+scene.add(cityPortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), new THREE.MeshStandardMaterial({ color: ring === 1 ? '#f2d18c' : '#7edce3', emissive: '#287f98', emissiveIntensity: 1.15, metalness: 0.55 }), 0, 2.2 + ring * 0.16, 0, cityPortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const cityArchivist = makeCharacter('#486b70', '#b5b9ad', 'elder', 6);
+cityArchivist.position.set(316, 0, -3);
+scene.add(cityArchivist);
+addMesh(new THREE.TorusGeometry(0.24, 0.045, 8, 18), material('#c8d5cf', 0.3, 0.55), 0.2, 2.25, 0.34, cityArchivist).rotation.y = Math.PI / 2;
+const archiveRelayDefinitions = [
+  { id: 'north', x: 302, z: -17, bit: 1, color: '#67d6cf', label: '北の記録端末' },
+  { id: 'east', x: 324, z: -15, bit: 2, color: '#83b5f0', label: '東の記録端末' },
+  { id: 'deep', x: 316, z: -22, bit: 4, color: '#e5c17a', label: '深層の記録端末' }
+] as const;
+const archiveRelays = archiveRelayDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.72, 0.9, 0.56, 8), material('#737f7d'), 0, 0.28, 0, group);
+  addMesh(new THREE.BoxGeometry(0.72, 1.45, 0.52), material('#9daaa1'), 0, 1.15, 0, group);
+  const crystal = addMesh(new THREE.OctahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.45, metalness: 0.45, roughness: 0.2 }), 0, 2.1, 0, group);
+  return { ...definition, group, crystal };
+});
+const archiveCorePosition = new THREE.Vector3(316, 0, -31);
+const archiveCore = new THREE.Group();
+archiveCore.position.copy(archiveCorePosition);
+scene.add(archiveCore);
+addMesh(new THREE.CylinderGeometry(2.1, 2.4, 0.65, 10), material('#8d948c'), 0, 0.32, 0, archiveCore);
+const archiveCoreCrystalMaterial = new THREE.MeshStandardMaterial({ color: '#b0e5df', emissive: '#4c9ca5', emissiveIntensity: 0.45, metalness: 0.48, roughness: 0.16 });
+addMesh(new THREE.DodecahedronGeometry(1.12, 1), archiveCoreCrystalMaterial, 0, 1.82, 0, archiveCore);
+const archiveGuardian = new THREE.Group();
+archiveGuardian.position.set(316, 0, -26);
+scene.add(archiveGuardian);
+const archiveIron = material('#45575a', 0.42, 0.72);
+const archiveCopper = material('#ad8050', 0.4, 0.62);
+const archiveGlow = new THREE.MeshStandardMaterial({ color: '#a2f4e6', emissive: '#38bba8', emissiveIntensity: 2.0, metalness: 0.4, roughness: 0.18 });
+const archiveTorso = addMesh(new THREE.BoxGeometry(1.55, 1.95, 0.9), archiveIron, 0, 1.75, 0, archiveGuardian);
+archiveTorso.rotation.z = 0.025;
+addMesh(new THREE.BoxGeometry(1.1, 0.78, 0.78), archiveCopper, 0, 3.0, 0, archiveGuardian);
+addMesh(new THREE.OctahedronGeometry(0.52, 1), archiveGlow, 0, 2.0, 0.52, archiveGuardian);
+for (const side of [-1,1]) {
+  const shoulder = addMesh(new THREE.TorusGeometry(0.52, 0.15, 8, 18), archiveCopper, side * 1.0, 2.55, 0, archiveGuardian);
+  shoulder.rotation.y = Math.PI / 2;
+  addMesh(new THREE.CapsuleGeometry(0.25, 0.9, 6, 10), archiveIron, side * 1.18, 1.55, 0, archiveGuardian).rotation.z = side * -0.12;
+  addMesh(new THREE.BoxGeometry(0.66, 0.38, 0.72), archiveCopper, side * 1.2, 0.92, 0.08, archiveGuardian);
+  addMesh(new THREE.CapsuleGeometry(0.3, 0.72, 6, 10), archiveIron, side * 0.46, 0.46, 0, archiveGuardian);
+  addMesh(new THREE.SphereGeometry(0.12, 10, 8), archiveGlow, side * 0.32, 3.12, 0.4, archiveGuardian);
+}
+archiveGuardian.visible = false;
+const cityLights = [new THREE.PointLight(0x69c8cf, 4.2, 25), new THREE.PointLight(0x9ed8f0, 5.2, 20)];
+cityLights[0].position.set(316, 5, -8);
+cityLights[1].position.set(316, 4, -28);
+cityLights.forEach((light) => scene.add(light));
+const cityArchivistPosition = new THREE.Vector3(316, 0, -3);
+const rizeCityPosition = new THREE.Vector3(308, 0, -9);
+const cityPortalPosition = new THREE.Vector3(316, 0, 14);
+const archiveGuardianPosition = new THREE.Vector3(316, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   primitiveWorld.visible = mapId === 'primitive';
