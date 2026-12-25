@@ -14,6 +14,7 @@ import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deseri
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { advanceRuinPuzzle, RUIN_SEAL_SEQUENCE, type RuinSeal } from './game/ruin-puzzle';
+import { activateWaterRune } from './game/water-runes';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1912,11 +1913,10 @@ function interact() {
       } else if ((state.waterRunes & rune.bit) !== 0) {
         showMessage(`${rune.label}は、すでに水の光を取り戻している。`);
       } else {
-        const waterRunes = state.waterRunes | rune.bit;
-        const complete = waterRunes === 7;
-        state = { ...state, waterRunes, ...(complete ? { chapterStage: 17 } : {}) };
+        const result = activateWaterRune(state.waterRunes, rune.bit);
+        state = { ...state, waterRunes: result.progress, ...(result.complete ? { chapterStage: 17 } : {}) };
         updateHud();
-        if (complete) {
+        if (result.complete) {
           showDialogue([
             { speaker: 'アシャ', text: '三つの水脈がつながった！ 泉の奥から、何かが目を覚ます気配がする。' },
             { speaker: 'レオン', text: '最後の守り手が現れる前に、陣形を整えよう。' }
@@ -1929,7 +1929,7 @@ function interact() {
       forestBattle = true;
       battlePurpose = 'spring-guardian';
       battleTurn = 0;
-      enemyMaxHp = 240;
+      enemyMaxHp = 200;
       enemyHp = enemyMaxHp;
       springGuardian.visible = true;
       $('battle-action').hidden = false;
