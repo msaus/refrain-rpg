@@ -96,20 +96,30 @@ test('bundled NPC GLB assets load without an R2 bucket', async ({ page }) => {
   expect(failedAssets).toEqual([]);
 });
 
-test('optimized Leon GLB serves the rig and all six compressed animation clips', async ({ request }) => {
-  const response = await request.get('/assets/characters/leon.glb');
-  expect(response.status()).toBe(200);
-  const bytes = await response.body();
-  expect(bytes.subarray(0, 4).toString('ascii')).toBe('glTF');
-  expect(bytes.length).toBeLessThan(10 * 1024 * 1024);
-  const jsonLength = bytes.readUInt32LE(12);
-  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength).trim());
-  expect(gltf.skins?.length).toBeGreaterThan(0);
-  expect(gltf.extensionsUsed).toContain('EXT_meshopt_compression');
-  expect(gltf.extensionsUsed).toContain('KHR_texture_basisu');
-  expect(gltf.animations?.map((animation: { name: string }) => animation.name)).toEqual([
-    'Idle', 'Walk', 'Run', 'Attack', 'Damage', 'Victory'
-  ]);
+test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
+  const humanoids = ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'];
+  const characters = [...humanoids, 'gear'];
+  for (const id of characters) {
+    const response = await request.get(`/assets/characters/${id}.glb`);
+    expect(response.status(), `${id}.glb should be served`).toBe(200);
+    const bytes = await response.body();
+    expect(bytes.subarray(0, 4).toString('ascii'), id).toBe('glTF');
+    expect(bytes.length, `${id}.glb should stay below 10 MiB`).toBeLessThan(10 * 1024 * 1024);
+    const jsonLength = bytes.readUInt32LE(12);
+    const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength).trim());
+    expect(gltf.meshes?.length, `${id} should contain renderable meshes`).toBeGreaterThan(0);
+    expect(gltf.extensionsUsed, `${id} should use Meshopt compression`).toContain('EXT_meshopt_compression');
+    expect(gltf.extensionsUsed, `${id} should use Basis texture compression`).toContain('KHR_texture_basisu');
+    if (id === 'gear') {
+      expect(gltf.skins?.length ?? 0).toBe(0);
+      expect(gltf.animations?.length ?? 0).toBe(0);
+    } else {
+      expect(gltf.skins?.length, `${id} should contain a humanoid rig`).toBeGreaterThan(0);
+      expect(gltf.animations?.map((animation: { name: string }) => animation.name)).toEqual([
+        'Idle', 'Walk', 'Run', 'Attack', 'Damage', 'Victory'
+      ]);
+    }
+  }
 });
 
 test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({ page }) => {
