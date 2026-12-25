@@ -2567,6 +2567,17 @@ function animate() {
   camera.lookAt(lookTarget);
   portal.rotation.y = Math.sin(time * 0.35) * 0.13;
   primitivePortal.rotation.y = Math.sin(time * 0.42) * 0.1;
+  cityPortal.rotation.y = Math.sin(time * 0.38) * 0.1;
+  waterwheel.rotation.z = time * 0.72;
+  observatory.rotation.y = Math.sin(time * 0.18) * 0.035;
+  archiveRelays.forEach((relay, index) => {
+    relay.crystal.rotation.y += delta * (0.5 + index * 0.12);
+    relay.crystal.position.y = 2.1 + Math.sin(time * 1.8 + index * 1.4) * 0.07;
+  });
+  if (archiveGuardian.visible) {
+    archiveTorso.rotation.z = Math.sin(time * 2.1) * 0.035;
+    archiveGuardian.rotation.y = Math.sin(time * 0.66) * 0.065;
+  }
   waterRunestones.forEach((rune, index) => {
     rune.crystal.rotation.y += delta * (0.55 + index * 0.12);
     rune.crystal.position.y = 1.98 + Math.sin(time * 1.7 + index * 1.6) * 0.08;
@@ -2640,6 +2651,14 @@ function animate() {
     asha.position.lerp(ashaTarget, 1 - Math.pow(0.0007, delta));
     asha.position.y = Math.abs(Math.sin(time * 1.9 + 1.4)) * 0.025;
     asha.rotation.y = hero.rotation.y;
+  }
+  const rizeMotionActive = battleMotions.some((motion) => motion.actor === rize);
+  if (rize.visible && state.chapterStage >= 23 && !rizeMotionActive) {
+    const rizeTargetData = getFollowerTarget(hero.position, hero.rotation.y, [1.75, 0, -3.05]);
+    const rizeTarget = new THREE.Vector3(rizeTargetData.x, rizeTargetData.y, rizeTargetData.z);
+    rize.position.lerp(rizeTarget, 1 - Math.pow(0.00065, delta));
+    rize.position.y = Math.abs(Math.sin(time * 1.55 + 2.0)) * 0.022;
+    rize.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
     getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
