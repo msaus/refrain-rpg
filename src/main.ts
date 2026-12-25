@@ -3452,6 +3452,13 @@ function finishBattle() {
       { speaker: 'セリア', text: 'この声……私のペンダントが、ずっと共鳴している。' },
       { speaker: 'レオン', text: '王妃の記憶を最後まで聞こう。' }
     ]);
+  } else if (battlePurpose === 'conductor-herald') {
+    state = { ...state, chapterStage: 65 };
+    showDialogue([
+      { speaker: 'セリアの記憶', text: '使徒が消えた……これで、重なった時代の中心に触れられる。' },
+      { speaker: 'ゼレヴァン', text: 'コンダクターは、最初の時環が生まれた場所で全時代を収束させようとしている。' },
+      { speaker: 'レオン', text: '最後の時環へ行く前に、この記憶を確かめよう。' }
+    ]);
   } else {
     state = { ...state, chapterStage: 12 };
     showDialogue([
@@ -3502,6 +3509,11 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo' | 'rize'
     message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
   }
   enemyHp = Math.max(0, enemyHp - damage);
+  if (battlePurpose === 'conductor-herald') {
+    const ratio = enemyHp / enemyMaxHp;
+    heraldCoreMaterial.emissive.set(ratio > 0.55 ? '#c36edc' : ratio > 0.25 ? '#e28b9c' : '#72d9ee');
+    heraldCoreMaterial.emissiveIntensity = ratio > 0.55 ? 1.7 : ratio > 0.25 ? 2.0 : 2.4;
+  }
   if (damage > 0) spawnHitEffect();
   enemy.rotation.y += 0.28;
   if (finishBattle()) return;
