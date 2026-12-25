@@ -72,6 +72,9 @@ export function deserializeState(raw: string): GameState {
   if (parsed.ruinSeals !== undefined && !isFiniteNumber(parsed.ruinSeals)) {
     throw new Error('Invalid save data');
   }
+  if (parsed.waterRunes !== undefined && !isFiniteNumber(parsed.waterRunes)) {
+    throw new Error('Invalid save data');
+  }
 
   const mapId: MapId = parsed.mapId === undefined ? 'village' : parsed.mapId;
   const bounds = MAP_BOUNDS[mapId];
