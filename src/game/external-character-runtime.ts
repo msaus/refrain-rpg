@@ -61,13 +61,16 @@ export function disposeCharacter(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
     geometries.add(mesh.geometry);
+    if (mesh instanceof THREE.SkinnedMesh) skeletons.add(mesh.skeleton);
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
   });
   geometries.forEach((geometry) => geometry.dispose());
+  skeletons.forEach((skeleton) => skeleton.dispose());
   materials.forEach((material) => disposeMaterial(material, textures));
   textures.forEach((texture) => texture.dispose());
   root.removeFromParent();
