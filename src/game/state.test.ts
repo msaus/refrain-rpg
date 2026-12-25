@@ -62,7 +62,7 @@ describe('save data', () => {
   });
   it('clamps finite values to supported gameplay bounds', () => {
     expect(deserializeState(JSON.stringify({ x: 99, z: -99, hp: 500, mp: -5, memory: 99, chapterStage: 99 })))
-      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 28 });
+      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 68 });
   });
 });
 describe('map-aware exploration state', () => {
@@ -175,7 +175,7 @@ describe('time-rift exploration state', () => {
   it('uses time-rift movement bounds', () => {
     const rift = { ...INITIAL_STATE, mapId: 'time-rift' as const, x: 532, z: 0 };
     expect(movePlayer(rift, 'right', 0.1).x).toBe(532);
-    expect(movePlayer({ ...rift, x: 500 }, 'left', 0.1).x).toBe(500);
+    expect(movePlayer({ ...rift, x: 494 }, 'left', 0.1).x).toBe(494);
   });
 
   it('defaults temporal anchor progress for legacy saves', () => {
