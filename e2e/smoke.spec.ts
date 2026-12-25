@@ -46,3 +46,72 @@ test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   await page.waitForTimeout(1200);
   expect(pageErrors).toEqual([]);
 });
+
+test('mobile dialogue stays above the action controls', async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    await startGame(page);
+    await page.evaluate(() => {
+      const dialogue = document.getElementById('dialogue');
+      if (!dialogue) throw new Error('Dialogue panel is missing');
+      dialogue.hidden = false;
+    });
+    const dialogue = await page.locator('#dialogue').boundingBox();
+    const actions = await page.locator('.actions').boundingBox();
+    expect(dialogue).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(dialogue!.y + dialogue!.height).toBeLessThanOrEqual(actions!.y - 1);
+  }
+});
+
+test('bundled NPC GLB assets load without an R2 bucket', async ({ page }) => {
+  const failedAssets: string[] = [];
+  page.on('response', (response) => {
+    if (response.url().includes('/assets/characters/') && response.status() >= 400) {
+      failedAssets.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  await page.goto('/');
+  await page.waitForTimeout(1600);
+  expect(failedAssets).toEqual([]);
+});
+
+test('optimized Leon GLB serves the rig and all five compressed animation clips', async ({ request }) => {
+  const response = await request.get('/assets/characters/leon.glb');
+  expect(response.status()).toBe(200);
+  const bytes = await response.body();
+  expect(bytes.subarray(0, 4).toString('ascii')).toBe('glTF');
+  expect(bytes.length).toBeLessThan(10 * 1024 * 1024);
+  const jsonLength = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength).trim());
+  expect(gltf.skins?.length).toBeGreaterThan(0);
+  expect(gltf.extensionsUsed).toContain('EXT_meshopt_compression');
+  expect(gltf.extensionsUsed).toContain('KHR_texture_basisu');
+  expect(gltf.animations?.map((animation: { name: string }) => animation.name)).toEqual([
+    'Idle', 'Walk', 'Attack', 'Damage', 'Victory'
+  ]);
+});
+
+test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({ page }) => {
+  const observedAssets = new Map<string, number>();
+  const assetFailures: string[] = [];
+  page.on('response', (response) => {
+    const url = new URL(response.url());
+    const path = url.pathname;
+    if (
+      path.endsWith('/assets/characters/leon.glb')
+      || path.endsWith('/basis/basis_transcoder.js')
+      || path.endsWith('/basis/basis_transcoder.wasm')
+    ) {
+      observedAssets.set(path, response.status());
+      if (response.status() >= 400) assetFailures.push(`${response.status()} ${path}`);
+    }
+  });
+
+  await startGame(page);
+  // Asset loading can finish before startGame resolves; poll the recorded
+  // responses instead of registering waitForResponse after the event.
+  await expect.poll(() => observedAssets.get('/assets/characters/leon.glb'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => observedAssets.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
+  expect(assetFailures).toEqual([]);
+});

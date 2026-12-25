@@ -41,6 +41,11 @@
         <p id="dialogue-text"></p>
         <button id="dialogue-next" type="button">次へ　▼</button>
       </section>
+      <div class="zoom-controls" aria-label="カメラズーム">
+        <button id="zoom-in" type="button" aria-label="ズームイン">＋</button>
+        <span id="zoom-level" aria-live="polite">100%</span>
+        <button id="zoom-out" type="button" aria-label="ズームアウト">−</button>
+      </div>
       <nav class="controls" aria-label="ゲーム操作">
         <div class="dpad">
           <button data-dir="up" aria-label="上">▲</button>
@@ -48,6 +53,7 @@
           <button data-dir="down" aria-label="下">▼</button>
           <button data-dir="right" aria-label="右">▶</button>
         </div>
+        <button id="run-toggle" class="run-toggle" type="button" aria-pressed="false">走る</button>
         <div class="actions">
           <button id="interact">調べる</button>
           <button id="battle-action" hidden>レオン：斬撃</button>

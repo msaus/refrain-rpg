@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -28,6 +30,7 @@ try {
 const isCompactScreen = window.matchMedia('(max-width: 760px)').matches;
 const renderPixelRatio = Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
 renderer.setPixelRatio(renderPixelRatio);
+configureCharacterAssetLoaders(renderer);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -40,6 +43,48 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+let cameraZoom = 1;
+const MIN_CAMERA_ZOOM = 0.68;
+const MAX_CAMERA_ZOOM = 1.65;
+function setCameraZoom(value: number) {
+  cameraZoom = THREE.MathUtils.clamp(value, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM);
+  const readout = $('zoom-level');
+  if (readout) readout.textContent = `${Math.round(cameraZoom * 100)}%`;
+}
+function changeCameraZoom(amount: number) {
+  setCameraZoom(cameraZoom + amount);
+}
+const zoomPointers = new Map<number, THREE.Vector2>();
+let pinchStartDistance = 0;
+let pinchStartZoom = cameraZoom;
+renderer.domElement.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch') return;
+  zoomPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
+  if (zoomPointers.size === 2) {
+    const points = [...zoomPointers.values()];
+    pinchStartDistance = points[0].distanceTo(points[1]);
+    pinchStartZoom = cameraZoom;
+  }
+});
+renderer.domElement.addEventListener('pointermove', (event) => {
+  if (!zoomPointers.has(event.pointerId)) return;
+  zoomPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
+  if (zoomPointers.size < 2 || pinchStartDistance <= 0) return;
+  const points = [...zoomPointers.values()];
+  const distance = points[0].distanceTo(points[1]);
+  setCameraZoom(pinchStartZoom * distance / pinchStartDistance);
+});
+const releaseZoomPointer = (event: PointerEvent) => {
+  zoomPointers.delete(event.pointerId);
+  if (zoomPointers.size < 2) pinchStartDistance = 0;
+};
+renderer.domElement.addEventListener('pointerup', releaseZoomPointer);
+renderer.domElement.addEventListener('pointercancel', releaseZoomPointer);
+renderer.domElement.addEventListener('lostpointercapture', releaseZoomPointer);
+renderer.domElement.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  changeCameraZoom(event.deltaY < 0 ? 0.08 : -0.08);
+}, { passive: false });
 scene.add(new THREE.HemisphereLight(0xdff5ff, 0x46513c, 1.8));
 const sun = new THREE.DirectionalLight(0xffdfb4, 2.8);
 sun.position.set(-18, 28, 14);
@@ -838,6 +883,7 @@ rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
 
+
 // A compact royal audience terrace on the eastern edge of the knight-era village.
 // The king is a distinct NPC; his reaction to Seria raises a question, not an answer.
 const kingCourt = new THREE.Group();
@@ -877,6 +923,32 @@ const gran = createPartyModel('gran');
 gran.position.set(18, 0, -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
 scene.add(gran);
+const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> = [
+  ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
+  ['gear', gear], ['asha', asha], ['zelevan', zelevan]
+];
+const partyAssetLoading = new Set<THREE.Group>();
+const partyAssetAttempted = new Set<THREE.Group>();
+let partyAssetFailureMessageShown = false;
+function ensurePartyAsset(actor: THREE.Group): void {
+  if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
+  const entry = partyAssetActors.find(([, group]) => group === actor);
+  if (!entry) return;
+  const [id] = entry;
+  // External production is intentionally limited to Leon until his asset is approved.
+  if (id !== 'leon') return;
+  partyAssetAttempted.add(actor);
+  partyAssetLoading.add(actor);
+  // Load only when a party member becomes visible to avoid downloading all
+  // seven full-resolution rigs into iPhone memory at the opening scene.
+  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
+    console.error(`Failed to load external character asset: ${id}`, error);
+    if (!partyAssetFailureMessageShown) {
+      partyAssetFailureMessageShown = true;
+      showMessage('外部キャラクターを読み込めませんでした。ローカルモデルで続行します。同梱GLBファイルを確認してください。');
+    }
+  }).finally(() => partyAssetLoading.delete(actor));
+}
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
 addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);
 const smithAnvil = new THREE.Group();
@@ -918,6 +990,7 @@ const villagers = [
 // Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
 // as a safe fallback until both GLBs have loaded; no third-party runtime requests.
 const characterLoader = new GLTFLoader();
+characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
@@ -999,24 +1072,37 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
+    // Leon is the only externally hosted character until the user approves his asset.
+    // Keep all NPCs on bundled local GLBs; character assets are served from the same Worker origin.
+    const loadNpcAssets = () => {
+      const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
+      return Promise.all([
+        characterLoader.loadAsync(npcAsset('villager-male')),
+        characterLoader.loadAsync(npcAsset('villager-female')),
+        characterLoader.loadAsync(npcAsset('man-ranger')),
+        characterLoader.loadAsync(npcAsset('man-peasant')),
+        characterLoader.loadAsync(npcAsset('woman-ranger')),
+        characterLoader.loadAsync(npcAsset('woman-peasant')),
+        characterLoader.loadAsync(npcAsset('hair-male')),
+        characterLoader.loadAsync(npcAsset('hair-female')),
+        characterLoader.loadAsync(npcAsset('headgear-male')),
+        characterLoader.loadAsync(npcAsset('animation-source'))
+      ]);
+    };
+    const loadedAssets = await loadNpcAssets();
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
-    ] = await Promise.all([
-      characterLoader.loadAsync('/assets/characters/villager-male.glb'),
-      characterLoader.loadAsync('/assets/characters/villager-female.glb'),
-      characterLoader.loadAsync('/assets/characters/man-ranger.glb'),
-      characterLoader.loadAsync('/assets/characters/man-peasant.glb'),
-      characterLoader.loadAsync('/assets/characters/woman-ranger.glb'),
-      characterLoader.loadAsync('/assets/characters/woman-peasant.glb'),
-      characterLoader.loadAsync('/assets/characters/hair-male.glb'),
-      characterLoader.loadAsync('/assets/characters/hair-female.glb'),
-      characterLoader.loadAsync('/assets/characters/headgear-male.glb'),
-      characterLoader.loadAsync('/assets/characters/animation-source.glb')
-    ]);
+    ] = loadedAssets;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
+
+    // Named story NPCs use the same authored rigged assets, not generated meshes.
+    elder.clear();
+    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1, 1, 1], 'VillageElder'));
+    king.clear();
+    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.12, 1.12], 'RoyalKing'));
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
@@ -1033,8 +1119,7 @@ const loadCharacterModels = async () => {
         appearance.bodyScale,
         `QuaterniusResident${index + 1}`
       );
-      // Apply per-axis proportions after the shared uniform scale so residents have distinct silhouettes.
-      resident.scale.multiply(new THREE.Vector3(...appearance.bodyScale));
+      resident.scale.multiplyScalar(appearance.scale);
       const outfitTint = new THREE.Color(appearance.outfitTint);
       resident.traverse((object) => {
         if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
@@ -1116,7 +1201,8 @@ const loadCharacterModels = async () => {
       person.idleLegs = [];
     });
   } catch (error) {
-    console.warn('CC0 character models could not be loaded; using procedural fallback.', error);
+    console.error('External NPC GLB assets could not be loaded. Local resident models remain active.', error);
+    showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
   }
 };
 const residentMixers: THREE.AnimationMixer[] = [];
@@ -1258,6 +1344,15 @@ const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
 const held = new Set<Direction>();
+let runEnabled = false;
+const runButton = $('run-toggle');
+function setRunEnabled(enabled: boolean) {
+  runEnabled = enabled;
+  runButton.classList.toggle('active', enabled);
+  runButton.setAttribute('aria-pressed', String(enabled));
+  runButton.textContent = enabled ? '走る：ON' : '走る';
+}
+runButton.addEventListener('click', () => setRunEnabled(!runEnabled));
 const keys = new Set<string>();
 
 function isBlocked(x: number, z: number): boolean {
@@ -1502,6 +1597,9 @@ function interact() {
   updateHud();
 }
 
+$('zoom-in').addEventListener('click', () => changeCameraZoom(-0.12));
+$('zoom-out').addEventListener('click', () => changeCameraZoom(0.12));
+
 document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((button) => {
   const direction = button.dataset.dir as Direction;
   const down = (event: Event) => {
@@ -1543,6 +1641,7 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
 function releaseAllControls() {
+  setRunEnabled(false);
   held.clear();
   keys.clear();
   document.querySelectorAll<HTMLButtonElement>('[data-dir].pressed').forEach((button) => button.classList.remove('pressed'));
@@ -1558,7 +1657,13 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : hero;
   const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
   battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
+  const animator = actor.userData.animator as CharacterAnimationController | undefined;
+  animator?.play('attack');
   if (action === 'combo') {
+    for (const companion of [seria, gran]) {
+      const companionAnimator = companion.userData.animator as CharacterAnimationController | undefined;
+      companionAnimator?.play('attack');
+    }
     battleMotions.push({ actor: seria, action: 'combo', elapsed: 0, duration: 0.9, origin: seria.position.clone() });
     battleMotions.push({ actor: gran, action: 'combo', elapsed: 0, duration: 0.9, origin: gran.position.clone() });
   }
@@ -1691,7 +1796,6 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 };
 
 function animate() {
-  requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
   autosaveElapsed += delta;
@@ -1767,7 +1871,8 @@ function animate() {
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
   if (direction && !forestBattle && !activeDialogue) {
-    const proposed = movePlayer(state, direction, delta, 5.2);
+    const running = runEnabled || keys.has('shift');
+    const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
     const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
     const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
@@ -1786,8 +1891,10 @@ function animate() {
   // protagonist's input, so they naturally ease in/out as they catch up.
   for (const actor of [hero, seria, rize, gran, gear, asha, zelevan]) {
     if (!actor.visible) continue;
-    if (battleMotions.some((motion) => motion.actor === actor)) continue;
-    updateCharacterLocomotion(actor, delta);
+    ensurePartyAsset(actor);
+    const animator = actor.userData.animator as CharacterAnimationController | undefined;
+    if (animator) animator.update(delta);
+    else if (!battleMotions.some((motion) => motion.actor === actor)) updateCharacterLocomotion(actor, delta);
   }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
@@ -1797,8 +1904,8 @@ function animate() {
     house.visible = house !== activeHouse;
   });
   const cameraOffset = activeInterior
-    ? new THREE.Vector3(0, 7.2, 6.0)
-    : new THREE.Vector3(4.8, 5.8, 8.2);
+    ? new THREE.Vector3(0, 7.2, 6.0).multiplyScalar(cameraZoom)
+    : new THREE.Vector3(4.5, 5.4, 7.6).multiplyScalar(cameraZoom);
   const desiredCamera = hero.position.clone().add(cameraOffset);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
   const lookTarget = activeInterior
@@ -1886,4 +1993,27 @@ $('hud').hidden = true;
 $('opening').hidden = false;
 renderOpening();
 updateHud();
-animate();
+renderer.setAnimationLoop(animate);
+
+renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  renderer.setAnimationLoop(null);
+  showMessage('3D描画が一時停止しました。端末の状態を確認しています。');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  renderer.setAnimationLoop(animate);
+  showMessage('3D描画を再開しました。');
+});
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
+  renderer.setAnimationLoop(null);
+  residentMixers.forEach((mixer) => {
+    mixer.stopAllAction();
+    mixer.uncacheRoot(mixer.getRoot());
+  });
+  for (const [, actor] of partyAssetActors) disposeCharacter(actor);
+  for (const person of villagers) disposeCharacter(person.group);
+  disposeCharacter(elder);
+  disposeCharacter(king);
+  renderer.dispose();
+});

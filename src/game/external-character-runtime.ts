@@ -1,0 +1,242 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
+
+export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
+export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
+
+const CHARACTER_ASSET_PATH = '/assets/characters';
+// Character GLBs are bundled with Vite's public assets and served by the same
+// Cloudflare Workers static-assets deployment as the game. No external bucket is used.
+// The optimized Leon GLB is committed and validated by the asset build workflow.
+export const CHARACTER_ASSETS_CONFIGURED = true;
+const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
+  leon: 2.42, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
+};
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+let ktx2Loader: KTX2Loader | null = null;
+
+/** Configure GPU-native Basis/KTX2 texture decoding after WebGLRenderer creation. */
+export function configureCharacterAssetLoaders(renderer: THREE.WebGLRenderer): void {
+  if (ktx2Loader) return;
+  ktx2Loader = new KTX2Loader()
+    .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
+    .setWorkerLimit(2)
+    .detectSupport(renderer);
+  loader.setKTX2Loader(ktx2Loader);
+}
+const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
+
+function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
+  if (!CHARACTER_ASSETS_CONFIGURED) return Promise.reject(new Error('Bundled character assets are disabled'));
+  const cached = inFlight.get(id);
+  if (cached) return cached;
+  const request = loader.loadAsync(`${CHARACTER_ASSET_PATH}/${id}.glb`);
+  inFlight.set(id, request);
+  request.catch(() => inFlight.delete(id));
+  return request;
+}
+
+function classifyClip(name: string): CharacterMotion | null {
+  if (/idle|stand|breath/i.test(name)) return 'idle';
+  if (/walk|walking/i.test(name)) return 'walk';
+  if (/run|jog|sprint/i.test(name)) return 'run';
+  if (/attack|slash|cast|skill|punch|kick/i.test(name)) return 'attack';
+  if (/hurt|hit|damage|stagger/i.test(name)) return 'hurt';
+  if (/victory|win|cheer/i.test(name)) return 'victory';
+  return null;
+}
+
+function makeInPlace(clip: THREE.AnimationClip): THREE.AnimationClip {
+  const copy = clip.clone();
+  // Keep exported node names intact: GLTFLoader binds tracks by exact node name.
+  const hips = copy.tracks.find((track) => /(?:^|[.:])(?:mixamorig)?hips\.position$/i.test(track.name));
+  if (hips && hips.values.length >= 3) {
+    const values = hips.values;
+    const x = values[0];
+    const z = values[2];
+    for (let i = 0; i < values.length; i += 3) {
+      values[i] = x;
+      values[i + 2] = z;
+    }
+  }
+  return copy;
+}
+
+function disposeMaterial(material: THREE.Material, textures: Set<THREE.Texture>) {
+  for (const value of Object.values(material)) {
+    if (value instanceof THREE.Texture) textures.add(value);
+  }
+  material.dispose();
+}
+
+export function disposeCharacter(root: THREE.Object3D): void {
+  const animator = root.userData.animator as CharacterAnimationController | undefined;
+  animator?.dispose();
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    geometries.add(mesh.geometry);
+    if (mesh instanceof THREE.SkinnedMesh) skeletons.add(mesh.skeleton);
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+  });
+  geometries.forEach((geometry) => geometry.dispose());
+  skeletons.forEach((skeleton) => skeleton.dispose());
+  materials.forEach((material) => disposeMaterial(material, textures));
+  textures.forEach((texture) => texture.dispose());
+  root.removeFromParent();
+}
+
+export class CharacterAnimationController {
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<CharacterMotion, THREE.AnimationAction>();
+  private active: THREE.AnimationAction | null = null;
+  private lastPosition = new THREE.Vector3();
+  private disposed = false;
+  private oneShotActive = false;
+
+  constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[], private readonly motionRoot: THREE.Object3D = root) {
+    this.mixer = new THREE.AnimationMixer(root);
+    for (const sourceClip of clips) {
+      const motion = classifyClip(sourceClip.name);
+      if (!motion || this.actions.has(motion)) continue;
+      const action = this.mixer.clipAction(makeInPlace(sourceClip));
+      this.actions.set(motion, action);
+    }
+    this.lastPosition.copy(motionRoot.position);
+    this.mixer.addEventListener('finished', (event) => {
+      if (event.action === this.active) {
+        this.oneShotActive = false;
+        this.play('idle');
+      }
+    });
+    this.play('idle', 0);
+  }
+
+  play(motion: CharacterMotion, fadeSeconds = 0.22): void {
+    if (this.disposed) return;
+    const next = this.actions.get(motion)
+      ?? (motion === 'run' ? this.actions.get('walk') : undefined)
+      ?? (motion === 'idle' ? undefined : this.actions.get('idle'));
+    if (!next || next === this.active) return;
+    const oneShot = motion === 'attack' || motion === 'hurt' || motion === 'victory';
+    this.oneShotActive = oneShot;
+    next.reset();
+    next.enabled = true;
+    next.setLoop(oneShot ? THREE.LoopOnce : THREE.LoopRepeat, oneShot ? 1 : Infinity);
+    next.clampWhenFinished = oneShot;
+    next.fadeIn(fadeSeconds).play();
+    if (this.active) this.active.fadeOut(fadeSeconds);
+    this.active = next;
+  }
+
+  update(delta: number): void {
+    if (this.disposed) return;
+    const moved = this.motionRoot.position.distanceToSquared(this.lastPosition) > 0.00002;
+    this.lastPosition.copy(this.motionRoot.position);
+    if (!this.oneShotActive && moved && this.actions.has('walk')) {
+      if (this.active !== this.actions.get('walk')) this.play('walk');
+    } else if (!this.oneShotActive && !moved && this.active === this.actions.get('walk')) {
+      this.play('idle');
+    }
+    this.mixer.update(delta);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    this.actions.clear();
+    this.active = null;
+  }
+}
+
+/** Loads one bundled, rigged GLB into an existing gameplay transform. */
+export async function loadCharacterIntoGroup(
+  id: PartyCharacterId,
+  target: THREE.Group
+): Promise<CharacterAnimationController> {
+  const gltf = await loadGLTF(id);
+  const model = cloneSkinnedModel(gltf.scene);
+  model.name = `${id}_glb`;
+  let hasSkinnedMesh = false;
+  model.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (mesh instanceof THREE.SkinnedMesh) hasSkinnedMesh = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
+  });
+
+  // Reject incomplete exports before replacing the visible local character.
+  const availableClips = gltf.animations;
+  const hasLocomotionClip = availableClips.some((clip) =>
+    /idle|stand|breath|walk|walking/i.test(clip.name)
+  );
+  if (!hasSkinnedMesh) {
+    disposeCharacter(model);
+    throw new Error(`${id}.glb does not contain a skinned mesh`);
+  }
+  if (!hasLocomotionClip) {
+    disposeCharacter(model);
+    throw new Error(`${id}.glb has no named idle or walk animation`);
+  }
+
+  try {
+    // Normalize model scale and ground contact without changing the gameplay root.
+    model.scale.setScalar(1);
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    if (size.y <= 0 || !Number.isFinite(size.y)) {
+      throw new Error(`${id}.glb has invalid bounds`);
+    }
+    model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
+    model.updateMatrixWorld(true);
+    const normalizedBounds = new THREE.Box3().setFromObject(model);
+    model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
+    model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
+    model.position.y -= normalizedBounds.min.y;
+  } catch (error) {
+    disposeCharacter(model);
+    throw error;
+  }
+  // The authored local model remains visible until the external rig is fully
+  // validated. Only now is it safe to attach the GLB and hide the fallback.
+  let animator: CharacterAnimationController;
+  try {
+    animator = new CharacterAnimationController(model, availableClips, target);
+  } catch (error) {
+    disposeCharacter(model);
+    throw error;
+  }
+  target.add(model);
+  for (const child of target.children) {
+    if (child !== model) child.visible = false;
+  }
+  target.userData.animator = animator;
+  target.userData.glbModel = model;
+  return animator;
+}
+
+export function loadPartyCharacters(
+  entries: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]>,
+  onFailure: (id: PartyCharacterId, error: unknown) => void
+): Promise<void> {
+  return Promise.all(entries.map(async ([id, group]) => {
+    try {
+      await loadCharacterIntoGroup(id, group);
+    } catch (error) {
+      onFailure(id, error);
+    }
+  })).then(() => undefined);
+}
