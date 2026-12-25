@@ -1,6 +1,6 @@
 # External character assets on Cloudflare R2
 
-Playable party members, villagers and named story NPC bodies load from externally hosted rigged GLB files. Runtime character bodies are not assembled from Three.js primitives. Profession props and story-specific accessories remain separate scene attachments.
+Playable party members, villagers and named story NPC bodies can load from externally hosted rigged GLB files. The repository retains distinct local character models as an immediate fallback; an external GLB replaces a visible fallback only after its skinned mesh, named locomotion clip and model bounds pass validation. Profession props and story-specific accessories remain separate scene attachments.
 
 ## Recommended setup: Cloudflare-managed r2.dev URL
 
