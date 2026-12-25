@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createMechanicProtagonist } from './mechanic-protagonist';
 
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
 
@@ -133,28 +134,7 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
 }
 
 function leon() {
-  // Leon's swept fringe is deliberately directional; the right pauldron is
-  // larger, while the split tabard and cyan seam stay visible from behind.
-
-  const b = humanoid('leon', { width: 1.02, height: 1.02, depth: 0.95, head: [0.94, 1.08, 0.92], legGap: 0.19, coat: '#263d59', hair: '#20212b', boot: '#202a36' });
-  const { root, metal, gold, hair, arms } = b;
-  // Swept, angular fringe and short rear crest.
-  for (let i = 0; i < 4; i++) capsule(root, 0.075, 0.28, hair, [0.18 - i * 0.1, 2.23 - i * 0.035, 0.16], [1, 1, 0.7], [0, 0, -0.45 + i * 0.16]);
-  part(root, new THREE.BoxGeometry(0.18, 0.42, 0.34), mat('#172333', 0.38, 0.68), [-0.4, 1.52, 0], [1.2, 0.9, 1], [0, 0, -0.12]).name = 'Leon_AsymmetricPauldron';
-  part(root, new THREE.BoxGeometry(0.58, 0.62, 0.12), mat('#172333', 0.32, 0.72), [0, 1.22, 0.25]);
-  part(root, new THREE.BoxGeometry(0.09, 0.52, 0.035), metal, [0.04, 1.24, 0.322], undefined, [0, 0, 0.2]);
-  part(root, new THREE.SphereGeometry(0.22, 10, 8), mat('#172333', 0.32, 0.7), [0.43, 1.56, 0], [1.2, 0.75, 1]);
-  part(root, new THREE.ConeGeometry(0.48, 1.18, 7), mat('#111923'), [0, 0.82, -0.34], [1, 1, 0.42], [-0.12, 0, 0]).name = 'Leon_SplitTabard';
-  part(root, new THREE.BoxGeometry(0.64, 0.1, 0.12), mat('#4b3028'), [0, 0.82, 0.08]);
-  const sword = new THREE.Group();
-  sword.position.set(0.14, -0.5, 0.2);
-  sword.rotation.z = -0.12;
-  arms[1].add(sword);
-  part(sword, new THREE.BoxGeometry(0.075, 1.12, 0.055), mat('#dceeff', 0.2, 0.88), [0, 0.56, 0]).name = 'Leon_CyanSword';
-  part(sword, new THREE.BoxGeometry(0.34, 0.07, 0.1), gold, [0, 0.02, 0]);
-  part(sword, new THREE.CylinderGeometry(0.04, 0.04, 0.26, 8), mat('#49352d'), [0, -0.15, 0]);
-  arms[1].add(sword);
-  return root;
+  return createMechanicProtagonist();
 }
 
 function seria() {
