@@ -4,7 +4,7 @@ Leon is the only externally rigged character in this rollout. Keep the authored 
 
 ## Runtime format
 
-The runtime continues to load standard GLB through Three.js GLTFLoader:
+The runtime loads the approved rig GLB and will load the five matching animation clips through Three.js GLTFLoader:
 - `EXT_meshopt_compression` for geometry, morph targets, and animation keyframes.
 - `KHR_texture_basisu` with KTX2/Basis Universal textures for smaller transfers and GPU-native texture formats.
 - MeshoptDecoder is registered on GLTFLoader.
@@ -13,7 +13,7 @@ The runtime continues to load standard GLB through Three.js GLTFLoader:
 
 ## Prepare the model
 
-1. Put the untouched source file at `public/assets/characters/leon-source.glb`.
+1. Use the committed rig source at `public/assets/characters/source/leon/rig.glb`.
 2. Run `npm run compress:leon`.
 3. The script uses glTF Transform CLI 4.5.1 to optimize the source with Meshopt and KTX2/Basis textures capped at 1024 px.
 4. It writes `public/assets/characters/leon.glb`, reports before/after sizes, and fails if the result exceeds 10 MiB.
@@ -36,4 +36,4 @@ On the Cloudflare PR preview, verify the GLB and `/basis/basis_transcoder.js` re
 
 ## Current limitation
 
-The generated Meshy rig and animation tasks have succeeded, but their actual binary files have not yet been transferred into the repository. Therefore the runtime gate remains disabled and the procedural Leon remains active. Do not enable the GLB runtime or merge until the actual model is downloaded, visually reviewed against the approved design, animation clips are correctly combined/retargeted, compressed, and tested.
+All six source GLBs are committed under `public/assets/characters/source/leon/`. Structural inspection confirms the same 30-node hierarchy and 28-joint skin in every file, with all animation targets matching the rig. The runtime gate remains disabled and the procedural Leon remains active while animation-only clip packaging, compression, visual review, and browser tests are completed.
