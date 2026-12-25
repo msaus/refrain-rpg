@@ -3,11 +3,13 @@ import { dedup, mergeDocuments, prune, unpartition } from '@gltf-transform/funct
 import { mkdir, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
-const root = resolve('public/assets/characters/source/leon');
-const output = resolve(process.argv[2] ?? 'public/assets/characters/leon.glb');
+const characterId = process.argv[2] ?? 'leon';
+const root = resolve('public/assets/characters/source', characterId);
+const output = resolve(process.argv[3] ?? `public/assets/characters/${characterId}-source.glb`);
 const inputs = [
   ['idle', 'Idle'],
   ['walk', 'Walk'],
+  ['run', 'Run'],
   ['attack', 'Attack'],
   ['damage', 'Damage'],
   ['victory', 'Victory'],
@@ -68,8 +70,8 @@ await mkdir(dirname(output), { recursive: true });
 await io.write(output, document);
 
 const info = await stat(output);
-console.log(`Combined Leon GLB: ${(info.size / 1048576).toFixed(2)} MiB`);
+console.log(`Combined ${characterId} GLB: ${(info.size / 1048576).toFixed(2)} MiB`);
 console.log(`Animations: ${document.getRoot().listAnimations().map((a) => a.getName()).join(', ')}`);
 if (document.getRoot().listAnimations().length !== inputs.length) {
-  throw new Error('Combined GLB does not contain all five expected animations.');
+  throw new Error(`Combined GLB for ${characterId} does not contain all six expected animations.`);
 }
