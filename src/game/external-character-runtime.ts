@@ -10,7 +10,7 @@ export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'vic
 const CHARACTER_ASSET_PATH = '/assets/characters';
 // Character GLBs are bundled with Vite's public assets and served by the same
 // Cloudflare Workers static-assets deployment as the game. No external bucket is used.
-// The optimized Leon GLB is committed and validated by the asset build workflow.
+// The generated manifest exposes only verified party GLBs; no external model host is used.
 export const CHARACTER_ASSETS_CONFIGURED = true;
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.42, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
@@ -40,7 +40,7 @@ function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   return request;
 }
 
-function classifyClip(name: string): CharacterMotion | null {
+export function classifyCharacterMotion(name: string): CharacterMotion | null {
   if (/idle|stand|breath/i.test(name)) return 'idle';
   if (/walk|walking/i.test(name)) return 'walk';
   if (/run|jog|sprint/i.test(name)) return 'run';
@@ -48,6 +48,16 @@ function classifyClip(name: string): CharacterMotion | null {
   if (/hurt|hit|damage|stagger/i.test(name)) return 'hurt';
   if (/victory|win|cheer/i.test(name)) return 'victory';
   return null;
+}
+
+export function selectLocomotionMotion(
+  speed: number,
+  hasWalk: boolean,
+  hasRun: boolean
+): 'idle' | 'walk' | 'run' {
+  if (!Number.isFinite(speed) || speed < 0.15) return 'idle';
+  if (speed >= 6.5 && hasRun) return 'run';
+  return hasWalk ? 'walk' : 'idle';
 }
 
 function makeInPlace(clip: THREE.AnimationClip): THREE.AnimationClip {
@@ -105,7 +115,7 @@ export class CharacterAnimationController {
   constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[], private readonly motionRoot: THREE.Object3D = root) {
     this.mixer = new THREE.AnimationMixer(root);
     for (const sourceClip of clips) {
-      const motion = classifyClip(sourceClip.name);
+      const motion = classifyCharacterMotion(sourceClip.name);
       if (!motion || this.actions.has(motion)) continue;
       const action = this.mixer.clipAction(makeInPlace(sourceClip));
       this.actions.set(motion, action);
@@ -139,12 +149,15 @@ export class CharacterAnimationController {
 
   update(delta: number): void {
     if (this.disposed) return;
-    const moved = this.motionRoot.position.distanceToSquared(this.lastPosition) > 0.00002;
+    const dx = this.motionRoot.position.x - this.lastPosition.x;
+    const dz = this.motionRoot.position.z - this.lastPosition.z;
+    const distance = Math.hypot(dx, dz);
+    const speed = delta > 0 ? distance / delta : 0;
     this.lastPosition.copy(this.motionRoot.position);
-    if (!this.oneShotActive && moved && this.actions.has('walk')) {
-      if (this.active !== this.actions.get('walk')) this.play('walk');
-    } else if (!this.oneShotActive && !moved && this.active === this.actions.get('walk')) {
-      this.play('idle');
+    if (!this.oneShotActive) {
+      const motion = selectLocomotionMotion(speed, this.actions.has('walk'), this.actions.has('run'));
+      const next = this.actions.get(motion);
+      if (this.active !== next) this.play(motion);
     }
     this.mixer.update(delta);
   }
@@ -234,9 +247,61 @@ export function loadPartyCharacters(
 ): Promise<void> {
   return Promise.all(entries.map(async ([id, group]) => {
     try {
-      await loadCharacterIntoGroup(id, group);
+      if (id === 'gear') await loadStaticCharacterIntoGroup(id, group);
+      else await loadCharacterIntoGroup(id, group);
     } catch (error) {
       onFailure(id, error);
     }
   })).then(() => undefined);
+}
+
+
+/** Loads the non-humanoid Gear model while retaining procedural chassis motion. */
+export async function loadStaticCharacterIntoGroup(
+  id: 'gear',
+  target: THREE.Group
+): Promise<THREE.Object3D> {
+  const gltf = await loadGLTF(id);
+  const model = cloneSkinnedModel(gltf.scene);
+  model.name = `${id}_glb`;
+  let hasMesh = false;
+  model.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    hasMesh = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
+  });
+  if (!hasMesh) {
+    disposeCharacter(model);
+    throw new Error(`${id}.glb does not contain renderable geometry`);
+  }
+
+  try {
+    model.scale.setScalar(1);
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    if (size.y <= 0 || !Number.isFinite(size.y)) {
+      throw new Error(`${id}.glb has invalid bounds`);
+    }
+    model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
+    model.updateMatrixWorld(true);
+    const normalizedBounds = new THREE.Box3().setFromObject(model);
+    model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
+    model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
+    model.position.y -= normalizedBounds.min.y;
+    model.userData.baseY = model.position.y;
+  } catch (error) {
+    disposeCharacter(model);
+    throw error;
+  }
+
+  target.add(model);
+  for (const child of target.children) {
+    if (child !== model) child.visible = false;
+  }
+  target.userData.glbModel = model;
+  return model;
 }

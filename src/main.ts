@@ -6,7 +6,8 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -936,13 +937,15 @@ function ensurePartyAsset(actor: THREE.Group): void {
   const entry = partyAssetActors.find(([, group]) => group === actor);
   if (!entry) return;
   const [id] = entry;
-  // External production is intentionally limited to Leon until his asset is approved.
-  if (id !== 'leon') return;
+  if (!isBundledCharacterAsset(id)) return;
   partyAssetAttempted.add(actor);
   partyAssetLoading.add(actor);
-  // Load only when a party member becomes visible to avoid downloading all
-  // seven full-resolution rigs into iPhone memory at the opening scene.
-  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
+  // Load only when a party member becomes visible to avoid downloading every
+  // full-resolution rig into iPhone memory at the opening scene.
+  const load = isStaticCharacterAsset(id)
+    ? loadStaticCharacterIntoGroup(id, actor)
+    : loadCharacterIntoGroup(id, actor);
+  void load.catch((error: unknown) => {
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;
@@ -988,8 +991,8 @@ const villagers = [
   };
 });
 
-// Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
-// as a safe fallback until both GLBs have loaded; no third-party runtime requests.
+// Load the CC0 Quaternius humanoid models used by village residents. Party members
+// use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
@@ -1073,8 +1076,7 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    // Leon is the only externally hosted character until the user approves his asset.
-    // Keep all NPCs on bundled local GLBs; character assets are served from the same Worker origin.
+    // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return Promise.all([
@@ -1910,8 +1912,20 @@ function animate() {
     if (!actor.visible) continue;
     ensurePartyAsset(actor);
     const animator = actor.userData.animator as CharacterAnimationController | undefined;
-    if (animator) animator.update(delta);
-    else if (!battleMotions.some((motion) => motion.actor === actor)) updateCharacterLocomotion(actor, delta);
+    if (animator) {
+      animator.update(delta);
+    } else if (!battleMotions.some((motion) => motion.actor === actor)) {
+      const moving = updateCharacterLocomotion(actor, delta);
+      if (actor === gear && actor.userData.glbModel) {
+        const model = actor.userData.glbModel as THREE.Object3D;
+        const baseY = Number(model.userData.baseY ?? 0);
+        const phase = time * (moving ? 7.2 : 1.3);
+        model.position.y = baseY + (moving
+          ? 0.045 + Math.abs(Math.sin(phase)) * 0.035
+          : Math.sin(phase) * 0.012);
+        model.rotation.z = moving ? Math.sin(phase) * 0.05 : Math.sin(phase) * 0.012;
+      }
+    }
   }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
