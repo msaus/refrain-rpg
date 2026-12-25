@@ -103,9 +103,9 @@ function leon() {
   part(root, new THREE.ConeGeometry(0.48, 1.18, 7), mat('#111923'), [0, 0.82, -0.34], [1, 1, 0.42], [-0.12, 0, 0]);
   part(root, new THREE.BoxGeometry(0.64, 0.1, 0.12), mat('#4b3028'), [0, 0.82, 0.08]);
   const sword = new THREE.Group();
-  sword.position.set(0.53, 0.95, 0.18);
+  sword.position.set(0.14, -0.5, 0.2);
   sword.rotation.z = -0.12;
-  root.add(sword);
+  arms[1].add(sword);
   part(sword, new THREE.BoxGeometry(0.075, 1.12, 0.055), mat('#dceeff', 0.2, 0.88), [0, 0.56, 0]);
   part(sword, new THREE.BoxGeometry(0.34, 0.07, 0.1), gold, [0, 0.02, 0]);
   part(sword, new THREE.CylinderGeometry(0.04, 0.04, 0.26, 8), mat('#49352d'), [0, -0.15, 0]);
@@ -192,9 +192,9 @@ function asha() {
   part(root, new THREE.BoxGeometry(0.14, 0.48, 0.14), mat('#a65f3d'), [0.24, 0.42, 0.08]);
   for (const side of [-1, 1]) {
     const dagger = new THREE.Group();
-    dagger.position.set(side * 0.5, 0.78, 0.25);
+    dagger.position.set(0, -0.62, 0.22);
     dagger.rotation.z = side * -0.18;
-    root.add(dagger);
+    arms[side === -1 ? 0 : 1].add(dagger);
     part(dagger, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 6), mat('#4a4935'), [0, 0, 0]);
     part(dagger, new THREE.ConeGeometry(0.075, 0.48, 5), mat('#d8d0b8', 0.3, 0.68), [0, 0.34, 0], undefined, [Math.PI, 0, 0]);
     arms[side === -1 ? 0 : 1].add(dagger);
