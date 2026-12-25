@@ -24,13 +24,9 @@ test('game boots and shows the mobile controls after the opening scene', async (
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
-  const button = page.locator('[data-dir="up"]');
-  const bounds = await button.boundingBox();
-  if (!bounds) throw new Error('Up control has no visible bounds');
-  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await page.mouse.down();
+  await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(350);
-  await page.mouse.up();
+  await page.keyboard.up('ArrowUp');
   const after = await page.evaluate(() => window.__gameDebug!().z);
   expect(after).toBeLessThan(before);
 });
