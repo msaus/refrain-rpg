@@ -1242,8 +1242,11 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' = 'forest';
+let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' = 'forest';
 let battleTurn = 0;
+function getActiveEnemy(): THREE.Group {
+  return battlePurpose === 'underground-guardian' ? ruinGuardian : forestBeast;
+}
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
 let enemyLunge = 0;
@@ -1253,7 +1256,7 @@ type HitEffect = { group: THREE.Group; age: number; duration: number; materials:
 const hitEffects: HitEffect[] = [];
 function spawnHitEffect() {
   const group = new THREE.Group();
-  group.position.copy(forestBeast.position).add(new THREE.Vector3(0, 1.25, 0.65));
+  group.position.copy(getActiveEnemy().position).add(new THREE.Vector3(0, 1.25, 0.65));
   group.rotation.y = -0.45 + battleTurn * 0.31;
   const slashMaterial = new THREE.MeshBasicMaterial({ color: '#d9fbff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const slash = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.075, 8, 32, Math.PI * 1.45), slashMaterial);
@@ -1499,6 +1502,20 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'royal-ruins') {
+    const nearAltar = hero.position.distanceTo(ruinsAltarPosition) < 3.8;
+    const nearSeal = ruinSealActors.some((seal) => hero.position.distanceTo(seal.group.position) < 3.2);
+    const nearGuardian = hero.position.distanceTo(ruinGuardianPosition) < 4.5;
+    const nearRecording = hero.position.distanceTo(recordingCrystalPosition) < 3.8;
+    const nearExit = hero.position.distanceTo(ruinExitPosition) < 3.8;
+    const label = state.chapterStage === 9 && nearAltar ? '中央祭壇を調べる'
+      : state.chapterStage === 10 && nearSeal ? '封印を起動する'
+      : state.chapterStage === 11 && nearGuardian ? '守護者に挑む'
+      : state.chapterStage === 12 && nearRecording ? '王妃の記録を再生する'
+      : state.chapterStage === 13 && nearExit ? '時環で王都へ戻る' : '遺跡を調べる';
+    $('interact').textContent = label;
+    return;
+  }
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
@@ -1508,12 +1525,11 @@ function updateInteractLabel() {
   const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
-
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('objective').textContent = [
+  const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
     '遺跡の紫色の結晶に近づいて「調べる」',
@@ -1522,17 +1538,30 @@ function updateHud() {
     '王都の鍛冶場にいるグランに近づいて「話す」',
     '時環の前で3人の力を試そう',
     '時環を調べて次の時代へ',
-    '第1章クリア'
-  ][state.chapterStage];
+    '第1章クリア。時環から王妃の地下遺跡へ進もう',
+    '王妃の地下遺跡の中央祭壇を調べる',
+    '中央祭壇で封印の順序を確認する',
+    '月 → 太陽 → 星の順に3つの封印を起動する',
+    '王妃の封印守護者を倒す',
+    '王妃の記録結晶を再生する',
+    '第2章クリア。入口の時環から王都へ戻る'
+  ];
+  $('objective').textContent = objectives[state.chapterStage] ?? '時代の記録を確認する';
   updateInteractLabel();
-  forestMarker.group.visible = state.chapterStage === 1;
-  ruinMarker.group.visible = state.chapterStage === 2;
-  rize.visible = state.chapterStage >= 3;
-  king.visible = state.chapterStage >= 4;
-  kingCourt.visible = state.chapterStage >= 4;
-  royalTown.visible = state.chapterStage >= 4;
-  gran.visible = state.chapterStage >= 5;
-  smithAnvil.visible = state.chapterStage >= 4;
+  const inVillage = state.mapId === 'village';
+  forestMarker.group.visible = inVillage && state.chapterStage === 1;
+  ruinMarker.group.visible = inVillage && state.chapterStage === 2;
+  rize.visible = inVillage && state.chapterStage >= 3;
+  king.visible = inVillage && state.chapterStage >= 4;
+  kingCourt.visible = inVillage && state.chapterStage >= 4;
+  royalTown.visible = inVillage && state.chapterStage >= 4;
+  gran.visible = inVillage && state.chapterStage >= 5;
+  smithAnvil.visible = inVillage && state.chapterStage >= 4;
+  ruinSealActors.forEach((seal, index) => {
+    const material = seal.crystal.material as THREE.MeshStandardMaterial;
+    material.emissiveIntensity = index < state.ruinSeals ? 2.4 : 0.55;
+  });
+  ruinDoor.visible = state.ruinSeals < 3;
 }
 let openingIndex = 0;
 let openingTransitioning = false;
@@ -1609,6 +1638,7 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
+  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
@@ -1625,7 +1655,70 @@ function interact() {
     return;
   }
   if (forestBattle) {
-    showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
+    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    return;
+  }
+  if (state.mapId === 'royal-ruins') {
+    if (state.chapterStage === 9 && hero.position.distanceTo(ruinsAltarPosition) < 3.8) {
+      state = { ...state, chapterStage: 10, ruinSeals: 0 };
+      showDialogue([
+        { speaker: 'レオン', text: '王家の紋章が刻まれた祭壇だ。三つの封印が、まだ眠っている。' },
+        { speaker: 'セリア', text: '記録の断片が流れてくる……月、太陽、星。その順に触れれば道が開くみたい。' },
+        { speaker: 'グラン', text: '順番を違えれば封印が戻る。慎重に進もう。' }
+      ]);
+    } else if (state.chapterStage === 10) {
+      const seal = ruinSealActors.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.2);
+      if (!seal) {
+        showMessage('三つの封印を調べよう。月、太陽、星の順だ。');
+      } else {
+        const result = advanceRuinPuzzle(state.ruinSeals, seal.id);
+        state = { ...state, ruinSeals: result.progress, ...(result.complete ? { chapterStage: 11 } : {}) };
+        updateHud();
+        if (!result.correct) {
+          showMessage('封印が低く唸り、光が消えた。順番が違うようだ。月の封印からやり直そう。');
+        } else if (result.complete) {
+          showDialogue([
+            { speaker: 'セリア', text: '三つの光がつながった……封印が解けていく！' },
+            { speaker: 'グラン', text: '奥の扉が開いた。気を抜くな、強い守護者がいるはずだ。' }
+          ]);
+        } else {
+          showMessage(`${seal.id === 'moon' ? '月' : seal.id === 'sun' ? '太陽' : '星'}の封印が灯った。次の封印を探そう。`);
+        }
+      }
+    } else if (state.chapterStage === 11 && hero.position.distanceTo(ruinGuardianPosition) < 4.5) {
+      forestBattle = true;
+      battlePurpose = 'underground-guardian';
+      battleTurn = 0;
+      enemyMaxHp = 180;
+      enemyHp = enemyMaxHp;
+      ruinGuardian.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'グラン', text: '王妃の紋章を守る石像……目を覚ましたぞ！' },
+        { speaker: 'レオン', text: 'ここを通らなければ、王妃の記録には届かない。みんな、構えて！' }
+      ]);
+    } else if (state.chapterStage === 12 && hero.position.distanceTo(recordingCrystalPosition) < 3.8) {
+      state = { ...state, chapterStage: 13 };
+      showDialogue([
+        { speaker: '王妃の記録', text: 'この記録を見つけた者へ。時の扉を開いてはなりません。あれは未来を救う扉ではなく、すべての時代を呑み込む傷です。' },
+        { speaker: '王妃の記録', text: '最初の時代の水源に、時環の起点が眠っています。騎士団の紋章を持つ者よ、原初の地へ向かう準備を。' },
+        { speaker: 'セリア', text: '王妃は、私に何かを託したわけじゃない。これはこの世界に残された警告……私自身の答えは、自分で見つける。' },
+        { speaker: 'レオン', text: 'ああ。記録を持ち帰って王に伝えよう。次は、最初の時代だ。' }
+      ]);
+    } else if (state.chapterStage === 13 && hero.position.distanceTo(ruinExitPosition) < 3.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('王都へ戻った。王妃の警告を胸に、次の時代へ進む準備が整った。第2章クリア！');
+    } else {
+      showMessage('遺跡の壁面には、王家と時環を結ぶ古い記録が刻まれている。');
+    }
+    updateHud();
     return;
   }
   if (state.chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8) {
@@ -1644,8 +1737,8 @@ function interact() {
     forestBeast.visible = true;
     $('battle-action').hidden = false;
     $('seria-skill').hidden = false;
-    $('gran-skill').hidden = state.chapterStage < 5;
-    $('combo-skill').hidden = state.chapterStage < 5;
+    $('gran-skill').hidden = true;
+    $('combo-skill').hidden = true;
     $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
@@ -1687,7 +1780,6 @@ function interact() {
     battleTurn = 0;
     enemyMaxHp = 150;
     enemyHp = enemyMaxHp;
-    battleTurn = 0;
     forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
     forestBeast.visible = true;
     $('battle-action').hidden = false;
@@ -1700,21 +1792,31 @@ function interact() {
     showDialogue([
       { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
       { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
-    ]); 
+    ]);
   } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
+  } else if (state.chapterStage === 8 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'royal-ruins', x: 106, z: 0, chapterStage: 9, ruinSeals: 0 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('royal-ruins');
+    showDialogue([
+      { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
+      { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
+      { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 13 && hero.position.distanceTo(portalPosition) < 5) {
+    showMessage('第2章は完了している。次の時代へ続く時環は、まだ安定していない。');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
     showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
-    showMessage(target);
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '時環の向こうへ進もう'][state.chapterStage];
+    showMessage(target ?? 'この場所には、まだ調べられるものはない。');
   }
   updateHud();
 }
-
 $('zoom-in').addEventListener('click', () => changeCameraZoom(-0.12));
 $('zoom-out').addEventListener('click', () => changeCameraZoom(0.12));
 
@@ -1789,7 +1891,7 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
 function finishBattle() {
   if (enemyHp > 0) return false;
   forestBattle = false;
-  forestBeast.visible = false;
+  getActiveEnemy().visible = false;
   $('battle-action').hidden = true;
   $('seria-skill').hidden = true;
   $('gran-skill').hidden = true;
@@ -1798,12 +1900,19 @@ function finishBattle() {
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
     showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
-  } else {
+  } else if (battlePurpose === 'party-trial') {
     state = { ...state, chapterStage: 7, memory: 4 };
     showDialogue([
       { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
       { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
       { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]);
+  } else {
+    state = { ...state, chapterStage: 12 };
+    showDialogue([
+      { speaker: 'グラン', text: '守護者が崩れた……王妃の記録結晶が姿を現したぞ。' },
+      { speaker: 'レオン', text: '王妃は何を封じたんだ？ 記録を確かめよう。' },
+      { speaker: 'セリア', text: 'この遺跡に残された声を、最後まで聞き届けたい。' }
     ]);
   }
   updateHud();
@@ -1819,6 +1928,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
   state = result.state;
   const currentIntent = getEnemyIntent(battleTurn);
+  const enemy = getActiveEnemy();
   animatePartyAction(action);
   let damage = 0;
   let message = '';
@@ -1838,7 +1948,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
   enemyHp = Math.max(0, enemyHp - damage);
   if (damage > 0) spawnHitEffect();
-  forestBeast.rotation.y += 0.28;
+  enemy.rotation.y += 0.28;
   if (finishBattle()) return;
 
   const enemyTurn = resolveEnemyIntent(currentIntent, {
@@ -1849,7 +1959,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
     state = { ...state, hp: Math.max(1, state.hp - enemyTurn.damage) };
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
-    enemyLungeOrigin = forestBeast.position.clone();
+    enemyLungeOrigin = enemy.position.clone();
   }
   battleTurn += 1;
   updateEnemyHud();
