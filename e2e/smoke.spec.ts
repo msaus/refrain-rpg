@@ -404,3 +404,50 @@ test('Chapter 7 restores ORA memory and reveals the Conductor in the ultra-futur
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(52);
   await expect(page.locator('#objective')).toContainText('第7章クリア');
 });
+test('Chapter 8 reveals the Queen memory and the origin of Celia’s pendant', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 52, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 7, futureData: 7, queenSeals: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('queen-era');
+
+  const palace = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'queen-era', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 7, futureData: 7 };
+  await interactFromSave({ ...palace, x: 716, z: -3, chapterStage: 53, queenSeals: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(54);
+  await interactFromSave({ ...palace, x: 708, z: -9, chapterStage: 54, queenSeals: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(55);
+  await interactFromSave({ ...palace, x: 708, z: -9, chapterStage: 55, queenSeals: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(56);
+
+  await interactFromSave({ ...palace, x: 700, z: -17, chapterStage: 56, queenSeals: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().queenSeals)).toBe(1);
+  await interactFromSave({ ...palace, x: 714, z: -14, chapterStage: 56, queenSeals: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().queenSeals)).toBe(3);
+  await interactFromSave({ ...palace, x: 728, z: -24, chapterStage: 56, queenSeals: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(57);
+
+  await interactFromSave({ ...palace, x: 716, z: -26, chapterStage: 57, queenSeals: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('誓約の守護者');
+  await dismissDialogue();
+  await page.locator('#combo-skill').click();
+  await page.locator('#combo-skill').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(58);
+
+  await interactFromSave({ ...palace, x: 716, z: -31, chapterStage: 58, queenSeals: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(59);
+  await interactFromSave({ ...palace, x: 716, z: 14, chapterStage: 59, queenSeals: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(60);
+  await expect(page.locator('#objective')).toContainText('第8章クリア');
+});
