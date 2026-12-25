@@ -5,6 +5,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
+import { loadPartyCharacters, type CharacterAnimationController } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -838,6 +839,18 @@ rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
 
+const partyAnimationActors: ReadonlyArray<readonly [ 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan', THREE.Group ]> = [
+  ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
+  ['gear', gear], ['asha', asha], ['zelevan', zelevan]
+];
+// GLBs are fetched directly from the configured Cloudflare R2 public domain.
+// A failed request leaves the character root empty and reports the missing asset;
+// no primitive character is substituted.
+void loadPartyCharacters(partyAnimationActors, (id, error) => {
+  console.error(`Failed to load external character asset: ${id}`, error);
+  showMessage(`${id}.glb を読み込めませんでした。アセットURLとR2のCORS設定を確認してください。`);
+});
+
 // A compact royal audience terrace on the eastern edge of the knight-era village.
 // The king is a distinct NPC; his reaction to Seria raises a question, not an answer.
 const kingCourt = new THREE.Group();
@@ -1556,6 +1569,9 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : hero;
   const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
   battleMotions.push({ actor, action: motion, elapsed: 0, duration: motion === 'combo' ? 0.9 : 0.62, origin: actor.position.clone() });
+  const animator = actor.userData.animator as CharacterAnimationController | undefined;
+  animator?.play(action === 'seria' ? 'attack' : 'attack');
+
   if (action === 'combo') {
     battleMotions.push({ actor: seria, action: 'combo', elapsed: 0, duration: 0.9, origin: seria.position.clone() });
     battleMotions.push({ actor: gran, action: 'combo', elapsed: 0, duration: 0.9, origin: gran.position.clone() });
@@ -1685,7 +1701,6 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 };
 
 function animate() {
-  requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
   autosaveElapsed += delta;
@@ -1780,8 +1795,9 @@ function animate() {
   // protagonist's input, so they naturally ease in/out as they catch up.
   for (const actor of [hero, seria, rize, gran, gear, asha, zelevan]) {
     if (!actor.visible) continue;
-    if (battleMotions.some((motion) => motion.actor === actor)) continue;
-    updateCharacterLocomotion(actor, delta);
+    const animator = actor.userData.animator as CharacterAnimationController | undefined;
+    if (animator) animator.update(delta);
+    else if (!battleMotions.some((motion) => motion.actor === actor)) updateCharacterLocomotion(actor, delta);
   }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
@@ -1880,4 +1896,4 @@ $('hud').hidden = true;
 $('opening').hidden = false;
 renderOpening();
 updateHud();
-animate();
+renderer.setAnimationLoop(animate);
