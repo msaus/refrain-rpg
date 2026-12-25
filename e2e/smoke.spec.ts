@@ -63,3 +63,15 @@ test('mobile dialogue stays above the action controls', async ({ page }) => {
     expect(dialogue!.y + dialogue!.height).toBeLessThanOrEqual(actions!.y - 1);
   }
 });
+
+test('bundled NPC GLB assets load without an R2 bucket', async ({ page }) => {
+  const failedAssets: string[] = [];
+  page.on('response', (response) => {
+    if (response.url().includes('/assets/characters/') && response.status() >= 400) {
+      failedAssets.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  await page.goto('/');
+  await page.waitForTimeout(1600);
+  expect(failedAssets).toEqual([]);
+});
