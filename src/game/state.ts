@@ -28,17 +28,40 @@ export function useSkill(state: GameState, cost = 10): { state: GameState; ok: b
   return { state: { ...state, mp: state.mp - cost }, ok: true };
 }
 export function serializeState(state: GameState): string { return JSON.stringify(state); }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
 export function deserializeState(raw: string): GameState {
-  const parsed: unknown = JSON.parse(raw);
-  if (!parsed || typeof parsed !== 'object') throw new Error('Invalid save data');
-  const p = parsed as Partial<GameState>;
-  const valid = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
-  if (![p.x,p.z,p.hp,p.mp,p.memory,p.chapterStage].every(valid)) throw new Error('Invalid save data');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('Invalid save data');
+  }
+  if (!isRecord(parsed)) throw new Error('Invalid save data');
+
+  const requiredNumbers = ['x', 'z', 'hp', 'mp', 'memory', 'chapterStage'] as const;
+  if (!requiredNumbers.every((key) => isFiniteNumber(parsed[key]))) {
+    throw new Error('Invalid save data');
+  }
+  if (parsed.dialogueOpen !== undefined && typeof parsed.dialogueOpen !== 'boolean') {
+    throw new Error('Invalid save data');
+  }
+  if (parsed.savedAt !== undefined && !isFiniteNumber(parsed.savedAt)) {
+    throw new Error('Invalid save data');
+  }
+
   return {
-    x: clamp(p.x!, -22, 22), z: clamp(p.z!, -30, 20),
-    hp: clamp(p.hp!, 0, 100), mp: clamp(p.mp!, 0, 30),
-    memory: clamp(Math.floor(p.memory!), 0, 4),
-    chapterStage: clamp(Math.floor(p.chapterStage!), 0, 8),
-    dialogueOpen: Boolean(p.dialogueOpen)
+    x: clamp(parsed.x as number, -22, 22),
+    z: clamp(parsed.z as number, -30, 20),
+    hp: clamp(parsed.hp as number, 0, 100),
+    mp: clamp(parsed.mp as number, 0, 30),
+    memory: clamp(Math.floor(parsed.memory as number), 0, 4),
+    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 8),
+    dialogueOpen: parsed.dialogueOpen === true,
+    ...(parsed.savedAt === undefined ? {} : { savedAt: parsed.savedAt as number })
   };
 }
