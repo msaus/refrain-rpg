@@ -27,3 +27,9 @@
 - Run typecheck, unit tests, build, and Playwright Chromium/WebKit.
 - Fix all failures, review mobile HUD, map isolation, save migration, and chapter continuity.
 - Open PR against main, merge only when all CI checks pass and Chapter 3 is integrated.
+
+## Execution status
+
+- [x] Chapter 4 map, Rize reunion, archive relay puzzle, and sentinel battle implementation committed.
+- [x] Unit and Playwright acceptance coverage authored.
+- [ ] CI verification and review of the exact PR head.
