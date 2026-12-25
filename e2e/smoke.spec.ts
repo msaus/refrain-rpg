@@ -261,3 +261,51 @@ test('Chapter 4 returns Rize to the civilization archive and recovers the time-g
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(28);
   await expect(page.locator('#objective')).toContainText('第4章クリア');
 });
+test('Chapter 5 recruits Gear, restores the ruined generator, and returns to the village', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.locator('#dialogue-next').click();
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 28, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('collapsed');
+
+  const future = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'collapsed', ruinSeals: 3, waterRunes: 7, archiveData: 7 };
+  await interactFromSave({ ...future, x: 416, z: -3, chapterStage: 29, powerCells: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(30);
+  await interactFromSave({ ...future, x: 408, z: -9, chapterStage: 30, powerCells: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(31);
+
+  await interactFromSave({ ...future, x: 400, z: -17, chapterStage: 32, powerCells: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().powerCells)).toBe(1);
+  await interactFromSave({ ...future, x: 414, z: -15, chapterStage: 32, powerCells: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().powerCells)).toBe(3);
+  await interactFromSave({ ...future, x: 422, z: -24, chapterStage: 32, powerCells: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(33);
+
+  await interactFromSave({ ...future, x: 414, z: -26, hp: 60, chapterStage: 33, powerCells: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('暴走制御兵器');
+  await expect(page.locator('#gear-skill')).toBeVisible();
+  await dismissDialogue();
+  await page.locator('#gear-skill').click();
+  await expect(page.locator('#hp')).toHaveText('72');
+  await page.locator('#combo-skill').click();
+  await page.locator('#battle-action').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(34);
+
+  await interactFromSave({ ...future, x: 414, z: -31, chapterStage: 34, powerCells: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(35);
+  await interactFromSave({ ...future, x: 414, z: 14, chapterStage: 35, powerCells: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(36);
+  await expect(page.locator('#objective')).toContainText('第5章クリア');
+});
