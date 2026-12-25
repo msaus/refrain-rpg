@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 
-const mat = (color: string, roughness = 0.76, metalness = 0.04) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const mat = (color: string, roughness = 0.7, metalness = 0.05, emissive?: string) =>
+  new THREE.MeshStandardMaterial({
+    color, roughness, metalness,
+    ...(emissive ? { emissive: new THREE.Color(emissive), emissiveIntensity: 1.15 } : {})
+  });
 
-function part(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material,
+function part(
+  parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material,
   name: string, position: [number, number, number], scale?: [number, number, number],
-  rotation?: [number, number, number]) {
+  rotation?: [number, number, number]
+) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.position.set(...position);
@@ -17,150 +22,200 @@ function part(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: 
   return mesh;
 }
 
-function capsule(parent: THREE.Object3D, name: string, radius: number, length: number,
+function capsule(
+  parent: THREE.Object3D, name: string, radius: number, length: number,
   material: THREE.Material, position: [number, number, number],
-  rotation: [number, number, number] = [0, 0, 0]) {
-  return part(parent, new THREE.CapsuleGeometry(radius, length, 6, 12), material, name, position,
-    [1, 1, 1], rotation);
+  scale: [number, number, number] = [1, 1, 1],
+  rotation: [number, number, number] = [0, 0, 0]
+) {
+  return part(parent, new THREE.CapsuleGeometry(radius, length, 8, 16),
+    material, name, position, scale, rotation);
 }
 
-/** Detailed Leon model v2. Keeps the existing walkArms/walkLegs pivot contract. */
+/**
+ * Leon's future-knight design. Keep walkArms/walkLegs as stable animation pivots.
+ * The silhouette is an athletic young swordfighter, not a mechanic or tinkerer.
+ */
 export function createLeonV2Protagonist(): THREE.Group {
   const root = new THREE.Group();
   root.name = 'Party_leon';
   root.userData.characterId = 'leon';
-  root.userData.design = 'leon-v2-steampunk-mechanic';
+  root.userData.design = 'leon-future-knight';
+  root.userData.assetVersion = '3.0';
 
-  const skin = mat('#e8b995'), hair = mat('#70452e'), hairHi = mat('#895638');
-  const teal = mat('#174f4f'), tealHi = mat('#397d79'), cream = mat('#e8ddc4');
-  const leather = mat('#70472f'), leatherHi = mat('#96643e');
-  const pants = mat('#49352e'), boot = mat('#65432f');
-  const brass = mat('#bd914c', .38, .68), steel = mat('#9ba8a5', .32, .72);
-  const cyan = mat('#43cbd0', .24, .78), white = mat('#fff4e5', .3);
-  const iris = mat('#a66b35', .28), pupil = mat('#241b16', .2);
+  const skin = mat('#e8bd9f', .82);
+  const hair = mat('#242833', .78);
+  const hairLight = mat('#3b4350', .7);
+  const undersuit = mat('#111e2c', .78);
+  const navy = mat('#203b57', .55);
+  const navyLight = mat('#345d7e', .48);
+  const cloth = mat('#183e63', .9);
+  const leather = mat('#49382f', .88);
+  const leatherLight = mat('#725443', .78);
+  const steel = mat('#aab8c5', .3, .82);
+  const steelLight = mat('#e0e7ec', .24, .86);
+  const darkSteel = mat('#53697c', .36, .78);
+  const cyan = mat('#8beaff', .22, .68, '#48d9ff');
+  const cyanGlow = mat('#53d8ff', .18, .45, '#39cfff');
+  const eyeWhite = mat('#fff5e9', .3);
+  const iris = mat('#527f9b', .3);
+  const pupil = mat('#17202a', .22);
 
+  // Legs: narrow, athletic silhouette with articulated knee and shin armor.
   const legs: THREE.Group[] = [];
   for (const side of [-1, 1]) {
     const leg = new THREE.Group();
     leg.name = side < 0 ? 'Leon_LeftLeg' : 'Leon_RightLeg';
     leg.position.set(side * .19, .86, 0);
     root.add(leg);
-    capsule(leg, 'TailoredTrouser', .145, .56, pants, [0, -.34, 0]);
-    part(leg, new THREE.SphereGeometry(.16, 12, 10), pants, 'KneeFold', [0, -.54, .015], [1, .7, 1]);
-    part(leg, new THREE.BoxGeometry(.31, .16, .34), leatherHi, 'BootCuff', [0, -.66, 0]);
-    part(leg, new THREE.BoxGeometry(.31, .18, .46), boot, 'LeatherBoot', [0, -.79, .10]);
-    part(leg, new THREE.BoxGeometry(.33, .065, .48), mat('#342720'), 'BootSole', [0, -.89, .11]);
-    part(leg, new THREE.BoxGeometry(.23, .07, .035), brass, 'BootBuckle', [0, -.66, .19]);
-    for (let i = 0; i < 4; i++) {
-      part(leg, new THREE.BoxGeometry(.17, .018, .02), cream, 'BootLace_' + i,
-        [0, -.70 - i * .045, .235], undefined, [0, 0, i % 2 ? .16 : -.16]);
-    }
+    capsule(leg, 'NavyTrousers', .135, .58, undersuit, [0, -.34, 0]);
+    part(leg, new THREE.SphereGeometry(.145, 16, 12), navy, 'KneeGuard',
+      [0, -.57, .055], [1, .72, .55]);
+    part(leg, new THREE.BoxGeometry(.22, .31, .09), steel, 'ShinPlate',
+      [0, -.73, .105], undefined, [side * -.04, 0, side * -.025]);
+    part(leg, new THREE.BoxGeometry(.24, .035, .025), cyanGlow, 'ShinLight',
+      [0, -.66, .158]);
+    part(leg, new THREE.BoxGeometry(.29, .13, .34), leather, 'BootUpper', [0, -.78, .055]);
+    part(leg, new THREE.BoxGeometry(.31, .065, .39), undersuit, 'BootSole', [0, -.88, .09]);
+    part(leg, new THREE.BoxGeometry(.16, .035, .025), steel, 'BootFastener', [0, -.76, .23]);
     legs.push(leg);
   }
 
-  // Layered shirt, short jacket, asymmetric shoulder armor and crossing harness.
-  capsule(root, 'Torso', .29, .53, teal, [0, 1.43, 0]);
-  capsule(root, 'CreamShirt', .25, .49, cream, [0, 1.43, 0]);
-  part(root, new THREE.BoxGeometry(.68, .69, .42), teal, 'ShortTealJacket', [0, 1.43, 0]);
-  part(root, new THREE.BoxGeometry(.17, .60, .035), cream, 'OpenShirtPanel', [0, 1.43, .224]);
-  for (const side of [-1, 1]) {
-    part(root, new THREE.BoxGeometry(.29, .22, .30), leather, side < 0 ? 'Leon_AsymmetricPauldron' : 'ShoulderPatch',
-      [side * .34, 1.74, 0], undefined, [0, 0, side * -.12]);
-    for (let i = 0; i < 3; i++) {
-      part(root, new THREE.SphereGeometry(.025, 8, 6), brass, 'PauldronRivet',
-        [side * .34, 1.68 + i * .055, .16]);
-    }
-    capsule(root, 'JacketSleeve', .105, .35, tealHi, [side * .43, 1.57, 0], [0, 0, side * Math.PI / 2]);
-    part(root, new THREE.BoxGeometry(.20, .11, .19), cream, 'RolledCuff', [side * .55, 1.38, 0]);
+  // Core suit and layered navy chest silhouette.
+  capsule(root, 'Torso', .29, .56, undersuit, [0, 1.43, 0], [1.04, 1, .88]);
+  part(root, new THREE.BoxGeometry(.64, .66, .37), navy, 'FutureKnightBreastplate',
+    [0, 1.46, .005]);
+  part(root, new THREE.BoxGeometry(.48, .11, .39), navyLight, 'CollarArmor',
+    [0, 1.79, .015], undefined, [.08, 0, 0]);
+  part(root, new THREE.BoxGeometry(.16, .48, .025), undersuit, 'CenterTorsoSeam',
+    [-.02, 1.45, .205]);
+
+  // Diagonal silver chest plate: unmistakable signature line across the torso.
+  const chestPlate = part(root, new THREE.BoxGeometry(.53, .17, .075), steelLight,
+    'Leon_DiagonalChestPlate', [-.015, 1.55, .235], undefined, [0, 0, -.36]);
+  chestPlate.scale.x = 1.08;
+  part(root, new THREE.BoxGeometry(.45, .035, .025), darkSteel,
+    'ChestPlateLowerEdge', [-.005, 1.435, .25], undefined, [0, 0, -.36]);
+  part(root, new THREE.BoxGeometry(.07, .22, .025), cyanGlow,
+    'ChestPowerSeam', [.19, 1.53, .277], undefined, [0, 0, -.36]);
+
+  // Shoulder armor is deliberately asymmetric: one large silver pauldron.
+  part(root, new THREE.SphereGeometry(.235, 20, 14), steel,
+    'Leon_AsymmetricPauldron', [.365, 1.76, .015], [1.16, .82, 1.05]);
+  part(root, new THREE.SphereGeometry(.17, 18, 12), steelLight,
+    'PauldronCrest', [.39, 1.80, .13], [1.05, .48, .55]);
+  part(root, new THREE.BoxGeometry(.25, .035, .035), darkSteel,
+    'PauldronTrim', [.37, 1.67, .18], undefined, [0, 0, -.2]);
+  for (let i = 0; i < 3; i++) {
+    part(root, new THREE.SphereGeometry(.022, 10, 8), darkSteel,
+      'PauldronRivet', [.29 + i * .075, 1.73 + i * .025, .205]);
   }
-  // Independent arm pivots for locomotion and weapon posing.
+  part(root, new THREE.SphereGeometry(.14, 16, 12), navyLight,
+    'LeftShoulderGuard', [-.365, 1.72, .005], [1.0, .72, .9]);
+  part(root, new THREE.BoxGeometry(.17, .08, .045), steel,
+    'LeftShoulderEdge', [-.38, 1.68, .105]);
+
+  // Arms retain independent pivots for locomotion and combat animation.
   const arms: THREE.Group[] = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.name = side < 0 ? 'Leon_LeftArm' : 'Leon_RightArm';
-    arm.position.set(side * .36, 1.68, 0);
+    arm.position.set(side * .39, 1.66, 0);
     root.add(arm);
-    capsule(arm, 'Forearm', .078, .20, skin, [side * .18, -.27, .015], [0, 0, side * Math.PI / 2]);
-    part(arm, new THREE.BoxGeometry(.17, .13, .17), leather, 'FingerlessGlove', [side * .29, -.39, .04]);
-    for (let f = 0; f < 3; f++) {
-      part(arm, new THREE.SphereGeometry(.025, 8, 6), skin, 'Finger_' + f,
-        [side * (.25 + f * .045), -.47, .10]);
-    }
-    part(arm, new THREE.BoxGeometry(.06, .11, .18), brass, 'GloveBuckle', [side * .28, -.34, .13]);
+    capsule(arm, 'ArmUndersuit', .105, .34, navy, [side * .015, -.19, 0],
+      [1, 1, 1], [0, 0, side * -.12]);
+    part(arm, new THREE.BoxGeometry(.19, .25, .20), side < 0 ? navyLight : steel,
+      side < 0 ? 'LeftForearmGuard' : 'RightForearmGuard',
+      [side * .025, -.39, .055], undefined, [0, 0, side * .08]);
+    part(arm, new THREE.BoxGeometry(.18, .055, .19), darkSteel,
+      'WristArmorBand', [side * .025, -.51, .055]);
+    part(arm, new THREE.SphereGeometry(.085, 14, 10), skin,
+      'Hand', [side * .025, -.61, .045], [1, .85, .82]);
     arms.push(arm);
   }
-  // Belt, pouches and back-mounted tool pack.
-  part(root, new THREE.BoxGeometry(.72, .10, .43), leather, 'UtilityBelt', [0, 1.04, 0]);
-  part(root, new THREE.BoxGeometry(.16, .14, .04), brass, 'BeltBuckle', [0, 1.04, .235]);
-  part(root, new THREE.BoxGeometry(.56, .16, .08), teal, 'Leon_SplitTabard', [0, .91, -.23]);
-  for (const side of [-1, 1]) {
-    part(root, new THREE.BoxGeometry(.19, .24, .16), leather, 'ToolPouch', [side * .35, .89, .13]);
-    part(root, new THREE.BoxGeometry(.18, .06, .03), leatherHi, 'PouchFlap', [side * .35, .99, .22]);
-    part(root, new THREE.SphereGeometry(.025, 8, 6), brass, 'PouchClasp', [side * .35, .97, .245]);
-    part(root, new THREE.CylinderGeometry(.025, .025, .76, 8), leatherHi, 'BackHarness',
-      [side * -.01, 1.47, -.22], undefined, [0, 0, side * .40]);
-  }
-  part(root, new THREE.BoxGeometry(.34, .38, .16), leather, 'BackToolPack', [0, 1.42, -.25]);
 
-  // Face with layered eyes, brows and a friendly expression.
+  // Waist, functional leather straps and two separate split cloth tails.
+  part(root, new THREE.BoxGeometry(.67, .12, .39), leather, 'UtilityBelt', [0, 1.06, 0]);
+  part(root, new THREE.BoxGeometry(.14, .13, .035), steel, 'BeltBuckle', [0, 1.06, .215]);
+  part(root, new THREE.BoxGeometry(.30, .27, .06), leatherLight,
+    'LeftBeltPouch', [-.34, .96, .09], undefined, [0, 0, -.08]);
+  part(root, new THREE.BoxGeometry(.25, .22, .06), leather,
+    'RightBeltPouch', [.34, .98, .09], undefined, [0, 0, .08]);
+  part(root, new THREE.BoxGeometry(.30, .48, .07), cloth,
+    'Leon_SplitTabard_Left', [-.20, .76, -.13], undefined, [0, 0, -.08]);
+  part(root, new THREE.BoxGeometry(.30, .48, .07), navyLight,
+    'Leon_SplitTabard_Right', [.20, .76, -.13], undefined, [0, 0, .08]);
+  // A small back-mounted fabric panel gives the rear silhouette a readable shape.
+  part(root, new THREE.BoxGeometry(.42, .34, .055), cloth, 'RearSplitMantle',
+    [0, 1.02, -.245]);
+
+  // Neck and head pivot; facial features are individually modeled, not a flat mask.
+  capsule(root, 'Neck', .105, .12, skin, [0, 1.91, 0]);
   const head = new THREE.Group();
   head.name = 'Leon_HeadPivot';
-  head.position.set(0, 2.08, 0);
+  head.position.set(0, 2.12, .005);
   root.add(head);
-  part(head, new THREE.SphereGeometry(.31, 24, 18), skin, 'Head', [0, 0, 0], [.94, 1.08, .9]);
+  part(head, new THREE.SphereGeometry(.30, 28, 22), skin, 'Head',
+    [0, 0, 0], [.91, 1.10, .90]);
   for (const side of [-1, 1]) {
-    part(head, new THREE.SphereGeometry(.07, 12, 10), skin, 'Ear', [side * .29, -.02, 0]);
-    part(head, new THREE.SphereGeometry(.078, 16, 12), white, 'EyeWhite', [side * .115, .025, .267], [1, .86, .48]);
-    part(head, new THREE.SphereGeometry(.044, 14, 10), iris, 'Iris', [side * .115, .022, .302], [1, 1, .55]);
-    part(head, new THREE.SphereGeometry(.023, 12, 8), pupil, 'Pupil', [side * .115, .022, .319]);
-    part(head, new THREE.SphereGeometry(.012, 8, 6), white, 'EyeHighlight', [side * .10, .04, .33]);
-    part(head, new THREE.BoxGeometry(.15, .035, .035), hair, 'Eyebrow',
-      [side * .115, .12, .27], undefined, [0, 0, side * -.12]);
+    part(head, new THREE.SphereGeometry(.065, 14, 12), skin, 'Ear',
+      [side * .275, -.015, -.005]);
+    part(head, new THREE.SphereGeometry(.073, 18, 14), eyeWhite, 'EyeWhite',
+      [side * .108, .025, .247], [1, .84, .52]);
+    part(head, new THREE.SphereGeometry(.041, 14, 10), iris, 'Iris',
+      [side * .108, .022, .281], [1, 1, .55]);
+    part(head, new THREE.SphereGeometry(.021, 12, 8), pupil, 'Pupil',
+      [side * .108, .022, .297]);
+    part(head, new THREE.SphereGeometry(.010, 8, 6), eyeWhite, 'EyeHighlight',
+      [side * .095, .04, .307]);
+    part(head, new THREE.BoxGeometry(.14, .027, .026), hair, 'Eyebrow',
+      [side * .108, .12, .252], undefined, [0, 0, side * -.10]);
   }
-  part(head, new THREE.SphereGeometry(.025, 10, 8), skin, 'Nose', [0, -.04, .31]);
-  part(head, new THREE.TorusGeometry(.06, .009, 6, 18, Math.PI), mat('#8d4c42'), 'Smile',
-    [0, -.105, .285], [1, .72, .7], [0, 0, Math.PI]);
+  part(head, new THREE.SphereGeometry(.027, 12, 10), skin, 'Nose', [0, -.035, .275]);
+  part(head, new THREE.TorusGeometry(.052, .008, 6, 18, Math.PI), mat('#965d55'),
+    'Mouth', [0, -.112, .258], [1, .65, .7], [0, 0, Math.PI]);
 
-  // Tousled hair silhouette and brass goggles.
-  part(head, new THREE.SphereGeometry(.32, 18, 14), hair, 'HairCap', [0, .17, -.045], [1.05, .76, 1]);
-  const spikes: Array<[number, number, number, number]> = [
-    [-.25,.35,-.02,-.38],[-.10,.43,-.04,-.12],[.08,.45,-.03,.12],[.25,.36,-.02,.42],
-    [-.30,.22,.08,-.7],[.30,.23,.08,.7],[-.16,.25,.20,-.25],[.14,.26,.20,.28]
+  // Short charcoal hair swept to Leon's right; layered locks replace spiky brown hair.
+  part(head, new THREE.SphereGeometry(.315, 22, 16), hair,
+    'HairBase', [0, .145, -.035], [1.04, .78, .98]);
+  const locks: Array<[number, number, number, number, number]> = [
+    [-.23, .27, .10, -.30, .82], [-.10, .34, .12, -.16, .78],
+    [.06, .36, .12, .10, .82], [.22, .31, .08, .34, .88],
+    [.30, .20, .04, .62, .72], [.10, .20, .20, .25, .62],
+    [-.17, .18, .20, -.28, .62]
   ];
-  spikes.forEach(([x,y,z,tilt],i) => part(head, new THREE.ConeGeometry(.095,.24,7), i % 3 ? hair : hairHi,
-    'HairLock_' + i, [x,y,z], undefined, [0,0,tilt]));
-  const goggles = new THREE.Group();
-  goggles.name = 'ForeheadGoggles';
-  goggles.position.set(0, .31, .19);
-  head.add(goggles);
-  for (const side of [-1, 1]) {
-    part(goggles, new THREE.TorusGeometry(.14,.032,10,28), brass, 'GoggleRim', [side * .145,0,.02]);
-    part(goggles, new THREE.CircleGeometry(.108,24), mat('#91a7c5',.22,.48), 'GoggleLens', [side * .145,0,.045]);
-  }
-  part(goggles, new THREE.BoxGeometry(.12,.04,.05), brass, 'GoggleBridge', [0,0,.02]);
+  locks.forEach(([x, y, z, tilt, length], i) => {
+    part(head, new THREE.ConeGeometry(.075, .20 * length / .82, 9),
+      i % 2 ? hair : hairLight, 'Leon_HairLock_' + i,
+      [x, y, z], [1, 1, .82], [0, 0, tilt]);
+  });
+  // Swept fringe sits over the right forehead without covering both eyes.
+  part(head, new THREE.SphereGeometry(.16, 16, 12), hair,
+    'Leon_SweptFringe', [.105, .205, .205], [1.25, .42, .55], [0, 0, -.28]);
 
-  // Wrench, screwdriver and compact cyan-edged workshop blade.
-  const wrench = new THREE.Group();
-  wrench.name = 'BeltWrench';
-  wrench.position.set(.47,.77,.20);
-  root.add(wrench);
-  part(wrench,new THREE.CylinderGeometry(.025,.025,.27,10),steel,'WrenchHandle',[0,-.02,0]);
-  part(wrench,new THREE.TorusGeometry(.055,.018,6,14,Math.PI),steel,'WrenchJaw',[0,.13,0]);
-  part(root,new THREE.CylinderGeometry(.018,.018,.23,8),steel,'ScrewdriverShaft',[-.47,.81,.19]);
-  part(root,new THREE.SphereGeometry(.045,10,8),leatherHi,'ScrewdriverGrip',[-.47,.94,.19]);
-  const blade = new THREE.Group();
-  blade.name = 'Leon_CyanSword';
-  blade.position.set(.56,.72,-.02);
-  blade.rotation.z = -.18;
-  root.add(blade);
-  part(blade,new THREE.BoxGeometry(.055,.45,.045),cyan,'CyanBlade',[0,.25,0]);
-  part(blade,new THREE.BoxGeometry(.18,.045,.07),brass,'BladeGuard',[0,.015,0]);
+  // One-handed cyan-white energy blade; emissive edge remains visible at gameplay scale.
+  const sword = new THREE.Group();
+  sword.name = 'Leon_CyanSword';
+  sword.position.set(.02, -.58, .12);
+  sword.rotation.z = -.18;
+  arms[1].add(sword);
+  part(sword, new THREE.BoxGeometry(.075, .50, .045), cyan,
+    'SwordEnergyCore', [0, .31, 0]);
+  part(sword, new THREE.BoxGeometry(.025, .48, .055), cyanGlow,
+    'SwordLuminousEdge', [.052, .31, .012]);
+  part(sword, new THREE.ConeGeometry(.052, .16, 4), steelLight,
+    'SwordPoint', [0, .64, 0], undefined, [0, 0, Math.PI]);
+  part(sword, new THREE.BoxGeometry(.23, .045, .075), steel,
+    'SwordGuard', [0, .045, 0]);
+  part(sword, new THREE.CylinderGeometry(.026, .03, .19, 10), leather,
+    'SwordGrip', [0, -.075, 0]);
+  part(sword, new THREE.SphereGeometry(.045, 10, 8), steel,
+    'SwordPommel', [0, -.18, 0]);
 
   root.userData.walkArms = arms;
   root.userData.walkLegs = legs;
   root.userData.walkCape = null;
   root.userData.rig = { root, head, arms, legs };
-  root.userData.assetVersion = '2.0';
   root.userData.animationSupport = ['idle', 'walk', 'run', 'attack', 'hit', 'victory'];
   return root;
 }
