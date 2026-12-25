@@ -2464,6 +2464,14 @@ function animate() {
     // staring at the protagonist's previous world position.
     seria.rotation.y = hero.rotation.y;
   }
+  const ashaMotionActive = battleMotions.some((motion) => motion.actor === asha);
+  if (asha.visible && state.chapterStage >= 16 && !ashaMotionActive) {
+    const ashaTargetData = getFollowerTarget(hero.position, hero.rotation.y, [-1.05, 0, -2.55]);
+    const ashaTarget = new THREE.Vector3(ashaTargetData.x, ashaTargetData.y, ashaTargetData.z);
+    asha.position.lerp(ashaTarget, 1 - Math.pow(0.0007, delta));
+    asha.position.y = Math.abs(Math.sin(time * 1.9 + 1.4)) * 0.025;
+    asha.rotation.y = hero.rotation.y;
+  }
   if (forestBattle) {
     getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
   } else if (forestBeast.visible) {
