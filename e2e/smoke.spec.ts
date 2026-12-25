@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function startGame(page: Page) {
   await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 30000 }).toBe(true);
   await expect(page.locator('#opening-next')).toBeAttached();
   // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
   await page.evaluate(() => {
