@@ -1028,8 +1028,11 @@ const attachRiggedAccessories = (
 const loadCharacterModels = async () => {
   try {
     const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').trim().replace(/\/+$/, '');
-    if (!CHARACTER_ASSETS_CONFIGURED) return;
-    const npcAsset = (name: string) => `${npcBaseUrl}/npcs/${name}.glb`;
+    // Use bundled, license-documented GLBs by default. R2 is an optional CDN
+    // override; an unset bucket must never disable the locally available rigs.
+    const npcAsset = (name: string) => CHARACTER_ASSETS_CONFIGURED
+      ? `${npcBaseUrl}/npcs/${name}.glb`
+      : `/assets/characters/${name}.glb`;
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
