@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { VILLAGER_APPEARANCES } from './villager-appearances';
+import * as THREE from 'three';
+import { applyVillagerTint, VILLAGER_APPEARANCES } from './villager-appearances';
 
 describe('villager appearance profiles', () => {
   it('defines eight distinct residents with individual outfit colours', () => {
@@ -24,3 +25,11 @@ describe('villager appearance profiles', () => {
     expect(VILLAGER_APPEARANCES[6].headgear?.name).toBe('Circlet');
   });
 });
+
+  it('applies accessory tint to single standard materials', () => {
+    const material = new THREE.MeshStandardMaterial({ color: '#808080' });
+    applyVillagerTint(material, new THREE.Color('#ff0000'));
+    expect(material.color.r).toBeCloseTo(0.216);
+    expect(material.color.g).toBe(0);
+    expect(material.color.b).toBe(0);
+  });
