@@ -119,7 +119,7 @@ describe('primitive era exploration state', () => {
 
   it('clamps primitive progress to supported values', () => {
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'primitive', chapterStage: 99, waterRunes: 99 }));
-    expect(parsed.chapterStage).toBe(28);
+    expect(parsed.chapterStage).toBe(36);
     expect(parsed.waterRunes).toBe(7);
   });
 });
@@ -143,7 +143,7 @@ describe('civilization era exploration state', () => {
   it('rejects unknown map IDs and clamps archive progress', () => {
     expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'space-station' }))).toThrow('Invalid save data');
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'civilization', chapterStage: 99, archiveData: 99 }));
-    expect(parsed.chapterStage).toBe(28);
+    expect(parsed.chapterStage).toBe(36);
     expect(parsed.archiveData).toBe(7);
   });
 });
