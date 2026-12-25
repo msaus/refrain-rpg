@@ -195,3 +195,27 @@ describe('time-rift exploration state', () => {
     expect(parsed.riftAnchors).toBe(7);
   });
 });
+describe('ultra-future exploration state', () => {
+  it('uses ultra-future city movement bounds', () => {
+    const future = { ...INITIAL_STATE, mapId: 'ultra-future' as const, x: 632, z: 0 };
+    expect(movePlayer(future, 'right', 0.1).x).toBe(632);
+    expect(movePlayer({ ...future, x: 594 }, 'left', 0.1).x).toBe(594);
+  });
+
+  it('defaults future data progress for legacy saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', futureData: 0 });
+  });
+
+  it('round-trips ultra-future map and data shard progress', () => {
+    const future = { ...INITIAL_STATE, mapId: 'ultra-future' as const, chapterStage: 47, futureData: 5 };
+    expect(deserializeState(serializeState(future))).toMatchObject({ mapId: 'ultra-future', chapterStage: 47, futureData: 5 });
+  });
+
+  it('rejects unknown maps and clamps data shard progress and chapter stage', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'orbital' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'ultra-future', chapterStage: 99, futureData: 99 }));
+    expect(parsed.chapterStage).toBe(52);
+    expect(parsed.futureData).toBe(7);
+  });
+});
