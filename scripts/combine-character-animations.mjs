@@ -33,6 +33,7 @@ for (const [file, expectedName] of inputs) {
   }
 
   // Merge first so channels and samplers belong to the same glTF property graph.
+  // All imported animation channels are rebound to the canonical rig by joint name.
   const propertyMap = mergeDocuments(document, source);
   const animation = sourceAnimations[0];
   const importedAnimation = propertyMap.get(animation);
