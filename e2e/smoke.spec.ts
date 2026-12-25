@@ -145,3 +145,24 @@ test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({
   await expect.poll(() => observedAssets.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
   expect(assetFailures).toEqual([]);
 });
+
+test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+
+  const zoomControls = page.locator('.zoom-controls');
+  const zoomIn = page.locator('#zoom-in');
+  const zoomOut = page.locator('#zoom-out');
+  const readout = page.locator('#zoom-level');
+
+  await expect(zoomControls).toBeVisible();
+  await expect(zoomIn).toBeVisible();
+  await expect(zoomOut).toBeVisible();
+  await expect(readout).toHaveText('100%');
+
+  await zoomIn.click();
+  await expect(readout).toHaveText('88%');
+
+  await zoomOut.click();
+  await expect(readout).toHaveText('100%');
+});
