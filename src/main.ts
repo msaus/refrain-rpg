@@ -1028,26 +1028,35 @@ const attachRiggedAccessories = (
 const loadCharacterModels = async () => {
   try {
     const npcBaseUrl = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').trim().replace(/\/+$/, '');
-    // Use bundled, license-documented GLBs by default. R2 is an optional CDN
-    // override; an unset bucket must never disable the locally available rigs.
-    const npcAsset = (name: string) => CHARACTER_ASSETS_CONFIGURED
-      ? `${npcBaseUrl}/npcs/${name}.glb`
-      : `/assets/characters/${name}.glb`;
+    const loadNpcAssets = (useR2: boolean) => {
+      const npcAsset = (name: string) => useR2
+        ? `${npcBaseUrl}/npcs/${name}.glb`
+        : `/assets/characters/${name}.glb`;
+      return Promise.all([
+        characterLoader.loadAsync(npcAsset('villager-male')),
+        characterLoader.loadAsync(npcAsset('villager-female')),
+        characterLoader.loadAsync(npcAsset('man-ranger')),
+        characterLoader.loadAsync(npcAsset('man-peasant')),
+        characterLoader.loadAsync(npcAsset('woman-ranger')),
+        characterLoader.loadAsync(npcAsset('woman-peasant')),
+        characterLoader.loadAsync(npcAsset('hair-male')),
+        characterLoader.loadAsync(npcAsset('hair-female')),
+        characterLoader.loadAsync(npcAsset('headgear-male')),
+        characterLoader.loadAsync(npcAsset('animation-source'))
+      ]);
+    };
+    // Prefer the CDN when configured, but transparently retry the bundled,
+    // license-documented assets if the bucket, CORS or an object is unavailable.
+    const loadedAssets = CHARACTER_ASSETS_CONFIGURED
+      ? await loadNpcAssets(true).catch((error: unknown) => {
+          console.warn('R2 NPC assets unavailable; retrying bundled GLBs.', error);
+          return loadNpcAssets(false);
+        })
+      : await loadNpcAssets(false);
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
-    ] = await Promise.all([
-      characterLoader.loadAsync(npcAsset('villager-male')),
-      characterLoader.loadAsync(npcAsset('villager-female')),
-      characterLoader.loadAsync(npcAsset('man-ranger')),
-      characterLoader.loadAsync(npcAsset('man-peasant')),
-      characterLoader.loadAsync(npcAsset('woman-ranger')),
-      characterLoader.loadAsync(npcAsset('woman-peasant')),
-      characterLoader.loadAsync(npcAsset('hair-male')),
-      characterLoader.loadAsync(npcAsset('hair-female')),
-      characterLoader.loadAsync(npcAsset('headgear-male')),
-      characterLoader.loadAsync(npcAsset('animation-source'))
-    ]);
+    ] = loadedAssets;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
