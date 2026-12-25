@@ -122,7 +122,7 @@ export function createMechanicProtagonist(): THREE.Group {
   for (const side of [-1, 1]) {
     mesh(root, new THREE.SphereGeometry(0.075, 10, 8), skin, [side * 0.29, 2.06, 0], undefined, undefined, 'Ear');
     mesh(root, new THREE.SphereGeometry(0.082, 14, 10), eyeWhite, [side * 0.115, 2.105, 0.267], [1.0, 0.86, 0.48], undefined, 'EyeWhite');
-    mesh(root, new THREE.SphereGeometry(0.045, 12, 8), iris, [side * 0.115, 2.102, 0.302], [1, 1, 0.55], undefined, 'WarmBrownIris');
+    mesh(root, new THREE.SphereGeometry(0.045, 12, 8), iris, [side * 0.115, 2.102, 0.302], [1, 1, 0.55], undefined, 'Iris');
     mesh(root, new THREE.SphereGeometry(0.023, 10, 8), pupil, [side * 0.115, 2.102, 0.319], undefined, undefined, 'Pupil');
     mesh(root, new THREE.SphereGeometry(0.012, 8, 6), eyeWhite, [side * 0.1, 2.12, 0.33], undefined, undefined, 'EyeHighlight');
     mesh(root, new THREE.BoxGeometry(0.15, 0.035, 0.035), hair, [side * 0.115, 2.2, 0.27],
