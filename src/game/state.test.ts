@@ -243,3 +243,27 @@ describe('Queen-era exploration state', () => {
     expect(parsed.queenSeals).toBe(7);
   });
 });
+describe('convergence exploration state', () => {
+  it('uses convergence realm movement bounds', () => {
+    const convergence = { ...INITIAL_STATE, mapId: 'convergence' as const, x: 832, z: 0 };
+    expect(movePlayer(convergence, 'right', 0.1).x).toBe(832);
+    expect(movePlayer({ ...convergence, x: 794 }, 'left', 0.1).x).toBe(794);
+  });
+
+  it('defaults convergence fragment progress for legacy saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', convergenceFragments: 0 });
+  });
+
+  it('round-trips convergence map and fragment progress', () => {
+    const realm = { ...INITIAL_STATE, mapId: 'convergence' as const, chapterStage: 63, convergenceFragments: 5 };
+    expect(deserializeState(serializeState(realm))).toMatchObject({ mapId: 'convergence', chapterStage: 63, convergenceFragments: 5 });
+  });
+
+  it('rejects unknown maps and clamps fragment progress and chapter stage', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'merged-eras' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'convergence', chapterStage: 99, convergenceFragments: 99 }));
+    expect(parsed.chapterStage).toBe(68);
+    expect(parsed.convergenceFragments).toBe(7);
+  });
+});
