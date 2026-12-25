@@ -107,9 +107,9 @@ describe('primitive era exploration state', () => {
   });
 
   it('round-trips primitive map and water rune progress', () => {
-    const primitive = { ...INITIAL_STATE, mapId: 'primitive' as const, chapterStage: 17, waterRunes: 2 };
+    const primitive = { ...INITIAL_STATE, mapId: 'primitive' as const, chapterStage: 17, waterRunes: 5 };
     expect(deserializeState(serializeState(primitive))).toMatchObject({
-      mapId: 'primitive', chapterStage: 17, waterRunes: 2
+      mapId: 'primitive', chapterStage: 17, waterRunes: 5
     });
   });
 
@@ -120,6 +120,6 @@ describe('primitive era exploration state', () => {
   it('clamps primitive progress to supported values', () => {
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'primitive', chapterStage: 99, waterRunes: 99 }));
     expect(parsed.chapterStage).toBe(20);
-    expect(parsed.waterRunes).toBe(3);
+    expect(parsed.waterRunes).toBe(7);
   });
 });
