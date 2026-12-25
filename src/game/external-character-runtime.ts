@@ -167,11 +167,11 @@ export async function loadCharacterIntoGroup(
   );
   if (!hasSkinnedMesh) {
     disposeCharacter(model);
-    throw new Error(`${id} .glb does not contain a skinned mesh`.replace(' .glb', '.glb'));
+    throw new Error(`${id}.glb does not contain a skinned mesh`);
   }
   if (!hasLocomotionClip) {
     disposeCharacter(model);
-    throw new Error(`${id} .glb has no named idle or walk animation`.replace(' .glb', '.glb'));
+    throw new Error(`${id}.glb has no named idle or walk animation`);
   }
 
   try {
@@ -181,7 +181,7 @@ export async function loadCharacterIntoGroup(
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
     if (size.y <= 0 || !Number.isFinite(size.y)) {
-      throw new Error(`${id} .glb has invalid bounds`.replace(' .glb', '.glb'));
+      throw new Error(`${id}.glb has invalid bounds`);
     }
     model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
     model.updateMatrixWorld(true);
