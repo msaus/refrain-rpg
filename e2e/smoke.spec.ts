@@ -357,3 +357,50 @@ test('Chapter 6 recruits Zelevan and stabilizes the time rift with Time Bind', a
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(44);
   await expect(page.locator('#objective')).toContainText('第6章クリア');
 });
+test('Chapter 7 restores ORA memory and reveals the Conductor in the ultra-future city', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 44, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 7, futureData: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('ultra-future');
+
+  const future = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'ultra-future', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 7 };
+  await interactFromSave({ ...future, x: 616, z: -3, chapterStage: 45, futureData: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(46);
+
+  await interactFromSave({ ...future, x: 600, z: -16, chapterStage: 47, futureData: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().futureData)).toBe(1);
+  await interactFromSave({ ...future, x: 616, z: -20, chapterStage: 47, futureData: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().futureData)).toBe(3);
+  await interactFromSave({ ...future, x: 628, z: -25, chapterStage: 47, futureData: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(48);
+
+  await interactFromSave({ ...future, x: 616, z: -26, chapterStage: 48, futureData: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('軌道センチネル');
+  await expect(page.locator('#rize-skill')).toBeVisible();
+  await dismissDialogue();
+  await page.locator('#rize-skill').click();
+  await page.locator('#combo-skill').click();
+  await page.locator('#battle-action').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(49);
+
+  await interactFromSave({ ...future, x: 616, z: -31, chapterStage: 49, futureData: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(50);
+  await interactFromSave({ ...future, x: 616, z: -3, chapterStage: 50, futureData: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(51);
+  await interactFromSave({ ...future, x: 616, z: 14, chapterStage: 51, futureData: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(52);
+  await expect(page.locator('#objective')).toContainText('第7章クリア');
+});
