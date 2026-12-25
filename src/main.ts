@@ -892,6 +892,8 @@ function ensurePartyAsset(actor: THREE.Group): void {
   const entry = partyAssetActors.find(([, group]) => group === actor);
   if (!entry) return;
   const [id] = entry;
+  // External production is intentionally limited to Leon until his asset is approved.
+  if (id !== 'leon') return;
   partyAssetAttempted.add(actor);
   partyAssetLoading.add(actor);
   // Load only when a party member becomes visible to avoid downloading all
