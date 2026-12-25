@@ -44,4 +44,4 @@ On the Cloudflare PR preview, verify the GLB and /basis/basis_transcoder.js requ
 - Automated asset validation and the pull-request CI workflow pass for the current PR head.
 - Cloudflare has deployed a preview for the PR head.
 - Visual acceptance of all five animation transitions and physical iPhone Safari QA are still outstanding.
-- Do not merge to production until those two manual acceptance checks are complete.
+- The maintainer has authorized merge once all CI checks pass. Visual acceptance and physical iPhone Safari QA remain separate post-merge validation items; do not report them as complete without actual evidence.
