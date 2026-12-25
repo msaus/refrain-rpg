@@ -84,17 +84,19 @@ export function createMechanicProtagonist(): THREE.Group {
   }
 
   // Jacket body and cream shirt are separate layers.
-  mesh(root, new THREE.CapsuleGeometry(0.29, 0.53, 6, 12), cream, [0, 1.42, 0], [1.0, 1.0, 0.84], undefined, 'CreamShirt');
+  mesh(root, new THREE.CapsuleGeometry(0.29, 0.53, 6, 12), teal, [0, 1.42, 0], [1.0, 1.0, 0.84], undefined, 'Torso');
+  mesh(root, new THREE.CapsuleGeometry(0.25, 0.49, 6, 12), cream, [0, 1.42, 0.035], [1.0, 1.0, 0.84], undefined, 'CreamShirt');
   mesh(root, new THREE.BoxGeometry(0.68, 0.69, 0.42), teal, [0, 1.43, 0], undefined, undefined, 'ShortTealJacket');
   mesh(root, new THREE.BoxGeometry(0.16, 0.61, 0.035), cream, [0, 1.43, 0.224], undefined, undefined, 'OpenJacketShirtPanel');
   for (const side of [-1, 1]) {
-    mesh(root, new THREE.BoxGeometry(0.29, 0.17, 0.08), leather, [side * 0.27, 1.73, 0.015],
-      undefined, [0, 0, side * -0.12], 'LeatherShoulderPatch');
+    mesh(root, new THREE.BoxGeometry(side < 0 ? 0.29 : 0.22, side < 0 ? 0.24 : 0.15, 0.12), leather, [side * 0.27, 1.73, 0.015],
+      undefined, [0, 0, side * -0.12], side < 0 ? 'Leon_AsymmetricPauldron' : 'LeatherShoulderPatch');
     mesh(root, new THREE.SphereGeometry(0.035, 8, 6), brass, [side * 0.27, 1.73, 0.065], undefined, undefined, 'ShoulderRivet');
     mesh(root, new THREE.BoxGeometry(0.055, 0.58, 0.045), tealDark, [side * 0.29, 1.42, 0.22], undefined, undefined, 'JacketSideSeam');
     mesh(root, new THREE.SphereGeometry(0.035, 8, 6), brass, [side * 0.22, 1.2, 0.24], undefined, undefined, 'JacketButton');
   }
   mesh(root, new THREE.BoxGeometry(0.7, 0.09, 0.43), leather, [0, 1.02, 0], undefined, undefined, 'WaistBelt');
+  mesh(root, new THREE.BoxGeometry(0.56, 0.16, 0.08), tealDark, [0, 0.91, -0.23], undefined, undefined, 'Leon_SplitTabard');
   mesh(root, new THREE.BoxGeometry(0.15, 0.13, 0.055), brass, [0, 1.02, 0.235], undefined, undefined, 'BeltBuckle');
   mesh(root, new THREE.BoxGeometry(0.09, 0.07, 0.025), material('#e5c27b'), [0, 1.02, 0.27], undefined, undefined, 'BuckleInset');
 
@@ -183,6 +185,14 @@ export function createMechanicProtagonist(): THREE.Group {
     undefined, [0, 0, -0.18], 'Screwdriver');
   mesh(root, new THREE.BoxGeometry(0.07, 0.09, 0.07), leatherLight, [-0.47, 0.96, 0.19],
     undefined, undefined, 'ScrewdriverGrip');
+  // A compact cyan-edged workshop blade keeps the protagonist's legacy combat signature.
+  const blade = new THREE.Group();
+  blade.name = 'Leon_CyanSword';
+  blade.position.set(0.56, 0.72, -0.02);
+  blade.rotation.z = -0.18;
+  root.add(blade);
+  mesh(blade, new THREE.BoxGeometry(0.055, 0.48, 0.045), material('#a8d9d7', 0.22, 0.82), [0, 0.25, 0], undefined, undefined, 'WorkshopBlade');
+  mesh(blade, new THREE.BoxGeometry(0.18, 0.045, 0.07), brass, [0, 0.015, 0], undefined, undefined, 'BladeGuard');
 
   root.userData.walkArms = arms;
   root.userData.walkLegs = legs;
