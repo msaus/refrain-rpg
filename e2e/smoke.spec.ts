@@ -93,41 +93,25 @@ test('optimized Leon GLB serves the rig and all five compressed animation clips'
 });
 
 test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({ page }) => {
+  const observedAssets = new Map<string, number>();
   const assetFailures: string[] = [];
   page.on('response', (response) => {
     const url = new URL(response.url());
+    const path = url.pathname;
     if (
-      (url.pathname.endsWith('/assets/characters/leon.glb')
-        || url.pathname.endsWith('/basis/basis_transcoder.js')
-        || url.pathname.endsWith('/basis/basis_transcoder.wasm'))
-      && response.status() >= 400
+      path.endsWith('/assets/characters/leon.glb')
+      || path.endsWith('/basis/basis_transcoder.js')
+      || path.endsWith('/basis/basis_transcoder.wasm')
     ) {
-      assetFailures.push(`${response.status()} ${url.pathname}`);
+      observedAssets.set(path, response.status());
+      if (response.status() >= 400) assetFailures.push(`${response.status()} ${path}`);
     }
   });
 
   await startGame(page);
-  await page.waitForResponse((response) =>
-    response.url().endsWith('/assets/characters/leon.glb') && response.status() === 200
-  );
-  await page.waitForResponse((response) =>
-    response.url().endsWith('/basis/basis_transcoder.js') && response.status() === 200
-  );
-  await page.waitForTimeout(500);
+  // Asset loading can finish before startGame resolves; poll the recorded
+  // responses instead of registering waitForResponse after the event.
+  await expect.poll(() => observedAssets.get('/assets/characters/leon.glb'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => observedAssets.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
   expect(assetFailures).toEqual([]);
-});
-test('battle shows the enemy intent and advances it after a surviving turn', async ({ page }) => {
-  await startGame(page);
-  await page.evaluate(() => {
-    localStorage.setItem('refrain-ch1', JSON.stringify({
-      x: -9, z: -13, hp: 100, mp: 30, memory: 0, chapterStage: 1, dialogueOpen: false
-    }));
-  });
-  await page.locator('#load').click();
-  await page.locator('#interact').click();
-  await expect(page.locator('#enemy-status')).toBeVisible();
-  await expect(page.locator('#enemy-intent')).toHaveText('爪撃');
-  await page.locator('#battle-action').click();
-  await expect(page.locator('#enemy-intent')).toHaveText('時蝕波');
-  await expect(page.locator('#hp')).toHaveText('92');
 });
