@@ -147,3 +147,27 @@ describe('civilization era exploration state', () => {
     expect(parsed.archiveData).toBe(7);
   });
 });
+describe('collapsed future exploration state', () => {
+  it('uses collapsed future movement bounds', () => {
+    const future = { ...INITIAL_STATE, mapId: 'collapsed' as const, x: 426, z: 0 };
+    expect(movePlayer(future, 'right', 0.1).x).toBe(426);
+    expect(movePlayer({ ...future, x: 394 }, 'left', 0.1).x).toBe(394);
+  });
+
+  it('defaults power cell progress for legacy saves', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', powerCells: 0 });
+  });
+
+  it('round-trips collapsed map and power cell progress', () => {
+    const future = { ...INITIAL_STATE, mapId: 'collapsed' as const, chapterStage: 32, powerCells: 5 };
+    expect(deserializeState(serializeState(future))).toMatchObject({ mapId: 'collapsed', chapterStage: 32, powerCells: 5 });
+  });
+
+  it('rejects unknown maps and clamps power cell progress and chapter stage', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'void' }))).toThrow('Invalid save data');
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'collapsed', chapterStage: 99, powerCells: 99 }));
+    expect(parsed.chapterStage).toBe(36);
+    expect(parsed.powerCells).toBe(7);
+  });
+});
