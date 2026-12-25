@@ -6,7 +6,8 @@ import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js'
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
 
-const BASE_URL = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\/+$/, '');
+const BASE_URL = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').trim().replace(/\/+$/, '');
+export const CHARACTER_ASSETS_CONFIGURED = /^https:\/\//i.test(BASE_URL);
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
@@ -15,7 +16,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
-  if (!BASE_URL) return Promise.reject(new Error('VITE_CHARACTER_ASSET_BASE_URL is not configured'));
+  if (!CHARACTER_ASSETS_CONFIGURED) return Promise.reject(new Error('VITE_CHARACTER_ASSET_BASE_URL must be a valid HTTPS URL'));
   const cached = inFlight.get(id);
   if (cached) return cached;
   const request = loader.loadAsync(`${BASE_URL}/characters/${id}.glb`);
@@ -150,35 +151,54 @@ export async function loadCharacterIntoGroup(
   const gltf = await loadGLTF(id);
   const model = cloneSkinnedModel(gltf.scene);
   model.name = `${id}_glb`;
+  let hasSkinnedMesh = false;
   model.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = true;
-    }
+    if (!mesh.isMesh) return;
+    if (mesh instanceof THREE.SkinnedMesh) hasSkinnedMesh = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
   });
 
-  // Normalize model scale and ground contact without changing the gameplay root.
-  model.scale.setScalar(1);
-  model.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(model);
-  const size = bounds.getSize(new THREE.Vector3());
-  if (size.y <= 0 || !Number.isFinite(size.y)) throw new Error(`${id}.glb has invalid bounds`);
-  model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
-  model.updateMatrixWorld(true);
-  const normalizedBounds = new THREE.Box3().setFromObject(model);
-  model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
-  model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
-  model.position.y -= normalizedBounds.min.y;
-  // Keep the authored Three.js model visible as a reliable offline fallback
-  // until the external GLB has loaded and passed bounds validation. Once the
-  // rig is ready, hide the fallback meshes so the two models never overlap.
+  // Reject incomplete exports before replacing the visible local character.
+  const hasLocomotionClip = gltf.animations.some((clip) =>
+    /idle|stand|breath|walk|walking/i.test(clip.name)
+  );
+  if (!hasSkinnedMesh) {
+    disposeCharacter(model);
+    throw new Error(`${id} .glb does not contain a skinned mesh`.replace(' .glb', '.glb'));
+  }
+  if (!hasLocomotionClip) {
+    disposeCharacter(model);
+    throw new Error(`${id} .glb has no named idle or walk animation`.replace(' .glb', '.glb'));
+  }
+
+  try {
+    // Normalize model scale and ground contact without changing the gameplay root.
+    model.scale.setScalar(1);
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    if (size.y <= 0 || !Number.isFinite(size.y)) {
+      throw new Error(`${id} .glb has invalid bounds`.replace(' .glb', '.glb'));
+    }
+    model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
+    model.updateMatrixWorld(true);
+    const normalizedBounds = new THREE.Box3().setFromObject(model);
+    model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
+    model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
+    model.position.y -= normalizedBounds.min.y;
+  } catch (error) {
+    disposeCharacter(model);
+    throw error;
+  }
+  // The authored local model remains visible until the external rig is fully
+  // validated. Only now is it safe to attach the GLB and hide the fallback.
   target.add(model);
   for (const child of target.children) {
     if (child !== model) child.visible = false;
   }
-
   const animator = new CharacterAnimationController(model, gltf.animations, target);
   target.userData.animator = animator;
   target.userData.glbModel = model;
