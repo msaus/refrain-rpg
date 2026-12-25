@@ -73,6 +73,23 @@ Official references:
 - [Tripo API workflow overview](https://developers.tripo3d.com/en/docs/introduction)
 - [Tripo auto-rigging](https://www.tripo3d.ai/features/ai-auto-rigging)
 
+## Connecting Tripo Studio to ChatGPT
+
+Tripo publishes an official Tripo Studio MCP integration for AI agents. Its
+published guide says ChatGPT users can open the Plugins directory, search for
+**Tripo AI**, install the plugin, and authorize it with their Tripo account.
+The integration covers image/text-to-3D, Smart Mesh, texturing, rigging,
+animation, and exports including GLB and FBX.
+
+- [Tripo Studio MCP setup guide](https://www.tripo3d.ai/blog/tripo-studio-mcp)
+- [Tripo Studio workspace](https://studio.tripo3d.ai/ja)
+
+The current connected-plugin search in this ChatGPT environment did not return
+a Tripo plugin, so do not assume it is connected. If the user can see Tripo AI
+in their Plugins directory, they must install and authorize it first. After
+authorization, verify that Tripo tools are actually available before starting
+3D generation. Never request the user's Tripo password or API secret in chat.
+
 ## Rigging and integration
 
 - Leon, Seria, Rize, Gran, Asha, and Zelevan are bipedal. Use the same
