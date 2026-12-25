@@ -171,7 +171,13 @@ export async function loadCharacterIntoGroup(
   model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
   model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
   model.position.y -= normalizedBounds.min.y;
+  // Keep the authored Three.js model visible as a reliable offline fallback
+  // until the external GLB has loaded and passed bounds validation. Once the
+  // rig is ready, hide the fallback meshes so the two models never overlap.
   target.add(model);
+  for (const child of target.children) {
+    if (child !== model) child.visible = false;
+  }
 
   const animator = new CharacterAnimationController(model, gltf.animations, target);
   target.userData.animator = animator;
