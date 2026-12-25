@@ -1940,6 +1940,21 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'time-rift') {
+    const nearObserver = hero.position.distanceTo(timeObserverPosition) < 3.8;
+    const nearZelevan = hero.position.distanceTo(zelevanRiftPosition) < 4.2;
+    const nearAnchor = riftAnchors.some((anchor) => hero.position.distanceTo(anchor.group.position) < 3.4);
+    const nearWarden = hero.position.distanceTo(riftWardenPosition) < 4.8;
+    const nearCore = hero.position.distanceTo(timeCorePosition) < 4.2;
+    const nearPortal = hero.position.distanceTo(riftPortalPosition) < 4.8;
+    $('interact').textContent = state.chapterStage === 37 && nearObserver ? '観測者と話す'
+      : state.chapterStage === 38 && nearZelevan ? 'ゼレヴァンと話す'
+      : state.chapterStage === 40 && nearAnchor ? '時間の錨を安定させる'
+      : state.chapterStage === 41 && nearWarden ? '時空の番人に挑む'
+      : state.chapterStage === 42 && nearCore ? '時核に触れる'
+      : state.chapterStage === 43 && nearPortal ? '時環から王都へ戻る' : '裂け目を調べる';
+    return;
+  }
   if (state.mapId === 'collapsed') {
     const nearLeader = hero.position.distanceTo(survivorLeaderPosition) < 3.8;
     const nearGear = hero.position.distanceTo(gearPosition) < 4.2;
@@ -2006,17 +2021,18 @@ function updateInteractLabel() {
   const nearPortalReturn = state.chapterStage === 14 && hero.position.distanceTo(portalPosition) < 5;
   const nearCivilizationPortal = state.chapterStage === 20 && hero.position.distanceTo(portalPosition) < 5;
   const nearCollapsedPortal = state.chapterStage === 28 && hero.position.distanceTo(portalPosition) < 5;
+  const nearRiftPortal = state.chapterStage === 36 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('chapter-label').textContent = state.chapterStage >= 29 ? 'CHAPTER 05 — 崩壊した未来' : state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
-  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : state.mapId === 'collapsed' ? '崩壊した未来・廃墟区画' : '騎士の世界';
+  $('chapter-label').textContent = state.chapterStage >= 37 ? 'CHAPTER 06 — 時空の裂け目' : state.chapterStage >= 29 ? 'CHAPTER 05 — 崩壊した未来' : state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
+  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : state.mapId === 'collapsed' ? '崩壊した未来・廃墟区画' : state.mapId === 'time-rift' ? '時空の裂け目・狭間' : '騎士の世界';
   const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
@@ -2061,42 +2077,63 @@ function updateHud() {
     33: '暴走制御兵器を停止する',
     34: '中央発電機を再起動する',
     35: '時環から騎士の世界へ戻る',
-    36: '第5章クリア！ 生存者の街に電力が戻った'
+    36: '第5章クリア。時空の裂け目へ進もう'
   };
-  $('objective').textContent = state.mapId === 'collapsed'
-    ? collapsedObjectives[state.chapterStage] ?? '崩壊区画を調べる'
-    : state.mapId === 'primitive'
-      ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
-      : state.mapId === 'civilization'
-        ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
-        : state.chapterStage >= 29
-          ? collapsedObjectives[state.chapterStage] ?? '第5章クリア！'
-          : state.chapterStage >= 21
-            ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
-            : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
+  const riftObjectives: Record<number, string> = {
+    37: '裂け目の観測者と話す',
+    38: '時空を渡り歩くゼレヴァンを探す',
+    39: '三つの時間の錨を安定させる',
+    40: '過去・現在・未来の錨を調べる',
+    41: '時空の番人を倒す',
+    42: '中央の時核に触れる',
+    43: '裂け目の時環から騎士の世界へ戻る',
+    44: '第6章クリア！ 時環の外側にいる何者かの存在を知った'
+  };
+  $('objective').textContent = state.mapId === 'time-rift'
+    ? riftObjectives[state.chapterStage] ?? '裂け目の流れを調べる'
+    : state.mapId === 'collapsed'
+      ? collapsedObjectives[state.chapterStage] ?? '崩壊区画を調べる'
+      : state.mapId === 'primitive'
+        ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
+        : state.mapId === 'civilization'
+          ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
+          : state.chapterStage >= 37
+            ? riftObjectives[state.chapterStage] ?? '第6章クリア！'
+            : state.chapterStage >= 29
+              ? collapsedObjectives[state.chapterStage] ?? '第5章クリア！'
+              : state.chapterStage >= 21
+                ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
+                : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
   updateInteractLabel();
   const inVillage = state.mapId === 'village';
   const inPrimitive = state.mapId === 'primitive';
   const inCivilization = state.mapId === 'civilization';
   const inCollapsed = state.mapId === 'collapsed';
+  const inTimeRift = state.mapId === 'time-rift';
+  timeRiftWorld.visible = inTimeRift;
+  collapsedWorld.visible = inCollapsed;
   primitiveWorld.visible = inPrimitive;
   royalRuinsWorld.visible = state.mapId === 'royal-ruins';
   civilizationWorld.visible = inCivilization;
-  collapsedWorld.visible = inCollapsed;
+  timeRiftLights.forEach((light) => { light.visible = inTimeRift; });
+  collapsedLights.forEach((light) => { light.visible = inCollapsed; });
   primitiveLights.forEach((light) => { light.visible = inPrimitive; });
   cityLights.forEach((light) => { light.visible = inCivilization; });
-  collapsedLights.forEach((light) => { light.visible = inCollapsed; });
+  riftPortal.visible = inTimeRift;
+  collapsedPortal.visible = inCollapsed;
   primitivePortal.visible = inPrimitive;
   cityPortal.visible = inCivilization;
-  collapsedPortal.visible = inCollapsed;
-  tribalElder.visible = inPrimitive && state.chapterStage === 14;
-  asha.visible = state.chapterStage >= 16 || (inPrimitive && state.chapterStage === 15);
-  if (inCivilization && state.chapterStage === 22) rize.position.set(rizeCityPosition.x, 0, rizeCityPosition.z);
-  rize.visible = state.chapterStage >= 23 || (inVillage && state.chapterStage >= 3 && state.chapterStage < 23) || (inCivilization && state.chapterStage === 22);
-  cityArchivist.visible = inCivilization && state.chapterStage === 21;
+  timeObserver.visible = inTimeRift && state.chapterStage === 37;
+  if (inTimeRift && state.chapterStage === 38) zelevan.position.set(zelevanRiftPosition.x, 0, zelevanRiftPosition.z);
+  zelevan.visible = state.chapterStage >= 39 || (inTimeRift && state.chapterStage === 38);
   survivorLeader.visible = inCollapsed && state.chapterStage === 29;
   if (inCollapsed && state.chapterStage === 30) gear.position.set(gearPosition.x, 0, gearPosition.z);
   gear.visible = state.chapterStage >= 31 || (inCollapsed && state.chapterStage === 30);
+  if (inCivilization && state.chapterStage === 22) rize.position.set(rizeCityPosition.x, 0, rizeCityPosition.z);
+  rize.visible = state.chapterStage >= 23 || (inVillage && state.chapterStage >= 3 && state.chapterStage < 23) || (inCivilization && state.chapterStage === 22);
+  asha.visible = state.chapterStage >= 16 || (inPrimitive && state.chapterStage === 15);
+  cityArchivist.visible = inCivilization && state.chapterStage === 21;
+  tribalElder.visible = inPrimitive && state.chapterStage === 14;
   springCore.visible = inPrimitive && state.chapterStage >= 18;
   waterRunestones.forEach((rune) => {
     rune.group.visible = inPrimitive && state.chapterStage === 16;
@@ -2118,6 +2155,13 @@ function updateHud() {
   });
   generatorCore.visible = inCollapsed && state.chapterStage >= 34;
   collapsedGuardian.visible = inCollapsed && forestBattle && battlePurpose === 'collapsed-guardian';
+  riftAnchors.forEach((anchor) => {
+    anchor.group.visible = inTimeRift && state.chapterStage === 40;
+    const lit = (state.riftAnchors & anchor.bit) !== 0;
+    (anchor.crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 2.5 : 0.5;
+  });
+  timeCore.visible = inTimeRift && state.chapterStage >= 42;
+  riftWarden.visible = inTimeRift && forestBattle && battlePurpose === 'rift-warden';
   forestMarker.group.visible = inVillage && state.chapterStage === 1;
   ruinMarker.group.visible = inVillage && state.chapterStage === 2;
   king.visible = inVillage && state.chapterStage >= 4;
