@@ -94,3 +94,32 @@ describe('map-aware exploration state', () => {
     expect(deserializeState(save).chapterStage).toBe(13);
   });
 });
+describe('primitive era exploration state', () => {
+  it('uses the primitive world movement bounds', () => {
+    const primitive = { ...INITIAL_STATE, mapId: 'primitive' as const, x: 224, z: 0 };
+    expect(movePlayer(primitive, 'right', 0.1).x).toBe(224);
+    expect(movePlayer({ ...primitive, x: 194 }, 'left', 0.1).x).toBe(194);
+  });
+
+  it('loads old saves into the village with zero water runes', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', waterRunes: 0 });
+  });
+
+  it('round-trips primitive map and water rune progress', () => {
+    const primitive = { ...INITIAL_STATE, mapId: 'primitive' as const, chapterStage: 17, waterRunes: 2 };
+    expect(deserializeState(serializeState(primitive))).toMatchObject({
+      mapId: 'primitive', chapterStage: 17, waterRunes: 2
+    });
+  });
+
+  it('rejects unknown map identifiers', () => {
+    expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'future-city' }))).toThrow('Invalid save data');
+  });
+
+  it('clamps primitive progress to supported values', () => {
+    const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'primitive', chapterStage: 99, waterRunes: 99 }));
+    expect(parsed.chapterStage).toBe(20);
+    expect(parsed.waterRunes).toBe(3);
+  });
+});
