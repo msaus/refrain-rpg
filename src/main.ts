@@ -1344,6 +1344,15 @@ const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
 const held = new Set<Direction>();
+let runEnabled = false;
+const runButton = $('run-toggle');
+function setRunEnabled(enabled: boolean) {
+  runEnabled = enabled;
+  runButton.classList.toggle('active', enabled);
+  runButton.setAttribute('aria-pressed', String(enabled));
+  runButton.textContent = enabled ? '走る：ON' : '走る';
+}
+runButton.addEventListener('click', () => setRunEnabled(!runEnabled));
 const keys = new Set<string>();
 
 function isBlocked(x: number, z: number): boolean {
@@ -1632,6 +1641,7 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
 function releaseAllControls() {
+  setRunEnabled(false);
   held.clear();
   keys.clear();
   document.querySelectorAll<HTMLButtonElement>('[data-dir].pressed').forEach((button) => button.classList.remove('pressed'));
@@ -1861,7 +1871,8 @@ function animate() {
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
   if (direction && !forestBattle && !activeDialogue) {
-    const proposed = movePlayer(state, direction, delta, 5.2);
+    const running = runEnabled || keys.has('shift');
+    const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
     const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
     const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
