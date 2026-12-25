@@ -51,6 +51,28 @@ describe('bespoke party character meshes', () => {
     expect(createPartyModel('gear').scale.z).toBeCloseTo(1.12);
   });
 
+
+  it('keeps each playable character recognisable through signature geometry', () => {
+    const signatureParts: Record<PartyCharacterId, string[]> = {
+      leon: ['Leon_AsymmetricPauldron', 'Leon_SplitTabard', 'Leon_CyanSword'],
+      seria: ['BraidLink', 'Seria_ResonanceStaff'],
+      rize: ['Rize_OversizedGoggle', 'Rize_ToolPack', 'Rize_HeatGauntlet'],
+      gran: ['Gran_TowerShield', 'Gran_Greatsword'],
+      gear: ['Gear_SensorBar', 'Gear_ExposedCore', 'Gear_ClampBase'],
+      asha: ['Asha_Quiver', 'Asha_DaggerHandle', 'HunterTalisman'],
+      zelevan: ['Zelevan_TimeStaff', 'Zelevan_FloatingCrystal', 'ConstellationStitch']
+    };
+
+    for (const id of partyIds) {
+      const model = createPartyModel(id);
+      const names = new Set<string>();
+      model.traverse((object) => names.add(object.name));
+      for (const partName of signatureParts[id]) {
+        expect(names.has(partName), `${id} should include ${partName}`).toBe(true);
+      }
+    }
+  });
+
   it('keeps Gear non-humanoid and exposes its mechanical clamp as a separate pivot', () => {
     const gear = createPartyModel('gear');
     expect(gear.userData.walkArms).toBeUndefined();
