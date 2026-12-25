@@ -28,7 +28,7 @@ The image-to-3D attempt using the four reference images failed because one signe
 
 ### Animation clips
 
-Each clip task succeeded and exports a skinned GLB. The current runtime expects named clips embedded in one character GLB; these separate exports still need to be combined/retargeted or the runtime must be extended to load and retarget the clips.
+Each clip task succeeded and exports a skinned GLB. All six source GLBs are now committed under `public/assets/characters/source/leon/`. Structural inspection confirms all six files contain the same 30-node hierarchy and 28-joint Mixamo skin. Each animation targets the same 28 named joints as the rig, so the clips are structurally compatible. They still need to be packaged efficiently and loaded by the Three.js runtime.
 
 | Motion | Meshy action | Task ID |
 |---|---|---|
@@ -45,14 +45,15 @@ Each clip task succeeded and exports a skinned GLB. The current runtime expects 
 - [x] Biped rig validation passed.
 - [x] Mixamo rig generated.
 - [x] Idle, walk, attack, damage and victory animation exports generated.
-- [ ] Download binary GLB files into `public/assets/characters/`.
+- [x] Download and commit all six source GLB files into `public/assets/characters/source/leon/`.
 - [ ] Inspect the actual model against all four Leon reference views.
 - [ ] Confirm right-pauldron placement, face/hair, sword grip, rear cloth, and overall silhouette.
-- [ ] Combine or retarget animation clips and verify track names against the Mixamo skeleton.
+- [x] Verify animation track targets against the Mixamo skeleton (all five clips match the rig hierarchy and joint names).
+- [ ] Package the five animation clips without duplicating character geometry/textures, then load them with the rig in Three.js.
 - [ ] Run Three.js GLTFLoader checks for skinned mesh, clips, bounds, scale, ground contact and material rendering.
 - [ ] Integrate Leon only through the existing external character runtime; preserve the procedural Leon fallback.
 - [ ] Run typecheck, unit tests, production build and Playwright E2E.
 - [ ] Upload the approved Leon GLB to Cloudflare R2 and verify the configured public URL.
 - [ ] Check on iPhone Safari before marking Leon complete.
 
-Meshy download URLs expire. Obtain fresh download URLs from the task IDs above before downloading. A successful Meshy task does not mean the asset has been visually accepted or integrated into the game.
+The source GLBs are committed; Meshy download URLs are no longer needed for this stage. A successful Meshy task and matching skeleton do not mean the asset has been visually accepted or integrated into the game.
