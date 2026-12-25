@@ -21,8 +21,8 @@ async function getTask(id, name) {
   if (!response.ok) throw new Error(`Meshy task lookup failed for ${name}: HTTP ${response.status}. Check API key and task ID/API compatibility.`);
   const task = await response.json();
   if (task.status !== "SUCCEEDED") throw new Error(`Meshy task ${name} is not SUCCEEDED (status: ${task.status ?? "unknown"}).`);
-  const url = task.output?.model_urls?.glb ?? task.model_urls?.glb;
-  if (!url) throw new Error(`Meshy task ${name} has no GLB URL in its API response.`);
+  const url = task.output?.model_urls?.glb ?? task.model_urls?.glb ?? task.preview_glb_url;
+  if (!url) throw new Error(`Meshy task ${name} has no GLB URL in its API response (checked output.model_urls.glb, model_urls.glb, and preview_glb_url).`);
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" || parsed.hostname !== allowedHost) {
     throw new Error(`Unexpected download host for ${name}; refusing to fetch it.`);
