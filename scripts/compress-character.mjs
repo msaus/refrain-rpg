@@ -4,8 +4,9 @@ import { spawnSync } from 'node:child_process';
 
 const input = resolve(process.argv[2] ?? 'public/assets/characters/leon-source.glb');
 const output = resolve(process.argv[3] ?? 'public/assets/characters/leon.glb');
-const uastc = output.replace(/\\.glb$/i, '.uastc.glb');
-const etc1s = output.replace(/\\.glb$/i, '.etc1s.glb');
+const outputStem = output.toLowerCase().endsWith('.glb') ? output.slice(0, -4) : output;
+const uastc = `${outputStem}.uastc.glb`;
+const etc1s = `${outputStem}.etc1s.glb`;
 await access(input);
 await mkdir(dirname(output), { recursive: true });
 const run = (args) => {
