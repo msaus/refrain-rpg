@@ -6,6 +6,7 @@ import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
 import { getFollowerTarget } from './game/companion-follow';
+import { updateCharacterLocomotion } from './game/character-motion';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
@@ -1640,8 +1641,6 @@ $('load').addEventListener('click', () => {
 });
 
 const clock = new THREE.Clock();
-let walkPhase = 0;
-let walkBlend = 0;
 const personIndexGesture = (person: (typeof villagers)[number], armIndex: number, now: number) => {
   const wave = Math.sin(now * 2.2 + person.phase);
   switch (villagers.indexOf(person)) {
@@ -1751,34 +1750,13 @@ function animate() {
   residentMixers.forEach((mixer) => mixer.update(delta));
   updateInteractLabel();
   updateInterior();
-  // Ease into and out of a continuous alternating gait instead of snapping limbs on/off.
-  walkBlend = THREE.MathUtils.damp(walkBlend, isWalking ? 1 : 0, 12, delta);
-  if (isWalking) walkPhase += delta * 10.8;
-  const stride = Math.sin(walkPhase);
-  const counterStride = Math.sin(walkPhase + Math.PI);
-  const gait = walkBlend;
-  const arms = hero.userData.walkArms as THREE.Group[];
-  const legs = hero.userData.walkLegs as THREE.Group[];
-  const cape = hero.userData.walkCape as THREE.Mesh | undefined;
-  const coatTail = hero.userData.walkCoatTail as THREE.Group | undefined;
-  if (!battleMotions.some((motion) => motion.actor === hero)) {
-    arms.forEach((arm, index) => {
-      const phase = index === 0 ? counterStride : stride;
-      arm.rotation.x = phase * 0.48 * gait;
-      arm.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.abs(phase) * 0.035) * gait;
-    });
-  }
-  legs.forEach((leg, index) => {
-    const phase = index === 0 ? stride : counterStride;
-    leg.rotation.x = phase * 0.62 * gait;
-  });
-  if (cape) {
-    cape.rotation.x = -0.18 - Math.abs(stride) * 0.10 * gait;
-    cape.rotation.z = Math.sin(walkPhase * 0.5) * 0.035 * gait;
-  }
-  if (coatTail) {
-    coatTail.rotation.x = -0.08 - Math.abs(stride) * 0.12 * gait;
-    coatTail.rotation.z = Math.sin(walkPhase * 0.5) * 0.045 * gait;
+  // One reusable locomotion component drives every visible party member.
+  // Followers are animated from their actual world-space movement, not the
+  // protagonist's input, so they naturally ease in/out as they catch up.
+  for (const actor of [hero, seria, rize, gran, gear, asha, zelevan]) {
+    if (!actor.visible) continue;
+    if (battleMotions.some((motion) => motion.actor === actor)) continue;
+    updateCharacterLocomotion(actor, delta);
   }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
