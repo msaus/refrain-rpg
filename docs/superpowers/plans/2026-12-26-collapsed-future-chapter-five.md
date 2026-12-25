@@ -25,3 +25,10 @@
 - Add Playwright coverage for every Chapter 5 transition, power-cell progress, Gear skill, generator, and return.
 - Run typecheck, unit tests, build, and Chromium/WebKit E2E; fix all failures.
 - Review mobile layout and map isolation, then open PR against main and merge after CI passes.
+
+## Execution status
+
+- [x] Collapsed-future map, Gear recruitment, unique power-cell puzzle, generator, and machine boss implemented.
+- [x] Gear repair pulse and follower behavior added.
+- [x] Unit and Playwright acceptance coverage authored.
+- [ ] CI verification on the exact PR head.
