@@ -30,7 +30,7 @@ function capsule(parent: THREE.Object3D, radius: number, length: number, materia
 
 function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
   width: number; height: number; depth: number; head: [number, number, number];
-  legGap: number; coat: string; skin?: string; boot?: string;
+  legGap: number; coat: string; hair?: string; skin?: string; boot?: string;
 }) {
   const root = new THREE.Group();
   root.name = `Party_${id}`;
@@ -38,7 +38,7 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
   const skin = mat(options.skin ?? '#e7b99b');
   const cloth = mat(options.coat);
   const boot = mat(options.boot ?? '#3c3434');
-  const hair = mat('#29252b');
+  const hair = mat(options.hair ?? '#29252b');
   const metal = mat('#9aa9b4', 0.34, 0.72);
   const gold = mat('#d5b36c', 0.38, 0.7);
   const arms: THREE.Group[] = [];
@@ -80,7 +80,7 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
 }
 
 function leon() {
-  const b = humanoid('leon', { width: 1.02, height: 1.02, depth: 0.95, head: [0.94, 1.08, 0.92], legGap: 0.19, coat: '#263d59', boot: '#202a36' });
+  const b = humanoid('leon', { width: 1.02, height: 1.02, depth: 0.95, head: [0.94, 1.08, 0.92], legGap: 0.19, coat: '#263d59', hair: '#20212b', boot: '#202a36' });
   const { root, metal, gold, hair, arms } = b;
   // Swept, angular fringe and short rear crest.
   for (let i = 0; i < 4; i++) capsule(root, 0.075, 0.28, hair, [0.18 - i * 0.1, 2.23 - i * 0.035, 0.16], [1, 1, 0.7], [0, 0, -0.45 + i * 0.16]);
@@ -102,7 +102,7 @@ function leon() {
 }
 
 function seria() {
-  const b = humanoid('seria', { width: 0.78, height: 1.16, depth: 0.84, head: [0.92, 1.04, 0.88], legGap: 0.15, coat: '#477f91', skin: '#f0c9b6', boot: '#43565b' });
+  const b = humanoid('seria', { width: 0.78, height: 1.16, depth: 0.84, head: [0.92, 1.04, 0.88], legGap: 0.15, coat: '#477f91', hair: '#d9b7a2', skin: '#f0c9b6', boot: '#43565b' });
   const { root, gold, arms } = b;
   // Long ash-rose hair with two independently readable front braids.
   const rose = mat('#d9b7a2');
@@ -125,7 +125,7 @@ function seria() {
 }
 
 function rize() {
-  const b = humanoid('rize', { width: 0.88, height: 0.83, depth: 0.88, head: [1.12, 1.08, 1.0], legGap: 0.2, coat: '#8b6b9e', skin: '#f0c6aa', boot: '#35404b' });
+  const b = humanoid('rize', { width: 0.88, height: 0.83, depth: 0.88, head: [1.12, 1.08, 1.0], legGap: 0.2, coat: '#8b6b9e', hair: '#c9e6e6', skin: '#f0c6aa', boot: '#35404b' });
   const { root, arms } = b;
   // Cropped bob, one oversized goggle, square tool pack and one heat gauntlet.
   part(root, new THREE.SphereGeometry(0.38, 12, 10), mat('#c9e6e6'), [0, 2.18, -0.03], [1.08, 0.78, 1]);
@@ -146,7 +146,7 @@ function rize() {
 }
 
 function gran() {
-  const b = humanoid('gran', { width: 1.42, height: 1.08, depth: 1.2, head: [1.1, 0.98, 1.04], legGap: 0.25, coat: '#435b69', skin: '#c99579', boot: '#29343d' });
+  const b = humanoid('gran', { width: 1.42, height: 1.08, depth: 1.2, head: [1.1, 0.98, 1.04], legGap: 0.25, coat: '#435b69', hair: '#292d32', skin: '#c99579', boot: '#29343d' });
   const { root, metal, gold } = b;
   part(root, new THREE.BoxGeometry(0.82, 0.76, 0.22), mat('#687b88', 0.34, 0.68), [0, 1.22, 0.23]);
   for (const side of [-1, 1]) {
@@ -170,7 +170,7 @@ function gran() {
 }
 
 function asha() {
-  const b = humanoid('asha', { width: 1.0, height: 0.92, depth: 0.9, head: [0.92, 1.0, 0.9], legGap: 0.21, coat: '#a65f3d', skin: '#dca98b', boot: '#4a4935' });
+  const b = humanoid('asha', { width: 1.0, height: 0.92, depth: 0.9, head: [0.92, 1.0, 0.9], legGap: 0.21, coat: '#a65f3d', hair: '#8d452f', skin: '#dca98b', boot: '#4a4935' });
   const { root, arms } = b;
   const hair = mat('#8d452f');
   capsule(root, 0.1, 0.68, hair, [0, 2.38, -0.22], [1, 1, 1], [-0.5, 0, 0]);
@@ -191,7 +191,7 @@ function asha() {
 }
 
 function zelevan() {
-  const b = humanoid('zelevan', { width: 0.72, height: 1.3, depth: 0.8, head: [0.9, 1.1, 0.88], legGap: 0.14, coat: '#3d315b', skin: '#e5d4cb', boot: '#171b31' });
+  const b = humanoid('zelevan', { width: 0.72, height: 1.3, depth: 0.8, head: [0.9, 1.1, 0.88], legGap: 0.14, coat: '#3d315b', hair: '#b7bfd8', skin: '#e5d4cb', boot: '#171b31' });
   const { root } = b;
   const paleHair = mat('#b7bfd8');
   capsule(root, 0.09, 1.0, paleHair, [0, 1.58, -0.28], [1, 1, 1], [-0.4, 0, 0]);
