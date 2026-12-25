@@ -1242,10 +1242,10 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' = 'forest';
+let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' | 'spring-guardian' = 'forest';
 let battleTurn = 0;
 function getActiveEnemy(): THREE.Group {
-  return battlePurpose === 'underground-guardian' ? ruinGuardian : forestBeast;
+  return battlePurpose === 'underground-guardian' ? ruinGuardian : battlePurpose === 'spring-guardian' ? springGuardian : forestBeast;
 }
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
@@ -1557,10 +1557,16 @@ const primitivePortalPosition = new THREE.Vector3(206, 0, 14);
 const springGuardianPosition = new THREE.Vector3(212, 0, -25);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
+  primitiveWorld.visible = mapId === 'primitive';
+  royalRuinsWorld.visible = mapId === 'royal-ruins';
   if (mapId === 'royal-ruins') {
     scene.background = new THREE.Color('#101927');
     fog.color.set('#101927');
     fog.density = 0.024;
+  } else if (mapId === 'primitive') {
+    scene.background = new THREE.Color('#83b99a');
+    fog.color.set('#83b99a');
+    fog.density = 0.009;
   } else {
     scene.background = new THREE.Color('#a9cbd2');
     fog.color.set('#a9cbd2');
@@ -1759,7 +1765,7 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
+  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
