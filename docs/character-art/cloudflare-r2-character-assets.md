@@ -1,6 +1,6 @@
 # External character assets on Cloudflare R2
 
-Playable party characters load from externally hosted rigged GLB files. Runtime character geometry is not assembled from Three.js primitives.
+Playable party members, villagers and named story NPC bodies load from externally hosted rigged GLB files. Runtime character bodies are not assembled from Three.js primitives. Profession props and story-specific accessories remain separate scene attachments.
 
 ## R2 object layout
 
@@ -22,7 +22,22 @@ Set the Vite build variable to the HTTPS public origin, without a trailing slash
 VITE_CHARACTER_ASSET_BASE_URL=https://assets.example.com
 ```
 
-The runtime requests `{base}/characters/{id}.glb`. This value is public client configuration, not a secret. Never put bucket credentials or private tokens in a Vite variable.
+The runtime requests `{base}/characters/{id}.glb` for the seven playable party members and `{base}/npcs/{name}.glb` for village residents and named story NPCs. This value is public client configuration, not a secret. Never put bucket credentials or private tokens in a Vite variable.
+
+NPC object names:
+
+```text
+npcs/villager-male.glb
+npcs/villager-female.glb
+npcs/man-ranger.glb
+npcs/man-peasant.glb
+npcs/woman-ranger.glb
+npcs/woman-peasant.glb
+npcs/hair-male.glb
+npcs/hair-female.glb
+npcs/headgear-male.glb
+npcs/animation-source.glb
+```
 
 ## CORS and Cloudflare delivery
 
