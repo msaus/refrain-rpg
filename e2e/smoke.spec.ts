@@ -309,3 +309,51 @@ test('Chapter 5 recruits Gear, restores the ruined generator, and returns to the
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(36);
   await expect(page.locator('#objective')).toContainText('第5章クリア');
 });
+test('Chapter 6 recruits Zelevan and stabilizes the time rift with Time Bind', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 36, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7, riftAnchors: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('time-rift');
+
+  const rift = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'time-rift', ruinSeals: 3, waterRunes: 7, archiveData: 7, powerCells: 7 };
+  await interactFromSave({ ...rift, x: 516, z: -3, chapterStage: 37, riftAnchors: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(38);
+  await interactFromSave({ ...rift, x: 508, z: -9, chapterStage: 38, riftAnchors: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(39);
+
+  await interactFromSave({ ...rift, x: 500, z: -17, chapterStage: 40, riftAnchors: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().riftAnchors)).toBe(1);
+  await interactFromSave({ ...rift, x: 514, z: -13, chapterStage: 40, riftAnchors: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().riftAnchors)).toBe(3);
+  await interactFromSave({ ...rift, x: 526, z: -24, chapterStage: 40, riftAnchors: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(41);
+
+  await interactFromSave({ ...rift, x: 516, z: -26, chapterStage: 41, riftAnchors: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('時空の番人');
+  await expect(page.locator('#zelevan-skill')).toBeVisible();
+  await dismissDialogue();
+  await page.locator('#zelevan-skill').click();
+  await expect(page.locator('#hp')).toHaveText('100');
+  await page.locator('#zelevan-skill').click();
+  await page.locator('#battle-action').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(42);
+
+  await interactFromSave({ ...rift, x: 516, z: -31, chapterStage: 42, riftAnchors: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(43);
+  await interactFromSave({ ...rift, x: 516, z: 14, chapterStage: 43, riftAnchors: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(44);
+  await expect(page.locator('#objective')).toContainText('第6章クリア');
+});
