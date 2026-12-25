@@ -1849,7 +1849,7 @@ function animate() {
   });
   const cameraOffset = activeInterior
     ? new THREE.Vector3(0, 7.2, 6.0)
-    : new THREE.Vector3(4.8, 5.8, 8.2);
+    : new THREE.Vector3(4.5, 5.4, 7.6);
   const desiredCamera = hero.position.clone().add(cameraOffset);
   camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
   const lookTarget = activeInterior
