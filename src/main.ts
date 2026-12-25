@@ -19,8 +19,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> } }
-window.__gameDebug = () => ({ ...state });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle });
 
 let renderer: THREE.WebGLRenderer;
 try {
