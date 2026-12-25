@@ -8,9 +8,9 @@ Place the approved Leon model at:
 
     public/assets/characters/leon.glb
 
-Vite copies this file unchanged to dist/assets/characters/leon.glb. The runtime requests it from the same origin at /assets/characters/leon.glb. Other party members and NPCs continue using their existing local models until Leon is approved.
+Vite copies this file unchanged to dist/assets/characters/leon.glb. The runtime requests it from the same origin at /assets/characters/leon.glb. Other party members and NPCs continue using their existing local models; only Leon uses this production GLB.
 
-The GLB must contain a skinned mesh and at least one named Idle or Walk animation. Attack, Hurt, and Victory clips are played only when embedded in this same GLB and named so the runtime can classify them. Separate animation files are not merged or retargeted automatically.
+The committed GLB contains a skinned mesh and five embedded clips: `Idle`, `Walk`, `Attack`, `Damage`, and `Victory`. The source rig and five animation files are combined by `npm run combine:leon` before compression.
 
 ## Validation
 
@@ -21,7 +21,7 @@ The GLB must contain a skinned mesh and at least one named Idle or Walk animatio
 - Open the Cloudflare Workers preview and check the GLB request returns HTTP 200 with no CORS request (same-origin).
 - Test first load, movement/animation transitions, reload cleanup, touch input and WebGL context recovery on a physical iPhone Safari.
 
-The local authored Leon model remains visible if the GLB is absent, invalid, or fails to load. Do not mark the character asset complete until the actual GLB is committed and visually reviewed.
+The local authored Leon model remains visible if the GLB is absent, invalid, or fails to load. The actual GLB is committed and automated validation passes. Do not mark visual acceptance complete until the Cloudflare preview has been reviewed and the character has been tested on iPhone Safari.
 
 ## Cloudflare deployment
 
