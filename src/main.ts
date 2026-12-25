@@ -3641,6 +3641,17 @@ function animate() {
     wardenCore.position.y = 2.2 + Math.sin(time * 2.1) * 0.12;
     riftWarden.rotation.y = Math.sin(time * 0.58) * 0.07;
   }
+  queenPortal.rotation.y = Math.sin(time * 0.36) * 0.08;
+  queenEcho.position.y = Math.sin(time * 1.3) * 0.06;
+  queenSeals.forEach((seal, index) => {
+    seal.crystal.rotation.y += delta * (0.46 + index * 0.12);
+    seal.crystal.position.y = 2.0 + Math.sin(time * 1.6 + index * 1.2) * 0.06;
+  });
+  queenMemory.rotation.y = time * 0.18;
+  if (oathGuardian.visible) {
+    oathBody.rotation.z = Math.sin(time * 1.9) * 0.025;
+    oathGuardian.rotation.y = Math.sin(time * 0.54) * 0.06;
+  }
   archiveRelays.forEach((relay, index) => {
     relay.crystal.rotation.y += delta * (0.5 + index * 0.12);
     relay.crystal.position.y = 2.1 + Math.sin(time * 1.8 + index * 1.4) * 0.07;
