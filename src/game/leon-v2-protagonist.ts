@@ -196,9 +196,9 @@ export function createLeonV2Protagonist(): THREE.Group {
   // One-handed cyan-white energy blade; emissive edge remains visible at gameplay scale.
   const sword = new THREE.Group();
   sword.name = 'Leon_CyanSword';
-  sword.position.set(.57, .72, .10);
+  sword.position.set(.02, -.58, .12);
   sword.rotation.z = -.18;
-  root.add(sword);
+  arms[1].add(sword);
   part(sword, new THREE.BoxGeometry(.075, .50, .045), cyan,
     'SwordEnergyCore', [0, .31, 0]);
   part(sword, new THREE.BoxGeometry(.025, .48, .055), cyanGlow,
