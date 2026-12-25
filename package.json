@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
+    "build": "npm run validate:character-assets && tsc -b && vite build",
     "typecheck": "tsc -b --pretty false --force",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "compress:leon": "node scripts/compress-character.mjs public/assets/characters/leon-source.glb public/assets/characters/leon.glb",
+    "validate:character-assets": "node scripts/validate-character-assets.mjs"
   },
   "dependencies": {
     "three": "0.160.0"
