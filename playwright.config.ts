@@ -18,6 +18,16 @@ export default defineConfig({
   },
   projects: [
     { name: 'webkit-mobile', use: { ...devices['iPhone 13'], browserName: 'webkit' } },
-    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium-desktop',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          // Headless CI runners may not expose a hardware GPU. Opt into
+          // Chromium's supported SwiftShader WebGL path for deterministic 3D tests.
+          args: ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'],
+        },
+      },
+    },
   ],
 });
