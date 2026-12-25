@@ -1626,6 +1626,21 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'primitive') {
+    const nearElder = hero.position.distanceTo(tribalElderPosition) < 3.8;
+    const nearAsha = hero.position.distanceTo(ashaPosition) < 4.2;
+    const nearRune = waterRunestones.some((rune) => hero.position.distanceTo(rune.group.position) < 3.4);
+    const nearGuardian = hero.position.distanceTo(springGuardianPosition) < 4.8;
+    const nearSpring = hero.position.distanceTo(springCorePosition) < 4.2;
+    const nearPortal = hero.position.distanceTo(primitivePortalPosition) < 4.8;
+    $('interact').textContent = state.chapterStage === 14 && nearElder ? '部族の長と話す'
+      : state.chapterStage === 15 && nearAsha ? 'アシャと話す'
+      : state.chapterStage === 16 && nearRune ? '水のルーンを起動する'
+      : state.chapterStage === 17 && nearGuardian ? '泉の守護獣に挑む'
+      : state.chapterStage === 18 && nearSpring ? '水源の核を起動する'
+      : state.chapterStage === 19 && nearPortal ? '時環で王都へ戻る' : '周囲を調べる';
+    return;
+  }
   if (state.mapId === 'royal-ruins') {
     const nearAltar = hero.position.distanceTo(ruinsAltarPosition) < 3.8;
     const nearSeal = ruinSealActors.some((seal) => hero.position.distanceTo(seal.group.position) < 3.2);
@@ -1640,22 +1655,22 @@ function updateInteractLabel() {
     $('interact').textContent = label;
     return;
   }
-  const nearElder = hero.position.distanceTo(elder.position) < 3.8;
+  const nearElder = state.chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
   const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
-  const nearPortalReturn = state.chapterStage === 13 && hero.position.distanceTo(portalPosition) < 5;
+  const nearPortalReturn = state.chapterStage === 14 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '時環を調べる' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('chapter-label').textContent = state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
-  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : '騎士の世界';
+  $('chapter-label').textContent = state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
+  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : '騎士の世界';
   const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
@@ -1671,11 +1686,36 @@ function updateHud() {
     '月 → 太陽 → 星の順に3つの封印を起動する',
     '王妃の封印守護者を倒す',
     '王妃の記録結晶を再生する',
-    '第2章クリア。入口の時環から王都へ戻る'
+    '時環から原始の世界へ進む'
   ];
-  $('objective').textContent = objectives[state.chapterStage] ?? '時代の記録を確認する';
+  const primitiveObjectives: Record<number, string> = {
+    14: '部族の長に会い、水源の異変を聞く',
+    15: '狩人アシャに協力を頼む',
+    16: '谷に散らばる3つの水のルーンを起動する',
+    17: '枯れ泉の守護獣を倒す',
+    18: '水源の核を起動して泉を取り戻す',
+    19: '入口の時環から騎士の世界へ戻る',
+    20: '第3章クリア！ 水源の歴史が未来へつながった'
+  };
+  $('objective').textContent = state.mapId === 'primitive'
+    ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
+    : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
   updateInteractLabel();
   const inVillage = state.mapId === 'village';
+  const inPrimitive = state.mapId === 'primitive';
+  primitiveWorld.visible = inPrimitive;
+  royalRuinsWorld.visible = state.mapId === 'royal-ruins';
+  primitiveLights.forEach((light) => { light.visible = inPrimitive; });
+  primitivePortal.visible = inPrimitive;
+  tribalElder.visible = inPrimitive && state.chapterStage === 14;
+  asha.visible = state.chapterStage >= 16 || (inPrimitive && state.chapterStage === 15);
+  springCore.visible = inPrimitive && state.chapterStage >= 18;
+  waterRunestones.forEach((rune) => {
+    rune.group.visible = inPrimitive && state.chapterStage === 16;
+    const lit = (state.waterRunes & rune.bit) !== 0;
+    (rune.crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 2.3 : 0.45;
+  });
+  springGuardian.visible = inPrimitive && forestBattle && battlePurpose === 'spring-guardian';
   forestMarker.group.visible = inVillage && state.chapterStage === 1;
   ruinMarker.group.visible = inVillage && state.chapterStage === 2;
   rize.visible = inVillage && state.chapterStage >= 3;
