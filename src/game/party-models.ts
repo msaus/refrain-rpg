@@ -86,10 +86,17 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
   const pupil = mat('#17212c', 0.2);
   const brow = mat(options.hair ?? '#29252b', 0.78);
   for (const side of [-1, 1]) {
-    part(root, new THREE.SphereGeometry(0.082, 14, 10), eyeWhite, [side * 0.12, 2.055, 0.274], [1.12, 0.82, 0.52]);
-    part(root, new THREE.SphereGeometry(0.043, 12, 8), iris, [side * 0.12, 2.05, 0.309], [1, 1, 0.55]);
-    part(root, new THREE.SphereGeometry(0.021, 10, 8), pupil, [side * 0.12, 2.05, 0.324]);
-    part(root, new THREE.SphereGeometry(0.012, 8, 6), eyeWhite, [side * 0.105, 2.068, 0.334]);
+    const white = part(root, new THREE.SphereGeometry(0.082, 14, 10), eyeWhite,
+      [side * 0.12, 2.055, 0.274], [1.12, 0.82, 0.52]);
+    white.name = 'EyeWhite';
+    const eyeIris = part(root, new THREE.SphereGeometry(0.043, 12, 8), iris,
+      [side * 0.12, 2.05, 0.309], [1, 1, 0.55]);
+    eyeIris.name = 'Iris';
+    const eyePupil = part(root, new THREE.SphereGeometry(0.021, 10, 8), pupil,
+      [side * 0.12, 2.05, 0.324]);
+    eyePupil.name = 'Pupil';
+    part(root, new THREE.SphereGeometry(0.012, 8, 6), eyeWhite,
+      [side * 0.105, 2.068, 0.334]);
     const eyebrow = part(root, new THREE.BoxGeometry(0.16, 0.035, 0.045), brow,
       [side * 0.12, 2.16, 0.27], undefined, [0, 0, side * -0.12]);
     eyebrow.name = 'Eyebrow';
@@ -113,9 +120,9 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
       [side * 0.39 * options.width, 1.12, 0.02], [1, 1, 0.7], [Math.PI / 2, 0, 0]);
   }
   for (const side of [-1, 1]) {
-    part(root, new THREE.SphereGeometry(0.075, 10, 8), skin, [side * 0.3, 2.0, 0]);
-    part(root, new THREE.SphereGeometry(0.045, 10, 8), mat('#fff2df'), [side * 0.12, 2.05, 0.275]);
-    part(root, new THREE.SphereGeometry(0.023, 8, 6), mat('#38566a'), [side * 0.12, 2.05, 0.314]);
+    const ear = part(root, new THREE.SphereGeometry(0.075, 10, 8), skin,
+      [side * 0.3, 2.0, 0]);
+    ear.name = 'Ear';
   }
   part(root, new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), hair,
     [0, 2.14, -0.025], [1.02, 0.78, 0.98]);
