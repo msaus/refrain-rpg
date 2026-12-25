@@ -26,6 +26,13 @@ describe('bespoke party character meshes', () => {
     }
   });
 
+  it('applies the seven distinct authored body proportions', () => {
+    expect(createPartyModel('rize').scale.x).toBeCloseTo(0.82);
+    expect(createPartyModel('gran').scale.x).toBeCloseTo(1.22);
+    expect(createPartyModel('zelevan').scale.y).toBeCloseTo(1.2);
+    expect(createPartyModel('gear').scale.z).toBeCloseTo(1.12);
+  });
+
   it('keeps Gear non-humanoid and exposes its mechanical clamp as a separate pivot', () => {
     const gear = createPartyModel('gear');
     expect(gear.userData.walkArms).toBeUndefined();

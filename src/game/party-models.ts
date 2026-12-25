@@ -336,13 +336,30 @@ function gear() {
 }
 
 export function createPartyModel(id: PartyCharacterId): THREE.Group {
-  switch (id) {
-    case 'leon': return leon();
-    case 'seria': return seria();
-    case 'rize': return rize();
-    case 'gran': return gran();
-    case 'gear': return gear();
-    case 'asha': return asha();
-    case 'zelevan': return zelevan();
-  }
+  const model = (() => {
+    switch (id) {
+      case 'leon': return leon();
+      case 'seria': return seria();
+      case 'rize': return rize();
+      case 'gran': return gran();
+      case 'gear': return gear();
+      case 'asha': return asha();
+      case 'zelevan': return zelevan();
+    }
+  })();
+
+  // The authored design bible is the source of truth for the full-body
+  // proportions; applying it here prevents the seven meshes drifting toward
+  // one shared default scale as their detail work evolves.
+  const proportions: Record<PartyCharacterId, [number, number, number]> = {
+    leon: [0.96, 1.04, 0.94],
+    seria: [0.88, 1.08, 0.9],
+    rize: [0.82, 0.88, 0.86],
+    gran: [1.22, 1.02, 1.14],
+    gear: [1.16, 1.08, 1.12],
+    asha: [0.94, 0.96, 0.88],
+    zelevan: [0.9, 1.2, 0.88]
+  };
+  model.scale.set(...proportions[id]);
+  return model;
 }
