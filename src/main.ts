@@ -1963,6 +1963,105 @@ futureLights.forEach((light) => scene.add(light));
 const oraPosition = new THREE.Vector3(616, 0, -3);
 const futurePortalPosition = new THREE.Vector3(616, 0, 14);
 const orbitalSentinelPosition = new THREE.Vector3(616, 0, -26);
+
+// Chapter 8: the Queen's original era, a ceremonial palace garden and observatory.
+const queenEraWorld = new THREE.Group();
+queenEraWorld.position.set(700, 0, 0);
+scene.add(queenEraWorld);
+addBox(16, -0.36, -7, 38, 0.72, 54, '#b9b09f', queenEraWorld);
+addBox(16, -0.08, 3, 12, 0.12, 32, '#d9d0bc', queenEraWorld);
+const palaceMarble = material('#d7d0bd', 0.38, 0.22);
+const palaceGold = material('#b89a5f', 0.3, 0.62);
+const palaceRose = material('#8f6571', 0.55, 0.24);
+const reflectingWater = new THREE.MeshStandardMaterial({ color: '#8fb6bd', roughness: 0.12, metalness: 0.16, transparent: true, opacity: 0.86, emissive: '#406d79', emissiveIntensity: 0.16 });
+const palace = new THREE.Group();
+palace.position.set(716, 0, -27);
+scene.add(palace);
+addBox(0, 0.45, 0, 15, 0.9, 10, '#c9c0ad', palace);
+addBox(0, 3.1, -1, 12, 5.2, 7.5, '#d5cdbb', palace);
+addBox(0, 5.8, -1, 13, 0.5, 8.5, '#a58c66', palace);
+for (const side of [-1,1]) {
+  for (const front of [-1,1]) {
+    addMesh(new THREE.CylinderGeometry(0.24, 0.32, 4.8, 10), palaceGold, side * 5.1, 2.8, front * 2.8, palace);
+    addMesh(new THREE.ConeGeometry(0.52, 1.0, 8), palaceGold, side * 5.1, 5.65, front * 2.8, palace);
+  }
+}
+const roseGarden = new THREE.Group();
+roseGarden.position.set(704, 0, -15);
+scene.add(roseGarden);
+addMesh(new THREE.CylinderGeometry(4.4, 4.8, 0.42, 12), palaceMarble, 0, 0.21, 0, roseGarden);
+for (let rose = 0; rose < 10; rose += 1) {
+  const angle = rose * Math.PI * 2 / 10;
+  const stem = addMesh(new THREE.CylinderGeometry(0.035, 0.05, 0.85, 6), material('#5b8660'), Math.cos(angle) * 3.0, 0.75, Math.sin(angle) * 3.0, roseGarden);
+  stem.rotation.z = Math.cos(angle) * 0.16;
+  addMesh(new THREE.SphereGeometry(0.22, 8, 8), palaceRose, Math.cos(angle) * 3.0, 1.25, Math.sin(angle) * 3.0, roseGarden);
+}
+addMesh(new THREE.BoxGeometry(8, 0.18, 4.2), reflectingWater, 704, 0.03, -25, scene);
+const observatoryDais = new THREE.Group();
+observatoryDais.position.set(728, 0, -18);
+scene.add(observatoryDais);
+addMesh(new THREE.CylinderGeometry(4.0, 4.6, 0.62, 10), palaceMarble, 0, 0.31, 0, observatoryDais);
+addMesh(new THREE.SphereGeometry(2.6, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8fa5ad', metalness: 0.25, roughness: 0.18, transparent: true, opacity: 0.78, emissive: '#516d7b', emissiveIntensity: 0.18 }), 0, 0.72, 0, observatoryDais).scale.y = 0.9;
+const queenPortal = new THREE.Group();
+queenPortal.position.set(716, 0, 14);
+scene.add(queenPortal);
+for (let ring = 0; ring < 3; ring += 1) {
+  const portalRing = addMesh(new THREE.TorusGeometry(1.25 + ring * 0.42, 0.075, 10, 40), ring === 1 ? palaceGold : material('#d6c3a0'), 0, 2.2 + ring * 0.16, 0, queenPortal);
+  portalRing.rotation.y = ring * 0.38;
+}
+const royalArchivist = makeCharacter('#8b7c67', '#c2b8a6', 'elder', 10);
+royalArchivist.position.set(716, 0, -3);
+scene.add(royalArchivist);
+const queenEcho = new THREE.Group();
+queenEcho.position.set(708, 0, -9);
+scene.add(queenEcho);
+const queenEchoMaterial = new THREE.MeshStandardMaterial({ color: '#f1e6d1', emissive: '#b99a70', emissiveIntensity: 0.6, transparent: true, opacity: 0.72, metalness: 0.25, roughness: 0.18 });
+addMesh(new THREE.CapsuleGeometry(0.5, 1.3, 6, 10), queenEchoMaterial, 0, 1.1, 0, queenEcho);
+addMesh(new THREE.SphereGeometry(0.42, 14, 12), queenEchoMaterial, 0, 2.25, 0, queenEcho);
+addMesh(new THREE.TorusGeometry(0.48, 0.08, 8, 24), palaceGold, 0, 2.62, 0, queenEcho).rotation.x = Math.PI / 2;
+for (const side of [-1,1]) addMesh(new THREE.ConeGeometry(0.13, 0.8, 6), palaceGold, side * 0.3, 3.0, 0, queenEcho).rotation.z = side * -0.24;
+const queenSealDefinitions = [
+  { id: 'promise', x: 700, z: -17, bit: 1, color: '#e6b9a0', label: '誓約の封印' },
+  { id: 'sacrifice', x: 714, z: -14, bit: 2, color: '#b7c8e8', label: '犠牲の封印' },
+  { id: 'hope', x: 728, z: -24, bit: 4, color: '#e8d18a', label: '希望の封印' }
+] as const;
+const queenSeals = queenSealDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addMesh(new THREE.CylinderGeometry(0.82, 0.98, 0.48, 8), palaceMarble, 0, 0.24, 0, group);
+  addMesh(new THREE.BoxGeometry(0.82, 1.35, 0.42), palaceGold, 0, 1.05, 0, group);
+  const crystal = addMesh(new THREE.OctahedronGeometry(0.52, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.18 }), 0, 2.0, 0, group);
+  return { ...definition, group, crystal };
+});
+const queenMemoryPosition = new THREE.Vector3(716, 0, -31);
+const queenMemory = new THREE.Group();
+queenMemory.position.copy(queenMemoryPosition);
+scene.add(queenMemory);
+addMesh(new THREE.CylinderGeometry(2.1, 2.4, 0.7, 10), palaceMarble, 0, 0.35, 0, queenMemory);
+const queenMemoryMaterial = new THREE.MeshStandardMaterial({ color: '#f4e6cb', emissive: '#c6a36a', emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.16 });
+addMesh(new THREE.DodecahedronGeometry(1.15, 1), queenMemoryMaterial, 0, 1.9, 0, queenMemory);
+const oathGuardian = new THREE.Group();
+oathGuardian.position.set(716, 0, -26);
+scene.add(oathGuardian);
+const oathArmor = material('#9d8a68', 0.3, 0.68);
+const oathBody = addMesh(new THREE.BoxGeometry(1.6, 2.0, 0.95), oathArmor, 0, 1.8, 0, oathGuardian);
+addMesh(new THREE.SphereGeometry(0.48, 12, 10), palaceGold, 0, 3.05, 0, oathGuardian);
+addMesh(new THREE.OctahedronGeometry(0.48, 1), queenMemoryMaterial, 0, 2.0, 0.56, oathGuardian);
+for (const side of [-1,1]) {
+  addMesh(new THREE.CylinderGeometry(0.22, 0.32, 1.0, 8), oathArmor, side * 1.12, 1.65, 0, oathGuardian).rotation.z = side * -0.12;
+  addMesh(new THREE.BoxGeometry(0.7, 0.42, 0.75), palaceGold, side * 1.1, 0.95, 0.05, oathGuardian);
+  addMesh(new THREE.CylinderGeometry(0.28, 0.35, 0.9, 8), oathArmor, side * 0.5, 0.48, 0, oathGuardian);
+}
+oathGuardian.visible = false;
+const queenEraLights = [new THREE.PointLight(0xe5c58a, 4.5, 25), new THREE.PointLight(0x9bbbd6, 3.8, 22)];
+queenEraLights[0].position.set(716, 5, -8);
+queenEraLights[1].position.set(716, 4, -30);
+queenEraLights.forEach((light) => scene.add(light));
+const royalArchivistPosition = new THREE.Vector3(716, 0, -3);
+const queenEchoPosition = new THREE.Vector3(708, 0, -9);
+const queenPortalPosition = new THREE.Vector3(716, 0, 14);
+const oathGuardianPosition = new THREE.Vector3(716, 0, -26);
 function setMapTheme(mapId: MapId) {
   const fog = scene.fog as THREE.FogExp2;
   ultraFutureWorld.visible = mapId === 'ultra-future';
