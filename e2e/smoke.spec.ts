@@ -168,3 +168,47 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
   await expect(page.locator('#objective')).toContainText('第2章クリア');
 });
+test('Chapter 3 recruits Asha, restores the primitive spring, and returns to the village', async ({ page }) => {
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.locator('#dialogue-next').click();
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 14, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('primitive');
+
+  const primitive = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'primitive', ruinSeals: 3 };
+  await interactFromSave({ ...primitive, x: 206, z: -3, chapterStage: 14, waterRunes: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(15);
+  await interactFromSave({ ...primitive, x: 200, z: -9, chapterStage: 15, waterRunes: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(16);
+
+  await interactFromSave({ ...primitive, x: 198, z: -16, chapterStage: 16, waterRunes: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().waterRunes)).toBe(1);
+  await interactFromSave({ ...primitive, x: 211, z: -13, chapterStage: 16, waterRunes: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().waterRunes)).toBe(3);
+  await interactFromSave({ ...primitive, x: 218, z: -24, chapterStage: 16, waterRunes: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(17);
+
+  await interactFromSave({ ...primitive, x: 212, z: -25, chapterStage: 17, waterRunes: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('枯れ泉の守護獣');
+  await dismissDialogue();
+  await page.locator('#combo-skill').click();
+  await page.locator('#combo-skill').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(18);
+
+  await interactFromSave({ ...primitive, x: 212, z: -30, chapterStage: 18, waterRunes: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(19);
+  await interactFromSave({ ...primitive, x: 206, z: 14, chapterStage: 19, waterRunes: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(20);
+  await expect(page.locator('#objective')).toContainText('第3章クリア');
+});
