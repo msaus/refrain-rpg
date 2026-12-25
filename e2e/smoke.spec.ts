@@ -46,3 +46,20 @@ test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   await page.waitForTimeout(1200);
   expect(pageErrors).toEqual([]);
 });
+
+test('mobile dialogue stays above the action controls', async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    await startGame(page);
+    await page.evaluate(() => {
+      const dialogue = document.getElementById('dialogue');
+      if (!dialogue) throw new Error('Dialogue panel is missing');
+      dialogue.hidden = false;
+    });
+    const dialogue = await page.locator('#dialogue').boundingBox();
+    const actions = await page.locator('.actions').boundingBox();
+    expect(dialogue).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(dialogue!.y + dialogue!.height).toBeLessThanOrEqual(actions!.y - 1);
+  }
+});
