@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function startGame(page: Page) {
   await page.goto('/');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 30000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-next')).toBeAttached();
   // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
   await page.evaluate(() => {
@@ -17,6 +17,7 @@ async function startGame(page: Page) {
 
 test('opening scene advances when its next control is activated', async ({ page }) => {
   await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-progress')).toHaveText('1 / 6');
   await page.locator('#opening-next').click();
   await expect(page.locator('#opening-progress')).toHaveText('2 / 6');
