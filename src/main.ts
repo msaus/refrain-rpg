@@ -1732,6 +1732,21 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'civilization') {
+    const nearArchivist = hero.position.distanceTo(cityArchivistPosition) < 3.8;
+    const nearRize = hero.position.distanceTo(rizeCityPosition) < 4.2;
+    const nearRelay = archiveRelays.some((relay) => hero.position.distanceTo(relay.group.position) < 3.4);
+    const nearGuardian = hero.position.distanceTo(archiveGuardianPosition) < 4.8;
+    const nearCore = hero.position.distanceTo(archiveCorePosition) < 4.2;
+    const nearPortal = hero.position.distanceTo(cityPortalPosition) < 4.8;
+    $('interact').textContent = state.chapterStage === 21 && nearArchivist ? '記録技師と話す'
+      : state.chapterStage === 22 && nearRize ? 'リゼと話す'
+      : state.chapterStage === 24 && nearRelay ? '記録端末を起動する'
+      : state.chapterStage === 25 && nearGuardian ? '守護機に挑む'
+      : state.chapterStage === 26 && nearCore ? 'アーカイブを復元する'
+      : state.chapterStage === 27 && nearPortal ? '時環で王都へ戻る' : '水路都市を調べる';
+    return;
+  }
   if (state.mapId === 'primitive') {
     const nearElder = hero.position.distanceTo(tribalElderPosition) < 3.8;
     const nearAsha = hero.position.distanceTo(ashaPosition) < 4.2;
@@ -1744,7 +1759,7 @@ function updateInteractLabel() {
       : state.chapterStage === 16 && nearRune ? '水のルーンを起動する'
       : state.chapterStage === 17 && nearGuardian ? '泉の守護獣に挑む'
       : state.chapterStage === 18 && nearSpring ? '水源の核を起動する'
-      : state.chapterStage === 19 && nearPortal ? '時環で王都へ戻る' : '周囲を調べる';
+      : state.chapterStage === 19 && nearPortal ? '時環で騎士の世界へ戻る' : '周囲を調べる';
     return;
   }
   if (state.mapId === 'royal-ruins') {
@@ -1766,17 +1781,18 @@ function updateInteractLabel() {
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
   const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
   const nearPortalReturn = state.chapterStage === 14 && hero.position.distanceTo(portalPosition) < 5;
+  const nearCivilizationPortal = state.chapterStage === 20 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('chapter-label').textContent = state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
-  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : '騎士の世界';
+  $('chapter-label').textContent = state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
+  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : '騎士の世界';
   const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
@@ -1801,20 +1817,41 @@ function updateHud() {
     17: '枯れ泉の守護獣を倒す',
     18: '水源の核を起動して泉を取り戻す',
     19: '入口の時環から騎士の世界へ戻る',
-    20: '第3章クリア！ 水源の歴史が未来へつながった'
+    20: '第3章クリア。時環から文明の世界へ進もう'
+  };
+  const civilizationObjectives: Record<number, string> = {
+    21: '街の記録技師と話す',
+    22: '旧市街の工房でリゼと再会する',
+    23: '三つのアーカイブ端末を起動する',
+    24: '水路都市に散らばる3つの記録端末を調べる',
+    25: '古代記録の守護機を倒す',
+    26: '中央アーカイブの核を復元する',
+    27: '時環から騎士の世界へ戻る',
+    28: '第4章クリア！ 失われた研究記録を持ち帰った'
   };
   $('objective').textContent = state.mapId === 'primitive'
     ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
-    : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
+    : state.mapId === 'civilization'
+      ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
+      : state.chapterStage >= 21
+        ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
+        : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
   updateInteractLabel();
   const inVillage = state.mapId === 'village';
   const inPrimitive = state.mapId === 'primitive';
+  const inCivilization = state.mapId === 'civilization';
   primitiveWorld.visible = inPrimitive;
   royalRuinsWorld.visible = state.mapId === 'royal-ruins';
+  civilizationWorld.visible = inCivilization;
   primitiveLights.forEach((light) => { light.visible = inPrimitive; });
+  cityLights.forEach((light) => { light.visible = inCivilization; });
   primitivePortal.visible = inPrimitive;
+  cityPortal.visible = inCivilization;
   tribalElder.visible = inPrimitive && state.chapterStage === 14;
   asha.visible = state.chapterStage >= 16 || (inPrimitive && state.chapterStage === 15);
+  if (inCivilization && state.chapterStage === 22) rize.position.set(rizeCityPosition.x, 0, rizeCityPosition.z);
+  rize.visible = state.chapterStage >= 23 || (inVillage && state.chapterStage >= 3 && state.chapterStage < 23) || (inCivilization && state.chapterStage === 22);
+  cityArchivist.visible = inCivilization && state.chapterStage === 21;
   springCore.visible = inPrimitive && state.chapterStage >= 18;
   waterRunestones.forEach((rune) => {
     rune.group.visible = inPrimitive && state.chapterStage === 16;
@@ -1822,9 +1859,15 @@ function updateHud() {
     (rune.crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 2.3 : 0.45;
   });
   springGuardian.visible = inPrimitive && forestBattle && battlePurpose === 'spring-guardian';
+  archiveRelays.forEach((relay) => {
+    relay.group.visible = inCivilization && state.chapterStage === 24;
+    const lit = (state.archiveData & relay.bit) !== 0;
+    (relay.crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 2.35 : 0.45;
+  });
+  archiveCore.visible = inCivilization && state.chapterStage >= 26;
+  archiveGuardian.visible = inCivilization && forestBattle && battlePurpose === 'archive-guardian';
   forestMarker.group.visible = inVillage && state.chapterStage === 1;
   ruinMarker.group.visible = inVillage && state.chapterStage === 2;
-  rize.visible = inVillage && state.chapterStage >= 3;
   king.visible = inVillage && state.chapterStage >= 4;
   kingCourt.visible = inVillage && state.chapterStage >= 4;
   royalTown.visible = inVillage && state.chapterStage >= 4;
