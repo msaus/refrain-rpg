@@ -54,7 +54,7 @@ describe('bespoke party character meshes', () => {
 
   it('keeps each playable character recognisable through signature geometry', () => {
     const signatureParts: Record<PartyCharacterId, string[]> = {
-      leon: ['Leon_AsymmetricPauldron', 'Leon_SplitTabard', 'Leon_CyanSword', 'ForeheadGoggles', 'ToolPouch', 'BeltWrench'],
+      leon: ['Leon_AsymmetricPauldron', 'Leon_SplitTabard_Left', 'Leon_SplitTabard_Right', 'Leon_CyanSword', 'Leon_DiagonalChestPlate', 'Leon_SweptFringe', 'SwordEnergyCore'],
       seria: ['BraidLink', 'Seria_ResonanceStaff'],
       rize: ['Rize_OversizedGoggle', 'Rize_ToolPack', 'Rize_HeatGauntlet'],
       gran: ['Gran_TowerShield', 'Gran_Greatsword'],
