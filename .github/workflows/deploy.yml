@@ -22,7 +22,7 @@ jobs:
       - run: npm test
       - name: Build with public R2 character asset URL
         run: |
-          test -n "$VITE_CHARACTER_ASSET_BASE_URL" || { echo "::error::Set the VITE_CHARACTER_ASSET_BASE_URL Actions variable."; exit 1; }
+          # R2 is optional: the game keeps its local character models when unset.
           npm run build
         env:
           VITE_CHARACTER_ASSET_BASE_URL: ${{ vars.VITE_CHARACTER_ASSET_BASE_URL }}
