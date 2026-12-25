@@ -1,4 +1,4 @@
-const baseUrl = (process.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\\/+$/, '');
+const baseUrl = (process.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').replace(/\/+$/, '');
 
 if (!baseUrl) {
   console.error('VITE_CHARACTER_ASSET_BASE_URL is required.');
