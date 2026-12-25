@@ -1455,6 +1455,19 @@ const ruinsAltarPosition = new THREE.Vector3(106, 0, -7);
 const ruinGuardianPosition = new THREE.Vector3(106, 0, -24);
 const recordingCrystalPosition = new THREE.Vector3(106, 0, -27.2);
 const ruinExitPosition = new THREE.Vector3(106, 0, 1.5);
+const ruinSequenceLabel = RUIN_SEAL_SEQUENCE.map((seal) => seal === 'moon' ? '月' : seal === 'sun' ? '太陽' : '星').join(' → ');
+function setMapTheme(mapId: MapId) {
+  const fog = scene.fog as THREE.FogExp2;
+  if (mapId === 'royal-ruins') {
+    scene.background = new THREE.Color('#101927');
+    fog.color.set('#101927');
+    fog.density = 0.024;
+  } else {
+    scene.background = new THREE.Color('#a9cbd2');
+    fog.color.set('#a9cbd2');
+    fog.density = 0.011;
+  }
+}
 
 const held = new Set<Direction>();
 let runEnabled = false;
