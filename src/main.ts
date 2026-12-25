@@ -1064,33 +1064,51 @@ const loadCharacterModels = async () => {
       // Profession silhouettes: readable props layered over real cloth and armour meshes.
       const leather = material('#65432f', 0.78, 0.04);
       const brass = material('#c79b52', 0.34, 0.72);
-      if (index === 0) {
-        const satchel = addMesh(new THREE.BoxGeometry(0.3, 0.34, 0.16), leather, -0.43, 0.9, 0.14, resident);
-        satchel.rotation.z = -0.18;
-        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), brass, 0, 1.7, 0, resident);
-      } else if (index === 1) {
-        addMesh(new THREE.BoxGeometry(0.12, 0.48, 0.12), leather, 0.48, 0.76, 0.16, resident);
-        addMesh(new THREE.BoxGeometry(0.28, 0.12, 0.18), brass, 0.48, 1.04, 0.16, resident);
-      } else if (index === 2) {
-        addMesh(new THREE.BoxGeometry(0.42, 0.52, 0.25), leather, 0, 1.0, -0.3, resident);
-      } else if (index === 3) {
-        const vial = addMesh(new THREE.CylinderGeometry(0.055, 0.07, 0.22, 8), material('#789b76', 0.22, 0.12), 0.43, 0.86, 0.2, resident);
-        vial.rotation.z = -0.12;
-      } else if (index === 4) {
-        addMesh(new THREE.BoxGeometry(0.08, 0.62, 0.05), brass, 0.46, 0.98, 0.2, resident);
-        addMesh(new THREE.BoxGeometry(0.28, 0.1, 0.08), leather, 0.46, 0.68, 0.2, resident);
-      } else if (index === 5) {
-        const basket = addMesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), leather, 0.42, 0.72, 0.18, resident);
-        basket.rotation.x = Math.PI / 2;
-        addMesh(new THREE.SphereGeometry(0.09, 10, 8), material('#c99a55'), 0.42, 0.78, 0.18, resident);
-      } else if (index === 6) {
-        addMesh(new THREE.BoxGeometry(0.28, 0.34, 0.05), leather, 0.44, 0.98, 0.2, resident);
-        addMesh(new THREE.BoxGeometry(0.24, 0.3, 0.025), material('#b58c56'), 0.44, 0.98, 0.24, resident);
-      } else {
-        addMesh(new THREE.BoxGeometry(0.42, 0.54, 0.1), material('#6c8793', 0.5, 0.48), -0.46, 0.98, 0.12, resident);
-        const spear = addMesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), leather, 0.52, 0.9, 0.12, resident);
-        spear.rotation.z = -0.04;
-        addMesh(new THREE.ConeGeometry(0.08, 0.28, 6), brass, 0.52, 1.86, 0.12, resident);
+      switch (appearance.prop) {
+        case 'satchel': {
+          const satchel = addMesh(new THREE.BoxGeometry(0.3, 0.34, 0.16), leather, -0.43, 0.9, 0.14, resident);
+          satchel.rotation.z = -0.18;
+          addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), brass, 0, 1.7, 0, resident);
+          break;
+        }
+        case 'staff': {
+          const staff = addMesh(new THREE.CylinderGeometry(0.035, 0.045, 1.5, 8), leather, 0.48, 0.82, 0.16, resident);
+          staff.rotation.z = -0.08;
+          addMesh(new THREE.OctahedronGeometry(0.12), brass, 0.48, 1.62, 0.16, resident);
+          break;
+        }
+        case 'tool-pack':
+          addMesh(new THREE.BoxGeometry(0.42, 0.52, 0.25), leather, 0, 1.0, -0.3, resident);
+          addMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.42, 8), brass, -0.25, 1.0, -0.34, resident);
+          break;
+        case 'apothecary': {
+          const vial = addMesh(new THREE.CylinderGeometry(0.055, 0.07, 0.22, 8), material('#789b76', 0.22, 0.12), 0.43, 0.86, 0.2, resident);
+          vial.rotation.z = -0.12;
+          addMesh(new THREE.CylinderGeometry(0.045, 0.055, 0.18, 8), material('#b7d6a0', 0.22, 0.12), 0.32, 0.72, 0.22, resident);
+          break;
+        }
+        case 'smith':
+          addMesh(new THREE.BoxGeometry(0.08, 0.62, 0.05), brass, 0.46, 0.98, 0.2, resident);
+          addMesh(new THREE.BoxGeometry(0.28, 0.1, 0.08), leather, 0.46, 0.68, 0.2, resident);
+          addMesh(new THREE.BoxGeometry(0.32, 0.18, 0.2), material('#59636a', 0.45, 0.62), -0.42, 1.0, 0.16, resident);
+          break;
+        case 'basket': {
+          const basket = addMesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), leather, 0.42, 0.72, 0.18, resident);
+          basket.rotation.x = Math.PI / 2;
+          addMesh(new THREE.SphereGeometry(0.09, 10, 8), material('#c99a55'), 0.42, 0.78, 0.18, resident);
+          break;
+        }
+        case 'scholar':
+          addMesh(new THREE.BoxGeometry(0.28, 0.34, 0.05), leather, 0.44, 0.98, 0.2, resident);
+          addMesh(new THREE.BoxGeometry(0.24, 0.3, 0.025), material('#b58c56'), 0.44, 0.98, 0.24, resident);
+          break;
+        case 'guard': {
+          addMesh(new THREE.BoxGeometry(0.42, 0.54, 0.1), material('#6c8793', 0.5, 0.48), -0.46, 0.98, 0.12, resident);
+          const spear = addMesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), leather, 0.52, 0.9, 0.12, resident);
+          spear.rotation.z = -0.04;
+          addMesh(new THREE.ConeGeometry(0.08, 0.28, 6), brass, 0.52, 1.86, 0.12, resident);
+          break;
+        }
       }
       person.idleArms = [];
       person.idleLegs = [];
