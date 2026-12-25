@@ -3874,6 +3874,24 @@ function animate() {
     oathBody.rotation.z = Math.sin(time * 1.9) * 0.025;
     oathGuardian.rotation.y = Math.sin(time * 0.54) * 0.06;
   }
+  convergencePortal.rotation.y = Math.sin(time * 0.4) * 0.1;
+  celiaEcho.position.y = Math.sin(time * 1.45 + 0.5) * 0.06;
+  convergenceFragments.forEach((fragment, index) => {
+    fragment.crystal.rotation.y += delta * (0.55 + index * 0.12);
+    fragment.crystal.position.y = 1.8 + Math.sin(time * 1.7 + index * 1.2) * 0.07;
+  });
+  convergenceCore.rotation.y = time * 0.24;
+  if (conductorHerald.visible) {
+    heraldCore.rotation.y += delta * 0.8;
+    heraldCore.position.y = 2.25 + Math.sin(time * 2.2) * 0.13;
+    heraldShards.forEach((shard, index) => {
+      const angle = time * (0.7 + index * 0.04) + index * Math.PI * 2 / heraldShards.length;
+      shard.position.set(Math.cos(angle) * 1.75, 2.0 + Math.sin(angle * 2) * 0.72, Math.sin(angle) * 1.75);
+      shard.rotation.x += delta * (0.7 + index * 0.08);
+      shard.rotation.y += delta * (0.9 + index * 0.06);
+    });
+    conductorHerald.rotation.y = Math.sin(time * 0.65) * 0.08;
+  }
   archiveRelays.forEach((relay, index) => {
     relay.crystal.rotation.y += delta * (0.5 + index * 0.12);
     relay.crystal.position.y = 2.1 + Math.sin(time * 1.8 + index * 1.4) * 0.07;
