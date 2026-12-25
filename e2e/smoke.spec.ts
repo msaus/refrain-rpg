@@ -151,7 +151,7 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   await interactFromSave({ ...base, x: 106, z: -24, chapterStage: 11, ruinSeals: 3 });
   await expect(page.locator('#enemy-status')).toBeVisible();
   await expect(page.locator('#enemy-name')).toHaveText('王妃の封印守護者');
-  for (let index = 0; index < 3; index += 1) await page.locator('#dialogue-next').click();
+  for (let index = 0; index < 2; index += 1) await page.locator('#dialogue-next').click();
   await page.locator('#combo-skill').click();
   await page.locator('#combo-skill').click();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(12);
