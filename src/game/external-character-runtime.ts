@@ -34,6 +34,7 @@ function classifyClip(name: string): CharacterMotion | null {
 
 function makeInPlace(clip: THREE.AnimationClip): THREE.AnimationClip {
   const copy = clip.clone();
+  for (const track of copy.tracks) track.name = track.name.replace(/^mixamorig\\d*:/i, 'mixamorig:');
   const hips = copy.tracks.find((track) => /(?:^|[.:])(?:mixamorig)?hips\.position$/i.test(track.name));
   if (hips && hips.values.length >= 3) {
     const values = hips.values;
@@ -88,6 +89,9 @@ export class CharacterAnimationController {
       this.actions.set(motion, action);
     }
     this.lastPosition.copy(root.position);
+    this.mixer.addEventListener('finished', (event) => {
+      if (event.action === this.active) this.play('idle');
+    });
     this.play('idle', 0);
   }
 
