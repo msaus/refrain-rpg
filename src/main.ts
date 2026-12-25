@@ -19,8 +19,11 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle });
+let debugAnimationFrames = 0;
+let debugLastDelta = 0;
+let debugMovementStatus = 'idle';
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1815,7 +1818,9 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 };
 
 function animate() {
+  debugAnimationFrames += 1;
   const delta = Math.min(clock.getDelta(), 0.05);
+  debugLastDelta = delta;
   const time = clock.elapsedTime;
   autosaveElapsed += delta;
   if (autosaveElapsed >= 30) {
@@ -1889,12 +1894,20 @@ function animate() {
   else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
+  debugMovementStatus = !direction ? 'no-input'
+    : forestBattle ? 'battle'
+    : activeDialogue ? 'dialogue'
+    : state.dialogueOpen ? 'stale-dialogue-state'
+    : 'moving';
   if (direction && !forestBattle && !activeDialogue) {
     const running = runEnabled || keys.has('shift');
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
-    const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
-    const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
+    const blockedX = isBlocked(proposed.x, state.z);
+    const nextX = blockedX ? state.x : proposed.x;
+    const blockedZ = isBlocked(nextX, proposed.z);
+    const nextZ = blockedZ ? state.z : proposed.z;
+    if (blockedX || blockedZ) debugMovementStatus = 'collision';
     state = { ...state, x: nextX, z: nextZ };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
     hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
