@@ -12,6 +12,7 @@ import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
+import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1501,6 +1502,12 @@ function showMessage(message: string) {
 function updateEnemyHud() {
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
+  const labels: Record<EnemyIntent, string> = {
+    claw: '爪撃',
+    'time-pulse': '時蝕波',
+    'rift-rush': '裂け目突進'
+  };
+  $('enemy-intent').textContent = labels[getEnemyIntent(battleTurn)];
 }
 
 function interact() {
@@ -1521,6 +1528,7 @@ function interact() {
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
     forestBattle = true;
     battlePurpose = 'forest';
+    battleTurn = 0;
     enemyMaxHp = 80;
     enemyHp = enemyMaxHp;
     forestBeast.position.copy(forestPosition);
@@ -1567,6 +1575,7 @@ function interact() {
   } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
     forestBattle = true;
     battlePurpose = 'party-trial';
+    battleTurn = 0;
     enemyMaxHp = 150;
     enemyHp = enemyMaxHp;
     battleTurn = 0;
@@ -1700,7 +1709,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
     return;
   }
   state = result.state;
-  battleTurn += 1;
+  const currentIntent = getEnemyIntent(battleTurn);
   animatePartyAction(action);
   let damage = 0;
   let message = '';
@@ -1713,25 +1722,33 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
     message = 'セリアの「やすらぎ」！ レオンのHPを回復した。';
   } else if (action === 'gran') {
     damage = 25;
-    message = 'グランの「守りの一撃」！ 次の反撃を軽減する。';
+    message = 'グランの「守りの一撃」！';
   } else {
     damage = 110;
     message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
   }
   enemyHp = Math.max(0, enemyHp - damage);
   if (damage > 0) spawnHitEffect();
-  updateEnemyHud();
   forestBeast.rotation.y += 0.28;
   if (finishBattle()) return;
-  const counterDamage = action === 'gran' ? 3 : action === 'combo' ? 0 : action === 'seria' ? 6 : 7;
-  if (counterDamage > 0) {
-    state = { ...state, hp: Math.max(1, state.hp - counterDamage) };
+
+  const enemyTurn = resolveEnemyIntent(currentIntent, {
+    guarded: action === 'gran',
+    interrupted: action === 'combo'
+  });
+  if (enemyTurn.damage > 0) {
+    state = { ...state, hp: Math.max(1, state.hp - enemyTurn.damage) };
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
     enemyLungeOrigin = forestBeast.position.clone();
   }
+  battleTurn += 1;
+  updateEnemyHud();
   updateHud();
-  showMessage(counterDamage > 0 ? `${message} 獣の反撃を受けた（HP -${counterDamage}）。` : message);
+  const enemyResult = enemyTurn.damage > 0
+    ? `${enemyTurn.message}（HP -${enemyTurn.damage}）`
+    : enemyTurn.message;
+  showMessage(`${message} ${enemyResult}`);
 }
 $('battle-action').addEventListener('click', () => performPartyAction('leon'));
 $('seria-skill').addEventListener('click', () => performPartyAction('seria'));
