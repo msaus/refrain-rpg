@@ -40,17 +40,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Meshy CLI refuses to overwrite files that were not created by an
+          # earlier download of the same task. Download into a fresh runner
+          # temp directory, then copy into the checked-out repository.
+          staging="$(mktemp -d "${RUNNER_TEMP}/meshy-assets.XXXXXX")"
           download_character() {
             local id="$1" rig="$2" idle="$3" walk="$4" attack="$5" damage="$6" victory="$7"
             local dir="public/assets/characters/source/$id"
-            mkdir -p "$dir"
-            meshy download "$rig" -o "$dir/rig.glb"
-            meshy download "$rig" --asset basic_animations.running_glb_url -o "$dir/run.glb"
-            meshy download "$idle" -o "$dir/idle.glb"
-            meshy download "$walk" -o "$dir/walk.glb"
-            meshy download "$attack" -o "$dir/attack.glb"
-            meshy download "$damage" -o "$dir/damage.glb"
-            meshy download "$victory" -o "$dir/victory.glb"
+            local stage="$staging/$id"
+            mkdir -p "$dir" "$stage"
+            meshy download "$rig" -o "$stage/rig.glb"
+            meshy download "$rig" --asset basic_animations.running_glb_url -o "$stage/run.glb"
+            meshy download "$idle" -o "$stage/idle.glb"
+            meshy download "$walk" -o "$stage/walk.glb"
+            meshy download "$attack" -o "$stage/attack.glb"
+            meshy download "$damage" -o "$stage/damage.glb"
+            meshy download "$victory" -o "$stage/victory.glb"
+            for file in "$stage"/*.glb; do
+              test -s "$file"
+              test "$(head -c 4 "$file")" = "glTF"
+            done
+            cp -f "$stage"/*.glb "$dir/"
           }
 
           download_character leon             01a2ad38-621b-7798-a1c8-5b00a8bb4aa4             01a2ad39-9339-7455-b61c-9ed6dacf1dbe             01a2ad39-9957-72d7-bc0c-a91f4a02bb8e             01a2ad39-9f07-727b-96d4-249eaf6d2c0f             01a2ad39-a47f-73dc-a9de-5412877bf706             01a2ad39-a9bf-71c4-91e4-1d1280da9050
@@ -65,13 +75,16 @@ jobs:
 
           download_character zelevan             01a2ad3c-be26-74a8-997d-d02ee75aff5b             01a2ad3d-fca8-703c-821b-aac207106d02             01a2ad3e-035c-7467-ab9b-d4a0d4195453             01a2ad3e-3ea6-7344-a90c-93a885a3ef7d             01a2ad3e-4562-70df-829c-029b98694cdd             01a2ad3e-671b-7291-ace8-fe9fad5f8835
 
-          mkdir -p public/assets/characters/source/gear
-          meshy download 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d             -o public/assets/characters/source/gear/gear.glb
+          mkdir -p public/assets/characters/source/gear "$staging/gear"
+          meshy download 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d -o "$staging/gear/gear.glb"
+          test -s "$staging/gear/gear.glb"
+          test "$(head -c 4 "$staging/gear/gear.glb")" = "glTF"
+          cp -f "$staging/gear/gear.glb" public/assets/characters/source/gear/gear.glb
 
           for file in public/assets/characters/source/*/*.glb; do
             test -s "$file"
             test "$(head -c 4 "$file")" = "glTF"
-            printf '%s: %s bytes\n' "$file" "$(wc -c < "$file")"
+            printf '%s: %s bytes\\n' "$file" "$(wc -c < "$file")"
           done
       - name: Install project dependencies
         run: npm ci
