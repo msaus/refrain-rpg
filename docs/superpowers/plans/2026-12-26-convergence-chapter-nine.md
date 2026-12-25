@@ -24,3 +24,10 @@
 - Add Playwright coverage for the complete Chapter 9 path.
 - Run typecheck, unit tests, build, Chromium/WebKit E2E; fix failures.
 - Review mobile HUD, map isolation, save compatibility, and chapter continuity; open PR and merge after CI passes.
+
+## Execution status
+
+- [x] Convergence realm blending previous era motifs and phase-shifting Herald implemented.
+- [x] Celia memory echo, three-fragment puzzle, and Conductor's Herald story added.
+- [x] Unit and Playwright acceptance coverage authored.
+- [ ] CI verification on the exact PR head.
