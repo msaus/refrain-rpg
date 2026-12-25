@@ -2406,6 +2406,15 @@ function animate() {
     : hero.position.clone().add(new THREE.Vector3(0, 1, -1.8));
   camera.lookAt(lookTarget);
   portal.rotation.y = Math.sin(time * 0.35) * 0.13;
+  primitivePortal.rotation.y = Math.sin(time * 0.42) * 0.1;
+  waterRunestones.forEach((rune, index) => {
+    rune.crystal.rotation.y += delta * (0.55 + index * 0.12);
+    rune.crystal.position.y = 1.98 + Math.sin(time * 1.7 + index * 1.6) * 0.08;
+  });
+  if (springGuardian.visible) {
+    guardianBody.rotation.z = Math.sin(time * 2.4) * 0.045;
+    springGuardian.rotation.y = Math.sin(time * 0.72) * 0.08;
+  }
   if (forestBeast.visible) {
     forestBeast.position.y = Math.abs(Math.sin(time * 2.6)) * 0.12;
     beastBody.rotation.z = Math.sin(time * 1.7) * 0.04;
