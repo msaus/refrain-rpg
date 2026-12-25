@@ -2270,6 +2270,80 @@ function interact() {
     showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
+  if (state.mapId === 'time-rift') {
+    if (state.chapterStage === 37 && hero.position.distanceTo(timeObserverPosition) < 3.8) {
+      state = { ...state, chapterStage: 38 };
+      showDialogue([
+        { speaker: '観測者', text: 'ここは時代と時代の間に生まれた裂け目。三つの時間の錨がずれれば、すべての時代が一つに引き寄せられる。' },
+        { speaker: 'レオン', text: 'その現象を止める方法は？' },
+        { speaker: '観測者', text: 'この裂け目を長く観測してきた者がいる。ゼレヴァンを探すのだ。彼なら錨の位置を知っている。' }
+      ]);
+    } else if (state.chapterStage === 38 && hero.position.distanceTo(zelevanRiftPosition) < 4.2) {
+      state = { ...state, chapterStage: 39 };
+      showDialogue([
+        { speaker: 'ゼレヴァン', text: 'やはりここまで来たか。私は時環の外側から、君たちの旅を見ていた。' },
+        { speaker: 'レオン', text: 'なぜ最初から話してくれなかった？' },
+        { speaker: 'ゼレヴァン', text: '未来を先に告げれば、選択そのものが変わる。だが今は違う。三つの錨を戻すため、私も同行しよう。' },
+        { speaker: 'セリア', text: 'あなたの知識があれば、裂け目の中心にたどり着ける。力を貸して。' }
+      ]);
+    } else if (state.chapterStage === 40) {
+      const anchor = riftAnchors.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!anchor) {
+        showMessage('過去・現在・未来、それぞれの浮遊台にある時間の錨を探そう。');
+      } else if ((state.riftAnchors & anchor.bit) !== 0) {
+        showMessage(`${anchor.label}は、すでに正しい位相に戻っている。`);
+      } else {
+        const result = activateRiftAnchor(state.riftAnchors, anchor.bit);
+        state = { ...state, riftAnchors: result.progress, ...(result.complete ? { chapterStage: 41 } : {}) };
+        updateHud();
+        if (result.complete) {
+          showDialogue([
+            { speaker: 'ゼレヴァン', text: '三つの錨が同期した。裂け目の中心に、番人が姿を現す。' },
+            { speaker: 'レオン', text: '時環の外側へ進むためにも、ここを突破しよう。' }
+          ]);
+        } else {
+          showMessage(`${anchor.label}が安定し、裂け目の揺らぎが静まった。`);
+        }
+      }
+    } else if (state.chapterStage === 41 && hero.position.distanceTo(riftWardenPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'rift-warden';
+      battleTurn = 0;
+      enemyMaxHp = 170;
+      enemyHp = enemyMaxHp;
+      riftWarden.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('rize-skill').hidden = false;
+      $('gear-skill').hidden = false;
+      $('zelevan-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'ゼレヴァン', text: '番人は時間の流れそのものを盾にする。私の時縛なら、一瞬だけその流れを止められる。' },
+        { speaker: 'グラン', text: '敵の予告を確認して、攻撃の隙を作ろう！' }
+      ]);
+    } else if (state.chapterStage === 42 && hero.position.distanceTo(timeCorePosition) < 4.2) {
+      state = { ...state, chapterStage: 43 };
+      timeCoreMaterial.emissiveIntensity = 2.6;
+      showDialogue([
+        { speaker: 'ゼレヴァン', text: 'この時核は、すべての時代を結ぶ最初の座標だ。だが、誰かが意図的に座標をずらしている。' },
+        { speaker: 'レオン', text: '時環の外側に、僕たちを導いている何者かがいるのか。' },
+        { speaker: 'ゼレヴァン', text: 'そうだ。次の時代へ行けば、その痕跡が見つかるだろう。' }
+      ]);
+    } else if (state.chapterStage === 43 && hero.position.distanceTo(riftPortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 44 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('三つの時間の錨を安定させ、ゼレヴァンが仲間に加わった。第6章クリア！');
+    } else {
+      showMessage('空間に浮かぶ時計の針は、過去と未来を同時に指している。');
+    }
+    updateHud();
+    return;
+  }
   if (state.mapId === 'collapsed') {
     if (state.chapterStage === 29 && hero.position.distanceTo(survivorLeaderPosition) < 3.8) {
       state = { ...state, chapterStage: 30 };
@@ -2635,6 +2709,15 @@ function interact() {
       { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
       { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
       { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 36 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'time-rift', x: 516, z: 14 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('time-rift');
+    showDialogue([
+      { speaker: 'レオン', text: '時環が、世界の外側を示している……ここはどの時代にも属さない場所だ。' },
+      { speaker: 'セリア', text: '足元に地面があるのに、空には星も太陽もない。時間そのものの中にいるみたい。' },
+      { speaker: 'グラン', text: '前方に人影が見える。まずは話を聞こう。' }
     ]);
   } else if (state.chapterStage === 28 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, mapId: 'collapsed', x: 414, z: 14 };
