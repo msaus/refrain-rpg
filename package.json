@@ -14,7 +14,8 @@
     "compress:leon": "node scripts/compress-character.mjs public/assets/characters/leon-source.glb public/assets/characters/leon.glb",
     "validate:character-assets": "node scripts/validate-character-assets.mjs",
     "copy:basis": "node scripts/copy-basis-transcoder.mjs",
-    "prebuild": "npm run copy:basis"
+    "prebuild": "npm run copy:basis",
+    "combine:leon": "node scripts/combine-character-animations.mjs public/assets/characters/leon-source.glb"
   },
   "dependencies": {
     "three": "0.160.0"
@@ -25,7 +26,9 @@
     "typescript": "~5.7.2",
     "vite": "^6.1.0",
     "vitest": "^3.0.5",
-    "@types/node": "^22.13.4"
+    "@types/node": "^22.13.4",
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/functions": "4.2.1"
   },
   "packageManager": "npm@10.9.2"
 }
