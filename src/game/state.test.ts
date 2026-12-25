@@ -39,7 +39,29 @@ describe('save data', () => {
     const state = { ...INITIAL_STATE, x: 3, z: -4, hp: 77, chapterStage: 2 };
     expect(deserializeState(serializeState(state))).toMatchObject(state);
   });
-  it('rejects malformed save data', () => {
+  it('rejects malformed JSON with a stable validation error', () => {
     expect(() => deserializeState('{"hp":"high"}')).toThrow('Invalid save data');
+    expect(() => deserializeState('{')).toThrow('Invalid save data');
+  });
+  it.each(['null', '[]', '"save"', '42'])('rejects non-object save roots: %s', (raw) => {
+    expect(() => deserializeState(raw)).toThrow('Invalid save data');
+  });
+  it.each([
+    { ...INITIAL_STATE, x: Number.NaN },
+    { ...INITIAL_STATE, hp: Number.POSITIVE_INFINITY },
+    { ...INITIAL_STATE, mp: '30' },
+    { ...INITIAL_STATE, chapterStage: null },
+    { ...INITIAL_STATE, dialogueOpen: 'false' },
+    { ...INITIAL_STATE, savedAt: 'yesterday' }
+  ])('rejects invalid field types and non-finite numbers', (invalid) => {
+    expect(() => deserializeState(JSON.stringify(invalid))).toThrow('Invalid save data');
+  });
+  it('keeps old saves without optional metadata compatible', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ ...INITIAL_STATE, x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+  });
+  it('clamps finite values to supported gameplay bounds', () => {
+    expect(deserializeState(JSON.stringify({ x: 99, z: -99, hp: 500, mp: -5, memory: 99, chapterStage: 99 })))
+      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 8 });
   });
 });
