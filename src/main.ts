@@ -2123,7 +2123,7 @@ function interact() {
     return;
   }
   if (forestBattle) {
-    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
   if (state.mapId === 'civilization') {
@@ -2526,6 +2526,7 @@ function finishBattle() {
   $('gran-skill').hidden = true;
   $('combo-skill').hidden = true;
   $('rize-skill').hidden = true;
+  $('gear-skill').hidden = true;
   $('enemy-status').hidden = true;
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
@@ -2550,6 +2551,13 @@ function finishBattle() {
       { speaker: 'リゼ', text: 'やった！ 中央制御機が停止した。これならアーカイブの記録を復元できる。' },
       { speaker: 'レオン', text: 'この記録が、時環の始まりを知る手がかりになるはずだ。' },
       { speaker: 'セリア', text: '王妃の時代より、もっと古い……同じ光が、ここにも残っている。' }
+    ]);
+  } else if (battlePurpose === 'collapsed-guardian') {
+    state = { ...state, chapterStage: 34 };
+    showDialogue([
+      { speaker: 'ギア', text: '制御兵器、停止。中央発電機への安全経路を確保した。' },
+      { speaker: 'レオン', text: 'これで避難所の電力を取り戻せる。ギア、発電機まで案内してくれ。' },
+      { speaker: 'ギア', text: '了解。だが、この警告記録を見てほしい。時環の暴走は、まだ未来で起きていない。' }
     ]);
   } else {
     state = { ...state, chapterStage: 12 };
@@ -2625,6 +2633,7 @@ $('seria-skill').addEventListener('click', () => performPartyAction('seria'));
 $('gran-skill').addEventListener('click', () => performPartyAction('gran'));
 $('combo-skill').addEventListener('click', () => performPartyAction('combo'));
 $('rize-skill').addEventListener('click', () => performPartyAction('rize'));
+$('gear-skill').addEventListener('click', () => performPartyAction('gear'));
 function saveGame(showFeedback = false) {
   try {
     localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
