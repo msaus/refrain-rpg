@@ -7,7 +7,7 @@ import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-desi
 import { createPartyModel } from './game/party-models';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
-import { VILLAGER_APPEARANCES } from './game/villager-appearances';
+import { applyVillagerTint, VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
@@ -984,13 +984,14 @@ const attachRiggedAccessories = (
   accessories.traverse((object) => {
     if (!(object instanceof THREE.SkinnedMesh) || !selected.has(object.name)) return;
     object.bind(skeleton!, bindMatrix);
+    const cloneAndTint = (entry: THREE.Material) => {
+      const copy = entry.clone();
+      applyVillagerTint(copy, new THREE.Color(tint));
+      return copy;
+    };
     object.material = Array.isArray(object.material)
-      ? object.material.map((entry) => {
-          const copy = entry.clone();
-          if (copy instanceof THREE.MeshStandardMaterial) copy.color.multiply(new THREE.Color(tint));
-          return copy;
-        })
-      : object.material.clone();
+      ? object.material.map(cloneAndTint)
+      : cloneAndTint(object.material);
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
