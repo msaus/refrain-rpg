@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
@@ -10,12 +11,23 @@ const CHARACTER_ASSET_PATH = '/assets/characters';
 // Character GLBs are bundled with Vite's public assets and served by the same
 // Cloudflare Workers static-assets deployment as the game. No external bucket is used.
 // Keep disabled until the approved leon.glb is committed at the bundled asset path.
-export const CHARACTER_ASSETS_CONFIGURED = false;
+export const CHARACTER_ASSETS_CONFIGURED = false; // Enabled only after the approved, optimized Leon GLB is committed.
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+let ktx2Loader: KTX2Loader | null = null;
+
+/** Configure GPU-native Basis/KTX2 texture decoding after WebGLRenderer creation. */
+export function configureCharacterAssetLoaders(renderer: THREE.WebGLRenderer): void {
+  if (ktx2Loader) return;
+  ktx2Loader = new KTX2Loader()
+    .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
+    .setWorkerLimit(2)
+    .detectSupport(renderer);
+  loader.setKTX2Loader(ktx2Loader);
+}
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
