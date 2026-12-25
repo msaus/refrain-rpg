@@ -214,3 +214,50 @@ test('Chapter 3 recruits Asha, restores the primitive spring, and returns to the
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(20);
   await expect(page.locator('#objective')).toContainText('第3章クリア');
 });
+test('Chapter 4 returns Rize to the civilization archive and recovers the time-gate record', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const dismissDialogue = async () => {
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.locator('#dialogue-next').click();
+    }
+  };
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    await dismissDialogue();
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const village = { x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 20, dialogueOpen: false, mapId: 'village', ruinSeals: 3, waterRunes: 7, archiveData: 0 };
+  await interactFromSave(village);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('civilization');
+
+  const city = { hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'civilization', ruinSeals: 3, waterRunes: 7 };
+  await interactFromSave({ ...city, x: 316, z: -3, chapterStage: 21, archiveData: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(22);
+  await interactFromSave({ ...city, x: 308, z: -9, chapterStage: 22, archiveData: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(23);
+
+  await interactFromSave({ ...city, x: 302, z: -17, chapterStage: 24, archiveData: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().archiveData)).toBe(1);
+  await interactFromSave({ ...city, x: 324, z: -15, chapterStage: 24, archiveData: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().archiveData)).toBe(3);
+  await interactFromSave({ ...city, x: 316, z: -22, chapterStage: 24, archiveData: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(25);
+
+  await interactFromSave({ ...city, x: 316, z: -26, chapterStage: 25, archiveData: 7 });
+  await expect(page.locator('#enemy-name')).toHaveText('古代記録の守護機');
+  await expect(page.locator('#rize-skill')).toBeVisible();
+  await dismissDialogue();
+  await page.locator('#rize-skill').click();
+  await page.locator('#rize-skill').click();
+  await page.locator('#combo-skill').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(26);
+
+  await interactFromSave({ ...city, x: 316, z: -31, chapterStage: 26, archiveData: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(27);
+  await interactFromSave({ ...city, x: 316, z: 14, chapterStage: 27, archiveData: 7 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(28);
+  await expect(page.locator('#objective')).toContainText('第4章クリア');
+});
