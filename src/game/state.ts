@@ -88,7 +88,7 @@ export function deserializeState(raw: string): GameState {
     dialogueOpen: parsed.dialogueOpen === true,
     mapId,
     ruinSeals: clamp(Math.floor((parsed.ruinSeals as number | undefined) ?? 0), 0, 3),
-    waterRunes: clamp(Math.floor((parsed.waterRunes as number | undefined) ?? 0), 0, 3),
+    waterRunes: clamp(Math.floor((parsed.waterRunes as number | undefined) ?? 0), 0, 7),
     ...(parsed.savedAt === undefined ? {} : { savedAt: parsed.savedAt as number })
   };
 }
