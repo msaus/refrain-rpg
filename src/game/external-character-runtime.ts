@@ -84,7 +84,7 @@ export class CharacterAnimationController {
   private disposed = false;
   private oneShotActive = false;
 
-  constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[], private readonly motionRoot: THREE.Object3D = root) {
     this.mixer = new THREE.AnimationMixer(root);
     for (const sourceClip of clips) {
       const motion = classifyClip(sourceClip.name);
@@ -92,7 +92,7 @@ export class CharacterAnimationController {
       const action = this.mixer.clipAction(makeInPlace(sourceClip));
       this.actions.set(motion, action);
     }
-    this.lastPosition.copy(root.position);
+    this.lastPosition.copy(motionRoot.position);
     this.mixer.addEventListener('finished', (event) => {
       if (event.action === this.active) {
         this.oneShotActive = false;
@@ -120,8 +120,8 @@ export class CharacterAnimationController {
 
   update(delta: number): void {
     if (this.disposed) return;
-    const moved = this.root.position.distanceToSquared(this.lastPosition) > 0.00002;
-    this.lastPosition.copy(this.root.position);
+    const moved = this.motionRoot.position.distanceToSquared(this.lastPosition) > 0.00002;
+    this.lastPosition.copy(this.motionRoot.position);
     if (!this.oneShotActive && moved && this.actions.has('walk')) {
       if (this.active !== this.actions.get('walk')) this.play('walk');
     } else if (!this.oneShotActive && !moved && this.active === this.actions.get('walk')) {
@@ -171,7 +171,7 @@ export async function loadCharacterIntoGroup(
   model.position.y -= normalizedBounds.min.y;
   target.add(model);
 
-  const animator = new CharacterAnimationController(target, gltf.animations);
+  const animator = new CharacterAnimationController(model, gltf.animations, target);
   target.userData.animator = animator;
   target.userData.glbModel = model;
   return animator;
