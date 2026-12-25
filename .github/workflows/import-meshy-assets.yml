@@ -1,0 +1,66 @@
+name: Import Leon assets from Meshy
+
+on:
+  workflow_dispatch:
+    inputs:
+      rig_task_id:
+        description: Meshy rig task ID
+        required: true
+        type: string
+      idle_task_id:
+        description: Meshy Idle animation task ID
+        required: true
+        type: string
+      walk_task_id:
+        description: Meshy Walk animation task ID
+        required: true
+        type: string
+      attack_task_id:
+        description: Meshy Attack animation task ID
+        required: true
+        type: string
+      damage_task_id:
+        description: Meshy Damage animation task ID
+        required: true
+        type: string
+      victory_task_id:
+        description: Meshy Victory animation task ID
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-leon-meshy-assets
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/external-glb-mobile-runtime
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - name: Download and validate Meshy GLBs
+        env:
+          MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+          MESHY_TASKS: ${{ toJSON(inputs) }}
+        run: node scripts/download-meshy-assets.mjs
+      - name: Commit source GLBs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/characters/source/leon/*.glb
+          if git diff --cached --quiet; then
+            echo "No source asset changes to commit."
+            exit 0
+          fi
+          git commit -m "Import generated Leon rig and animation GLBs"
+          git push origin HEAD:feat/external-glb-mobile-runtime
