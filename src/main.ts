@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
@@ -588,6 +589,7 @@ const villagers = [
 // Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
 // as a safe fallback until both GLBs have loaded; no third-party runtime requests.
 const characterLoader = new GLTFLoader();
+characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
