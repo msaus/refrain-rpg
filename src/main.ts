@@ -5,6 +5,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
+import { getFollowerTarget } from './game/companion-follow';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
@@ -1839,16 +1840,20 @@ function animate() {
   const granMotionActive = battleMotions.some((motion) => motion.actor === gran);
   const seriaMotionActive = battleMotions.some((motion) => motion.actor === seria);
   if (gran.visible && !granMotionActive) {
-    const granTarget = hero.position.clone().add(new THREE.Vector3(-1.45, 0, 1.5));
+    const granTargetData = getFollowerTarget(hero.position, hero.rotation.y, [-1.05, 0, -1.55]);
+    const granTarget = new THREE.Vector3(granTargetData.x, granTargetData.y, granTargetData.z);
     gran.position.lerp(granTarget, 1 - Math.pow(0.0008, delta));
     gran.position.y = Math.abs(Math.sin(time * 1.45 + 1.1)) * 0.02;
-    gran.rotation.y = Math.atan2(hero.position.x - gran.position.x, hero.position.z - gran.position.z);
+    gran.rotation.y = hero.rotation.y;
   }
   if (seria.visible && !seriaMotionActive) {
-    const companionTarget = hero.position.clone().add(new THREE.Vector3(1.25, 0, 1.15));
+    const companionTargetData = getFollowerTarget(hero.position, hero.rotation.y, [0.95, 0, -1.65]);
+    const companionTarget = new THREE.Vector3(companionTargetData.x, companionTargetData.y, companionTargetData.z);
     seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));
     seria.position.y = Math.abs(Math.sin(time * 1.7 + 0.8)) * 0.025;
-    seria.rotation.y = Math.atan2(hero.position.x - seria.position.x, hero.position.z - seria.position.z);
+    // Party members travel in the same direction as the protagonist instead of
+    // staring at the protagonist's previous world position.
+    seria.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
     forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;

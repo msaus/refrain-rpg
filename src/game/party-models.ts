@@ -78,6 +78,40 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
   const head = part(root, new THREE.SphereGeometry(0.31, 16, 12), skin, [0, 2.02, 0],
     [options.head[0], options.head[1], options.head[2]]);
   head.name = 'Head';
+
+  // Face planes, brows and a small nose give the cast a readable expression
+  // instead of the featureless toy-like faces from the first blockout pass.
+  const eyeWhite = mat('#fff1df', 0.32);
+  const iris = mat(id === 'zelevan' ? '#a7a0ee' : id === 'seria' ? '#78c5c9' : '#547b9a', 0.28);
+  const pupil = mat('#17212c', 0.2);
+  const brow = mat(options.hair ?? '#29252b', 0.78);
+  for (const side of [-1, 1]) {
+    part(root, new THREE.SphereGeometry(0.082, 14, 10), eyeWhite, [side * 0.12, 2.055, 0.274], [1.12, 0.82, 0.52]);
+    part(root, new THREE.SphereGeometry(0.043, 12, 8), iris, [side * 0.12, 2.05, 0.309], [1, 1, 0.55]);
+    part(root, new THREE.SphereGeometry(0.021, 10, 8), pupil, [side * 0.12, 2.05, 0.324]);
+    part(root, new THREE.SphereGeometry(0.012, 8, 6), eyeWhite, [side * 0.105, 2.068, 0.334]);
+    const eyebrow = part(root, new THREE.BoxGeometry(0.16, 0.035, 0.045), brow,
+      [side * 0.12, 2.16, 0.27], undefined, [0, 0, side * -0.12]);
+    eyebrow.name = 'Eyebrow';
+  }
+  part(root, new THREE.SphereGeometry(0.035, 10, 8), mat(options.skin ?? '#e7b99b'), [0, 1.99, 0.302], [0.8, 0.85, 0.8]);
+  part(root, new THREE.TorusGeometry(0.055, 0.009, 5, 14, Math.PI), mat('#8d5b53'), [0, 1.91, 0.286], [1, 0.72, 0.7], [0, 0, Math.PI]);
+  part(root, new THREE.CylinderGeometry(0.13, 0.15, 0.18, 10), skin, [0, 1.72, 0]);
+
+  // Layered waist and articulated joint guards add real costume construction.
+  const belt = part(root, new THREE.BoxGeometry(options.width * 0.88, 0.105, 0.56),
+    mat(id === 'asha' ? '#49382b' : '#342d2b', 0.82), [0, 0.91, 0.015]);
+  belt.name = 'UtilityBelt';
+  part(root, new THREE.BoxGeometry(0.16, 0.13, 0.075), gold, [0, 0.91, 0.3]);
+  for (const side of [-1, 1]) {
+    const shoulder = part(root, id === 'gran'
+      ? new THREE.BoxGeometry(0.34, 0.26, 0.36)
+      : new THREE.SphereGeometry(0.16, 12, 9),
+    id === 'gran' ? metal : cloth, [side * 0.38 * options.width, 1.48, 0]);
+    shoulder.name = 'ShoulderJointGuard';
+    part(root, new THREE.TorusGeometry(0.105, 0.025, 6, 12), gold,
+      [side * 0.39 * options.width, 1.12, 0.02], [1, 1, 0.7], [Math.PI / 2, 0, 0]);
+  }
   for (const side of [-1, 1]) {
     part(root, new THREE.SphereGeometry(0.075, 10, 8), skin, [side * 0.3, 2.0, 0]);
     part(root, new THREE.SphereGeometry(0.045, 10, 8), mat('#fff2df'), [side * 0.12, 2.05, 0.275]);
@@ -92,6 +126,9 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
 }
 
 function leon() {
+  // Leon's swept fringe is deliberately directional; the right pauldron is
+  // larger, while the split tabard and cyan seam stay visible from behind.
+
   const b = humanoid('leon', { width: 1.02, height: 1.02, depth: 0.95, head: [0.94, 1.08, 0.92], legGap: 0.19, coat: '#263d59', hair: '#20212b', boot: '#202a36' });
   const { root, metal, gold, hair, arms } = b;
   // Swept, angular fringe and short rear crest.
@@ -114,11 +151,25 @@ function leon() {
 }
 
 function seria() {
+  // Seria has two long ash-rose braids and two separate trailing mantle panels.
+
   const b = humanoid('seria', { width: 0.78, height: 1.16, depth: 0.84, head: [0.92, 1.04, 0.88], legGap: 0.15, coat: '#477f91', hair: '#d9b7a2', skin: '#f0c9b6', boot: '#43565b' });
   const { root, gold, arms } = b;
   // Long ash-rose hair with two independently readable front braids.
   const rose = mat('#d9b7a2');
   capsule(root, 0.12, 0.78, rose, [0, 1.78, -0.25], [1.05, 1, 1.2]);
+  // Long rear hair reaches the waist; front braids are built from separate
+  // tapered links so they read as braids in profile rather than flat tubes.
+  capsule(root, 0.105, 1.12, rose, [-0.29, 1.36, -0.25], [1, 1, 0.9], [-0.08, 0, -0.06]);
+  capsule(root, 0.105, 1.12, rose, [0.29, 1.36, -0.25], [1, 1, 0.9], [-0.08, 0, 0.06]);
+  for (const side of [-1, 1]) {
+    for (let link = 0; link < 5; link++) {
+      const braid = part(root, new THREE.SphereGeometry(0.072, 10, 8), rose,
+        [side * (0.23 + (link % 2) * 0.025), 1.76 - link * 0.19, 0.13],
+        [0.92, 1.3, 0.92], [0, 0, side * (link % 2 ? 0.28 : -0.28)]);
+      braid.name = 'BraidLink';
+    }
+  }
   for (const side of [-1, 1]) {
     capsule(root, 0.065, 0.82, rose, [side * 0.23, 1.47, 0.12], [1, 1, 0.9], [0, 0, side * -0.12]);
     part(root, new THREE.SphereGeometry(0.075, 8, 6), gold, [side * 0.23, 1.0, 0.12]);
@@ -137,10 +188,14 @@ function seria() {
 }
 
 function rize() {
+  // Rize is visibly shorter and forward-leaning, with a single oversized goggle.
+
   const b = humanoid('rize', { width: 0.88, height: 0.83, depth: 0.88, head: [1.12, 1.08, 1.0], legGap: 0.2, coat: '#8b6b9e', hair: '#c9e6e6', skin: '#f0c6aa', boot: '#35404b' });
   const { root, arms } = b;
   // Cropped bob, one oversized goggle, square tool pack and one heat gauntlet.
   part(root, new THREE.SphereGeometry(0.38, 12, 10), mat('#c9e6e6'), [0, 2.18, -0.03], [1.08, 0.78, 1]);
+  capsule(root, 0.09, 0.3, mat('#c9e6e6'), [-0.18, 2.25, 0.18], [1, 1, 0.7], [0, 0, 0.48]);
+  part(root, new THREE.BoxGeometry(0.12, 0.16, 0.12), mat('#d9b36d', 0.4, 0.55), [-0.3, 2.1, 0.25]);
   capsule(root, 0.09, 0.34, mat('#c9e6e6'), [0.25, 2.02, 0.12], [1, 1, 0.8], [0, 0, -0.35]);
   part(root, new THREE.TorusGeometry(0.19, 0.055, 8, 18), mat('#d9b36d', 0.35, 0.65), [0.14, 2.04, 0.29]);
   part(root, new THREE.CircleGeometry(0.13, 16), mat('#78cbd0', 0.25, 0.25), [0.14, 2.04, 0.34]);
@@ -158,9 +213,16 @@ function rize() {
 }
 
 function gran() {
+  // Gran's broad chest, squared shoulders and low stance remain the widest silhouette.
+
   const b = humanoid('gran', { width: 1.42, height: 1.08, depth: 1.2, head: [1.1, 0.98, 1.04], legGap: 0.25, coat: '#435b69', hair: '#292d32', skin: '#c99579', boot: '#29343d' });
   const { root, metal, gold } = b;
   part(root, new THREE.BoxGeometry(0.82, 0.76, 0.22), mat('#687b88', 0.34, 0.68), [0, 1.22, 0.23]);
+  part(root, new THREE.BoxGeometry(0.72, 0.12, 0.1), gold, [0, 1.5, 0.31]);
+  for (const side of [-1, 1]) {
+    part(root, new THREE.BoxGeometry(0.28, 0.3, 0.08), metal, [side * 0.24, 0.62, 0.25]);
+    part(root, new THREE.BoxGeometry(0.18, 0.2, 0.08), gold, [side * 0.24, 0.62, 0.31]);
+  }
   for (const side of [-1, 1]) {
     part(root, new THREE.BoxGeometry(0.38, 0.3, 0.34), metal, [side * 0.58, 1.55, 0], undefined, [0, 0, side * -0.12]);
     part(root, new THREE.BoxGeometry(0.32, 0.45, 0.1), mat('#29343d', 0.5, 0.6), [side * 0.23, 0.79, 0.2]);
@@ -182,10 +244,14 @@ function gran() {
 }
 
 function asha() {
+  // Asha's raised auburn ponytail and one-sided fur guard define her outline.
+
   const b = humanoid('asha', { width: 1.0, height: 0.92, depth: 0.9, head: [0.92, 1.0, 0.9], legGap: 0.21, coat: '#a65f3d', hair: '#8d452f', skin: '#dca98b', boot: '#4a4935' });
   const { root, arms } = b;
   const hair = mat('#8d452f');
-  capsule(root, 0.1, 0.68, hair, [0, 2.38, -0.22], [1, 1, 1], [-0.5, 0, 0]);
+  capsule(root, 0.105, 0.72, hair, [0.02, 2.39, -0.22], [1, 1, 1], [-0.72, 0, -0.18]);
+  part(root, new THREE.SphereGeometry(0.14, 12, 10), mat('#d5b16b'), [0.02, 2.18, -0.19]);
+  capsule(root, 0.07, 0.46, hair, [0.06, 2.55, -0.47], [1, 1, 0.85], [-0.85, 0, -0.12]);
   part(root, new THREE.SphereGeometry(0.14, 10, 8), mat('#d5b16b'), [0, 2.2, -0.2]);
   part(root, new THREE.SphereGeometry(0.28, 10, 8), mat('#6e513a'), [-0.42, 1.55, 0], [1.3, 0.7, 1.1]);
   part(root, new THREE.BoxGeometry(0.2, 0.56, 0.18), mat('#4a4935'), [-0.22, 0.38, 0.08]);
@@ -203,6 +269,8 @@ function asha() {
 }
 
 function zelevan() {
+  // Zelevan's narrow, high silhouette is framed by a long asymmetric mantle.
+
   const b = humanoid('zelevan', { width: 0.72, height: 1.3, depth: 0.8, head: [0.9, 1.1, 0.88], legGap: 0.14, coat: '#3d315b', hair: '#b7bfd8', skin: '#e5d4cb', boot: '#171b31' });
   const { root } = b;
   const paleHair = mat('#b7bfd8');
@@ -210,6 +278,13 @@ function zelevan() {
   capsule(root, 0.1, 0.58, paleHair, [0.22, 2.04, 0.16], [1, 1, 0.7], [0, 0, -0.24]);
   part(root, new THREE.ConeGeometry(0.56, 1.52, 7), mat('#171b31'), [0, 0.82, -0.1], [1, 1, 0.55]);
   part(root, new THREE.BoxGeometry(0.56, 0.26, 0.2), mat('#3d315b'), [0, 1.55, 0]);
+  part(root, new THREE.BoxGeometry(0.34, 0.42, 0.18), mat('#3d315b'), [0, 1.68, 0.2]);
+  for (let star = 0; star < 7; star++) {
+    const angle = star * Math.PI * 2 / 7;
+    const stitch = part(root, new THREE.SphereGeometry(0.025, 7, 6), mat('#b9b1ef', 0.35, 0.45),
+      [Math.cos(angle) * 0.22, 0.98 + (star % 3) * 0.12, 0.19]);
+    stitch.name = 'ConstellationStitch';
+  }
   const staff = new THREE.Group();
   staff.position.set(0.6, 0.1, 0.1);
   root.add(staff);
@@ -235,6 +310,14 @@ function gear() {
   part(root, new THREE.BoxGeometry(0.66, 0.14, 0.12), dark, [0, 1.76, 0.08]);
   part(root, new THREE.BoxGeometry(0.48, 0.055, 0.04), glow, [0, 1.76, 0.15]);
   part(root, new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), glow, [0, 1.1, 0.36], undefined, [Math.PI / 2, 0, 0]);
+  part(root, new THREE.TorusGeometry(0.31, 0.045, 8, 24), mat('#d4b06b', 0.3, 0.78),
+    [0, 1.1, 0.41], undefined, [Math.PI / 2, 0, 0]);
+  for (const side of [-1, 1]) {
+    for (let bolt = 0; bolt < 3; bolt++) {
+      part(root, new THREE.SphereGeometry(0.035, 8, 6), mat('#d6dce0', 0.28, 0.82),
+        [side * 0.35, 1.42 - bolt * 0.28, 0.34]);
+    }
+  }
   for (const side of [-1, 1]) {
     part(root, new THREE.SphereGeometry(0.19, 10, 8), dark, [side * 0.54, 1.08, 0]);
     part(root, new THREE.CylinderGeometry(0.15, 0.17, 0.72, 8), dark, [side * 0.62, 0.58, 0]);
@@ -253,13 +336,30 @@ function gear() {
 }
 
 export function createPartyModel(id: PartyCharacterId): THREE.Group {
-  switch (id) {
-    case 'leon': return leon();
-    case 'seria': return seria();
-    case 'rize': return rize();
-    case 'gran': return gran();
-    case 'gear': return gear();
-    case 'asha': return asha();
-    case 'zelevan': return zelevan();
-  }
+  const model = (() => {
+    switch (id) {
+      case 'leon': return leon();
+      case 'seria': return seria();
+      case 'rize': return rize();
+      case 'gran': return gran();
+      case 'gear': return gear();
+      case 'asha': return asha();
+      case 'zelevan': return zelevan();
+    }
+  })();
+
+  // The authored design bible is the source of truth for the full-body
+  // proportions; applying it here prevents the seven meshes drifting toward
+  // one shared default scale as their detail work evolves.
+  const proportions: Record<PartyCharacterId, [number, number, number]> = {
+    leon: [0.96, 1.04, 0.94],
+    seria: [0.88, 1.08, 0.9],
+    rize: [0.82, 0.88, 0.86],
+    gran: [1.22, 1.02, 1.14],
+    gear: [1.16, 1.08, 1.12],
+    asha: [0.94, 0.96, 0.88],
+    zelevan: [0.9, 1.2, 0.88]
+  };
+  model.scale.set(...proportions[id]);
+  return model;
 }
