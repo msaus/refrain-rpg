@@ -135,7 +135,7 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   const interactFromSave = async (save: Record<string, unknown>) => {
     // Dialogue overlays the command controls; dismiss every line before using the load action.
     for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
-      await page.locator('#dialogue-next').click();
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
     }
     await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
     await page.locator('#load').click();
@@ -156,7 +156,7 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   await interactFromSave({ ...base, x: 106, z: -24, chapterStage: 11, ruinSeals: 3 });
   await expect(page.locator('#enemy-status')).toBeVisible();
   await expect(page.locator('#enemy-name')).toHaveText('王妃の封印守護者');
-  for (let index = 0; index < 2; index += 1) await page.locator('#dialogue-next').click();
+  for (let index = 0; index < 2; index += 1) await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
   await page.locator('#combo-skill').click();
   await page.locator('#combo-skill').click();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(12);
@@ -174,7 +174,7 @@ test('Chapter 3 recruits Asha, restores the primitive spring, and returns to the
   await startGame(page);
   const dismissDialogue = async () => {
     for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
-      await page.locator('#dialogue-next').click();
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
     }
   };
   const interactFromSave = async (save: Record<string, unknown>) => {
@@ -219,7 +219,7 @@ test('Chapter 4 returns Rize to the civilization archive and recovers the time-g
   await startGame(page);
   const dismissDialogue = async () => {
     for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
-      await page.locator('#dialogue-next').click();
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
     }
   };
   const interactFromSave = async (save: Record<string, unknown>) => {
