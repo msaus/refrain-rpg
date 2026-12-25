@@ -38,7 +38,7 @@ Gear is a non-humanoid crawler, so it uses a static model with procedural chassi
 
 ## Import procedure
 
-After this PR is merged, run **Actions → Import party character assets from Meshy**. Keep `target_branch=main` to import the completed assets into the default branch. The workflow uses the official Meshy CLI's device-code login; approve the one-time code shown in its log. It downloads existing tasks, combines the six clips on each humanoid rig, compresses each GLB with Meshopt and KTX2/Basis, validates the result, and commits the assets plus the generated asset manifest. No model or animation generation endpoint is called.
+After this PR is merged, run **Actions → Import party character assets from Meshy**. The workflow uses the official Meshy CLI's device-code login; approve the one-time code shown in its log. It downloads existing tasks, combines the six clips on each humanoid rig, compresses each GLB with Meshopt and KTX2/Basis, validates the result, and pushes the assets plus generated manifest to a new asset-only branch. A follow-up PR to `main` should then be opened and merged after CI passes. No model or animation generation endpoint is called.
 
 Final paths:
 - `public/assets/characters/{leon,seria,rize,gran,asha,zelevan}.glb`
