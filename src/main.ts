@@ -2223,7 +2223,7 @@ function interact() {
     return;
   }
   if (forestBattle) {
-    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
   if (state.mapId === 'collapsed') {
@@ -2710,6 +2710,7 @@ function finishBattle() {
   $('combo-skill').hidden = true;
   $('rize-skill').hidden = true;
   $('gear-skill').hidden = true;
+  $('zelevan-skill').hidden = true;
   $('enemy-status').hidden = true;
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
@@ -2741,6 +2742,13 @@ function finishBattle() {
       { speaker: 'ギア', text: '制御兵器、停止。中央発電機への安全経路を確保した。' },
       { speaker: 'レオン', text: 'これで避難所の電力を取り戻せる。ギア、発電機まで案内してくれ。' },
       { speaker: 'ギア', text: '了解。だが、この警告記録を見てほしい。時環の暴走は、まだ未来で起きていない。' }
+    ]);
+  } else if (battlePurpose === 'rift-warden') {
+    state = { ...state, chapterStage: 42 };
+    showDialogue([
+      { speaker: 'ゼレヴァン', text: '番人が消えた……これで時核に触れられる。' },
+      { speaker: 'レオン', text: '君は最初から、この裂け目のことを知っていたんだな。' },
+      { speaker: 'ゼレヴァン', text: '知っていた。だが、未来を変えるには、君たち自身が選ぶ必要があった。' }
     ]);
   } else {
     state = { ...state, chapterStage: 12 };
@@ -2820,6 +2828,7 @@ $('gran-skill').addEventListener('click', () => performPartyAction('gran'));
 $('combo-skill').addEventListener('click', () => performPartyAction('combo'));
 $('rize-skill').addEventListener('click', () => performPartyAction('rize'));
 $('gear-skill').addEventListener('click', () => performPartyAction('gear'));
+$('zelevan-skill').addEventListener('click', () => performPartyAction('zelevan'));
 function saveGame(showFeedback = false) {
   try {
     localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
