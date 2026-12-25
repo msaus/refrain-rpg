@@ -2,18 +2,12 @@ name: Import party character assets from Meshy
 
 on:
   workflow_dispatch:
-    inputs:
-      target_branch:
-        description: Branch to receive the imported character assets
-        required: true
-        default: main
-        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: import-party-character-assets-${{ inputs.target_branch }}
+  group: import-party-character-assets
   cancel-in-progress: false
 
 jobs:
@@ -24,11 +18,10 @@ jobs:
       MESHY_CONFIG_DIR: ${{ github.workspace }}/.meshy-config
       MESHY_KEYRING: file
       MESHY_CLI_NO_BROWSER: "1"
-      TARGET_BRANCH: ${{ inputs.target_branch }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.target_branch }}
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
@@ -100,11 +93,14 @@ jobs:
       - name: Commit and push finished character assets
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+users.noreply.github.com"
+          ASSET_BRANCH="feat/party-character-assets-${GITHUB_RUN_ID}"
+          git checkout -b "$ASSET_BRANCH"
           git add public/assets/characters src/game/character-assets.generated.ts
           if git diff --cached --quiet; then
             echo "Character assets are already current."
             exit 0
           fi
           git commit -m "Import and optimize all party character assets"
-          git push origin "HEAD:$TARGET_BRANCH"
+          git push origin "$ASSET_BRANCH"
+          echo "Assets pushed to branch: $ASSET_BRANCH" >> "$GITHUB_STEP_SUMMARY"
