@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
-import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
+import type { CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
 import { disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
@@ -488,26 +488,6 @@ rize.position.set(-1, 0, -26);
 rize.visible = false;
 scene.add(rize);
 
-const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> = [
-  ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
-  ['gear', gear], ['asha', asha], ['zelevan', zelevan]
-];
-const partyAssetLoading = new Set<THREE.Group>();
-const partyAssetAttempted = new Set<THREE.Group>();
-function ensurePartyAsset(actor: THREE.Group): void {
-  if (actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
-  const entry = partyAssetActors.find(([, group]) => group === actor);
-  if (!entry) return;
-  const [id] = entry;
-  partyAssetAttempted.add(actor);
-  partyAssetLoading.add(actor);
-  // Load only when a party member becomes visible to avoid downloading all
-  // seven full-resolution rigs into iPhone memory at the opening scene.
-  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
-    console.error(`Failed to load external character asset: ${id}`, error);
-    showMessage(`${id}.glb を読み込めませんでした。アセットURLとR2のCORS設定を確認してください。`);
-  }).finally(() => partyAssetLoading.delete(actor));
-}
 
 // A compact royal audience terrace on the eastern edge of the knight-era village.
 // The king is a distinct NPC; his reaction to Seria raises a question, not an answer.
@@ -548,6 +528,26 @@ const gran = createPartyModel('gran');
 gran.position.set(18, 0, -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
 scene.add(gran);
+const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> = [
+  ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
+  ['gear', gear], ['asha', asha], ['zelevan', zelevan]
+];
+const partyAssetLoading = new Set<THREE.Group>();
+const partyAssetAttempted = new Set<THREE.Group>();
+function ensurePartyAsset(actor: THREE.Group): void {
+  if (actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
+  const entry = partyAssetActors.find(([, group]) => group === actor);
+  if (!entry) return;
+  const [id] = entry;
+  partyAssetAttempted.add(actor);
+  partyAssetLoading.add(actor);
+  // Load only when a party member becomes visible to avoid downloading all
+  // seven full-resolution rigs into iPhone memory at the opening scene.
+  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
+    console.error(`Failed to load external character asset: ${id}`, error);
+    showMessage(`${id}.glb を読み込めませんでした。アセットURLとR2のCORS設定を確認してください。`);
+  }).finally(() => partyAssetLoading.delete(actor));
+}
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
 addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);
 const smithAnvil = new THREE.Group();
