@@ -1950,7 +1950,7 @@ orbitalSentinel.position.set(616, 0, -26);
 scene.add(orbitalSentinel);
 const sentinelShell = material('#536b80', 0.25, 0.72);
 const sentinelCoreMaterial = new THREE.MeshStandardMaterial({ color: '#e5fbff', emissive: '#55dce8', emissiveIntensity: 1.8, metalness: 0.55, roughness: 0.14 });
-const sentinelCore = addMesh(new THREE.SphereGeometry(0.92, 16, 12), sentinelCoreMaterial, 0, 2.3, 0, orbitalSentinel);
+addMesh(new THREE.SphereGeometry(0.92, 16, 12), sentinelCoreMaterial, 0, 2.3, 0, orbitalSentinel);
 for (let arm = 0; arm < 4; arm += 1) {
   const angle = arm * Math.PI / 2;
   const panel = addMesh(new THREE.BoxGeometry(1.25, 0.22, 0.72), sentinelShell, Math.cos(angle) * 1.65, 2.2 + (arm % 2) * 0.55, Math.sin(angle) * 1.65, orbitalSentinel);
