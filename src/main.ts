@@ -22,8 +22,9 @@ let state: GameState = { ...INITIAL_STATE };
 let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus });
+let debugRuntimeReady = false;
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -2034,10 +2035,14 @@ window.addEventListener('resize', () => {
 });
 boot.remove();
 $('hud').hidden = true;
-$('opening').hidden = false;
+$('opening').hidden = true;
 renderOpening();
 updateHud();
 renderer.setAnimationLoop(animate);
+// Reveal the opening only after all controls and the render loop are ready.
+// This prevents taps during module startup from being silently discarded.
+debugRuntimeReady = true;
+$('opening').hidden = false;
 
 renderer.domElement.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
