@@ -2254,7 +2254,7 @@ function updateInteractLabel() {
     const nearHerald = hero.position.distanceTo(conductorHeraldPosition) < 4.8;
     const nearCore = hero.position.distanceTo(convergenceCorePosition) < 4.2;
     const nearPortal = hero.position.distanceTo(convergencePortalPosition) < 4.8;
-    $('interact').textContent = (state.chapterStage === 62 || state.chapterStage === 66) && nearCelia ? 'セリアの記憶と話す'
+    $('interact').textContent = (state.chapterStage === 61 || state.chapterStage === 62 || state.chapterStage === 66) && nearCelia ? 'セリアの記憶と話す'
       : state.chapterStage === 63 && nearFragment ? '時代の断片を安定させる'
       : state.chapterStage === 64 && nearHerald ? 'コンダクターの使徒に挑む'
       : state.chapterStage === 65 && nearCore ? '収束の核に触れる'
