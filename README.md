@@ -26,7 +26,7 @@ Viteの `dist/` をWorkersの静的アセットとして配信します。ゲー
 ## キャラクターGLB
 Leonの承認済みGLBを `public/assets/characters/leon.glb` に配置すると、Viteが `dist/assets/characters/leon.glb` として同梱し、ゲームは `/assets/characters/leon.glb` から読み込みます。他の6人とNPCは既存のローカルモデルを維持します。GLB未配置・読み込み失敗時はローカルLeonを表示します。
 
-GLBはスキンメッシュと名前を判別できるIdleまたはWalkクリップを含む必要があります。Attack / Hurt / Victoryも同一GLB内に含まれている場合だけ再生対象になります。別GLBのアニメーションを自動結合・リターゲットする機能はありません。詳しくは [character asset guide](docs/character-art/cloudflare-r2-character-assets.md) を参照してください。
+GLBはスキンメッシュと名前を判別できるIdleまたはWalkクリップを含む必要があります。Attack / Hurt / Victoryも同一GLB内に含まれている場合だけ再生対象になります。別GLBのアニメーションを自動結合・リターゲットする機能はありません。詳しくは [character asset guide](docs/character-art/cloudflare-workers-character-assets.md) を参照してください。
 
 ## 現時点の範囲
 - 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、Leon限定のローカルGLB読み込みランタイム
