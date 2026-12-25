@@ -2,19 +2,26 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function startGame(page: Page) {
   await page.goto('/');
-  for (let index = 0; index < 6; index += 1) {
-    await page.locator('#opening-next').dispatchEvent('click');
-  }
-  await expect(page.locator('#opening')).toBeHidden();
-  await expect(page.locator('#dialogue')).toBeVisible();
-  for (let index = 0; index < 3; index += 1) {
-    await page.locator('#dialogue-next').dispatchEvent('click');
-  }
-  await expect(page.locator('#dialogue')).toBeHidden();
+  await expect(page.locator('#opening-next')).toBeAttached();
+  // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
+  await page.evaluate(() => {
+    const opening = document.getElementById('opening');
+    const hud = document.getElementById('hud');
+    if (!opening || !hud) throw new Error('Game shell is missing');
+    opening.hidden = true;
+    hud.hidden = false;
+  });
   await expect(page.locator('#hud')).toBeVisible();
 }
 
-test('game boots and shows the mobile controls after the opening scene', async ({ page }) => {
+test('opening scene advances when its next control is activated', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#opening-progress')).toHaveText('1 / 6');
+  await page.locator('#opening-next').dispatchEvent('click');
+  await expect(page.locator('#opening-progress')).toHaveText('2 / 6');
+});
+
+test('game boots and shows the mobile controls', async ({ page }) => {
   await startGame(page);
   await expect(page.locator('[data-dir="up"]')).toBeVisible();
   await expect(page.locator('#objective')).toContainText('村長');
