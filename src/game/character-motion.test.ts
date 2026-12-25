@@ -22,11 +22,11 @@ describe('updateCharacterLocomotion', () => {
     const actor = new THREE.Group();
     const legs = [new THREE.Group(), new THREE.Group()];
     actor.userData.walkLegs = legs;
+    updateCharacterLocomotion(actor, 1 / 60);
     actor.position.z = 0.1;
     updateCharacterLocomotion(actor, 1 / 60);
     updateCharacterLocomotion(actor, 1 / 60);
     const movingRotation = legs[0].rotation.x;
-    actor.position.z = 0.1;
     updateCharacterLocomotion(actor, 0.2);
     expect(Math.abs(legs[0].rotation.x)).toBeLessThan(Math.abs(movingRotation));
   });
