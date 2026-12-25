@@ -1,10 +1,10 @@
 # Character assets: Meshopt + KTX2 on Cloudflare Workers
 
-Leon is the only externally rigged character in this rollout. Keep the authored local Leon model as a fallback until the approved compressed GLB is committed and validated.
+Leon is the only externally rigged character in this rollout. The approved compressed Leon GLB is committed and validated. The authored local Leon model remains the runtime fallback if loading fails.
 
 ## Runtime format
 
-The runtime loads the approved rig GLB and will load the five matching animation clips through Three.js GLTFLoader:
+The runtime loads one optimized `leon.glb` through Three.js GLTFLoader. It contains the canonical rig and five independent embedded animation clips:
 - `EXT_meshopt_compression` for geometry, morph targets, and animation keyframes.
 - `KHR_texture_basisu` with KTX2/Basis Universal textures for smaller transfers and GPU-native texture formats.
 - MeshoptDecoder is registered on GLTFLoader.
@@ -13,11 +13,11 @@ The runtime loads the approved rig GLB and will load the five matching animation
 
 ## Prepare the model
 
-1. Use the committed rig source at `public/assets/characters/source/leon/rig.glb`.
-2. Run `npm run compress:leon`.
-3. The script uses glTF Transform CLI 4.5.1 to optimize the source with Meshopt and KTX2/Basis textures capped at 1024 px.
-4. It writes `public/assets/characters/leon.glb`, reports before/after sizes, and fails if the result exceeds 10 MiB.
-5. Run `npm run build`. Build validation checks the GLB container, size budget, Meshopt extension, and Basis texture extension.
+1. Use the six committed sources in `public/assets/characters/source/leon/` (one rig and five animation GLBs).
+2. Run `npm run combine:leon` to bind all five clips to the canonical rig by joint name and write `public/assets/characters/leon-source.glb`.\n3. Run `npm run compress:leon`.
+4. The script uses glTF Transform CLI 4.5.1 and Khronos KTX-Software 4.4.2. Texture conversion runs before final Meshopt compression so the geometry/animation extension is retained.
+5. It writes `public/assets/characters/leon.glb`, reports before/after sizes, and fails if the result exceeds 10 MiB.
+6. Run `npm run build`. Build validation checks the GLB container, size budget, both compression extensions, skinned rig, and all five required animation names.
 
 The 10 MiB limit is a project budget, not a claim about the current generated asset. If the model exceeds it, reduce texture resolution/geometry or simplify unused data; do not silently bypass the check.
 
