@@ -149,8 +149,8 @@ function rize() {
   part(root, new THREE.BoxGeometry(0.28, 0.48, 0.24), mat('#c17d49', 0.68), [-0.44, 1.18, 0.02]);
   part(root, new THREE.BoxGeometry(0.2, 0.34, 0.2), mat('#e0a34f', 0.4, 0.45), [-0.44, 1.18, 0.16]);
   const tool = new THREE.Group();
-  tool.position.set(0.53, 0.85, 0.18);
-  root.add(tool);
+  tool.position.set(0.12, -0.5, 0.18);
+  arms[1].add(tool);
   part(tool, new THREE.BoxGeometry(0.12, 0.68, 0.12), mat('#8a7255'), [0, 0.25, 0]);
   part(tool, new THREE.BoxGeometry(0.34, 0.16, 0.2), mat('#d9b36d', 0.4, 0.65), [0, 0.55, 0]);
   arms[1].add(tool);
@@ -174,8 +174,8 @@ function gran() {
   part(shield, new THREE.CylinderGeometry(0.48, 0.42, 0.13, 6), mat('#7e8d95', 0.3, 0.75), [0, 0, 0], [1, 1.2, 0.55], [Math.PI / 2, 0, 0]);
   part(shield, new THREE.BoxGeometry(0.08, 0.8, 0.04), gold, [0, 0, 0.08]);
   const greatsword = new THREE.Group();
-  greatsword.position.set(0.72, 0.7, 0.25);
-  root.add(greatsword);
+  greatsword.position.set(0.14, -0.42, 0.2);
+  b.arms[1].add(greatsword);
   part(greatsword, new THREE.BoxGeometry(0.14, 1.25, 0.07), metal, [0, 0.65, 0]);
   part(greatsword, new THREE.BoxGeometry(0.42, 0.09, 0.12), gold, [0, 0.05, 0]);
   return root;
