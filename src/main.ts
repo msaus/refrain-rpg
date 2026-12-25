@@ -1782,7 +1782,7 @@ function interact() {
     return;
   }
   if (forestBattle) {
-    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
   if (state.mapId === 'royal-ruins') {
@@ -2033,6 +2033,13 @@ function finishBattle() {
       { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
       { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
       { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]);
+  } else if (battlePurpose === 'spring-guardian') {
+    state = { ...state, chapterStage: 18 };
+    showDialogue([
+      { speaker: 'アシャ', text: 'やった！ 泉を縛っていた腐蝕の根が弱まっている。あとは水源の核を起こすだけだ。' },
+      { speaker: 'セリア', text: 'この力……王妃の記録にあった時空エネルギーと同じ響きがする。' },
+      { speaker: 'レオン', text: 'ここが時環の起点なのかもしれない。泉の核を調べよう。' }
     ]);
   } else {
     state = { ...state, chapterStage: 12 };
