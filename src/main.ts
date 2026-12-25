@@ -2054,6 +2054,19 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'ultra-future') {
+    const nearOra = hero.position.distanceTo(oraPosition) < 3.8;
+    const nearShard = futureDataShards.some((shard) => hero.position.distanceTo(shard.group.position) < 3.4);
+    const nearSentinel = hero.position.distanceTo(orbitalSentinelPosition) < 4.8;
+    const nearCore = hero.position.distanceTo(futureCorePosition) < 4.2;
+    const nearPortal = hero.position.distanceTo(futurePortalPosition) < 4.8;
+    $('interact').textContent = (state.chapterStage === 45 || state.chapterStage === 50) && nearOra ? 'ORAと話す'
+      : state.chapterStage === 47 && nearShard ? '記憶片を回収する'
+      : state.chapterStage === 48 && nearSentinel ? '軌道センチネルに挑む'
+      : state.chapterStage === 49 && nearCore ? 'メモリーコアを復元する'
+      : state.chapterStage === 51 && nearPortal ? '時環で王都へ戻る' : '軌道都市を調べる';
+    return;
+  }
   if (state.mapId === 'time-rift') {
     const nearObserver = hero.position.distanceTo(timeObserverPosition) < 3.8;
     const nearZelevan = hero.position.distanceTo(zelevanRiftPosition) < 4.2;
@@ -2066,7 +2079,7 @@ function updateInteractLabel() {
       : state.chapterStage === 40 && nearAnchor ? '時間の錨を安定させる'
       : state.chapterStage === 41 && nearWarden ? '時空の番人に挑む'
       : state.chapterStage === 42 && nearCore ? '時核に触れる'
-      : state.chapterStage === 43 && nearPortal ? '時環から王都へ戻る' : '裂け目を調べる';
+      : state.chapterStage === 43 && nearPortal ? '時環で王都へ戻る' : '裂け目を調べる';
     return;
   }
   if (state.mapId === 'collapsed') {
@@ -2136,17 +2149,18 @@ function updateInteractLabel() {
   const nearCivilizationPortal = state.chapterStage === 20 && hero.position.distanceTo(portalPosition) < 5;
   const nearCollapsedPortal = state.chapterStage === 28 && hero.position.distanceTo(portalPosition) < 5;
   const nearRiftPortal = state.chapterStage === 36 && hero.position.distanceTo(portalPosition) < 5;
+  const nearFuturePortal = state.chapterStage === 44 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : nearFuturePortal ? '超未来へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('chapter-label').textContent = state.chapterStage >= 37 ? 'CHAPTER 06 — 時空の裂け目' : state.chapterStage >= 29 ? 'CHAPTER 05 — 崩壊した未来' : state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
-  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : state.mapId === 'collapsed' ? '崩壊した未来・廃墟区画' : state.mapId === 'time-rift' ? '時空の裂け目・狭間' : '騎士の世界';
+  $('chapter-label').textContent = state.chapterStage >= 45 ? 'CHAPTER 07 — 超未来' : state.chapterStage >= 37 ? 'CHAPTER 06 — 時空の裂け目' : state.chapterStage >= 29 ? 'CHAPTER 05 — 崩壊した未来' : state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
+  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : state.mapId === 'collapsed' ? '崩壊した未来・廃墟区画' : state.mapId === 'time-rift' ? '時空の裂け目・狭間' : state.mapId === 'ultra-future' ? '超未来・軌道都市' : '騎士の世界';
   const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
@@ -2201,42 +2215,68 @@ function updateHud() {
     41: '時空の番人を倒す',
     42: '中央の時核に触れる',
     43: '裂け目の時環から騎士の世界へ戻る',
-    44: '第6章クリア！ 時環の外側にいる何者かの存在を知った'
+    44: '第6章クリア。超未来へ進もう'
   };
-  $('objective').textContent = state.mapId === 'time-rift'
-    ? riftObjectives[state.chapterStage] ?? '裂け目の流れを調べる'
-    : state.mapId === 'collapsed'
-      ? collapsedObjectives[state.chapterStage] ?? '崩壊区画を調べる'
-      : state.mapId === 'primitive'
-        ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
-        : state.mapId === 'civilization'
-          ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
-          : state.chapterStage >= 37
-            ? riftObjectives[state.chapterStage] ?? '第6章クリア！'
-            : state.chapterStage >= 29
-              ? collapsedObjectives[state.chapterStage] ?? '第5章クリア！'
-              : state.chapterStage >= 21
-                ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
-                : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
+  const futureObjectives: Record<number, string> = {
+    45: '都市管理AI ORAと話す',
+    46: '三つの記憶片を回収する',
+    47: '北区・中央区・東区の記憶片を探す',
+    48: '軌道センチネルを停止する',
+    49: '中央メモリーコアを復元する',
+    50: 'ORAから最後の記録を聞く',
+    51: '時環から騎士の世界へ戻る',
+    52: '第7章クリア！ 謎の指揮者の存在が明らかになった'
+  };
+  $('objective').textContent = state.mapId === 'ultra-future'
+    ? futureObjectives[state.chapterStage] ?? '軌道都市の記録を調べる'
+    : state.mapId === 'time-rift'
+      ? riftObjectives[state.chapterStage] ?? '裂け目の流れを調べる'
+      : state.mapId === 'collapsed'
+        ? collapsedObjectives[state.chapterStage] ?? '崩壊区画を調べる'
+        : state.mapId === 'primitive'
+          ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
+          : state.mapId === 'civilization'
+            ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
+            : state.chapterStage >= 45
+              ? futureObjectives[state.chapterStage] ?? '第7章クリア！'
+              : state.chapterStage >= 37
+                ? riftObjectives[state.chapterStage] ?? '第6章クリア！'
+                : state.chapterStage >= 29
+                  ? collapsedObjectives[state.chapterStage] ?? '第5章クリア！'
+                  : state.chapterStage >= 21
+                    ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
+                    : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
   updateInteractLabel();
   const inVillage = state.mapId === 'village';
   const inPrimitive = state.mapId === 'primitive';
   const inCivilization = state.mapId === 'civilization';
   const inCollapsed = state.mapId === 'collapsed';
   const inTimeRift = state.mapId === 'time-rift';
+  const inUltraFuture = state.mapId === 'ultra-future';
+  ultraFutureWorld.visible = inUltraFuture;
   timeRiftWorld.visible = inTimeRift;
   collapsedWorld.visible = inCollapsed;
   primitiveWorld.visible = inPrimitive;
   royalRuinsWorld.visible = state.mapId === 'royal-ruins';
   civilizationWorld.visible = inCivilization;
+  futureLights.forEach((light) => { light.visible = inUltraFuture; });
   timeRiftLights.forEach((light) => { light.visible = inTimeRift; });
   collapsedLights.forEach((light) => { light.visible = inCollapsed; });
   primitiveLights.forEach((light) => { light.visible = inPrimitive; });
   cityLights.forEach((light) => { light.visible = inCivilization; });
+  futurePortal.visible = inUltraFuture;
   riftPortal.visible = inTimeRift;
   collapsedPortal.visible = inCollapsed;
   primitivePortal.visible = inPrimitive;
   cityPortal.visible = inCivilization;
+  ora.visible = inUltraFuture && (state.chapterStage === 45 || state.chapterStage === 50);
+  futureDataShards.forEach((shard) => {
+    shard.group.visible = inUltraFuture && state.chapterStage === 47;
+    const lit = (state.futureData & shard.bit) !== 0;
+    (shard.crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 2.5 : 0.55;
+  });
+  futureCore.visible = inUltraFuture && state.chapterStage >= 49;
+  orbitalSentinel.visible = inUltraFuture && forestBattle && battlePurpose === 'orbital-sentinel';
   timeObserver.visible = inTimeRift && state.chapterStage === 37;
   if (inTimeRift && state.chapterStage === 38) zelevan.position.set(zelevanRiftPosition.x, 0, zelevanRiftPosition.z);
   zelevan.visible = state.chapterStage >= 39 || (inTimeRift && state.chapterStage === 38);
