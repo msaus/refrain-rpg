@@ -6,8 +6,10 @@ import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js'
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
 
-const BASE_URL = (import.meta.env.VITE_CHARACTER_ASSET_BASE_URL ?? '').trim().replace(/\/+$/, '');
-export const CHARACTER_ASSETS_CONFIGURED = /^https:\/\//i.test(BASE_URL);
+const CHARACTER_ASSET_PATH = '/assets/characters';
+// Character GLBs are bundled with Vite's public assets and served by the same
+// Cloudflare Workers static-assets deployment as the game. No external bucket is used.
+export const CHARACTER_ASSETS_CONFIGURED = true;
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.05, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
 };
@@ -16,10 +18,10 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
-  if (!CHARACTER_ASSETS_CONFIGURED) return Promise.reject(new Error('VITE_CHARACTER_ASSET_BASE_URL must be a valid HTTPS URL'));
+  if (!CHARACTER_ASSETS_CONFIGURED) return Promise.reject(new Error('Bundled character assets are disabled'));
   const cached = inFlight.get(id);
   if (cached) return cached;
-  const request = loader.loadAsync(`${BASE_URL}/characters/${id}.glb`);
+  const request = loader.loadAsync(`${CHARACTER_ASSET_PATH}/${id}.glb`);
   inFlight.set(id, request);
   request.catch(() => inFlight.delete(id));
   return request;
@@ -144,7 +146,7 @@ export class CharacterAnimationController {
   }
 }
 
-/** Loads one R2-hosted, rigged GLB into an existing gameplay transform. */
+/** Loads one bundled, rigged GLB into an existing gameplay transform. */
 export async function loadCharacterIntoGroup(
   id: PartyCharacterId,
   target: THREE.Group
