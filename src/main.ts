@@ -1591,7 +1591,7 @@ for (let blade = 0; blade < 10; blade += 1) {
   paddle.rotation.z = -angle;
 }
 const observatory = new THREE.Group();
-observatory.position.set(316, 0, -27);
+observatory.position.set(308, 0, -27);
 scene.add(observatory);
 addMesh(new THREE.CylinderGeometry(4.0, 4.6, 0.85, 10), material('#b8b5a3'), 0, 0.42, 0, observatory);
 addMesh(new THREE.CylinderGeometry(2.8, 3.4, 3.6, 10), material('#8d9b9b'), 0, 2.55, 0, observatory);
@@ -2651,6 +2651,7 @@ function animate() {
   cityPortal.rotation.y = Math.sin(time * 0.38) * 0.1;
   waterwheel.rotation.z = time * 0.72;
   observatory.rotation.y = Math.sin(time * 0.18) * 0.035;
+  archiveCore.rotation.y = time * 0.22;
   archiveRelays.forEach((relay, index) => {
     relay.crystal.rotation.y += delta * (0.5 + index * 0.12);
     relay.crystal.position.y = 2.1 + Math.sin(time * 1.8 + index * 1.4) * 0.07;
