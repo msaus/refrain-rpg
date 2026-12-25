@@ -88,6 +88,41 @@ jobs:
           done
       - name: Install project dependencies
         run: npm ci
+      - name: Install Khronos KTX-Software CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_json="$RUNNER_TEMP/ktx-release.json"
+          curl --fail --silent --show-error --location \
+            https://api.github.com/repos/KhronosGroup/KTX-Software/releases/tags/v4.4.2 \
+            -o "$release_json"
+          asset_url="$(jq -r '[.assets[] | select(.name | test("Linux.*x86_64.*\\.(tar\\.bz2|tar\\.gz)$"; "i"))][0].browser_download_url // empty' "$release_json")"
+          if [ -z "$asset_url" ]; then
+            echo "Could not find the pinned KTX v4.4.2 Linux x86_64 archive." >&2
+            jq -r '.assets[].name' "$release_json" >&2
+            exit 1
+          fi
+          archive="$RUNNER_TEMP/ktx-linux.tar"
+          curl --fail --silent --show-error --location "$asset_url" -o "$archive"
+          mkdir -p "$RUNNER_TEMP/ktx"
+          case "$asset_url" in
+            *.tar.bz2) tar -xjf "$archive" -C "$RUNNER_TEMP/ktx" ;;
+            *.tar.gz) tar -xzf "$archive" -C "$RUNNER_TEMP/ktx" ;;
+          esac
+          ktx_bin="$(find "$RUNNER_TEMP/ktx" -type f -name ktx -perm -u+x -print -quit)"
+          if [ -z "$ktx_bin" ]; then
+            echo "KTX archive did not contain an executable named ktx." >&2
+            find "$RUNNER_TEMP/ktx" -maxdepth 4 -type f -print >&2
+            exit 1
+          fi
+          echo "$(dirname "$ktx_bin")" >> "$GITHUB_PATH"
+          lib_dir="$(dirname "$ktx_bin")"
+          if [ -d "$lib_dir/../lib" ]; then
+            lib_dir="$lib_dir/../lib"
+          fi
+          echo "LD_LIBRARY_PATH=$lib_dir:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          ktx --version || ktx --help
+
       - name: Combine and compress all six humanoid rigs
         run: |
           set -euo pipefail
