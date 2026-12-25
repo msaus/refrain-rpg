@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createMechanicProtagonist } from './mechanic-protagonist';
+import { createLeonV2Protagonist } from './leon-v2-protagonist';
 
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
 
@@ -134,7 +134,7 @@ function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
 }
 
 function leon() {
-  return createMechanicProtagonist();
+  return createLeonV2Protagonist();
 }
 
 function seria() {
