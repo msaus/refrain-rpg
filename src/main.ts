@@ -1030,7 +1030,7 @@ const attachRiggedAccessories = (
 const loadCharacterModels = async () => {
   try {
     // Leon is the only externally hosted character until the user approves his asset.
-    // Keep all NPCs on bundled local GLBs regardless of the R2 configuration.
+    // Keep all NPCs on bundled local GLBs; character assets are served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return Promise.all([
