@@ -2159,6 +2159,21 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'queen-era') {
+    const nearArchivist = hero.position.distanceTo(royalArchivistPosition) < 3.8;
+    const nearQueen = hero.position.distanceTo(queenEchoPosition) < 4.2;
+    const nearSeal = queenSeals.some((seal) => hero.position.distanceTo(seal.group.position) < 3.4);
+    const nearGuardian = hero.position.distanceTo(oathGuardianPosition) < 4.8;
+    const nearMemory = hero.position.distanceTo(queenMemoryPosition) < 4.2;
+    const nearPortal = hero.position.distanceTo(queenPortalPosition) < 4.8;
+    $('interact').textContent = state.chapterStage === 53 && nearArchivist ? '王宮の記録官と話す'
+      : state.chapterStage === 54 && nearQueen ? '王妃の記憶と話す'
+      : state.chapterStage === 56 && nearSeal ? '誓約の封印を起動する'
+      : state.chapterStage === 57 && nearGuardian ? '誓約の守護者に挑む'
+      : state.chapterStage === 58 && nearMemory ? '王妃の記憶を再生する'
+      : state.chapterStage === 59 && nearPortal ? '時環で王都へ戻る' : '王宮を調べる';
+    return;
+  }
   if (state.mapId === 'ultra-future') {
     const nearOra = hero.position.distanceTo(oraPosition) < 3.8;
     const nearShard = futureDataShards.some((shard) => hero.position.distanceTo(shard.group.position) < 3.4);
@@ -2255,17 +2270,18 @@ function updateInteractLabel() {
   const nearCollapsedPortal = state.chapterStage === 28 && hero.position.distanceTo(portalPosition) < 5;
   const nearRiftPortal = state.chapterStage === 36 && hero.position.distanceTo(portalPosition) < 5;
   const nearFuturePortal = state.chapterStage === 44 && hero.position.distanceTo(portalPosition) < 5;
+  const nearQueenPortal = state.chapterStage === 52 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : nearFuturePortal ? '超未来へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '原始の世界へ進む' : nearCivilizationPortal ? '文明の世界へ進む' : nearCollapsedPortal ? '崩壊した未来へ進む' : nearRiftPortal ? '時空の裂け目へ進む' : nearFuturePortal ? '超未来へ進む' : nearQueenPortal ? '王妃の時代へ進む' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('chapter-label').textContent = state.chapterStage >= 45 ? 'CHAPTER 07 — 超未来' : state.chapterStage >= 37 ? 'CHAPTER 06 — 時空の裂け目' : state.chapterStage >= 29 ? 'CHAPTER 05 — 崩壊した未来' : state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
-  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : state.mapId === 'collapsed' ? '崩壊した未来・廃墟区画' : state.mapId === 'time-rift' ? '時空の裂け目・狭間' : state.mapId === 'ultra-future' ? '超未来・軌道都市' : '騎士の世界';
+  $('chapter-label').textContent = state.chapterStage >= 53 ? 'CHAPTER 08 — 王妃の時代' : state.chapterStage >= 45 ? 'CHAPTER 07 — 超未来' : state.chapterStage >= 37 ? 'CHAPTER 06 — 時空の裂け目' : state.chapterStage >= 29 ? 'CHAPTER 05 — 崩壊した未来' : state.chapterStage >= 21 ? 'CHAPTER 04 — 失われた文明' : state.chapterStage >= 14 ? 'CHAPTER 03 — 原始の世界' : state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
+  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : state.mapId === 'primitive' ? '原始の世界・水源の谷' : state.mapId === 'civilization' ? '文明の世界・水路都市' : state.mapId === 'collapsed' ? '崩壊した未来・廃墟区画' : state.mapId === 'time-rift' ? '時空の裂け目・狭間' : state.mapId === 'ultra-future' ? '超未来・軌道都市' : state.mapId === 'queen-era' ? '王妃の時代・王宮庭園' : '騎士の世界';
   const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
@@ -2330,27 +2346,41 @@ function updateHud() {
     49: '中央メモリーコアを復元する',
     50: 'ORAから最後の記録を聞く',
     51: '時環から騎士の世界へ戻る',
-    52: '第7章クリア！ 謎の指揮者の存在が明らかになった'
+    52: '第7章クリア。王妃の時代へ進もう'
   };
-  $('objective').textContent = state.mapId === 'ultra-future'
-    ? futureObjectives[state.chapterStage] ?? '軌道都市の記録を調べる'
-    : state.mapId === 'time-rift'
-      ? riftObjectives[state.chapterStage] ?? '裂け目の流れを調べる'
-      : state.mapId === 'collapsed'
-        ? collapsedObjectives[state.chapterStage] ?? '崩壊区画を調べる'
-        : state.mapId === 'primitive'
-          ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
-          : state.mapId === 'civilization'
-            ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
-            : state.chapterStage >= 45
-              ? futureObjectives[state.chapterStage] ?? '第7章クリア！'
-              : state.chapterStage >= 37
-                ? riftObjectives[state.chapterStage] ?? '第6章クリア！'
-                : state.chapterStage >= 29
-                  ? collapsedObjectives[state.chapterStage] ?? '第5章クリア！'
-                  : state.chapterStage >= 21
-                    ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
-                    : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
+  const queenObjectives: Record<number, string> = {
+    53: '王宮の記録官と話す',
+    54: '王妃の記憶と対話する',
+    55: '三つの誓約の封印を起動する',
+    56: '王宮庭園と観測所の封印を探す',
+    57: '誓約の守護者を倒す',
+    58: '王妃の最後の記憶を再生する',
+    59: '時環から騎士の世界へ戻る',
+    60: '第8章クリア！ 王妃とセリアのペンダントのつながりが明らかになった'
+  };
+  $('objective').textContent = state.mapId === 'queen-era'
+    ? queenObjectives[state.chapterStage] ?? '王宮の記録を調べる'
+    : state.mapId === 'ultra-future'
+      ? futureObjectives[state.chapterStage] ?? '軌道都市の記録を調べる'
+      : state.mapId === 'time-rift'
+        ? riftObjectives[state.chapterStage] ?? '裂け目の流れを調べる'
+        : state.mapId === 'collapsed'
+          ? collapsedObjectives[state.chapterStage] ?? '崩壊区画を調べる'
+          : state.mapId === 'primitive'
+            ? primitiveObjectives[state.chapterStage] ?? '谷の記録を調べる'
+            : state.mapId === 'civilization'
+              ? civilizationObjectives[state.chapterStage] ?? '水路都市の記録を調べる'
+              : state.chapterStage >= 53
+                ? queenObjectives[state.chapterStage] ?? '第8章クリア！'
+                : state.chapterStage >= 45
+                  ? futureObjectives[state.chapterStage] ?? '第7章クリア！'
+                  : state.chapterStage >= 37
+                    ? riftObjectives[state.chapterStage] ?? '第6章クリア！'
+                    : state.chapterStage >= 29
+                      ? collapsedObjectives[state.chapterStage] ?? '第5章クリア！'
+                      : state.chapterStage >= 21
+                        ? civilizationObjectives[state.chapterStage] ?? '第4章クリア！'
+                        : objectives[state.chapterStage] ?? (state.chapterStage >= 20 ? '第3章クリア！' : '時代の記録を確認する');
   updateInteractLabel();
   const inVillage = state.mapId === 'village';
   const inPrimitive = state.mapId === 'primitive';
@@ -2358,22 +2388,35 @@ function updateHud() {
   const inCollapsed = state.mapId === 'collapsed';
   const inTimeRift = state.mapId === 'time-rift';
   const inUltraFuture = state.mapId === 'ultra-future';
+  const inQueenEra = state.mapId === 'queen-era';
+  queenEraWorld.visible = inQueenEra;
   ultraFutureWorld.visible = inUltraFuture;
   timeRiftWorld.visible = inTimeRift;
   collapsedWorld.visible = inCollapsed;
   primitiveWorld.visible = inPrimitive;
   royalRuinsWorld.visible = state.mapId === 'royal-ruins';
   civilizationWorld.visible = inCivilization;
+  queenEraLights.forEach((light) => { light.visible = inQueenEra; });
   futureLights.forEach((light) => { light.visible = inUltraFuture; });
   timeRiftLights.forEach((light) => { light.visible = inTimeRift; });
   collapsedLights.forEach((light) => { light.visible = inCollapsed; });
   primitiveLights.forEach((light) => { light.visible = inPrimitive; });
   cityLights.forEach((light) => { light.visible = inCivilization; });
+  queenPortal.visible = inQueenEra;
   futurePortal.visible = inUltraFuture;
   riftPortal.visible = inTimeRift;
   collapsedPortal.visible = inCollapsed;
   primitivePortal.visible = inPrimitive;
   cityPortal.visible = inCivilization;
+  royalArchivist.visible = inQueenEra && state.chapterStage === 53;
+  queenEcho.visible = inQueenEra && state.chapterStage === 54;
+  queenSeals.forEach((seal) => {
+    seal.group.visible = inQueenEra && state.chapterStage === 56;
+    const lit = (state.queenSeals & seal.bit) !== 0;
+    (seal.crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 2.5 : 0.5;
+  });
+  queenMemory.visible = inQueenEra && state.chapterStage >= 58;
+  oathGuardian.visible = inQueenEra && forestBattle && battlePurpose === 'oath-guardian';
   ora.visible = inUltraFuture && (state.chapterStage === 45 || state.chapterStage === 50);
   futureDataShards.forEach((shard) => {
     shard.group.visible = inUltraFuture && state.chapterStage === 47;
