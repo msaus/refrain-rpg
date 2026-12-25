@@ -947,7 +947,7 @@ const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
   outfitPrefix: 'Peasant' | 'Ranger',
-  scale: number,
+  bodyScale: readonly [number, number, number],
   name: string
 ) => {
   const character = cloneSkinnedModel(outfitSource);
@@ -976,7 +976,7 @@ const buildDressedCharacter = (
     object.receiveShadow = true;
     character.add(object);
   });
-  character.scale.setScalar(scale);
+  character.scale.set(...bodyScale);
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.frustumCulled = true;
@@ -1047,9 +1047,9 @@ const loadCharacterModels = async () => {
 
     // Named story NPCs use the same authored rigged assets, not generated meshes.
     elder.clear();
-    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', 1.0, 'VillageElder'));
+    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1, 1, 1], 'VillageElder'));
     king.clear();
-    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', 1.12, 'RoyalKing'));
+    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.12, 1.12], 'RoyalKing'));
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
@@ -1063,9 +1063,10 @@ const loadCharacterModels = async () => {
         headSource,
         outfitSource,
         outfitPrefix,
-        appearance.scale,
+        appearance.bodyScale,
         `QuaterniusResident${index + 1}`
       );
+      resident.scale.multiplyScalar(appearance.scale);
       const outfitTint = new THREE.Color(appearance.outfitTint);
       resident.traverse((object) => {
         if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
