@@ -15,6 +15,7 @@ import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { advanceRuinPuzzle, RUIN_SEAL_SEQUENCE, type RuinSeal } from './game/ruin-puzzle';
 import { activateWaterRune } from './game/water-runes';
+import { activateArchiveRelay } from './game/archive-relays';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1584,7 +1585,7 @@ for (const building of cityBuildings) {
 const waterwheel = new THREE.Group();
 waterwheel.position.set(303, 1.65, -13);
 scene.add(waterwheel);
-const wheelRing = addMesh(new THREE.TorusGeometry(1.45, 0.16, 10, 28), material('#a96f43', 0.48, 0.5), 0, 0, 0, waterwheel);
+addMesh(new THREE.TorusGeometry(1.45, 0.16, 10, 28), material('#a96f43', 0.48, 0.5), 0, 0, 0, waterwheel);
 for (let blade = 0; blade < 10; blade += 1) {
   const angle = blade * Math.PI * 2 / 10;
   const paddle = addMesh(new THREE.BoxGeometry(0.18, 0.68, 0.22), material('#bd8a55'), Math.cos(angle) * 1.35, Math.sin(angle) * 1.35, 0, waterwheel);
@@ -1745,78 +1746,6 @@ function updateInteractLabel() {
       : state.chapterStage === 25 && nearGuardian ? '守護機に挑む'
       : state.chapterStage === 26 && nearCore ? 'アーカイブを復元する'
       : state.chapterStage === 27 && nearPortal ? '時環で王都へ戻る' : '水路都市を調べる';
-    return;
-  }
-  if (state.mapId === 'civilization') {
-    if (state.chapterStage === 21 && hero.position.distanceTo(cityArchivistPosition) < 3.8) {
-      state = { ...state, chapterStage: 22 };
-      showDialogue([
-        { speaker: '記録技師', text: '中央アーカイブが停止した。三つの記録端末が切り離され、守護機が内部への道を塞いでいる。' },
-        { speaker: 'レオン', text: '端末を復旧させれば、アーカイブを開けるんですね。' },
-        { speaker: '記録技師', text: '旧市街の工房にいるリゼなら、装置の仕組みを知っているはずだ。彼女を探してくれ。' }
-      ]);
-    } else if (state.chapterStage === 22 && hero.position.distanceTo(rizeCityPosition) < 4.2) {
-      state = { ...state, chapterStage: 23 };
-      showDialogue([
-        { speaker: 'リゼ', text: '本当に戻ってこられた……ここは私が技術を学んだ街。あの日、時環の事故で騎士の世界へ飛ばされたの。' },
-        { speaker: 'レオン', text: 'だから、最初に会ったとき僕たちのことを知っていたんだね。' },
-        { speaker: 'リゼ', text: 'この街の技術なら、端末を直せる。今度は私も最後まで一緒に行くよ。' },
-        { speaker: 'セリア', text: 'おかえり、リゼ。あなたの知識が必要なの。' }
-      ]);
-    } else if (state.chapterStage === 24) {
-      const relay = archiveRelays.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
-      if (!relay) {
-        showMessage('水路沿いの北・東・深層にある三つの記録端末を探そう。');
-      } else if ((state.archiveData & relay.bit) !== 0) {
-        showMessage(`${relay.label}は、すでに記録を送信している。`);
-      } else {
-        const result = activateArchiveRelay(state.archiveData, relay.bit);
-        state = { ...state, archiveData: result.progress, ...(result.complete ? { chapterStage: 25 } : {}) };
-        updateHud();
-        if (result.complete) {
-          showDialogue([
-            { speaker: 'リゼ', text: '三つの端末が同期した！ 中央アーカイブへの電力が戻っている。' },
-            { speaker: 'レオン', text: '守護機を止めて、記録の中身を確かめよう。' }
-          ]);
-        } else {
-          showMessage(`${relay.label}が起動し、失われた記録の一部を転送した。`);
-        }
-      }
-    } else if (state.chapterStage === 25 && hero.position.distanceTo(archiveGuardianPosition) < 4.8) {
-      forestBattle = true;
-      battlePurpose = 'archive-guardian';
-      battleTurn = 0;
-      enemyMaxHp = 210;
-      enemyHp = enemyMaxHp;
-      archiveGuardian.visible = true;
-      $('battle-action').hidden = false;
-      $('seria-skill').hidden = false;
-      $('gran-skill').hidden = false;
-      $('combo-skill').hidden = false;
-      $('rize-skill').hidden = false;
-      $('enemy-status').hidden = false;
-      updateEnemyHud();
-      showDialogue([
-        { speaker: 'リゼ', text: '中央制御機が敵と認識している……私の電磁パルスなら装甲を貫ける。' },
-        { speaker: 'グラン', text: '敵の予告を見て動こう。リゼの技と連携を組み合わせるんだ。' }
-      ]);
-    } else if (state.chapterStage === 26 && hero.position.distanceTo(archiveCorePosition) < 4.2) {
-      state = { ...state, chapterStage: 27 };
-      archiveCoreCrystalMaterial.emissiveIntensity = 2.4;
-      showDialogue([
-        { speaker: 'リゼ', text: '復元できた……これは時環の最初期設計図。王妃の時代より、ずっと前に同じ現象が記録されている。' },
-        { speaker: 'セリア', text: '王妃はこの記録を知っていたのかしら。どうして、あの地下遺跡に隠したの……。' },
-        { speaker: 'レオン', text: '答えはまだ途中だ。記録を持ち帰って、次の時代を調べよう。' }
-      ]);
-    } else if (state.chapterStage === 27 && hero.position.distanceTo(cityPortalPosition) < 4.8) {
-      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 28 };
-      hero.position.set(state.x, 0, state.z);
-      setMapTheme('village');
-      showMessage('失われた研究記録を回収した。リゼが正式に仲間に加わり、第4章クリア！');
-    } else {
-      showMessage('水路都市の壁には、時空エネルギーの流れを示す古い数式が刻まれている。');
-    }
-    updateHud();
     return;
   }
   if (state.mapId === 'primitive') {
@@ -2044,6 +1973,78 @@ function interact() {
   }
   if (forestBattle) {
     showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    return;
+  }
+  if (state.mapId === 'civilization') {
+    if (state.chapterStage === 21 && hero.position.distanceTo(cityArchivistPosition) < 3.8) {
+      state = { ...state, chapterStage: 22 };
+      showDialogue([
+        { speaker: '記録技師', text: '中央アーカイブが停止した。三つの記録端末が切り離され、守護機が内部への道を塞いでいる。' },
+        { speaker: 'レオン', text: '端末を復旧させれば、アーカイブを開けるんですね。' },
+        { speaker: '記録技師', text: '旧市街の工房にいるリゼなら、装置の仕組みを知っているはずだ。彼女を探してくれ。' }
+      ]);
+    } else if (state.chapterStage === 22 && hero.position.distanceTo(rizeCityPosition) < 4.2) {
+      state = { ...state, chapterStage: 23 };
+      showDialogue([
+        { speaker: 'リゼ', text: '本当に戻ってこられた……ここは私が技術を学んだ街。あの日、時環の事故で騎士の世界へ飛ばされたの。' },
+        { speaker: 'レオン', text: 'だから、最初に会ったとき僕たちのことを知っていたんだね。' },
+        { speaker: 'リゼ', text: 'この街の技術なら、端末を直せる。今度は私も最後まで一緒に行くよ。' },
+        { speaker: 'セリア', text: 'おかえり、リゼ。あなたの知識が必要なの。' }
+      ]);
+    } else if (state.chapterStage === 24) {
+      const relay = archiveRelays.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.4);
+      if (!relay) {
+        showMessage('水路沿いの北・東・深層にある三つの記録端末を探そう。');
+      } else if ((state.archiveData & relay.bit) !== 0) {
+        showMessage(`${relay.label}は、すでに記録を送信している。`);
+      } else {
+        const result = activateArchiveRelay(state.archiveData, relay.bit);
+        state = { ...state, archiveData: result.progress, ...(result.complete ? { chapterStage: 25 } : {}) };
+        updateHud();
+        if (result.complete) {
+          showDialogue([
+            { speaker: 'リゼ', text: '三つの端末が同期した！ 中央アーカイブへの電力が戻っている。' },
+            { speaker: 'レオン', text: '守護機を止めて、記録の中身を確かめよう。' }
+          ]);
+        } else {
+          showMessage(`${relay.label}が起動し、失われた記録の一部を転送した。`);
+        }
+      }
+    } else if (state.chapterStage === 25 && hero.position.distanceTo(archiveGuardianPosition) < 4.8) {
+      forestBattle = true;
+      battlePurpose = 'archive-guardian';
+      battleTurn = 0;
+      enemyMaxHp = 210;
+      enemyHp = enemyMaxHp;
+      archiveGuardian.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('rize-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'リゼ', text: '中央制御機が敵と認識している……私の電磁パルスなら装甲を貫ける。' },
+        { speaker: 'グラン', text: '敵の予告を見て動こう。リゼの技と連携を組み合わせるんだ。' }
+      ]);
+    } else if (state.chapterStage === 26 && hero.position.distanceTo(archiveCorePosition) < 4.2) {
+      state = { ...state, chapterStage: 27 };
+      archiveCoreCrystalMaterial.emissiveIntensity = 2.4;
+      showDialogue([
+        { speaker: 'リゼ', text: '復元できた……これは時環の最初期設計図。王妃の時代より、ずっと前に同じ現象が記録されている。' },
+        { speaker: 'セリア', text: '王妃はこの記録を知っていたのかしら。どうして、あの地下遺跡に隠したの……。' },
+        { speaker: 'レオン', text: '答えはまだ途中だ。記録を持ち帰って、次の時代を調べよう。' }
+      ]);
+    } else if (state.chapterStage === 27 && hero.position.distanceTo(cityPortalPosition) < 4.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 28 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('失われた研究記録を回収した。リゼが正式に仲間に加わり、第4章クリア！');
+    } else {
+      showMessage('水路都市の壁には、時空エネルギーの流れを示す古い数式が刻まれている。');
+    }
+    updateHud();
     return;
   }
   if (state.mapId === 'royal-ruins') {
