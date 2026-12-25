@@ -2526,7 +2526,7 @@ function interact() {
     return;
   }
   if (forestBattle) {
-    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : battlePurpose === 'orbital-sentinel' ? '軌道センチネルと対峙している。仲間のスキルを組み合わせよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'spring-guardian' ? '枯れ泉の守護獣と対峙している。右側のコマンドで戦おう。' : battlePurpose === 'archive-guardian' ? '古代記録の守護機と対峙している。リゼの電磁パルスも使おう。' : battlePurpose === 'collapsed-guardian' ? '暴走制御兵器と対峙している。ギアの修復パルスも使おう。' : battlePurpose === 'rift-warden' ? '時空の番人と対峙している。ゼレヴァンの時縛で敵の行動を止めよう。' : battlePurpose === 'orbital-sentinel' ? '軌道センチネルと対峙している。仲間のスキルを組み合わせよう。' : battlePurpose === 'oath-guardian' ? '誓約の守護者と対峙している。仲間と連携しよう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
     return;
   }
   if (state.mapId === 'ultra-future') {
@@ -3224,6 +3224,13 @@ function finishBattle() {
       { speaker: 'ORA', text: '軌道センチネル停止。中央メモリーコアへの接続を許可します。' },
       { speaker: 'リゼ', text: 'よし、コアのロックが外れた。ここから記録を復元できる。' },
       { speaker: 'レオン', text: 'コンダクターの正体につながる記録を見つけよう。' }
+    ]);
+  } else if (battlePurpose === 'oath-guardian') {
+    state = { ...state, chapterStage: 58 };
+    showDialogue([
+      { speaker: '王妃の記憶', text: '守護者を退けたのですね。これで、最後の誓約をあなたたちに託せます。' },
+      { speaker: 'セリア', text: 'この声……私のペンダントが、ずっと共鳴している。' },
+      { speaker: 'レオン', text: '王妃の記憶を最後まで聞こう。' }
     ]);
   } else {
     state = { ...state, chapterStage: 12 };
