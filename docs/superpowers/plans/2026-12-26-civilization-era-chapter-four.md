@@ -33,3 +33,5 @@
 - [x] Chapter 4 map, Rize reunion, archive relay puzzle, and sentinel battle implementation committed.
 - [x] Unit and Playwright acceptance coverage authored.
 - [ ] CI verification and review of the exact PR head.
+- [x] Corrected initial typecheck findings: relay helper import, unreachable duplicated map branch, and unused wheel ring reference.
+- [ ] Re-run CI on the corrected source.
