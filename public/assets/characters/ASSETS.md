@@ -30,6 +30,6 @@ The game-specific party models are imported from the project's existing Meshy ta
 - Gear is a distinct non-humanoid crawler. Its static GLB is paired with procedural chassis motion in the runtime.
 - Final runtime assets are `leon.glb`, `seria.glb`, `rize.glb`, `gran.glb`, `asha.glb`, `zelevan.glb` and `gear.glb`.
 - Downloaded source rigs and animation clips are retained under `source/{character}/`.
-- Task IDs, import steps and character design prompts are recorded in `docs/character-art/meshy-party-assets.md`.
+- Task IDs, import steps and character design summaries and task IDs are recorded in `docs/character-art/meshy-party-assets.md`.
 
 All final GLBs are compressed with KTX2/Basis textures and Meshopt geometry/animation data. The runtime loads each asset only when its character becomes visible, keeping initial iPhone downloads and memory use bounded.
