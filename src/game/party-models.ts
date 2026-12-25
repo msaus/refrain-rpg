@@ -336,6 +336,7 @@ function zelevan() {
     const crystal = part(root, new THREE.OctahedronGeometry(0.14), mat('#9c91e8', 0.25, 0.32),
       [(i - 1) * 0.42, 2.2 + Math.abs(i - 1) * 0.12, -0.35]);
     crystal.rotation.z = i * 0.62;
+    crystal.name = 'Zelevan_FloatingCrystal';
   }
   return root;
 }
