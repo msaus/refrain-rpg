@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "compress:leon": "node scripts/compress-character.mjs public/assets/characters/leon-source.glb public/assets/characters/leon.glb",
-    "validate:character-assets": "node scripts/validate-character-assets.mjs"
+    "validate:character-assets": "node scripts/validate-character-assets.mjs",
+    "copy:basis": "node scripts/copy-basis-transcoder.mjs",
+    "prebuild": "npm run copy:basis"
   },
   "dependencies": {
     "three": "0.160.0"
