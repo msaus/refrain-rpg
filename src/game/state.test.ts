@@ -119,7 +119,7 @@ describe('primitive era exploration state', () => {
 
   it('clamps primitive progress to supported values', () => {
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'primitive', chapterStage: 99, waterRunes: 99 }));
-    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.chapterStage).toBe(68);
     expect(parsed.waterRunes).toBe(7);
   });
 });
@@ -143,7 +143,7 @@ describe('civilization era exploration state', () => {
   it('rejects unknown map IDs and clamps archive progress', () => {
     expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'space-station' }))).toThrow('Invalid save data');
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'civilization', chapterStage: 99, archiveData: 99 }));
-    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.chapterStage).toBe(68);
     expect(parsed.archiveData).toBe(7);
   });
 });
@@ -167,7 +167,7 @@ describe('collapsed future exploration state', () => {
   it('rejects unknown maps and clamps power cell progress and chapter stage', () => {
     expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'void' }))).toThrow('Invalid save data');
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'collapsed', chapterStage: 99, powerCells: 99 }));
-    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.chapterStage).toBe(68);
     expect(parsed.powerCells).toBe(7);
   });
 });
@@ -191,7 +191,7 @@ describe('time-rift exploration state', () => {
   it('rejects unknown map IDs and clamps rift progress and chapter stage', () => {
     expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'chronosphere' }))).toThrow('Invalid save data');
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'time-rift', chapterStage: 99, riftAnchors: 99 }));
-    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.chapterStage).toBe(68);
     expect(parsed.riftAnchors).toBe(7);
   });
 });
@@ -215,7 +215,7 @@ describe('ultra-future exploration state', () => {
   it('rejects unknown maps and clamps data shard progress and chapter stage', () => {
     expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'orbital' }))).toThrow('Invalid save data');
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'ultra-future', chapterStage: 99, futureData: 99 }));
-    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.chapterStage).toBe(68);
     expect(parsed.futureData).toBe(7);
   });
 });
@@ -239,7 +239,7 @@ describe('Queen-era exploration state', () => {
   it('rejects unknown maps and clamps oath seal progress and chapter stage', () => {
     expect(() => deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'royal-memory' }))).toThrow('Invalid save data');
     const parsed = deserializeState(JSON.stringify({ ...INITIAL_STATE, mapId: 'queen-era', chapterStage: 99, queenSeals: 99 }));
-    expect(parsed.chapterStage).toBe(60);
+    expect(parsed.chapterStage).toBe(68);
     expect(parsed.queenSeals).toBe(7);
   });
 });
