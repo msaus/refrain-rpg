@@ -6,7 +6,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -30,6 +30,7 @@ try {
 const isCompactScreen = window.matchMedia('(max-width: 760px)').matches;
 const renderPixelRatio = Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
 renderer.setPixelRatio(renderPixelRatio);
+configureCharacterAssetLoaders(renderer);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
