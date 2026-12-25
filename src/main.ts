@@ -1666,8 +1666,10 @@ scene.add(collapsedWorld);
 addBox(10, -0.36, -7, 32, 0.72, 54, '#55534e', collapsedWorld);
 addBox(10, -0.08, 3, 6.2, 0.12, 30, '#77736b', collapsedWorld);
 addBox(10, -0.06, -14, 4.2, 0.1, 22, '#706b61', collapsedWorld);
-const rustMetal = material('#8b573c', 0.78, 0.22);
-const deadConcrete = material('#77766d', 0.96, 0.04);
+const rustMetal = '#8b573c';
+const rustMetalMaterial = material(rustMetal, 0.78, 0.22);
+const deadConcrete = '#77766d';
+const deadConcreteMaterial = material(deadConcrete, 0.96, 0.04);
 for (const ruin of [{x:1,z:-5,h:7,lean:-0.12},{x:24,z:-7,h:9,lean:0.16},{x:2,z:-29,h:6,lean:0.2},{x:24,z:-30,h:8,lean:-0.18}]) {
   const shell = new THREE.Group();
   shell.position.set(ruin.x, 0, ruin.z);
@@ -1682,7 +1684,7 @@ for (const ruin of [{x:1,z:-5,h:7,lean:-0.12},{x:24,z:-7,h:9,lean:0.16},{x:2,z:-
   collisionCircles.push({ x: 400 + ruin.x, z: ruin.z, radius: 2.8 });
 }
 for (const rubble of [{x:4,z:-16,s:1.1},{x:18,z:-9,s:0.9},{x:25,z:-19,s:1.2},{x:5,z:-31,s:1.0},{x:19,z:-29,s:0.85}]) {
-  const debris = addMesh(new THREE.DodecahedronGeometry(1.15 * rubble.s, 0), deadConcrete, rubble.x, 0.62 * rubble.s, rubble.z, collapsedWorld);
+  const debris = addMesh(new THREE.DodecahedronGeometry(1.15 * rubble.s, 0), deadConcreteMaterial, rubble.x, 0.62 * rubble.s, rubble.z, collapsedWorld);
   debris.rotation.set(rubble.x * 0.13, rubble.z * 0.08, rubble.z * -0.04);
 }
 const toxicWater = new THREE.MeshStandardMaterial({ color: '#647b56', roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.82, emissive: '#324a2c', emissiveIntensity: 0.35 });
@@ -1713,7 +1715,7 @@ const powerCellActors = powerCellDefinitions.map((definition) => {
   const group = new THREE.Group();
   group.position.set(definition.x, 0, definition.z);
   scene.add(group);
-  addMesh(new THREE.CylinderGeometry(0.78, 0.88, 0.42, 8), rustMetal, 0, 0.21, 0, group);
+  addMesh(new THREE.CylinderGeometry(0.78, 0.88, 0.42, 8), rustMetalMaterial, 0, 0.21, 0, group);
   const battery = addMesh(new THREE.BoxGeometry(0.92, 1.45, 0.64), material('#5b625f', 0.45, 0.55), 0, 1.12, 0, group);
   battery.rotation.z = 0.035;
   const cell = addMesh(new THREE.OctahedronGeometry(0.48, 1), new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.5, metalness: 0.35, roughness: 0.2 }), 0, 2.08, 0, group);
@@ -1723,7 +1725,7 @@ const generatorCorePosition = new THREE.Vector3(414, 0, -31);
 const generatorCore = new THREE.Group();
 generatorCore.position.copy(generatorCorePosition);
 scene.add(generatorCore);
-addMesh(new THREE.CylinderGeometry(2.2, 2.7, 0.75, 9), rustMetal, 0, 0.38, 0, generatorCore);
+addMesh(new THREE.CylinderGeometry(2.2, 2.7, 0.75, 9), rustMetalMaterial, 0, 0.38, 0, generatorCore);
 const generatorCoreMaterial = new THREE.MeshStandardMaterial({ color: '#b9e9df', emissive: '#4ca6a0', emissiveIntensity: 0.4, metalness: 0.45, roughness: 0.16 });
 addMesh(new THREE.IcosahedronGeometry(1.25, 1), generatorCoreMaterial, 0, 1.95, 0, generatorCore);
 const collapsedGuardian = new THREE.Group();
