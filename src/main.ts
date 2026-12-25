@@ -1520,9 +1520,10 @@ function updateInteractLabel() {
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
   const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
+  const nearPortalReturn = state.chapterStage === 13 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '時環を調べる' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
 function updateHud() {
