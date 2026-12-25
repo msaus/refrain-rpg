@@ -75,3 +75,19 @@ test('bundled NPC GLB assets load without an R2 bucket', async ({ page }) => {
   await page.waitForTimeout(1600);
   expect(failedAssets).toEqual([]);
 });
+
+test('optimized Leon GLB serves the rig and all five compressed animation clips', async ({ request }) => {
+  const response = await request.get('/assets/characters/leon.glb');
+  expect(response.status()).toBe(200);
+  const bytes = await response.body();
+  expect(bytes.subarray(0, 4).toString('ascii')).toBe('glTF');
+  expect(bytes.length).toBeLessThan(10 * 1024 * 1024);
+  const jsonLength = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength).trim());
+  expect(gltf.skins?.length).toBeGreaterThan(0);
+  expect(gltf.extensionsUsed).toContain('EXT_meshopt_compression');
+  expect(gltf.extensionsUsed).toContain('KHR_texture_basisu');
+  expect(gltf.animations?.map((animation: { name: string }) => animation.name)).toEqual([
+    'Idle', 'Walk', 'Attack', 'Damage', 'Victory'
+  ]);
+});
