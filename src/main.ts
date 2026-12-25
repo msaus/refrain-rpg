@@ -991,8 +991,8 @@ const villagers = [
   };
 });
 
-// Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
-// as a safe fallback until both GLBs have loaded; no third-party runtime requests.
+// Load the CC0 Quaternius humanoid models used by village residents. Party members
+// use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
@@ -1076,8 +1076,7 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    // Leon is the only externally hosted character until the user approves his asset.
-    // Keep all NPCs on bundled local GLBs; character assets are served from the same Worker origin.
+    // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return Promise.all([
