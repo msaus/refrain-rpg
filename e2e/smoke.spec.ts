@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function startGame(page: Page) {
   await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-next')).toBeAttached();
   // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
   await page.evaluate(() => {
@@ -16,6 +17,7 @@ async function startGame(page: Page) {
 
 test('opening scene advances when its next control is activated', async ({ page }) => {
   await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-progress')).toHaveText('1 / 6');
   await page.locator('#opening-next').click();
   await expect(page.locator('#opening-progress')).toHaveText('2 / 6');
@@ -31,16 +33,21 @@ test('game boots and shows the mobile controls', async ({ page }) => {
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(900);
-  await page.keyboard.up('ArrowUp');
-  const after = await page.evaluate(() => window.__gameDebug!().z);
-  expect(after).toBeLessThan(before);
+  const up = page.locator('[data-dir="up"]');
+  const bounds = await up.boundingBox();
+  if (!bounds) throw new Error('The up control is not visible');
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  try {
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 2500 }).toContain('up');
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 2500 }).toBeLessThan(before);
+  } finally {
+    await page.mouse.up();
+  }
 });
-
 test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   const pageErrors: string[] = [];
-  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('pageerror', (error) => pageErrors.push(`${error.message}\n${error.stack ?? 'No stack available'}`));
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
   await page.waitForTimeout(1200);
