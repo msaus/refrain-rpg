@@ -7,6 +7,7 @@ import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-desi
 import { createPartyModel } from './game/party-models';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
+import { VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 
@@ -1018,36 +1019,42 @@ const loadCharacterModels = async () => {
     characterModelCache.female = femaleHead.scene;
 
     villagers.forEach((person, index) => {
-      const isGuard = index === 7;
-      const isFemale = index === 1 || index === 3 || index === 6;
-      const headSource = isFemale ? femaleHead.scene : maleHead.scene;
-      const outfitSource = isGuard
-        ? (isFemale ? femaleRanger.scene : maleRanger.scene)
-        : (isFemale ? femalePeasant.scene : malePeasant.scene);
+      const appearance = VILLAGER_APPEARANCES[index];
+      if (!appearance) return;
+      const outfitPrefix = appearance.isGuard ? 'Ranger' : 'Peasant';
+      const headSource = appearance.isFemale ? femaleHead.scene : maleHead.scene;
+      const outfitSource = appearance.isGuard
+        ? (appearance.isFemale ? femaleRanger.scene : maleRanger.scene)
+        : (appearance.isFemale ? femalePeasant.scene : malePeasant.scene);
       const resident = buildDressedCharacter(
         headSource,
         outfitSource,
-        isGuard ? 'Ranger' : 'Peasant',
-        [0.98, 1.02, 0.94, 1.0, 0.96, 1.04, 0.98, 1.08][index],
+        outfitPrefix,
+        appearance.scale,
         `QuaterniusResident${index + 1}`
       );
+      const outfitTint = new THREE.Color(appearance.outfitTint);
+      resident.traverse((object) => {
+        if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((entry) => {
+          if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
+        });
+      });
       person.group.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose();
       });
       person.group.clear();
       person.group.add(resident);
-      const hairStyles = [
-        ['Hair_SimpleParted'], ['Hair_Woman_Long'], ['Hair_Man_TiedUp'], ['Hair_Buns'],
-        ['Hair_Man_SidePart', 'Beard_Stubble'], ['Hair_Woman_Long'], ['Hair_SidePart'], ['Hair_Buzzed', 'Beard_Short']
-      ] as const;
       attachRiggedAccessories(
         resident,
-        isFemale ? femaleHair.scene : maleHair.scene,
-        hairStyles[index],
-        ['#4a3027', '#9a6844', '#302b35', '#6c4a38', '#514039', '#d0a45e', '#382b2a', '#4a3027'][index]
+        appearance.isFemale ? femaleHair.scene : maleHair.scene,
+        appearance.hairStyles,
+        appearance.hairTint
       );
-      if (isGuard) attachRiggedAccessories(resident, headgear.scene, ['Iron_Helm'], '#9ba8b2');
-      if (index === 6) attachRiggedAccessories(resident, headgear.scene, ['Circlet'], '#c4a35e');
+      if (appearance.headgear) {
+        attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
+      }
       if (idleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
         residentMixer.clipAction(idleClip).play();
