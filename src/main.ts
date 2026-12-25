@@ -1033,6 +1033,8 @@ const loadCharacterModels = async () => {
         appearance.bodyScale,
         `QuaterniusResident${index + 1}`
       );
+      // Apply per-axis proportions after the shared uniform scale so residents have distinct silhouettes.
+      resident.scale.multiply(new THREE.Vector3(...appearance.bodyScale));
       const outfitTint = new THREE.Color(appearance.outfitTint);
       resident.traverse((object) => {
         if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
