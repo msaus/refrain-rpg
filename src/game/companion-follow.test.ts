@@ -21,7 +21,7 @@ describe('companion follow transform', () => {
 
   it('preserves lateral spacing while rotating the trailing offset', () => {
     const target = getFollowerTarget({ x: 0, y: 0, z: 0 }, Math.PI / 2, [1, 0, -2]);
-    expect(target.x).toBeCloseTo(2);
+    expect(target.x).toBeCloseTo(-2);
     expect(target.z).toBeCloseTo(-1);
   });
 });
