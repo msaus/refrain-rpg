@@ -149,7 +149,9 @@ export class CharacterAnimationController {
 
   update(delta: number): void {
     if (this.disposed) return;
-    const distance = this.motionRoot.position.distanceTo(this.lastPosition);
+    const dx = this.motionRoot.position.x - this.lastPosition.x;
+    const dz = this.motionRoot.position.z - this.lastPosition.z;
+    const distance = Math.hypot(dx, dz);
     const speed = delta > 0 ? distance / delta : 0;
     this.lastPosition.copy(this.motionRoot.position);
     if (!this.oneShotActive) {
