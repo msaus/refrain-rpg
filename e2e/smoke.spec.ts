@@ -110,6 +110,27 @@ test('all seven optimized party GLBs serve their expected rigs and animation cli
   }
 });
 
+test('forest wolf Meshy model and four animation clips load successfully', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/assets/monsters/forest/')) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().forestWolfModelLoaded), { timeout: 30000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().forestWolfAnimationsLoaded), { timeout: 30000 }).toBe(4);
+  for (const path of [
+    '/assets/monsters/forest/forest-wolf.glb',
+    '/assets/monsters/forest/animations/wolf-idle.glb',
+    '/assets/monsters/forest/animations/wolf-alert.glb',
+    '/assets/monsters/forest/animations/wolf-lunge.glb',
+    '/assets/monsters/forest/animations/wolf-death.glb'
+  ]) {
+    expect(assetResponses.get(path), `${path} should load`).toBe(200);
+  }
+});
+
 test('visible party members load their bundled character models and animation controllers', async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
