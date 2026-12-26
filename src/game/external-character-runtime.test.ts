@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
 import { classifyCharacterMotion, selectLocomotionMotion } from './external-character-runtime';
 
 describe('character animation clip mapping', () => {
@@ -37,5 +39,38 @@ describe('walk and run state selection', () => {
 
   it('treats invalid speed values as idle', () => {
     expect(selectLocomotionMotion(Number.NaN, true, true)).toBe('idle');
+  });
+});
+
+
+describe('shared character model normalization', () => {
+  it('sets target height, centers X/Z and places the bind-pose feet at zero', () => {
+    const root = new THREE.Group();
+    root.position.set(7, 1, 9);
+    root.scale.setScalar(0.5);
+    const body = new THREE.Group();
+    body.position.set(3, 2, -4);
+    body.add(new THREE.Mesh(new THREE.BoxGeometry(2, 4, 2), new THREE.MeshBasicMaterial()));
+    root.add(body);
+
+    const result = normalizeCharacterModel(root, 2.5);
+    const bounds = getStaticModelBounds(root);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+
+    expect(result.sourceHeight).toBeCloseTo(2);
+    expect(size.y).toBeCloseTo(2.5);
+    expect(bounds.min.y).toBeCloseTo(0);
+    expect(center.x).toBeCloseTo(0);
+    expect(center.z).toBeCloseTo(0);
+    expect(root.scale.x).toBeCloseTo(0.625);
+  });
+
+  it('rejects invalid target heights and models without measurable geometry', () => {
+    const valid = new THREE.Group();
+    valid.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+    expect(() => normalizeCharacterModel(valid, 0)).toThrow(/positive finite number/);
+    expect(() => normalizeCharacterModel(valid, Number.NaN)).toThrow(/positive finite number/);
+    expect(() => normalizeCharacterModel(new THREE.Group(), 1.7)).toThrow(/empty or invalid geometry bounds/);
   });
 });
