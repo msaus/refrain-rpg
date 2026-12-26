@@ -1,34 +1,17 @@
-# Meshy asset import workflow
+# Meshy imports in GitHub Actions
 
-The six existing Leon files are downloaded with the official Meshy CLI. This is important because tasks created through a Meshy connector may not contain reusable download URLs in their task response. The official CLI can request each file's download link through an authenticated Meshy account session.
+The party-character and environment import workflows use Meshy's official Remote MCP endpoint (`https://mcp.meshy.ai/mcp`) with the existing `MESHY_API_KEY` GitHub Environment secret.
 
-Official references:
-- Meshy CLI usage and download behavior: https://github.com/meshy-dev/meshy-cli/blob/main/docs/usage.md
-- Meshy CLI source: https://github.com/meshy-dev/meshy-cli
-- Meshy Remote MCP download behavior: https://docs.meshy.ai/en/api/remote-mcp
+The importer uses only the Remote MCP `get_task` and `download_model` tools. It confirms a task succeeded, requests a GLB download link, downloads and validates the file, then stages it under `public/assets/`. It never calls a task-creation endpoint. API key authentication and the required `task:task:read` plus `asset:file:download` permissions are documented by Meshy. The full-access API key already configured for this repository has the required permission set.
 
-## Import the existing Leon generation
+For a new environment model, add a mapping to `config/meshy-assets.json` and run **Actions → Import Meshy assets (Remote MCP)**. For a party character source or animation task, add the mapping to `config/meshy-party-assets.json` and run **Actions → Import party character assets from Meshy (Remote MCP)**.
 
-1. Open **Actions → Import Leon assets from Meshy → Run workflow** on branch `feat/external-glb-mobile-runtime`.
-2. Enter the six existing task IDs below.
-3. Start the workflow.
-4. Open the workflow log at **Authenticate Meshy account**. It prints a one-time device verification URL and code.
-5. Open that URL, sign in to the Meshy account that owns these tasks, and approve the CLI access. The workflow waits for this approval.
-6. After authentication, the workflow downloads the six GLBs, checks that each file is non-empty and has the GLB magic header, and commits them to the feature branch.
+A mapping includes the exact task ID, Meshy task type, and repository destination. A rigging task can provide the rigged character GLB and its built-in `running` or `walking` animation using the `animation` selector. Separately-created clips use their own animation task IDs.
 
-| Input | Task ID |
-|---|---|
-| Rig | `01a2ad38-621b-7798-a1c8-5b00a8bb4aa4` |
-| Idle | `01a2ad39-9339-7455-b61c-9ed6dacf1dbe` |
-| Walk | `01a2ad39-9957-72d7-bc0c-a91f4a02bb8e` |
-| Attack | `01a2ad39-9f07-727b-96d4-249eaf6d2c0f` |
-| Damage | `01a2ad39-a47f-73dc-a9de-5412877bf706` |
-| Victory | `01a2ad39-a9bf-71c4-91e4-1d1280da9050` |
+Existing non-empty GLBs are validated and reused without requesting another download URL. Only missing files are downloaded. After the asset changes, the workflow creates a feature branch and opens a PR; it does not merge the PR.
 
-The workflow uses Meshy's device-code OAuth login rather than the API key secret. The official CLI documentation states that the device-code login works in CI and that tasks created through a Meshy connector can require the authenticated account to request download links. An API key alone cannot request those connector-task links. No generation endpoint is called; downloading does not regenerate the models.
+Never place the API key, OAuth token or signed download URL into workflow inputs, source files, logs, PRs or chat.
 
-## Output
-
-The six source GLBs are committed to `public/assets/characters/source/leon/`. They are not automatically combined or approved for runtime. The rig and clips still need visual inspection, skeleton/clip compatibility checks, animation integration, compression, and browser testing.
-
-If device-code approval is not completed before the workflow timeout, rerun the workflow and approve the new code. Never paste API keys, OAuth tokens, or device codes into repository files, workflow inputs, PR comments, or chat.
+Official documentation:
+- https://docs.meshy.ai/en/api/remote-mcp
+- https://docs.meshy.ai/en/api/cli
