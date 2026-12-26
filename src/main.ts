@@ -28,9 +28,8 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-let villagerBaseModelLoaded = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; villagerBaseModelLoaded: boolean; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }> } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, villagerBaseModelLoaded, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })) });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }> } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })) });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1209,14 +1208,13 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('hair-male')),
         characterLoader.loadAsync(npcAsset('hair-female')),
         characterLoader.loadAsync(npcAsset('headgear-male')),
-        characterLoader.loadAsync(npcAsset('animation-source')),
-        characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb')
+        characterLoader.loadAsync(npcAsset('animation-source'))
       ]);
     };
     const loadedAssets = await loadNpcAssets();
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
-      maleHair, femaleHair, headgear, animationAsset, villagerBaseAsset
+      maleHair, femaleHair, headgear, animationAsset
     ] = loadedAssets;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
@@ -1236,56 +1234,39 @@ const loadCharacterModels = async () => {
       const outfitSource = appearance.isGuard
         ? (appearance.isFemale ? femaleRanger.scene : maleRanger.scene)
         : (appearance.isFemale ? femalePeasant.scene : malePeasant.scene);
-      // Reuse Leon's preserved original rig for the village guard; all other residents
-      // keep their distinct Quaternius outfit/head combinations.
-      const resident = appearance.isGuard
-        ? villagerBaseAsset.scene
-        : buildDressedCharacter(
-            headSource,
-            outfitSource,
-            outfitPrefix,
-            appearance.bodyScale,
-            `QuaterniusResident${index + 1}`
-          );
-      if (appearance.isGuard) {
-        // This GLB is used once, so keep its original skinned hierarchy intact.
-        // Avoid SkeletonUtils cloning it; Meshy rigs can contain helper nodes
-        // that are not needed for this single NPC instance.
-        resident.name = 'OriginalLeonVillagerGuard';
-        resident.scale.setScalar(2.1 * appearance.scale);
-        resident.position.set(0, 0, 0);
-        villagerBaseModelLoaded = true;
-      } else {
-        resident.scale.multiplyScalar(appearance.scale);
-        const outfitTint = new THREE.Color(appearance.outfitTint);
-        resident.traverse((object) => {
-          if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((entry) => {
-            if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
-          });
+      const resident = buildDressedCharacter(
+        headSource,
+        outfitSource,
+        outfitPrefix,
+        appearance.bodyScale,
+        `QuaterniusResident${index + 1}`
+      );
+      resident.scale.multiplyScalar(appearance.scale);
+      const outfitTint = new THREE.Color(appearance.outfitTint);
+      resident.traverse((object) => {
+        if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((entry) => {
+          if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
         });
-      }
+      });
       person.group.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose();
       });
       person.group.clear();
       person.group.add(resident);
-      if (!appearance.isGuard) {
-        attachRiggedAccessories(
-          resident,
-          appearance.isFemale ? femaleHair.scene : maleHair.scene,
-          appearance.hairStyles,
-          appearance.hairTint
-        );
-        if (appearance.headgear) {
-          attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
-        }
+      attachRiggedAccessories(
+        resident,
+        appearance.isFemale ? femaleHair.scene : maleHair.scene,
+        appearance.hairStyles,
+        appearance.hairTint
+      );
+      if (appearance.headgear) {
+        attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
       }
-      const residentIdleClip = appearance.isGuard ? undefined : idleClip;
-      if (residentIdleClip) {
+      if (idleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
-        residentMixer.clipAction(residentIdleClip).play();
+        residentMixer.clipAction(idleClip).play();
         residentMixers.push(residentMixer);
       }
 
