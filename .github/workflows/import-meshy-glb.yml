@@ -49,18 +49,60 @@ jobs:
         with:
           ref: ${{ inputs.target_branch }}
           fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.22.1
-      - name: Install official Meshy CLI
-        run: npm install --global meshy-cli@latest
-      - name: Download and validate GLB
+      - name: Download and validate GLB through Meshy API v2
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$(dirname "$OUTPUT_PATH")"
           test ! -e "$OUTPUT_PATH"
-          meshy download "$MESHY_TASK_ID" -o "$OUTPUT_PATH"
+
+          response_file="$(mktemp)"
+          url_file="$(mktemp)"
+          trap 'rm -f "$response_file" "$url_file"' EXIT
+
+          http_code="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $MESHY_API_KEY" \
+            "https://api.meshy.ai/openapi/v2/tasks/$MESHY_TASK_ID")"
+
+          if [[ "$http_code" != "200" ]]; then
+            node - "$response_file" "$http_code" <<'NODE'
+          const fs = require("node:fs");
+          const [file, code] = process.argv.slice(2);
+          let body = {};
+          try { body = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+          const detail = body.message || body.error?.message || body.error?.code || "No API error detail";
+          console.error(`Meshy task API returned HTTP ${code}: ${detail}`);
+          if (body.required_scopes) console.error(`Required scopes: ${body.required_scopes.join(", ")}`);
+          process.exit(1);
+          NODE
+          fi
+
+          node - "$response_file" "$url_file" <<'NODE'
+          const fs = require("node:fs");
+          const [file, urlFile] = process.argv.slice(2);
+          const task = JSON.parse(fs.readFileSync(file, "utf8"));
+          const output = task.output ?? task;
+          const glbUrl = output.model_urls?.glb ?? task.model_urls?.glb;
+          console.log(`Meshy task: type=${task.type ?? "unknown"}, status=${task.status ?? "unknown"}, progress=${task.progress ?? "unknown"}`);
+          console.log(`GLB URL present: ${Boolean(glbUrl)}; preview present: ${Boolean(output.thumbnail_url ?? task.thumbnail_url)}`);
+          if (task.expires_at) console.log(`Task expiry: ${new Date(task.expires_at).toISOString()}`);
+          if (task.status !== "SUCCEEDED") {
+            console.error("Meshy task is not SUCCEEDED; no asset will be imported.");
+            process.exit(1);
+          }
+          if (!glbUrl) {
+            console.error("Meshy API returned no output.model_urls.glb. The API key may lack asset:file:download, or this task's files may only be downloadable through Meshy's web/connected-app flow.");
+            process.exit(2);
+          }
+          if (!glbUrl.startsWith("https://assets.meshy.ai/")) {
+            console.error("Meshy returned an unexpected GLB host; refusing to download it.");
+            process.exit(3);
+          }
+          fs.writeFileSync(urlFile, glbUrl, { mode: 0o600 });
+          NODE
+
+          glb_url="$(cat "$url_file")"
+          curl --fail --silent --show-error --location "$glb_url" --output "$OUTPUT_PATH"
           test -s "$OUTPUT_PATH"
           test "$(head -c 4 "$OUTPUT_PATH")" = "glTF"
           printf '%s: %s bytes\n' "$OUTPUT_PATH" "$(wc -c < "$OUTPUT_PATH")"
