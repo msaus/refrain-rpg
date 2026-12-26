@@ -28,8 +28,8 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[] } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name) });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[] } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name), leonResidentLoaded: Boolean(villagers[0]?.group.getObjectByName('LeonVillagerBase')), leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name) });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1225,6 +1225,18 @@ const loadCharacterModels = async () => {
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
     ] = loadedAssets;
+    // The original Quaternius residents remain the fallback if the optional
+    // Leon source-rig preview cannot be fetched on a constrained mobile device.
+    const leonAssets = await Promise.all([
+      characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb'),
+      characterLoader.loadAsync('/assets/characters/source/leon/idle.glb'),
+      characterLoader.loadAsync('/assets/characters/source/leon/walk.glb'),
+      characterLoader.loadAsync('/assets/characters/source/leon/run.glb')
+    ]).catch((error: unknown) => {
+      console.warn('Leon resident preview unavailable; keeping the Quaternius resident.', error);
+      return null;
+    });
+    const [leonVillagerBase, leonIdleAsset, leonWalkAsset, leonRunAsset] = leonAssets ?? [];
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
@@ -1238,6 +1250,73 @@ const loadCharacterModels = async () => {
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
       if (!appearance) return;
+
+      // First resident is the Leon source-rig compatibility preview. It uses
+      // the preserved base GLB plus its matching animation exports; the other
+      // seven residents retain their distinct Quaternius outfits and props.
+      if (index === 0 && leonVillagerBase && leonIdleAsset && leonWalkAsset && leonRunAsset) {
+        const resident = cloneSkinnedModel(leonVillagerBase.scene);
+        resident.name = 'LeonVillagerBase';
+        resident.traverse((object) => {
+          if (!(object instanceof THREE.Mesh)) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.frustumCulled = true;
+          object.material = Array.isArray(object.material)
+            ? object.material.map((entry) => entry.clone())
+            : object.material.clone();
+        });
+        const bounds = new THREE.Box3().setFromObject(resident);
+        const size = bounds.getSize(new THREE.Vector3());
+        if (!Number.isFinite(size.y) || size.y <= 0) {
+          throw new Error('Leon villager base GLB has invalid bounds');
+        }
+        resident.scale.setScalar(1.72 / size.y);
+        resident.updateMatrixWorld(true);
+        const normalizedBounds = new THREE.Box3().setFromObject(resident);
+        resident.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
+        resident.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
+        resident.position.y -= normalizedBounds.min.y;
+
+        person.group.traverse((object) => {
+          if (object instanceof THREE.Mesh) object.geometry.dispose();
+        });
+        person.group.clear();
+        person.group.add(resident);
+
+        const idleClip = leonIdleAsset.animations[0];
+        const walkClip = leonWalkAsset.animations[0];
+        const runClip = leonRunAsset.animations[0];
+        if (!idleClip || !walkClip || !runClip) {
+          throw new Error('Leon villager animation exports are incomplete');
+        }
+        const mixer = new THREE.AnimationMixer(resident);
+        const idleAction = mixer.clipAction(idleClip);
+        const walkAction = mixer.clipAction(walkClip);
+        const runAction = mixer.clipAction(runClip);
+        idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
+        residentAnimators.push({
+          id: 'leon-villager',
+          mixer,
+          idle: idleAction,
+          walk: walkAction,
+          run: runAction,
+          active: idleAction,
+          lastPosition: person.group.position.clone()
+        });
+
+        // Keep the merchant's silhouette cue while validating the Leon rig.
+        const satchel = addMesh(
+          new THREE.BoxGeometry(0.28, 0.34, 0.15),
+          material('#65432f', 0.78, 0.04),
+          -0.38, 0.86, -0.12, resident
+        );
+        satchel.rotation.z = -0.2;
+        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, resident);
+        person.idleArms = [];
+        person.idleLegs = [];
+        return;
+      }
       const outfitPrefix = appearance.isGuard ? 'Ranger' : 'Peasant';
       const headSource = appearance.isFemale ? femaleHead.scene : maleHead.scene;
       const outfitSource = appearance.isGuard
@@ -1349,6 +1428,7 @@ const loadCharacterModels = async () => {
   }
 };
 type ResidentAnimator = {
+  id?: string;
   mixer: THREE.AnimationMixer;
   idle: THREE.AnimationAction;
   walk?: THREE.AnimationAction;
@@ -2151,8 +2231,13 @@ function animate() {
     const dz = person.group.position.z - animator.lastPosition.z;
     const speed = delta > 0 ? Math.hypot(dx, dz) / delta : 0;
     animator.lastPosition.copy(person.group.position);
+    // Keep Leon's walk/run showcase deterministic across desktop and mobile
+    // frame pacing; use the same slow patrol cycle to alternate both clips.
+    const leonPatrolMode = animator.id === 'leon-villager'
+      ? Math.sin(time * 0.42) > 0.15
+      : speed > 0.85;
     const next = speed > 0.035
-      ? (speed > 0.85 && animator.run ? animator.run : animator.walk ?? animator.idle)
+      ? (leonPatrolMode && animator.run ? animator.run : animator.walk ?? animator.idle)
       : animator.idle;
     if (next !== animator.active) {
       next.reset();
@@ -2228,11 +2313,16 @@ function animate() {
   });
   villagers.forEach((person, index) => {
     // The guard patrols a wider loop; other residents take short, unhurried steps.
-    const patrol = index === 7;
+    const patrol = index === 7 || index === 0;
     const pace = patrol ? 1.15 : 0.34;
     const radius = patrol ? 0.82 : 0.28;
-    person.group.position.x = person.homeX + Math.sin(time * pace + person.phase) * radius;
-    person.group.position.z = person.homeZ + Math.cos(time * pace * 0.85 + person.phase) * radius * 0.78;
+    // Leon's patrol alternates between an easy walk and a brisk run instead of
+    // holding one constant speed; the guard keeps the steady patrol pace.
+    const patrolPhase = index === 0
+      ? time * 0.95 + Math.sin(time * 0.42) * 0.55
+      : time * pace;
+    person.group.position.x = person.homeX + Math.sin(patrolPhase + person.phase) * radius;
+    person.group.position.z = person.homeZ + Math.cos(patrolPhase * 0.85 + person.phase) * radius * 0.78;
     const idle = time * 0.72 + person.phase;
     person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
