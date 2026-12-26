@@ -16,7 +16,7 @@ const inputs = [
 ];
 
 const io = new NodeIO();
-const rigPath = resolve(root, 'rig.glb');
+const rigPath = resolve(process.argv[4] ?? resolve(root, 'rig.glb'));
 const document = await io.read(rigPath);
 const rootNodeByName = new Map();
 for (const node of document.getRoot().listNodes()) {
