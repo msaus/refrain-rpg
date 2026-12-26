@@ -2151,7 +2151,8 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 
 function animate() {
   debugAnimationFrames += 1;
-  const delta = Math.min(clock.getDelta(), 0.05);
+  const frameDelta = clock.getDelta();
+  const delta = Math.min(frameDelta, 0.05);
   debugLastDelta = delta;
   const time = clock.elapsedTime;
   autosaveElapsed += delta;
@@ -2252,7 +2253,10 @@ function animate() {
     if (!person) return;
     const dx = person.group.position.x - animator.lastPosition.x;
     const dz = person.group.position.z - animator.lastPosition.z;
-    const speed = delta > 0 ? Math.hypot(dx, dz) / delta : 0;
+    // Use the real elapsed frame time for speed measurement. The simulation
+    // delta is clamped for stability, but dividing by that clamp exaggerates
+    // patrol speed whenever a frame takes longer than 50 ms on slower devices.
+    const speed = frameDelta > 0 ? Math.hypot(dx, dz) / frameDelta : 0;
     animator.lastPosition.copy(person.group.position);
     // Keep Leon's walk/run showcase deterministic across desktop and mobile
     // frame pacing; use the same slow patrol cycle to alternate both clips.
