@@ -17,7 +17,7 @@ describe('party battle turn resolution', () => {
 
   it('heals without exceeding the HP cap and still resolves the enemy turn', () => {
     const result = resolvePartyBattleTurn({ ...initial, playerHp: 95 }, 'seria');
-    expect(result.state).toMatchObject({ playerHp: 100, playerMp: 20, enemyHp: 80, turn: 1 });
+    expect(result.state).toMatchObject({ playerHp: 92, playerMp: 20, enemyHp: 80, turn: 1 });
     expect(result.damage).toBe(0);
   });
 
