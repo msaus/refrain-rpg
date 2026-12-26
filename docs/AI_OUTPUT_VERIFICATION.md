@@ -23,6 +23,16 @@ Project context: Three.js / TypeScript browser game, Vite build, Cloudflare Work
 - Before duplicating behavior, consider shared functions, components, and runtime services. Prefer a common implementation where appropriate and add tests for shared behavior.
 - When the same root-cause defect recurs, investigate why the previous fix failed. Record the root cause, effective fix, and prevention/regression test rather than applying repeated speculative patches.
 
+### Project-specific Three.js and mobile constraints
+
+- Do not build production character bodies by assembling primitive geometries such as boxes, spheres, capsules, or cylinders. Use approved external `.glb` / `.vrm` character assets. Primitive meshes may be used for environment props, hitboxes, debug markers, or clearly identified temporary fallbacks, but must never be presented as a visually approved final character.
+- Load `.glb` models with Three.js `GLTFLoader` and animate them with `AnimationMixer`; load `.vrm` models with `@pixiv/three-vrm` and call `vrm.update(delta)`.
+- Use `SkeletonUtils.clone` when instantiating skinned character models. Keep model paths/URLs in configuration rather than scattering literals across gameplay code.
+- A fallback must be visible and report loading failure, but it is not automatically an approved production character. Do not silently replace the intended model with an unrelated placeholder.
+- Use `ACESFilmicToneMapping`, `PCFSoftShadowMap`, and image-based lighting as the baseline. Enable mesh shadow casting/receiving recursively where appropriate; use fog and contrast to establish scene depth.
+- Use clamped delta time for movement and animation (for example, `Math.min(delta, 0.05)`). Handle resize and cap renderer pixel ratio at `Math.min(window.devicePixelRatio, 2)`.
+- Keep rendering separate from input handling and support both keyboard and touch/virtual joystick controls.
+
 ## 3. Repository and change safety
 
 Before editing:
@@ -37,6 +47,8 @@ After editing:
 - Confirm only intended files and generated assets changed.
 - Check for accidental dependency, lockfile, asset-manifest, build-output, or configuration changes.
 - Never expose credentials, tokens, private keys, cookies, or secret environment values.
+
+- Create pull requests as Draft by default. Mark them ready only after the change has been self-reviewed and the relevant verification is complete; retain the user's existing authorization for routine merging only when all required CI checks pass and the PR head SHA is unchanged.
 
 Use a branch and PR according to the repository workflow. Do not perform destructive or irreversible operations without explicit authorization. Ask before consequential out-of-scope changes to security, compatibility, save-data formats, asset ownership, or core architecture.
 
