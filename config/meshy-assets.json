@@ -36,6 +36,11 @@
       "task_id": "01a2b1f2-49f6-70b2-8219-3f83a32c346c",
       "task_type": "animation",
       "output_path": "public/assets/monsters/forest/animations/wolf-death.glb"
+    },
+    {
+      "task_id": "01a2ad3b-d4b1-723b-bd9f-a308cd267e1d",
+      "task_type": "text-to-3d-refine",
+      "output_path": "public/assets/monsters/civilization/mechanical-crawler.glb"
     }
   ]
 }
