@@ -14,9 +14,11 @@ describe('royal town street dressing', () => {
   });
 
   it('keeps street furniture outside the three shop footprints', () => {
-    for (const prop of ROYAL_TOWN_PROP_LAYOUT) {
+    for (const prop of ROYAL_TOWN_PROP_LAYOUT.filter((item) => item.kind !== 'cart')) {
       expect(Math.abs(prop.x)).toBeGreaterThan(5.5);
     }
+    const cart = ROYAL_TOWN_PROP_LAYOUT.find((item) => item.kind === 'cart');
+    expect(cart?.z).toBeGreaterThan(3);
   });
 
   it('places matching street furniture on both sides of the market lane', () => {
