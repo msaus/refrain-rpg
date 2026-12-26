@@ -90,6 +90,19 @@ jobs:
             --header "Authorization: Bearer $MESHY_API_KEY" \
             "https://api.meshy.ai/openapi/v2/tasks/$MESHY_TASK_ID")"
 
+          reference_file="$(mktemp)"
+          reference_code="$(curl --silent --show-error --output "$reference_file" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $MESHY_API_KEY" \
+            "https://api.meshy.ai/openapi/v2/tasks/01a2ad3b-d4b1-723b-bd9f-a308cd267e1d")"
+          node - "$reference_file" "$reference_code" <<'NODE'
+          const fs = require("node:fs");
+          const [file, code] = process.argv.slice(2);
+          let task = {};
+          try { task = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+          const output = task.output ?? task;
+          console.log("Reference task API HTTP: " + code + "; GLB URL present: " + Boolean(output.model_urls?.glb ?? task.model_urls?.glb));
+          NODE
+          rm -f "$reference_file"
           if [[ "$http_code" != "200" ]]; then
             node - "$response_file" "$http_code" <<'NODE'
           const fs = require("node:fs");
