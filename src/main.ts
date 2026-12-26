@@ -1266,8 +1266,20 @@ const loadCharacterModels = async () => {
       }
       if (idleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
-        residentMixer.clipAction(idleClip).play();
-        residentMixers.push(residentMixer);
+        const idleAction = residentMixer.clipAction(idleClip);
+        const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
+        const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
+        const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
+        const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
+        idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
+        residentAnimators.push({
+          mixer: residentMixer,
+          idle: idleAction,
+          walk: walkAction,
+          run: runAction,
+          active: idleAction,
+          lastPosition: person.group.position.clone()
+        });
       }
 
       // Profession silhouettes: readable props layered over real cloth and armour meshes.
@@ -1327,7 +1339,15 @@ const loadCharacterModels = async () => {
     showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
   }
 };
-const residentMixers: THREE.AnimationMixer[] = [];
+type ResidentAnimator = {
+  mixer: THREE.AnimationMixer;
+  idle: THREE.AnimationAction;
+  walk?: THREE.AnimationAction;
+  run?: THREE.AnimationAction;
+  active: THREE.AnimationAction;
+  lastPosition: THREE.Vector3;
+};
+const residentAnimators: ResidentAnimator[] = [];
 void loadCharacterModels();
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
@@ -2115,7 +2135,26 @@ function animate() {
   } else if (!battleMotions.some((motion) => motion.actor === hero)) {
     hero.position.y = 0;
   }
-  residentMixers.forEach((mixer) => mixer.update(delta));
+  residentAnimators.forEach((animator, index) => {
+    const person = villagers[index];
+    if (!person) return;
+    const dx = person.group.position.x - animator.lastPosition.x;
+    const dz = person.group.position.z - animator.lastPosition.z;
+    const speed = delta > 0 ? Math.hypot(dx, dz) / delta : 0;
+    animator.lastPosition.copy(person.group.position);
+    const next = speed > 0.16
+      ? (speed > 0.85 && animator.run ? animator.run : animator.walk ?? animator.idle)
+      : animator.idle;
+    if (next !== animator.active) {
+      next.reset();
+      next.enabled = true;
+      next.setLoop(THREE.LoopRepeat, Infinity);
+      next.fadeIn(0.24).play();
+      animator.active.fadeOut(0.24);
+      animator.active = next;
+    }
+    animator.mixer.update(delta);
+  });
   forestWolfMixer?.update(delta);
   updateInteractLabel();
   updateInterior();
@@ -2263,7 +2302,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
   renderer.setAnimationLoop(null);
-  residentMixers.forEach((mixer) => {
+  residentAnimators.forEach(({ mixer }) => {
     mixer.stopAllAction();
     mixer.uncacheRoot(mixer.getRoot());
   });
