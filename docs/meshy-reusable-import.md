@@ -1,40 +1,36 @@
-# Reusable Meshy GLB import
+# Meshy resource import automation
 
-This workflow imports an **already-generated** Meshy task. It does not call any generation endpoint and does not spend model-generation credits.
+This workflow imports **existing completed** Meshy tasks. It does not generate, rig, animate, remesh or retexture models.
 
-## Automatic checks
+## Authentication and API
 
-Every pull request that changes the importer, its tests, or this workflow runs:
+The workflow uses the official Meshy Remote MCP endpoint, `https://mcp.meshy.ai/mcp`, with the repository's GitHub Environment secret `meshy / MESHY_API_KEY`. The API key must allow task reading and file downloads. It is never written to the repository or printed in logs.
 
-- Python syntax compilation.
-- Offline unit tests for GLB 2.0 structure, JSON/BIN chunk consistency, URL allowlisting, and safe output paths.
+The importer calls only:
+1. `get_task` and requires `status: SUCCEEDED`.
+2. `download_model` with `format: glb` (and an optional rigging animation selector).
+3. It immediately downloads the signed URL and validates the GLB 2.0 container.
 
-These checks do not require Meshy credentials or consume Meshy downloads.
+Official documentation:
+- https://docs.meshy.ai/en/api/remote-mcp
+- https://docs.meshy.ai/en/api/cli
 
-## Import an existing task
+## Batch import
 
-1. Open **Actions → Reusable Meshy GLB import → Run workflow**.
-2. Enter the succeeded Meshy task ID.
-3. Set a destination such as `public/assets/environment/trees/broadleaf.glb` or `public/assets/characters/source/leon/rig.glb`.
-4. Select an existing feature branch. Avoid importing directly into `main`; use a feature branch and review its PR.
-5. Run the workflow.
+Edit `config/meshy-assets.json` and add a completed task ID, its exact task type and a destination under `public/assets/`. Then run **Actions → Import Meshy assets (Remote MCP)** and select the manifest and base branch.
 
-The repository's GitHub Actions environment named `meshy` must contain `MESHY_API_KEY`. The importer requests the task's GLB URL from the Meshy v2 task API, accepts only HTTPS URLs on approved Meshy/CDN hosts, follows only similarly allowlisted redirects, limits the download size, and validates the GLB 2.0 header and chunks. The asset selector supports standard model GLBs, rigged-character GLBs, animation-task GLBs, and the rigging task's basic walking/running GLBs. For existing tasks created with API v1, it also reads the legacy `result` object and falls back to the documented v1 rigging/animation task routes when the v2 response does not contain the requested field.
+The workflow validates files, skips valid files already in the repository, downloads only missing assets, creates an asset-only branch and opens a PR. It does not merge automatically.
 
-If the destination already exists, the workflow downloads and validates the new file, then compares SHA-256 hashes. An identical file is treated as success without a redundant commit. A different existing file is preserved and the run fails rather than overwriting it.
+## Character assets
 
-## Character animation pipeline
+`config/meshy-party-assets.json` maps the six party characters' rig and animation tasks plus Gear. The dedicated party workflow uses the same importer, then combines and compresses the character assets and runs strict asset validation, typechecking, tests and a production build.
 
-This workflow imports individual source GLBs. Combining rig and animation clips, KTX2/Basis and Meshopt compression, manifest generation, and strict party-character validation remain separate steps in `import-party-character-assets.yml`. That workflow currently uses Meshy's interactive device-code authentication; it is intentionally not run automatically because it requires a person to approve account access.
+## Safety and repeatability
 
-## Security and limits
-
-- Never put API keys or signed download URLs in workflow inputs, logs, commits, or documentation.
-- Output files must be relative `.glb` paths under `public/assets/`.
-- Maximum download size defaults to 256 MiB; set `MAX_GLB_BYTES` only in a controlled workflow environment if a known asset needs a different limit.
-- The importer refuses to overwrite different existing content.
-
-
-## Party character imports
-
-The **Import party character assets from Meshy** workflow now uses the same API-key importer rather than an interactive Meshy CLI login. It imports the existing rig, run, idle, walk, attack, damage, and victory outputs for the six party characters plus Gear. Before starting, the workflow requires an explicit checkbox confirming the 43 existing-file downloads; Meshy download quota may apply. It does not generate new models or spend generation credits. Existing source files are preserved unless the downloaded task output is byte-for-byte identical; differing files stop the run safely.
+- Existing non-empty GLBs are validated and reused without calling Meshy.
+- Empty or malformed existing files fail rather than being silently accepted.
+- Output paths are restricted to relative `.glb` paths under `public/assets/`.
+- Download URLs and redirects must use HTTPS and an approved Meshy/CDN host.
+- Downloads are capped at 256 MiB and written to a temporary file before being moved into place.
+- Only curated manifest tasks are imported; the account's entire task history is never imported.
+- The workflow opens a PR and never pushes assets directly to `main` or merges automatically.
