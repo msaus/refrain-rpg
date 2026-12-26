@@ -252,7 +252,16 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen�
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(13);
   await expect(page.locator('#dialogue')).toBeVisible();
 
-  await interactFromSave({ ...base, x: 106, z: 1.5, chapterStage: 13, ruinSeals: 3 });
+  await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), {
+    ...base, x: 106, z: 1.5, chapterStage: 13, ruinSeals: 3
+  });
+  await page.locator('#load').click();
+  await expect.poll(() => page.evaluate(() => {
+    const state = window.__gameDebug!();
+    return { mapId: state.mapId, chapterStage: state.chapterStage, x: state.x, z: state.z, dialogueOpen: state.dialogueOpen };
+  })).toEqual({ mapId: 'royal-ruins', chapterStage: 13, x: 106, z: 1.5, dialogueOpen: false });
+  await expect(page.locator('#dialogue')).toBeHidden();
+  await page.locator('#interact').click();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
   await expect(page.locator('#objective')).toContainText('第2章クリア');
 });
