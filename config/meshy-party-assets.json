@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "description": "Existing source models, rigging outputs and animation clips for the six party members plus Gear.",
+  "description": "Preserve original source rigs, use refined Mixamo rigs for party characters, and retain the original Leon rig as a villager base. Existing animation clips remain reusable.",
   "assets": [
     {
       "task_id": "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/leon/rig.glb"
+      "output_path": "public/assets/characters/source/leon/villager-base.glb"
     },
     {
       "task_id": "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
@@ -41,7 +41,7 @@
     {
       "task_id": "01a2ad3c-a0aa-7281-8186-efbaa440034a",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/seria/rig.glb"
+      "output_path": "public/assets/characters/source/seria/original-rig.glb"
     },
     {
       "task_id": "01a2ad3c-a0aa-7281-8186-efbaa440034a",
@@ -77,7 +77,7 @@
     {
       "task_id": "01a2ad3c-a7e6-7444-8508-d3b6411d8ef1",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/rize/rig.glb"
+      "output_path": "public/assets/characters/source/rize/original-rig.glb"
     },
     {
       "task_id": "01a2ad3c-a7e6-7444-8508-d3b6411d8ef1",
@@ -113,7 +113,7 @@
     {
       "task_id": "01a2ad3c-af07-773b-84b8-e6d9a9634299",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/gran/rig.glb"
+      "output_path": "public/assets/characters/source/gran/original-rig.glb"
     },
     {
       "task_id": "01a2ad3c-af07-773b-84b8-e6d9a9634299",
@@ -149,7 +149,7 @@
     {
       "task_id": "01a2ad3c-b6b1-72e9-9116-44580f3ddafd",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/asha/rig.glb"
+      "output_path": "public/assets/characters/source/asha/original-rig.glb"
     },
     {
       "task_id": "01a2ad3c-b6b1-72e9-9116-44580f3ddafd",
@@ -185,7 +185,7 @@
     {
       "task_id": "01a2ad3c-be26-74a8-997d-d02ee75aff5b",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/zelevan/rig.glb"
+      "output_path": "public/assets/characters/source/zelevan/original-rig.glb"
     },
     {
       "task_id": "01a2ad3c-be26-74a8-997d-d02ee75aff5b",
@@ -222,6 +222,36 @@
       "task_id": "01a2ad3b-d4b1-723b-bd9f-a308cd267e1d",
       "task_type": "text-to-3d-refine",
       "output_path": "public/assets/characters/source/gear/gear.glb"
+    },
+    {
+      "task_id": "01a2b206-60ac-7075-a60f-3fdb4f9cd1e2",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/leon/rig.glb"
+    },
+    {
+      "task_id": "01a2b20b-9426-7431-983c-54b0fba21f3f",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/seria/rig.glb"
+    },
+    {
+      "task_id": "01a2b20b-9b51-76c2-a379-46620f8f7cec",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/rize/rig.glb"
+    },
+    {
+      "task_id": "01a2b20b-a58e-7411-a97f-ab7ce9691b58",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/gran/rig.glb"
+    },
+    {
+      "task_id": "01a2b20b-adcc-7540-ae62-add37ba7ed77",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/asha/rig.glb"
+    },
+    {
+      "task_id": "01a2b20b-b60d-72df-8098-edce81beb632",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/zelevan/rig.glb"
     }
   ]
 }
