@@ -28,8 +28,44 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[] } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name), leonResidentLoaded: Boolean(villagers[0]?.group.getObjectByName('LeonVillagerBase')), leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name) });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
+window.__gameDebug = () => {
+  const heroBounds = new THREE.Box3().setFromObject(hero);
+  const heroSize = heroBounds.getSize(new THREE.Vector3());
+  const leonResident = villagers[0]?.group;
+  const leonBounds = leonResident ? new THREE.Box3().setFromObject(leonResident) : null;
+  const leonSize = leonBounds?.getSize(new THREE.Vector3());
+  return {
+    ...state,
+    inputKeys: [...keys],
+    heldDirections: [...held],
+    dialogueActive: Boolean(activeDialogue),
+    battleActive: forestBattle,
+    animationFrames: debugAnimationFrames,
+    lastDelta: debugLastDelta,
+    movementStatus: debugMovementStatus,
+    runtimeReady: debugRuntimeReady,
+    forestWolfModelLoaded,
+    forestWolfModelVisible: forestWolfContainer.visible,
+    forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length,
+    characterAssets: partyAssetActors.map(([id, actor]) => ({
+      id,
+      visible: actor.visible,
+      loading: partyAssetLoading.has(actor),
+      loaded: Boolean(actor.userData.animator || actor.userData.glbModel),
+      failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel
+    })),
+    residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name),
+    leonResidentLoaded: Boolean(leonResident?.getObjectByName('LeonVillagerBase')),
+    leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name),
+    heroFallbackDesign: String(hero.userData.design ?? hero.userData.characterId ?? 'unknown'),
+    heroUsesExternalGlb: Boolean(hero.userData.glbModel),
+    heroBounds: { minY: heroBounds.min.y, height: heroSize.y },
+    leonResidentBounds: leonBounds && leonSize
+      ? { minY: leonBounds.min.y, height: leonSize.y, rootY: leonResident!.position.y }
+      : null
+  };
+};
 
 let renderer: THREE.WebGLRenderer;
 try {
