@@ -114,6 +114,7 @@ export function normalizeCharacterModel(
     throw new Error('Character model could not be normalized to the requested height and ground origin');
   }
 
+  root.userData.characterNormalizedHeight = targetHeight;
   return {
     sourceHeight: sourceSize.y,
     targetHeight,
