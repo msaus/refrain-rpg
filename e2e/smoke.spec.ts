@@ -68,8 +68,8 @@ test('all 17 party and story characters share valid height and ground placement'
     expect(Number.isFinite(character.height), `${character.id} height should be finite`).toBe(true);
     expect(character.height, `${character.id} should have a plausible world height`).toBeGreaterThan(0.9);
     expect(character.height, `${character.id} should have a plausible world height`).toBeLessThan(2.7);
-    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeGreaterThan(-0.4);
-    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeLessThan(0.5);
+    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeGreaterThan(-0.08);
+    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeLessThan(0.16);
   }
 
   const expectedPartyHeights: Record<string, number> = {
