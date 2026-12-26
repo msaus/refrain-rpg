@@ -1,4 +1,4 @@
-name: Reusable Meshy GLB import
+name: Import one Meshy asset (Remote MCP)
 
 on:
   pull_request:
@@ -10,28 +10,39 @@ on:
   workflow_dispatch:
     inputs:
       task_id:
-        description: Existing succeeded Meshy task ID (no generation is performed)
+        description: Existing succeeded Meshy task ID (no generation)
         required: true
         type: string
+      task_type:
+        description: Existing Meshy task type, e.g. text-to-3d-refine, rigging, or animation
+        required: false
+        type: string
+      animation:
+        description: For a rigging task, optionally download its running or walking animation
+        required: false
+        type: choice
+        options:
+          - none
+          - running
+          - walking
+        default: none
       output_path:
         description: Destination .glb path under public/assets/
         required: true
         type: string
-      target_branch:
-        description: Existing repository branch to receive the asset
+      base_branch:
+        description: Branch to create the asset PR against
         required: true
+        default: main
         type: string
 
 permissions:
   contents: write
-
-concurrency:
-  group: meshy-glb-import-${{ github.event.inputs.target_branch || github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: false
+  pull-requests: write
 
 jobs:
   validate:
-    name: Python syntax and importer unit tests
+    name: Validate Meshy importer
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -46,41 +57,63 @@ jobs:
   import:
     if: github.event_name == 'workflow_dispatch'
     needs: validate
-    environment: meshy
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    environment: meshy
+    timeout-minutes: 20
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-      MESHY_TASK_ID: ${{ inputs.task_id }}
+      TASK_ID: ${{ inputs.task_id }}
+      TASK_TYPE: ${{ inputs.task_type }}
+      ANIMATION: ${{ inputs.animation }}
       OUTPUT_PATH: ${{ inputs.output_path }}
-      TARGET_BRANCH: ${{ inputs.target_branch }}
+      BASE_BRANCH: ${{ inputs.base_branch }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Validate credentials and destination branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ -n "$MESHY_API_KEY" ]] || { echo "Missing environment secret MESHY_API_KEY" >&2; exit 1; }
-          [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
-          [[ "$TARGET_BRANCH" != *".."* ]]
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.target_branch }}
+          ref: ${{ inputs.base_branch }}
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Download and validate existing Meshy task
-        run: python scripts/import_meshy_glb.py
-      - name: Commit and push new asset
+      - name: Validate inputs
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [[ -n "$MESHY_API_KEY" ]] || { echo "MESHY_API_KEY is required to import a missing asset." >&2; exit 1; }
+          [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
+          [[ "$BASE_BRANCH" != *".."* ]]
+          [[ "$TASK_ID" =~ ^[A-Za-z0-9_-]{20,64}$ ]]
+          [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
+          [[ "$OUTPUT_PATH" != *".."* ]]
+          [[ "$ANIMATION" == "none" || "$ANIMATION" == "running" || "$ANIMATION" == "walking" ]]
+      - name: Import existing Meshy task through Remote MCP
+        id: mesh_import
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--task-id "$TASK_ID" --output-path "$OUTPUT_PATH")
+          if [[ -n "$TASK_TYPE" ]]; then args+=(--task-type "$TASK_TYPE"); fi
+          if [[ "$ANIMATION" != "none" ]]; then args+=(--animation "$ANIMATION"); fi
+          python scripts/import_meshy_glb.py "${args[@]}"
+      - name: Create asset branch and pull request
+        if: steps.mesh_import.outputs.imported_count != '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="assets/meshy-asset-${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
           git add -- "$OUTPUT_PATH"
           if git diff --cached --quiet; then
-            echo "Asset already exists and matches the downloaded Meshy GLB; no commit needed."
+            echo "No asset changes were produced."
             exit 0
           fi
-          git commit -m "Import Meshy GLB asset"
-          git push origin "HEAD:$TARGET_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import Meshy asset"
+          git push origin "HEAD:$branch"
+          gh pr create \
+            --base "$BASE_BRANCH" \
+            --head "$branch" \
+            --title "Import Meshy asset" \
+            --body "Imports one existing completed Meshy task through the official Remote MCP server. No model generation is started. The GLB is validated before it is committed."
