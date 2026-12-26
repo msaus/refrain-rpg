@@ -23,8 +23,8 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }> } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })) });
 
 let renderer: THREE.WebGLRenderer;
 try {
