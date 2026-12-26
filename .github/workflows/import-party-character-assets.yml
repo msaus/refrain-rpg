@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_existing_task_downloads:
-        description: Confirm downloading 43 existing GLB files (no generation credits; Meshy download quota may apply)
+        description: Confirm importing existing Meshy tasks; existing files are reused and only missing GLBs are downloaded (no generation credits)
         required: true
         type: boolean
 
@@ -37,14 +37,24 @@ jobs:
         with:
           node-version: 24.22.1
           cache: npm
-      - name: Validate Meshy API credential
-        run: test -n "$MESHY_API_KEY"
       - name: Download and verify existing Meshy character tasks
         shell: bash
         run: |
           set -euo pipefail
           download_glb() {
             local task_id="$1" field="$2" destination="$3"
+            if [[ -e "$destination" ]]; then
+              if [[ ! -s "$destination" ]]; then
+                echo "Existing source asset is empty: $destination" >&2
+                return 1
+              fi
+              echo "Reusing existing source asset: $destination"
+              return 0
+            fi
+            if [[ -z "${MESHY_API_KEY:-}" ]]; then
+              echo "MESHY_API_KEY is required to download missing asset: $destination" >&2
+              return 1
+            fi
             MESHY_TASK_ID="$task_id" MESHY_ASSET_FIELD="$field" OUTPUT_PATH="$destination" \
               python scripts/import_meshy_glb.py
           }
