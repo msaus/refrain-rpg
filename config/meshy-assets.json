@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Curated completed Meshy environment tasks. Only listed task IDs are imported.",
+  "description": "Curated completed Meshy environment and monster tasks. Only listed task IDs are imported.",
   "assets": [
     {
       "task_id": "01a2b131-d54c-730e-a8bb-3acb8a2800c8",
@@ -11,6 +11,31 @@
       "task_id": "01a2b137-7246-7440-b633-8959ccfbcdc6",
       "task_type": "text-to-3d-refine",
       "output_path": "public/assets/environment/trees/foliage-cluster.glb"
+    },
+    {
+      "task_id": "01a2b1f1-d53f-7597-a701-24b61c67040c",
+      "task_type": "rigging",
+      "output_path": "public/assets/monsters/forest/forest-wolf.glb"
+    },
+    {
+      "task_id": "01a2b1f2-34c1-712c-9dbe-be0e4cd22e19",
+      "task_type": "animation",
+      "output_path": "public/assets/monsters/forest/animations/wolf-idle.glb"
+    },
+    {
+      "task_id": "01a2b1f2-3bec-705c-bbec-545ea733b6d1",
+      "task_type": "animation",
+      "output_path": "public/assets/monsters/forest/animations/wolf-alert.glb"
+    },
+    {
+      "task_id": "01a2b1f2-4349-73f3-b1a9-c30747bd7450",
+      "task_type": "animation",
+      "output_path": "public/assets/monsters/forest/animations/wolf-lunge.glb"
+    },
+    {
+      "task_id": "01a2b1f2-49f6-70b2-8219-3f83a32c346c",
+      "task_type": "animation",
+      "output_path": "public/assets/monsters/forest/animations/wolf-death.glb"
     }
   ]
 }
