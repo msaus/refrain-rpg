@@ -2231,8 +2231,13 @@ function animate() {
     const dz = person.group.position.z - animator.lastPosition.z;
     const speed = delta > 0 ? Math.hypot(dx, dz) / delta : 0;
     animator.lastPosition.copy(person.group.position);
+    // Keep Leon's walk/run showcase deterministic across desktop and mobile
+    // frame pacing; use the same slow patrol cycle to alternate both clips.
+    const leonPatrolMode = animator.id === 'leon-villager'
+      ? Math.sin(time * 0.42) > 0.15
+      : speed > 0.85;
     const next = speed > 0.035
-      ? (speed > 0.85 && animator.run ? animator.run : animator.walk ?? animator.idle)
+      ? (leonPatrolMode && animator.run ? animator.run : animator.walk ?? animator.idle)
       : animator.idle;
     if (next !== animator.active) {
       next.reset();
