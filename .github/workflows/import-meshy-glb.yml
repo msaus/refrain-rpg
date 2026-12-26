@@ -1,156 +1,51 @@
-name: Import a Meshy GLB asset
+name: Import Meshy GLB asset (Python)
 
 on:
-  push:
-    branches:
-      - fix/meshy-api-glb-download
-    paths:
-      - .github/workflows/import-meshy-glb.yml
   workflow_dispatch:
     inputs:
-      task_id:
-        description: Existing Meshy task ID (completed textured GLB task)
-        required: true
-        type: string
-      output_path:
-        description: Repository path for the GLB, e.g. public/assets/environment/trees/broadleaf.glb
-        required: true
-        type: string
       target_branch:
         description: Existing feature branch to receive the asset
         required: true
         default: feat/import-tree-glb-assets
+        type: string
+      output_path:
+        description: Destination for the GLB
+        required: true
+        default: public/assets/environment/trees/broadleaf.glb
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: import-meshy-glb-${{ inputs.target_branch || 'fix/meshy-api-glb-download' }}
+  group: import-meshy-glb-python
   cancel-in-progress: false
 
 jobs:
   import:
     environment: meshy
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
-      MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-      MESHY_TASK_ID: ${{ inputs.task_id || '01a2b131-d54c-730e-a8bb-3acb8a2800c8' }}
-      OUTPUT_PATH: ${{ inputs.output_path || 'public/assets/environment/trees/broadleaf.glb' }}
-      TARGET_BRANCH: ${{ inputs.target_branch || 'fix/meshy-api-glb-download' }}
+      MESHY_SIGNED_DOWNLOAD_URL: ${{ secrets.MESHY_SIGNED_DOWNLOAD_URL }}
+      TARGET_BRANCH: ${{ inputs.target_branch }}
+      OUTPUT_PATH: ${{ inputs.output_path }}
     steps:
-      - name: Validate destination
+      - name: Validate inputs and required secret
         shell: bash
         run: |
           set -euo pipefail
+          [[ -n "$MESHY_SIGNED_DOWNLOAD_URL" ]] || { echo "Missing environment secret MESHY_SIGNED_DOWNLOAD_URL"; exit 1; }
           [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
           [[ "$OUTPUT_PATH" != *".."* ]]
-          [[ "$OUTPUT_PATH" != *"//"* ]]
-          [[ "$MESHY_TASK_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
           [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
           [[ "$TARGET_BRANCH" != *".."* ]]
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.target_branch }}
           fetch-depth: 0
-      - name: Download and validate GLB through Meshy API v2
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$(dirname "$OUTPUT_PATH")"
-          test ! -e "$OUTPUT_PATH"
-
-          response_file="$(mktemp)"
-          url_file="$(mktemp)"
-          trap 'rm -f "$response_file" "$url_file"' EXIT
-
-          # Meshy documents userinfo as requiring every API-key permission.
-          # A 200 response therefore verifies full access without exposing the key.
-          userinfo_file="$(mktemp)"
-          userinfo_code="$(curl --silent --show-error --output "$userinfo_file" --write-out '%{http_code}' \
-            --header "Authorization: Bearer $MESHY_API_KEY" \
-            "https://api.meshy.ai/openapi/oauth/userinfo")"
-          if [[ "$userinfo_code" == "200" ]]; then
-            echo "Meshy API key permission check: full access confirmed (userinfo HTTP 200)."
-          else
-            node - "$userinfo_file" "$userinfo_code" <<'NODE'
-          const fs = require("node:fs");
-          const [file, code] = process.argv.slice(2);
-          let body = {};
-          try { body = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
-          console.error("Meshy API key full-access check failed: HTTP " + code + "; " + (body.error_description || body.message || body.error || "no detail"));
-          if (body.required_scopes) console.error("Required scopes: " + body.required_scopes.join(", "));
-          process.exit(1);
-          NODE
-          fi
-          rm -f "$userinfo_file"
-
-          http_code="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
-            --header "Authorization: Bearer $MESHY_API_KEY" \
-            "https://api.meshy.ai/openapi/v2/tasks/$MESHY_TASK_ID")"
-
-          reference_file="$(mktemp)"
-          reference_code="$(curl --silent --show-error --output "$reference_file" --write-out '%{http_code}' \
-            --header "Authorization: Bearer $MESHY_API_KEY" \
-            "https://api.meshy.ai/openapi/v2/tasks/01a2ad3b-d4b1-723b-bd9f-a308cd267e1d")"
-          node - "$reference_file" "$reference_code" <<'NODE'
-          const fs = require("node:fs");
-          const [file, code] = process.argv.slice(2);
-          let task = {};
-          try { task = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
-          const output = task.output ?? task;
-          console.log("Reference task API HTTP: " + code + "; GLB URL present: " + Boolean(output.model_urls?.glb ?? task.model_urls?.glb));
-          NODE
-          rm -f "$reference_file"
-          if [[ "$http_code" != "200" ]]; then
-            node - "$response_file" "$http_code" <<'NODE'
-          const fs = require("node:fs");
-          const [file, code] = process.argv.slice(2);
-          let body = {};
-          try { body = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
-          const detail = body.message || body.error?.message || body.error?.code || "No API error detail";
-          console.error(`Meshy task API returned HTTP ${code}: ${detail}`);
-          if (body.required_scopes) console.error(`Required scopes: ${body.required_scopes.join(", ")}`);
-          process.exit(1);
-          NODE
-          fi
-
-          node - "$response_file" "$url_file" <<'NODE'
-          const fs = require("node:fs");
-          const [file, urlFile] = process.argv.slice(2);
-          const task = JSON.parse(fs.readFileSync(file, "utf8"));
-          const output = task.output ?? task;
-          const glbUrl = output.model_urls?.glb ?? task.model_urls?.glb;
-          console.log(`Meshy task: type=${task.type ?? "unknown"}, status=${task.status ?? "unknown"}, progress=${task.progress ?? "unknown"}`);
-          console.log(`GLB URL present: ${Boolean(glbUrl)}; preview present: ${Boolean(output.thumbnail_url ?? task.thumbnail_url)}`);
-          if (task.expires_at) console.log(`Task expiry: ${new Date(task.expires_at).toISOString()}`);
-          if (task.status !== "SUCCEEDED") {
-            console.error("Meshy task is not SUCCEEDED; no asset will be imported.");
-            process.exit(1);
-          }
-          if (!glbUrl) {
-            console.error("Meshy API returned no output.model_urls.glb. The API key may lack asset:file:download, or this task's files may only be downloadable through Meshy's web/connected-app flow.");
-            process.exit(2);
-          }
-          if (!glbUrl.startsWith("https://assets.meshy.ai/")) {
-            console.error("Meshy returned an unexpected GLB host; refusing to download it.");
-            process.exit(3);
-          }
-          fs.writeFileSync(urlFile, glbUrl, { mode: 0o600 });
-          NODE
-
-          glb_url="$(cat "$url_file")"
-          curl --fail --silent --show-error --location "$glb_url" --output "$OUTPUT_PATH"
-          test -s "$OUTPUT_PATH"
-          test "$(head -c 4 "$OUTPUT_PATH")" = "glTF"
-          printf '%s: %s bytes\n' "$OUTPUT_PATH" "$(wc -c < "$OUTPUT_PATH")"
-      - name: Commit asset
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$OUTPUT_PATH"
-          git commit -m "Import Meshy GLB asset"
-          git push origin "HEAD:$TARGET_BRANCH"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download, validate and commit GLB
+        run: python scripts/import_meshy_glb.py

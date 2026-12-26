@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Download and import a Meshy signed GLB URL without exposing it in logs.
+
+Required environment:
+  MESHY_SIGNED_DOWNLOAD_URL  Short-lived URL returned by Meshy's download_model.
+Optional:
+  OUTPUT_PATH                Defaults to public/assets/environment/trees/broadleaf.glb
+  MAX_GLB_BYTES              Defaults to 268435456 (256 MiB)
+"""
+from __future__ import annotations
+
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+DEFAULT_OUTPUT = "public/assets/environment/trees/broadleaf.glb"
+DEFAULT_MAX_BYTES = 256 * 1024 * 1024
+ALLOWED_HOST_SUFFIXES = (".meshy.ai", ".amazonaws.com", ".cloudfront.net")
+ALLOWED_HOSTS = {"assets.meshy.ai"}
+
+
+def validate_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError("Download URL must use HTTPS.")
+    host = parsed.hostname.lower()
+    if host not in ALLOWED_HOSTS and not any(host.endswith(suffix) for suffix in ALLOWED_HOST_SUFFIXES):
+        raise ValueError("Download URL host is not an approved Meshy/CDN host.")
+    if parsed.username or parsed.password:
+        raise ValueError("Credentials embedded in the URL are not accepted.")
+
+
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def validate_glb(path: Path) -> None:
+    size = path.stat().st_size
+    if size < 20:
+        raise ValueError("Downloaded file is too small to be a valid GLB.")
+    with path.open("rb") as stream:
+        header = stream.read(12)
+        magic, version, declared_length = struct.unpack("<4sII", header)
+        if magic != b"glTF" or version != 2 or declared_length != size:
+            raise ValueError("Invalid GLB header, version, or declared file length.")
+        chunk_header = stream.read(8)
+        if len(chunk_header) != 8:
+            raise ValueError("GLB JSON chunk header is missing.")
+        json_length, json_type = struct.unpack("<II", chunk_header)
+        if json_type != 0x4E4F534A or json_length < 2 or json_length > size - 20:
+            raise ValueError("Invalid GLB JSON chunk.")
+        raw_json = stream.read(json_length)
+        try:
+            document = json.loads(raw_json.rstrip(b" \t\r\n\0").decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("GLB JSON chunk is invalid.") from exc
+        if not isinstance(document, dict) or "asset" not in document:
+            raise ValueError("GLB document has no asset metadata.")
+        remaining = size - 20 - json_length
+        if remaining:
+            if remaining < 8:
+                raise ValueError("Truncated GLB binary chunk.")
+            binary_header = stream.read(8)
+            binary_length, binary_type = struct.unpack("<II", binary_header)
+            if binary_type != 0x004E4942 or binary_length != remaining - 8:
+                raise ValueError("Invalid GLB binary chunk.")
+
+
+def download(url: str, destination: Path, max_bytes: int) -> None:
+    validate_url(url)
+    opener = urllib.request.build_opener(SafeRedirectHandler())
+    request = urllib.request.Request(url, headers={"User-Agent": "refrain-rpg-meshy-import/1.0"})
+    total = 0
+    with opener.open(request, timeout=60) as response, destination.open("wb") as output:
+        validate_url(response.geturl())
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError(f"GLB exceeds the configured limit of {max_bytes} bytes.")
+            output.write(chunk)
+    if total == 0:
+        raise ValueError("Meshy returned an empty file.")
+
+
+def main() -> int:
+    url = os.environ.get("MESHY_SIGNED_DOWNLOAD_URL", "").strip()
+    if not url:
+        print("MESHY_SIGNED_DOWNLOAD_URL is required; the signed URL is never printed.", file=sys.stderr)
+        return 2
+    output_value = os.environ.get("OUTPUT_PATH", DEFAULT_OUTPUT)
+    output = Path(output_value)
+    if output.is_absolute() or ".." in output.parts or not output_value.startswith("public/assets/") or output.suffix.lower() != ".glb":
+        print("OUTPUT_PATH must be a relative .glb path under public/assets/.", file=sys.stderr)
+        return 2
+    max_bytes = int(os.environ.get("MAX_GLB_BYTES", str(DEFAULT_MAX_BYTES)))
+    if max_bytes <= 0:
+        print("MAX_GLB_BYTES must be positive.", file=sys.stderr)
+        return 2
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        print(f"Refusing to overwrite existing asset: {output}", file=sys.stderr)
+        return 2
+
+    fd, temporary_name = tempfile.mkstemp(prefix="meshy-", suffix=".glb", dir=output.parent)
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        download(url, temporary, max_bytes)
+        validate_glb(temporary)
+        temporary.replace(output)
+    except (OSError, urllib.error.URLError, ValueError, struct.error) as exc:
+        temporary.unlink(missing_ok=True)
+        print(f"Meshy GLB import failed: {exc}", file=sys.stderr)
+        return 1
+
+    size = output.stat().st_size
+    print(f"Validated GLB: {output} ({size} bytes)")
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+    subprocess.run(["git", "add", "--", str(output)], check=True)
+    subprocess.run(["git", "commit", "-m", "Import Meshy GLB asset"], check=True)
+    target = os.environ.get("TARGET_BRANCH", "feat/import-tree-glb-assets")
+    subprocess.run(["git", "push", "origin", f"HEAD:{target}"], check=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
