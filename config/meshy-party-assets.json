@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Preserve original source rigs, use refined Mixamo rigs for party characters, and retain the original Leon rig as a villager base. Existing animation clips remain reusable.",
+  "version": 2,
+  "description": "Preserve original character rigs, import refined Mixamo rigs separately, and retain the original Leon rig as a villager base.",
   "assets": [
     {
       "task_id": "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
@@ -226,32 +226,32 @@
     {
       "task_id": "01a2b206-60ac-7075-a60f-3fdb4f9cd1e2",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/leon/rig.glb"
+      "output_path": "public/assets/characters/source/leon/refined-rig.glb"
     },
     {
       "task_id": "01a2b20b-9426-7431-983c-54b0fba21f3f",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/seria/rig.glb"
+      "output_path": "public/assets/characters/source/seria/refined-rig.glb"
     },
     {
       "task_id": "01a2b20b-9b51-76c2-a379-46620f8f7cec",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/rize/rig.glb"
+      "output_path": "public/assets/characters/source/rize/refined-rig.glb"
     },
     {
       "task_id": "01a2b20b-a58e-7411-a97f-ab7ce9691b58",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/gran/rig.glb"
+      "output_path": "public/assets/characters/source/gran/refined-rig.glb"
     },
     {
       "task_id": "01a2b20b-adcc-7540-ae62-add37ba7ed77",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/asha/rig.glb"
+      "output_path": "public/assets/characters/source/asha/refined-rig.glb"
     },
     {
       "task_id": "01a2b20b-b60d-72df-8098-edce81beb632",
       "task_type": "rigging",
-      "output_path": "public/assets/characters/source/zelevan/rig.glb"
+      "output_path": "public/assets/characters/source/zelevan/refined-rig.glb"
     }
   ]
 }

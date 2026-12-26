@@ -8,6 +8,10 @@ on:
       - "config/meshy-party-assets.json"
       - "scripts/import_meshy_glb.py"
       - "tests/test_meshy_glb_import.py"
+  push:
+    branches: [main]
+    paths:
+      - "config/meshy-party-assets.json"
   workflow_dispatch:
     inputs:
       confirm_existing_task_import:
@@ -41,7 +45,7 @@ jobs:
         run: python -c 'from pathlib import Path; from scripts.import_meshy_glb import load_manifest; assets=load_manifest(Path("config/meshy-party-assets.json")); assert len(assets)==49, len(assets); print("Validated", len(assets), "party source assets")'
 
   import:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_existing_task_import
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_existing_task_import) || github.event_name == 'push'
     needs: validate
     runs-on: ubuntu-24.04
     environment: meshy
@@ -112,6 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           for id in leon seria rize gran asha zelevan; do
+            if [ "$id" = leon ]; then cp "public/assets/characters/source/$id/refined-rig.glb" "public/assets/characters/source/$id/rig.glb"; else cp "public/assets/characters/source/$id/refined-rig.glb" "public/assets/characters/source/$id/rig.glb"; fi
             node scripts/combine-character-animations.mjs "$id" "public/assets/characters/$id-source.glb"
             node scripts/compress-character.mjs "public/assets/characters/$id-source.glb" "public/assets/characters/$id.glb"
           done

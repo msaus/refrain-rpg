@@ -15,7 +15,7 @@ The refined models use the existing character assets as their source and preserv
 | Asha | `01a2b20b-adcc-7540-ae62-add37ba7ed77` | `source/asha/original-rig.glb` |
 | Zelevan | `01a2b20b-b60d-72df-8098-edce81beb632` | `source/zelevan/original-rig.glb` |
 
-All six refined models are separate Mixamo-compatible biped rigs. The existing idle, walk, run, attack, damage and victory clips remain in the source manifest and will be rebound to the refined rigs by joint name during the asset build. The original Leon rig is deliberately retained as a reusable villager base; it is not deleted or overwritten.
+The six refined rigs are imported to `source/{character}/refined-rig.glb`. The asset workflow copies each refined rig to `source/{character}/rig.glb` for the animation-combination step, leaving the preserved original rig untouched. All six refined models are separate Mixamo-compatible biped rigs. The existing idle, walk, run, attack, damage and victory clips remain in the source manifest and will be rebound to the refined rigs by joint name during the asset build. The original Leon rig is deliberately retained as a reusable villager base; it is not deleted or overwritten.
 
 ## Source design concepts
 
