@@ -28,12 +28,12 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
-window.__gameDebug = () => {
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
+window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
-  const heroBounds = new THREE.Box3().setFromObject(heroModel ?? hero);
-  const heroSize = heroBounds.getSize(new THREE.Vector3());
-  const leonResident = villagers[0]?.group;
+  const heroBounds = includeBounds ? new THREE.Box3().setFromObject(heroModel ?? hero) : null;
+  const heroSize = heroBounds?.getSize(new THREE.Vector3());
+  const leonResident = includeBounds ? villagers[0]?.group : undefined;
   const leonResidentModel = leonResident?.getObjectByName('LeonVillagerBase');
   const leonBounds = leonResidentModel ? new THREE.Box3().setFromObject(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
@@ -62,7 +62,7 @@ window.__gameDebug = () => {
     leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name),
     heroFallbackDesign: String(hero.userData.design ?? hero.userData.characterId ?? 'unknown'),
     heroUsesExternalGlb: Boolean(hero.userData.glbModel),
-    heroBounds: { minY: heroBounds.min.y, height: heroSize.y },
+    heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y } : null,
     leonResidentBounds: leonBounds && leonSize
       ? { minY: leonBounds.min.y, height: leonSize.y, rootY: leonResident!.position.y }
       : null
