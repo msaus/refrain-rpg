@@ -1,15 +1,15 @@
 # Meshy GLB import (Python)
 
-The importer uses the Meshy API to retrieve a succeeded task's short-lived GLB URL, downloads it, validates the GLB 2.0 container and JSON metadata, then commits and pushes the asset to the selected feature branch. The signed URL is never entered manually or written to logs or repository files.
+The importer first uses the Meshy API v2 task response. If a task created through Meshy's connected app/agent path omits `output.model_urls.glb`, it falls back to the existing `MESHY_SIGNED_DOWNLOAD_URL` Environment secret. It downloads the GLB, validates the GLB 2.0 container and JSON metadata, then commits and pushes the asset to the selected feature branch. The signed URL is never written to logs or repository files.
 
 ## One-time setup
 
 In GitHub, open **Settings → Environments → meshy → Environment secrets** and add:
 
-- Name: `MESHY_API_KEY`
-- Value: your Meshy API key
+- `MESHY_API_KEY`: Meshy API key with full access.
+- `MESHY_SIGNED_DOWNLOAD_URL`: short-lived GLB download URL returned by Meshy's connected app. Used only when the REST task response omits the model URL.
 
-Do not paste the key into the repository, workflow inputs, or chat. The previous `MESHY_SIGNED_DOWNLOAD_URL` secret is no longer used by this workflow and can be removed after the new workflow is verified.
+Keep the signed URL secret current because Meshy download links expire. Do not paste either secret into the repository, workflow inputs, or chat.
 
 ## Run
 
@@ -19,7 +19,7 @@ Open **Actions → Import Meshy GLB asset (Python) → Run workflow** and provid
 - `target_branch`: defaults to `fix/meshy-api-glb-download`
 - `output_path`: defaults to `public/assets/environment/trees/broadleaf.glb`
 
-The script calls `GET https://api.meshy.ai/openapi/v2/tasks/{task_id}`, reads `output.model_urls.glb`, downloads it, validates the GLB, and commits it. Meshy signed URLs are fetched at run time, so they do not need to be refreshed manually.
+The script calls `GET https://api.meshy.ai/openapi/v2/tasks/{task_id}` first. If `output.model_urls.glb` is absent, it uses `MESHY_SIGNED_DOWNLOAD_URL`, then validates and commits the GLB. The workflow also runs for updates to this PR.
 
 ## Local use
 
