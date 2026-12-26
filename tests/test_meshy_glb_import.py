@@ -93,6 +93,21 @@ class MeshyGlbValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "does not contain"):
             select_asset_url({"output": {}}, "rigged_character_glb_url")
 
+    def test_missing_asset_error_reports_keys_without_leaking_signed_urls(self):
+        task = {
+            "status": "SUCCEEDED",
+            "output": {"unexpected_field": "https://assets.meshy.ai/model.glb?signature=SECRET"},
+            "result": {},
+        }
+        with self.assertRaises(RuntimeError) as raised:
+            select_asset_url(task, "rigged_character_glb_url")
+        message = str(raised.exception)
+        self.assertIn("top-level keys=[output,result,status]", message)
+        self.assertIn("output keys=[unexpected_field]", message)
+        self.assertIn("result keys=[(empty)]", message)
+        self.assertNotIn("signature=SECRET", message)
+        self.assertNotIn("assets.meshy.ai", message)
+
 
     def test_selects_legacy_v1_rigging_result(self):
         task = {"result": {"rigged_character_glb_url": "https://assets.meshy.ai/rig.glb"}}
