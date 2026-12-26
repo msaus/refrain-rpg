@@ -61,3 +61,15 @@ npm run validate:precommit
 ```
 
 初回セットアップ時と、別の作業コピーを作成したときは、各作業コピーでGitフックの有効化が必要です。GitHub ActionsのCIとブラウザE2Eは引き続き最終検証として実行されます。
+
+## GitHub Codespaces
+
+リポジトリには `.devcontainer/devcontainer.json` を用意しています。Codespacesを作成すると、CIと同じNode.js 24.22.1系・npm 10.9.2を使い、依存関係、Chromium/WebKit、Gitフックを初期設定します。
+
+1. GitHubでこのリポジトリを開き、**Code → Codespaces → Create codespace on main** を選択します。
+2. Codespaceが起動したら、ターミナルで `npm run typecheck`、`npm test`、`npm run build` を実行できます。
+3. `npm run dev` でViteを起動すると、5173番ポートが転送されます。
+4. TypeScriptの診断はVS Code内蔵TypeScript Language Serverで表示されます。Error Lens拡張でエラーをエディタ上にインライン表示できます。
+5. commit時には `.githooks/pre-commit` が `npm run validate:precommit` を実行します。
+
+Codespacesの作成・起動自体はGitHub上で行ってください。GitHub MCPのリポジトリ操作機能だけではCodespaces内のシェルへ直接接続できないため、ChatGPTからの直接ターミナル操作には別途リモート実行ブリッジが必要です。
