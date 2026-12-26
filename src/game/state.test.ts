@@ -62,6 +62,35 @@ describe('save data', () => {
   });
   it('clamps finite values to supported gameplay bounds', () => {
     expect(deserializeState(JSON.stringify({ x: 99, z: -99, hp: 500, mp: -5, memory: 99, chapterStage: 99 })))
-      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 8 });
+      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 13 });
+  });
+});
+describe('map-aware exploration state', () => {
+  it('uses the royal ruins movement bounds instead of village bounds', () => {
+    const ruins = { ...INITIAL_STATE, mapId: 'royal-ruins' as const, x: 118, z: 0 };
+    expect(movePlayer(ruins, 'right', 0.1).x).toBe(118);
+    expect(movePlayer({ ...ruins, x: 94 }, 'left', 0.1).x).toBe(94);
+  });
+
+  it('loads legacy saves into the village with no activated ruin seals', () => {
+    const legacy = JSON.stringify({ x: 1, z: 2, hp: 90, mp: 20, memory: 1, chapterStage: 3 });
+    expect(deserializeState(legacy)).toMatchObject({ mapId: 'village', ruinSeals: 0 });
+  });
+
+  it('round-trips the current map and ruin puzzle progress', () => {
+    const state = { ...INITIAL_STATE, mapId: 'royal-ruins' as const, ruinSeals: 2, chapterStage: 10 };
+    expect(deserializeState(serializeState(state))).toMatchObject({
+      mapId: 'royal-ruins', ruinSeals: 2, chapterStage: 10
+    });
+  });
+
+  it('rejects unknown map identifiers', () => {
+    const invalid = { ...INITIAL_STATE, mapId: 'moon-palace' };
+    expect(() => deserializeState(JSON.stringify(invalid))).toThrow('Invalid save data');
+  });
+
+  it('supports Chapter 2 stages through 13', () => {
+    const save = JSON.stringify({ ...INITIAL_STATE, chapterStage: 13 });
+    expect(deserializeState(save).chapterStage).toBe(13);
   });
 });
