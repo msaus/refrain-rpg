@@ -44,20 +44,20 @@ GLBはスキンメッシュと5種類のアニメーション（Idle / Walk / At
 - [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) — CC0
 - [Vinish.Dev Base Bodies](https://vinish.dev/free-3d-models/base-bodies) — CC BY 4.0; attribution required
 
-## CI前のローカル検証
+## commit前のローカル検証
 
-push前に型エラー・ユニットテスト失敗・本番ビルド失敗を検出するには、Gitフックを有効にします。
+commit前に型エラー・ユニットテスト失敗・本番ビルド失敗を検出するには、Gitフックを有効にします。
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-以後、push時に `npm run validate:prepush` が実行されます。型チェック、Vitest、本番ビルド（キャラクターアセット検証を含む）のいずれかが失敗した場合、pushを中止します。
+以後、commit時に `npm run validate:precommit` が実行されます。型チェック、Vitest、本番ビルド（キャラクターアセット検証を含む）のいずれかが失敗した場合、commitを中止します。
 
 フックを使わず手動で確認する場合:
 
 ```bash
-npm run validate:prepush
+npm run validate:precommit
 ```
 
 初回セットアップ時と、別の作業コピーを作成したときは、各作業コピーでGitフックの有効化が必要です。GitHub ActionsのCIとブラウザE2Eは引き続き最終検証として実行されます。
