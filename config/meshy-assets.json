@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "description": "Curated completed Meshy environment tasks. Only listed task IDs are imported.",
+  "assets": [
+    {
+      "task_id": "01a2b131-d54c-730e-a8bb-3acb8a2800c8",
+      "task_type": "text-to-3d-refine",
+      "output_path": "public/assets/environment/trees/broadleaf.glb"
+    },
+    {
+      "task_id": "01a2b137-7246-7440-b633-8959ccfbcdc6",
+      "task_type": "text-to-3d-refine",
+      "output_path": "public/assets/environment/trees/foliage-cluster.glb"
+    }
+  ]
+}
