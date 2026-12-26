@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
+import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
 import { classifyCharacterMotion, selectLocomotionMotion } from './external-character-runtime';
 
 describe('character animation clip mapping', () => {
@@ -66,6 +66,38 @@ describe('shared character model normalization', () => {
     expect(root.scale.x).toBeCloseTo(0.625);
   });
 
+
+
+  it('measures skinned vertices after bone transforms instead of raw geometry bounds', () => {
+    const root = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 2, 1, 1, 1, 1);
+    const vertexCount = geometry.getAttribute('position').count;
+    const skinIndices = new Uint16Array(vertexCount * 4);
+    const skinWeights = new Float32Array(vertexCount * 4);
+    for (let index = 0; index < vertexCount; index += 1) {
+      skinWeights[index * 4] = 1;
+    }
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+
+    const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial());
+    const bone = new THREE.Bone();
+    mesh.add(bone);
+    const skeleton = new THREE.Skeleton([bone]);
+    mesh.bind(skeleton);
+    root.add(mesh);
+    root.updateMatrixWorld(true);
+    skeleton.update();
+
+    const bindBounds = getCharacterModelBounds(root);
+    bone.position.y = 2;
+    root.updateMatrixWorld(true);
+    const animatedBounds = getCharacterModelBounds(root);
+
+    expect(animatedBounds.min.y - bindBounds.min.y).toBeCloseTo(2);
+    expect(animatedBounds.max.y - bindBounds.max.y).toBeCloseTo(2);
+    expect(getStaticModelBounds(root).min.y).toBeCloseTo(-1);
+  });
 
   it('ignores meshes nested under a hidden fallback model', () => {
     const actor = new THREE.Group();
