@@ -45,29 +45,6 @@ test('villagers use the existing idle, walk and jog animation clips', async ({ p
     .toContain('Jog_Fwd_Loop');
 });
 
-test('the first village resident uses the preserved Leon rig and matching animations', async ({ page }) => {
-  const assetResponses = new Map<string, number>();
-  page.on('response', (response) => {
-    const path = new URL(response.url()).pathname;
-    if (path.startsWith('/assets/characters/source/leon/')) assetResponses.set(path, response.status());
-  });
-
-  await startGame(page);
-  for (const path of [
-    '/assets/characters/source/leon/villager-base.glb',
-    '/assets/characters/source/leon/idle.glb',
-    '/assets/characters/source/leon/walk.glb',
-    '/assets/characters/source/leon/run.glb'
-  ]) {
-    await expect.poll(() => assetResponses.get(path), { timeout: 30000 }).toBe(200);
-  }
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentLoaded), { timeout: 30000 }).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentAnimationModes), { timeout: 30000 })
-    .toContain('Idle');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentAnimationModes), { timeout: 30000 })
-    .toContain('Casual_Walk');
-});
-
 test('first village resident uses the preserved Leon model and matching locomotion clips', async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
