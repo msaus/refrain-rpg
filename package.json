@@ -14,13 +14,15 @@
     "compress:leon": "node scripts/compress-character.mjs public/assets/characters/leon-source.glb public/assets/characters/leon.glb",
     "validate:character-assets": "node scripts/validate-character-assets.mjs",
     "copy:basis": "node scripts/copy-basis-transcoder.mjs",
-    "prebuild": "npm run copy:basis",
+    "prebuild": "npm run copy:basis && npm run combine:villager",
     "combine:leon": "node scripts/combine-character-animations.mjs leon public/assets/characters/leon-source.glb",
     "combine:character": "node scripts/combine-character-animations.mjs",
     "compress:character": "node scripts/compress-character.mjs",
     "generate:character-manifest": "node scripts/generate-character-assets-manifest.mjs",
     "validate:character-assets:strict": "REQUIRE_ALL_CHARACTER_ASSETS=true node scripts/validate-character-assets.mjs",
-    "validate:precommit": "npm run typecheck && npm test && npm run build"
+    "validate:precommit": "npm run typecheck && npm test && npm run build",
+    "combine:villager": "node scripts/combine-character-animations.mjs leon public/assets/characters/villager-leon.glb public/assets/characters/source/leon/villager-base.glb",
+    "predev": "npm run combine:villager"
   },
   "dependencies": {
     "three": "0.160.0"
