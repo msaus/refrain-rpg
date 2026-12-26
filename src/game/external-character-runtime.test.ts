@@ -64,6 +64,7 @@ describe('shared character model normalization', () => {
     expect(center.x).toBeCloseTo(0);
     expect(center.z).toBeCloseTo(0);
     expect(root.scale.x).toBeCloseTo(0.625);
+    expect(root.userData.characterNormalizedHeight).toBe(2.5);
   });
 
 
