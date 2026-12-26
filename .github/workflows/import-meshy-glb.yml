@@ -1,6 +1,11 @@
 name: Import Meshy GLB asset (Python)
 
 on:
+  pull_request:
+    branches:
+      - feat/import-tree-glb-assets
+    paths-ignore:
+      - "public/assets/**/*.glb"
   push:
     branches:
       - fix/meshy-api-glb-download
@@ -38,9 +43,9 @@ jobs:
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
       MESHY_SIGNED_DOWNLOAD_URL: ${{ secrets.MESHY_SIGNED_DOWNLOAD_URL }}
-      MESHY_TASK_ID: ${{ inputs.task_id }}
-      TARGET_BRANCH: ${{ inputs.target_branch }}
-      OUTPUT_PATH: ${{ inputs.output_path }}
+      MESHY_TASK_ID: ${{ inputs.task_id || '01a2b131-d54c-730e-a8bb-3acb8a2800c8' }}
+      TARGET_BRANCH: ${{ inputs.target_branch || github.head_ref || 'fix/meshy-api-glb-download' }}
+      OUTPUT_PATH: ${{ inputs.output_path || 'public/assets/environment/trees/broadleaf.glb' }}
     steps:
       - name: Validate inputs and required secret
         shell: bash
@@ -54,7 +59,7 @@ jobs:
           [[ "$TARGET_BRANCH" != *".."* ]]
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.target_branch }}
+          ref: ${{ inputs.target_branch || github.head_ref || 'fix/meshy-api-glb-download' }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
