@@ -37,7 +37,16 @@ def get_glb_url(task_id: str, api_key: str) -> str:
         raise RuntimeError(f"Meshy task is not ready (status: {status or 'unknown'}).")
     url = ((task.get("output") or {}).get("model_urls") or {}).get("glb")
     if not isinstance(url, str) or not url:
-        raise RuntimeError("Meshy task response does not contain output.model_urls.glb.")
+        # Meshy MCP/connected-app tasks can expose their downloadable artifact
+        # through the Meshy app while the REST task response omits model_urls.
+        # In that case, use the already-configured short-lived signed URL secret.
+        url = os.environ.get("MESHY_SIGNED_DOWNLOAD_URL", "").strip()
+        if url:
+            print("Meshy REST response omitted model_urls.glb; using the configured signed-download fallback.")
+    if not isinstance(url, str) or not url:
+        raise RuntimeError(
+            "Meshy returned no output.model_urls.glb and MESHY_SIGNED_DOWNLOAD_URL is not configured."
+        )
     return url
 
 
