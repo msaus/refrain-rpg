@@ -125,6 +125,23 @@ class MeshyGlbValidationTests(unittest.TestCase):
         self.assertIn("/openapi/v2/tasks/", mocked.call_args_list[0].args[0].full_url)
         self.assertIn("/openapi/v1/rigging/", mocked.call_args_list[1].args[0].full_url)
 
+    def test_reports_legacy_lookup_failure_instead_of_hiding_it(self):
+        v2_task = {"status": "SUCCEEDED", "output": {}}
+        with patch("scripts.import_meshy_glb.fetch_task", side_effect=[
+            v2_task,
+            RuntimeError("Meshy task lookup failed with HTTP 404."),
+        ]):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                r"v2 response is missing rigged_character_glb_url; "
+                r"legacy rigging lookup also failed: Meshy task lookup failed with HTTP 404",
+            ):
+                get_glb_url(
+                    "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
+                    "test-key",
+                    "rigged_character_glb_url",
+                )
+
     def test_accepts_only_glb_paths_under_public_assets(self):
         self.assertEqual(
             validate_output_path("public/assets/environment/trees/tree.glb"),
