@@ -46,7 +46,7 @@ Each clip task succeeded and exports a skinned GLB. All six source GLBs are now 
 - [x] Mixamo rig generated.
 - [x] Idle, walk, attack, damage and victory animation exports generated.
 - [x] Download and commit all six source GLB files into `public/assets/characters/source/leon/`.
-- [ ] Inspect the actual model against all four Leon reference views. The current runtime uses the GLB provisionally; this checklist remains a release gate for final visual acceptance.
+- [ ] Inspect the actual model against all four Leon reference views. The current runtime uses the GLB provisionally; this checklist remains a release gate for final visual acceptance. The current runtime uses the GLB provisionally; this checklist remains a release gate for final visual acceptance.
 - [ ] Confirm right-pauldron placement, face/hair, sword grip, rear cloth, and overall silhouette.
 - [x] Verify animation track targets against the Mixamo skeleton (all six clips match the rig hierarchy and joint names).
 - [ ] Package all six animation clips without duplicating character geometry/textures, then load them with the rig in Three.js.
@@ -57,6 +57,11 @@ Each clip task succeeded and exports a skinned GLB. All six source GLBs are now 
 - [ ] Check on iPhone Safari before marking Leon complete.
 
 The source GLBs are committed; Meshy download URLs are no longer needed for this stage. A successful Meshy task and matching skeleton do not mean the asset has been visually accepted or integrated into the game.
+
+
+## Runtime acceptance gate
+
+The bundled `leon.glb` is currently loaded by the controllable player runtime, but it is not yet visually accepted as the final Leon until its face, silhouette, armor placement, sword grip, scale, ground contact, and animation have been reviewed against the four-view reference on desktop and iPhone Safari. Keep this distinction visible in progress reports. The preserved `source/leon/villager-base.glb` is a separate original rig used only for the village merchant preview; it must not replace the player model. Do not regenerate or overwrite either asset as a workaround.
 
 
 ## Runtime acceptance gate
