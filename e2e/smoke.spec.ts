@@ -146,6 +146,41 @@ test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({
   expect(assetFailures).toEqual([]);
 });
 
+test('visible party members load their bundled character models and animation controllers', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/assets/characters/')) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
+    x: 0, z: 8, hp: 100, mp: 30, memory: 4, chapterStage: 5, dialogueOpen: false
+  })));
+  await page.locator('#load').click();
+
+  const visiblePartyIds = ['leon', 'rize', 'gran'];
+  await expect.poll(() => page.evaluate(() => {
+    const debug = window.__gameDebug!() as ReturnType<NonNullable<typeof window.__gameDebug>> & {
+      characterAssets: Array<{ id: string; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>;
+    };
+    return debug.characterAssets
+      .filter((character) => ['leon', 'rize', 'gran'].includes(character.id) && character.visible)
+      .filter((character) => character.loaded).map((character) => character.id).sort();
+  }), { timeout: 30000 }).toEqual(visiblePartyIds.sort());
+
+  for (const id of visiblePartyIds) {
+    await expect.poll(() => assetResponses.get(`/assets/characters/${id}.glb`), { timeout: 15000 }).toBe(200);
+  }
+  const failures = await page.evaluate(() => {
+    const debug = window.__gameDebug!() as ReturnType<NonNullable<typeof window.__gameDebug>> & {
+      characterAssets: Array<{ id: string; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>;
+    };
+    return debug.characterAssets.filter((character) => character.visible && character.failed).map((character) => character.id);
+  });
+  expect(failures).toEqual([]);
+});
+
 test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);
