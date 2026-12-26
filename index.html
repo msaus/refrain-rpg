@@ -25,6 +25,7 @@
       <header class="topbar">
         <div><strong>時環のリフレイン</strong><small>CHAPTER 01 — 時の目覚め</small></div>
         <div class="objective"><b id="era">騎士の世界</b><span id="objective">村長に話しかける</span></div>
+        <button id="character-gallery-toggle" class="character-gallery-toggle" type="button" aria-haspopup="dialog" aria-controls="character-gallery">仲間を見る</button>
       </header>
       <section class="status">
         <span>HP <b id="hp">100</b></span>
@@ -66,6 +67,16 @@
         </div>
       </nav>
     </div>
+    <section id="character-gallery" class="character-gallery" hidden aria-label="キャラクターギャラリー" aria-modal="true" role="dialog">
+      <div class="character-gallery-toolbar">
+        <div><strong>CHARACTER GALLERY</strong><span>7人の仲間 — デザイン確認</span></div>
+        <button id="character-gallery-close" type="button">閉じる ✕</button>
+      </div>
+      <div class="character-gallery-roster" aria-label="表示中のキャラクター">
+        <span>レオン</span><span>セリア</span><span>リゼ</span><span>グラン</span><span>ギア</span><span>アシャ</span><span>ゼルヴァン</span>
+      </div>
+      <p class="character-gallery-hint">3Dモデルを回転・拡大して確認できます。閉じるとゲームの状態に戻ります。</p>
+    </section>
   </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
