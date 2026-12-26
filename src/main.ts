@@ -35,7 +35,9 @@ window.__gameDebug = (includeBounds = false) => {
   const heroBounds = includeBounds ? getStaticModelBounds(heroModel ?? hero) : null;
   const heroSize = heroBounds?.getSize(new THREE.Vector3());
   const leonResident = villagers[0]?.group;
-  const leonResidentModel = includeBounds ? leonResident?.getObjectByName('LeonVillagerBase') : undefined;
+  const leonResidentModel = includeBounds
+    ? leonResident?.getObjectByName('LeonVillagerBase')?.getObjectByProperty('isSkinnedMesh', true)
+    : undefined;
   const leonBounds = leonResidentModel ? getStaticModelBounds(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
   return {
@@ -1348,10 +1350,10 @@ const loadCharacterModels = async () => {
         const satchel = addMesh(
           new THREE.BoxGeometry(0.28, 0.34, 0.15),
           material('#65432f', 0.78, 0.04),
-          -0.38, 0.86, -0.12, resident
+          -0.38, 0.86, -0.12, person.group
         );
         satchel.rotation.z = -0.2;
-        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, resident);
+        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, person.group);
         person.idleArms = [];
         person.idleLegs = [];
         return;
