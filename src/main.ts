@@ -337,6 +337,13 @@ async function loadTreeEnvironmentAssets() {
       const fallbackLeaves = group.userData.fallbackLeaves as THREE.Object3D | undefined;
       if (!fallbackLeaves) return;
       group.remove(fallbackLeaves);
+      fallbackLeaves.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((entry) => entry.dispose());
+        }
+      });
       const canopy = createFoliageCanopy(foliageTemplate, {
         count: 9,
         radius: 0.72,
@@ -357,6 +364,13 @@ async function loadTreeEnvironmentAssets() {
     treeGroups.slice(-6).forEach((group, index) => {
       const authoredTree = broadleafTemplate.clone(true);
       authoredTree.rotation.y = index * 0.83;
+      group.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((entry) => entry.dispose());
+        }
+      });
       group.clear();
       group.add(authoredTree);
     });
