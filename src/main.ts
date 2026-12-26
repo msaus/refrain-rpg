@@ -28,8 +28,8 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }> } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })) });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[] } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name) });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1141,13 +1141,18 @@ const buildDressedCharacter = (
   // The head and outfit packs share the same 65-bone Quaternius humanoid rig.
   // Rebind the head, eyes and brows to the outfit skeleton to make one animated character.
   const head = cloneSkinnedModel(headSource);
+  // Collect before reparenting: Object3D.traverse iterates the live children array,
+  // so moving children during traversal can invalidate its index in WebKit.
+  const headMeshes: THREE.SkinnedMesh[] = [];
   head.traverse((object) => {
-    if (!(object instanceof THREE.SkinnedMesh)) return;
+    if (object instanceof THREE.SkinnedMesh) headMeshes.push(object);
+  });
+  for (const object of headMeshes) {
     object.bind(bodySkeleton!, bodyBindMatrix);
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
-  });
+  }
   character.scale.set(...bodyScale);
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
@@ -1177,8 +1182,12 @@ const attachRiggedAccessories = (
   if (!skeleton) return;
   const selected = new Set(selectedNames);
   const accessories = cloneSkinnedModel(source);
+  // Do not reparent while traversing; WebKit can observe a shifted children array.
+  const selectedMeshes: THREE.SkinnedMesh[] = [];
   accessories.traverse((object) => {
-    if (!(object instanceof THREE.SkinnedMesh) || !selected.has(object.name)) return;
+    if (object instanceof THREE.SkinnedMesh && selected.has(object.name)) selectedMeshes.push(object);
+  });
+  for (const object of selectedMeshes) {
     object.bind(skeleton!, bindMatrix);
     object.material = Array.isArray(object.material)
       ? object.material.map((entry) => {
@@ -1190,7 +1199,7 @@ const attachRiggedAccessories = (
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
-  });
+  }
 };
 
 const loadCharacterModels = async () => {
@@ -1266,8 +1275,20 @@ const loadCharacterModels = async () => {
       }
       if (idleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
-        residentMixer.clipAction(idleClip).play();
-        residentMixers.push(residentMixer);
+        const idleAction = residentMixer.clipAction(idleClip);
+        const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
+        const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
+        const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
+        const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
+        idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
+        residentAnimators.push({
+          mixer: residentMixer,
+          idle: idleAction,
+          walk: walkAction,
+          run: runAction,
+          active: idleAction,
+          lastPosition: person.group.position.clone()
+        });
       }
 
       // Profession silhouettes: readable props layered over real cloth and armour meshes.
@@ -1327,7 +1348,15 @@ const loadCharacterModels = async () => {
     showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
   }
 };
-const residentMixers: THREE.AnimationMixer[] = [];
+type ResidentAnimator = {
+  mixer: THREE.AnimationMixer;
+  idle: THREE.AnimationAction;
+  walk?: THREE.AnimationAction;
+  run?: THREE.AnimationAction;
+  active: THREE.AnimationAction;
+  lastPosition: THREE.Vector3;
+};
+const residentAnimators: ResidentAnimator[] = [];
 void loadCharacterModels();
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
@@ -2115,7 +2144,26 @@ function animate() {
   } else if (!battleMotions.some((motion) => motion.actor === hero)) {
     hero.position.y = 0;
   }
-  residentMixers.forEach((mixer) => mixer.update(delta));
+  residentAnimators.forEach((animator, index) => {
+    const person = villagers[index];
+    if (!person) return;
+    const dx = person.group.position.x - animator.lastPosition.x;
+    const dz = person.group.position.z - animator.lastPosition.z;
+    const speed = delta > 0 ? Math.hypot(dx, dz) / delta : 0;
+    animator.lastPosition.copy(person.group.position);
+    const next = speed > 0.035
+      ? (speed > 0.85 && animator.run ? animator.run : animator.walk ?? animator.idle)
+      : animator.idle;
+    if (next !== animator.active) {
+      next.reset();
+      next.enabled = true;
+      next.setLoop(THREE.LoopRepeat, Infinity);
+      next.fadeIn(0.24).play();
+      animator.active.fadeOut(0.24);
+      animator.active = next;
+    }
+    animator.mixer.update(delta);
+  });
   forestWolfMixer?.update(delta);
   updateInteractLabel();
   updateInterior();
@@ -2178,9 +2226,13 @@ function animate() {
     marker.crystal.position.y = 1.65 + Math.sin(time * 2 + index) * 0.16;
     marker.ring.rotation.z += delta * 0.3;
   });
-  villagers.forEach((person) => {
-    person.group.position.x = person.homeX + Math.sin(time * 0.34 + person.phase) * 0.28;
-    person.group.position.z = person.homeZ + Math.cos(time * 0.29 + person.phase) * 0.22;
+  villagers.forEach((person, index) => {
+    // The guard patrols a wider loop; other residents take short, unhurried steps.
+    const patrol = index === 7;
+    const pace = patrol ? 1.15 : 0.34;
+    const radius = patrol ? 0.82 : 0.28;
+    person.group.position.x = person.homeX + Math.sin(time * pace + person.phase) * radius;
+    person.group.position.z = person.homeZ + Math.cos(time * pace * 0.85 + person.phase) * radius * 0.78;
     const idle = time * 0.72 + person.phase;
     person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
@@ -2263,7 +2315,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
   renderer.setAnimationLoop(null);
-  residentMixers.forEach((mixer) => {
+  residentAnimators.forEach(({ mixer }) => {
     mixer.stopAllAction();
     mixer.uncacheRoot(mixer.getRoot());
   });
