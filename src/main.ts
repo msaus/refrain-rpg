@@ -1578,13 +1578,13 @@ async function loadForestWolfModel() {
         object.receiveShadow = true;
       }
     });
-    const bounds = new THREE.Box3().setFromObject(model);
+    const bounds = getStaticModelBounds(model);
     const size = bounds.getSize(new THREE.Vector3());
     const scale = 2.8 / Math.max(size.x, size.y, size.z, 0.001);
     model.scale.setScalar(scale);
-    bounds.setFromObject(model);
-    const center = bounds.getCenter(new THREE.Vector3());
-    model.position.set(-center.x, -bounds.min.y, -center.z);
+    const normalizedBounds = getStaticModelBounds(model);
+    const center = normalizedBounds.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -normalizedBounds.min.y, -center.z);
     forestWolfContainer.add(model);
     const mixer = new THREE.AnimationMixer(model);
     forestWolfMixer = mixer;
