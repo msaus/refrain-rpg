@@ -1,0 +1,81 @@
+name: Import a Meshy GLB asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: Existing Meshy task ID (completed textured GLB task)
+        required: true
+        type: string
+      output_path:
+        description: Repository path for the GLB, e.g. public/assets/environment/trees/broadleaf.glb
+        required: true
+        type: string
+      target_branch:
+        description: Existing feature branch to receive the asset
+        required: true
+        default: feat/modular-world-assets
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-meshy-glb-${{ inputs.target_branch }}
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MESHY_CONFIG_DIR: ${{ github.workspace }}/.meshy-config
+      MESHY_KEYRING: file
+      MESHY_CLI_NO_BROWSER: "1"
+      MESHY_TASK_ID: ${{ inputs.task_id }}
+      OUTPUT_PATH: ${{ inputs.output_path }}
+      TARGET_BRANCH: ${{ inputs.target_branch }}
+    steps:
+      - name: Validate destination
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
+          [[ "$OUTPUT_PATH" != *".."* ]]
+          [[ "$OUTPUT_PATH" != *"//"* ]]
+          [[ "$MESHY_TASK_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
+          [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
+          [[ "$TARGET_BRANCH" != *".."* ]]
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+      - name: Install official Meshy CLI
+        run: npm install --global meshy-cli@latest
+      - name: Authenticate Meshy account
+        run: |
+          echo "Meshy will print a one-time device code below."
+          echo "Open the displayed verification URL, sign in to the Meshy account that owns this task, and approve access."
+          meshy auth login
+      - name: Download and validate GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$OUTPUT_PATH")"
+          test ! -e "$OUTPUT_PATH"
+          meshy download "$MESHY_TASK_ID" -o "$OUTPUT_PATH"
+          test -s "$OUTPUT_PATH"
+          test "$(head -c 4 "$OUTPUT_PATH")" = "glTF"
+          printf '%s: %s bytes\n' "$OUTPUT_PATH" "$(wc -c < "$OUTPUT_PATH")"
+      - name: Commit asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$OUTPUT_PATH"
+          git commit -m "Import Meshy GLB asset"
+          git push origin "HEAD:$TARGET_BRANCH"
