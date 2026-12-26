@@ -29,7 +29,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; groundY: number; groundGap: number }> } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }> } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -69,6 +69,11 @@ window.__gameDebug = (includeBounds = false) => {
   ].map(({ id, actor, loaded }) => {
     const bounds = getCharacterModelBounds(actor);
     const size = bounds.getSize(new THREE.Vector3());
+    let normalizedHeight: number | null = null;
+    actor.traverse((object) => {
+      const value = object.userData.characterNormalizedHeight;
+      if (typeof value === 'number' && Number.isFinite(value)) normalizedHeight = value;
+    });
     const groundY = id === 'king' ? 0.36 : getTerrainHeightAt(actor.position.x, actor.position.z);
     return {
       id,
@@ -77,6 +82,7 @@ window.__gameDebug = (includeBounds = false) => {
       rootY: actor.position.y,
       minY: bounds.min.y,
       height: size.y,
+      normalizedHeight,
       groundY,
       groundGap: bounds.min.y - groundY
     };
@@ -1387,7 +1393,7 @@ const loadCharacterModels = async () => {
             ? object.material.map((entry) => entry.clone())
             : object.material.clone();
         });
-        normalizeCharacterModel(resident, 1.72);
+        normalizeCharacterModel(resident, appearance.targetHeight);
 
         person.group.traverse((object) => {
           if (object instanceof THREE.Mesh) object.geometry.dispose();
