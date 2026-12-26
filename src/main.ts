@@ -1437,7 +1437,8 @@ async function loadForestWolfModel() {
     const center = bounds.getCenter(new THREE.Vector3());
     model.position.set(-center.x, -bounds.min.y, -center.z);
     forestWolfContainer.add(model);
-    forestWolfMixer = new THREE.AnimationMixer(model);
+    const mixer = new THREE.AnimationMixer(model);
+    forestWolfMixer = mixer;
     forestWolfModelLoaded = true;
     syncForestEnemyVisual();
 
@@ -1448,17 +1449,17 @@ async function loadForestWolfModel() {
       ['death', forestWolfData.animationPaths?.death]
     ] as const;
     await Promise.all(animationEntries.map(async ([name, path]) => {
-      if (!path || !forestWolfMixer) return;
+      if (!path) return;
       try {
         const animationGltf = await loader.loadAsync(path);
         const clip = animationGltf.animations[0];
-        if (clip) forestWolfActions[name] = forestWolfMixer.clipAction(clip);
+        if (clip) forestWolfActions[name] = mixer.clipAction(clip);
         disposeCharacter(animationGltf.scene);
       } catch (error) {
         console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
       }
     }));
-    forestWolfMixer.addEventListener('finished', (event) => {
+    mixer.addEventListener('finished', (event) => {
       if (event.action === forestWolfActions.alert || event.action === forestWolfActions.attack) {
         playForestWolfAnimation('idle');
       }
