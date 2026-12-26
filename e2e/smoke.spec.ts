@@ -146,6 +146,9 @@ test('visible party members load their bundled character models and animation co
   // These shared runtime assets are checked here once, alongside the visible
   // party models, rather than booting a second browser scene for Leon.
   await expect.poll(() => assetResponses.get('/assets/characters/leon.glb'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => assetResponses.get('/assets/characters/source/leon/villager-base.glb'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => assetResponses.get('/assets/characters/source/leon/idle.glb'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().villagerBaseModelLoaded), { timeout: 30000 }).toBe(true);
   await expect.poll(() => assetResponses.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
   await expect.poll(() => assetResponses.get('/basis/basis_transcoder.wasm'), { timeout: 15000 }).toBe(200);
   await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
