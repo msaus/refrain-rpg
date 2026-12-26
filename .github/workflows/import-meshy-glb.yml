@@ -3,10 +3,14 @@ name: Import Meshy GLB asset (Python)
 on:
   workflow_dispatch:
     inputs:
+      task_id:
+        description: Existing succeeded Meshy task ID
+        required: true
+        type: string
       target_branch:
         description: Existing feature branch to receive the asset
         required: true
-        default: feat/import-tree-glb-assets
+        default: fix/meshy-api-glb-download
         type: string
       output_path:
         description: Destination for the GLB
@@ -27,7 +31,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      MESHY_SIGNED_DOWNLOAD_URL: ${{ secrets.MESHY_SIGNED_DOWNLOAD_URL }}
+      MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      MESHY_TASK_ID: ${{ inputs.task_id }}
       TARGET_BRANCH: ${{ inputs.target_branch }}
       OUTPUT_PATH: ${{ inputs.output_path }}
     steps:
@@ -35,7 +40,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ -n "$MESHY_SIGNED_DOWNLOAD_URL" ]] || { echo "Missing environment secret MESHY_SIGNED_DOWNLOAD_URL"; exit 1; }
+          [[ -n "$MESHY_API_KEY" ]] || { echo "Missing environment secret MESHY_API_KEY"; exit 1; }
+          [[ "$MESHY_TASK_ID" =~ ^[A-Za-z0-9-]+$ ]]
           [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
           [[ "$OUTPUT_PATH" != *".."* ]]
           [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
@@ -49,5 +55,5 @@ jobs:
           python-version: "3.12"
       - name: Check Python syntax
         run: python -m py_compile scripts/import_meshy_glb.py
-      - name: Download, validate and commit GLB
+      - name: Fetch URL from Meshy API, download, validate and commit GLB
         run: python scripts/import_meshy_glb.py

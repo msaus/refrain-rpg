@@ -1,25 +1,32 @@
 # Meshy GLB import (Python)
 
-The importer downloads a Meshy signed GLB URL, validates the GLB 2.0 container and JSON metadata, then commits and pushes the asset to the selected feature branch.
+The importer uses the Meshy API to retrieve a succeeded task's short-lived GLB URL, downloads it, validates the GLB 2.0 container and JSON metadata, then commits and pushes the asset to the selected feature branch. The signed URL is never entered manually or written to logs or repository files.
 
-## GitHub Actions
+## One-time setup
 
-The workflow `.github/workflows/import-meshy-glb-python.yml` reads the URL from the `meshy` GitHub Environment secret named `MESHY_SIGNED_DOWNLOAD_URL`. The URL is never written to logs or repository files.
+In GitHub, open **Settings → Environments → meshy → Environment secrets** and add:
 
-1. In Meshy, obtain a fresh GLB URL with the connected Meshy `download_model` action.
-2. Update the `MESHY_SIGNED_DOWNLOAD_URL` secret in the GitHub `meshy` environment.
-3. Run **Actions → Import Meshy GLB asset (Python)**.
+- Name: `MESHY_API_KEY`
+- Value: your Meshy API key
 
-Meshy signed URLs expire (typically within two days), so this secret must be refreshed for each new model. Do not put signed URLs in workflow inputs, commits, issues, or logs: this repository is public.
+Do not paste the key into the repository, workflow inputs, or chat. The previous `MESHY_SIGNED_DOWNLOAD_URL` secret is no longer used by this workflow and can be removed after the new workflow is verified.
+
+## Run
+
+Open **Actions → Import Meshy GLB asset (Python) → Run workflow** and provide:
+
+- `task_id`: the completed Meshy task ID
+- `target_branch`: defaults to `fix/meshy-api-glb-download`
+- `output_path`: defaults to `public/assets/environment/trees/broadleaf.glb`
+
+The script calls `GET https://api.meshy.ai/openapi/v2/tasks/{task_id}`, reads `output.model_urls.glb`, downloads it, validates the GLB, and commits it. Meshy signed URLs are fetched at run time, so they do not need to be refreshed manually.
 
 ## Local use
 
-Run from a clean repository checkout with the same environment variable set:
+Set `MESHY_API_KEY` and `MESHY_TASK_ID` in the environment, then run:
 
 ```bash
-MESHY_SIGNED_DOWNLOAD_URL='https://assets.meshy.ai/…' \
-TARGET_BRANCH='feat/import-tree-glb-assets' \
-python scripts/import_meshy_glb.py
+TARGET_BRANCH='fix/meshy-api-glb-download' python scripts/import_meshy_glb.py
 ```
 
-The script requires Python 3.10+ and Git. It refuses to overwrite an existing asset and only accepts HTTPS URLs from Meshy/CDN hostnames.
+The script requires Python 3.10+ and Git. It refuses to overwrite an existing asset, enforces a 256 MiB default size limit, and only accepts HTTPS URLs from Meshy/CDN hostnames.

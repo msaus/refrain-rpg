@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Download and import a Meshy signed GLB URL without exposing it in logs.
-
-Required environment:
-  MESHY_SIGNED_DOWNLOAD_URL  Short-lived URL returned by Meshy's download_model.
-Optional:
-  OUTPUT_PATH                Defaults to public/assets/environment/trees/broadleaf.glb
-  MAX_GLB_BYTES              Defaults to 268435456 (256 MiB)
-"""
+"""Fetch a Meshy task's signed GLB URL via API v2, then validate and import it."""
 from __future__ import annotations
 
 import json
@@ -22,8 +15,30 @@ from pathlib import Path
 
 DEFAULT_OUTPUT = "public/assets/environment/trees/broadleaf.glb"
 DEFAULT_MAX_BYTES = 256 * 1024 * 1024
+API_ROOT = "https://api.meshy.ai/openapi/v2/tasks/"
 ALLOWED_HOST_SUFFIXES = (".meshy.ai", ".amazonaws.com", ".cloudfront.net")
 ALLOWED_HOSTS = {"assets.meshy.ai"}
+
+
+def get_glb_url(task_id: str, api_key: str) -> str:
+    if not task_id or any(ch not in "0123456789abcdef-" for ch in task_id.lower()):
+        raise ValueError("MESHY_TASK_ID is not a valid task identifier.")
+    request = urllib.request.Request(
+        API_ROOT + urllib.parse.quote(task_id, safe=""),
+        headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            task = json.load(response)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Meshy task lookup failed with HTTP {exc.code}.") from exc
+    status = task.get("status")
+    if status != "SUCCEEDED":
+        raise RuntimeError(f"Meshy task is not ready (status: {status or 'unknown'}).")
+    url = ((task.get("output") or {}).get("model_urls") or {}).get("glb")
+    if not isinstance(url, str) or not url:
+        raise RuntimeError("Meshy task response does not contain output.model_urls.glb.")
+    return url
 
 
 def validate_url(url: str) -> None:
@@ -48,8 +63,7 @@ def validate_glb(path: Path) -> None:
     if size < 20:
         raise ValueError("Downloaded file is too small to be a valid GLB.")
     with path.open("rb") as stream:
-        header = stream.read(12)
-        magic, version, declared_length = struct.unpack("<4sII", header)
+        magic, version, declared_length = struct.unpack("<4sII", stream.read(12))
         if magic != b"glTF" or version != 2 or declared_length != size:
             raise ValueError("Invalid GLB header, version, or declared file length.")
         chunk_header = stream.read(8)
@@ -60,7 +74,7 @@ def validate_glb(path: Path) -> None:
             raise ValueError("Invalid GLB JSON chunk.")
         raw_json = stream.read(json_length)
         try:
-            document = json.loads(raw_json.rstrip(b" \t\r\n\0").decode("utf-8"))
+            document = json.loads(raw_json.rstrip(b" \\t\\r\\n\\0").decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError("GLB JSON chunk is invalid.") from exc
         if not isinstance(document, dict) or "asset" not in document:
@@ -69,8 +83,7 @@ def validate_glb(path: Path) -> None:
         if remaining:
             if remaining < 8:
                 raise ValueError("Truncated GLB binary chunk.")
-            binary_header = stream.read(8)
-            binary_length, binary_type = struct.unpack("<II", binary_header)
+            binary_length, binary_type = struct.unpack("<II", stream.read(8))
             if binary_type != 0x004E4942 or binary_length != remaining - 8:
                 raise ValueError("Invalid GLB binary chunk.")
 
@@ -95,16 +108,22 @@ def download(url: str, destination: Path, max_bytes: int) -> None:
 
 
 def main() -> int:
-    url = os.environ.get("MESHY_SIGNED_DOWNLOAD_URL", "").strip()
-    if not url:
-        print("MESHY_SIGNED_DOWNLOAD_URL is required; the signed URL is never printed.", file=sys.stderr)
+    api_key = os.environ.get("MESHY_API_KEY", "").strip()
+    task_id = os.environ.get("MESHY_TASK_ID", "").strip()
+    if not api_key or not task_id:
+        print("MESHY_API_KEY and MESHY_TASK_ID are required.", file=sys.stderr)
         return 2
+
     output_value = os.environ.get("OUTPUT_PATH", DEFAULT_OUTPUT)
     output = Path(output_value)
     if output.is_absolute() or ".." in output.parts or not output_value.startswith("public/assets/") or output.suffix.lower() != ".glb":
         print("OUTPUT_PATH must be a relative .glb path under public/assets/.", file=sys.stderr)
         return 2
-    max_bytes = int(os.environ.get("MAX_GLB_BYTES", str(DEFAULT_MAX_BYTES)))
+    try:
+        max_bytes = int(os.environ.get("MAX_GLB_BYTES", str(DEFAULT_MAX_BYTES)))
+    except ValueError:
+        print("MAX_GLB_BYTES must be an integer.", file=sys.stderr)
+        return 2
     if max_bytes <= 0:
         print("MAX_GLB_BYTES must be positive.", file=sys.stderr)
         return 2
@@ -118,21 +137,21 @@ def main() -> int:
     os.close(fd)
     temporary = Path(temporary_name)
     try:
+        url = get_glb_url(task_id, api_key)
         download(url, temporary, max_bytes)
         validate_glb(temporary)
         temporary.replace(output)
-    except (OSError, urllib.error.URLError, ValueError, struct.error) as exc:
+    except (OSError, urllib.error.URLError, ValueError, RuntimeError, struct.error) as exc:
         temporary.unlink(missing_ok=True)
         print(f"Meshy GLB import failed: {exc}", file=sys.stderr)
         return 1
 
-    size = output.stat().st_size
-    print(f"Validated GLB: {output} ({size} bytes)")
+    print(f"Validated GLB: {output} ({output.stat().st_size} bytes)")
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
     subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
     subprocess.run(["git", "add", "--", str(output)], check=True)
     subprocess.run(["git", "commit", "-m", "Import Meshy GLB asset"], check=True)
-    target = os.environ.get("TARGET_BRANCH", "feat/import-tree-glb-assets")
+    target = os.environ.get("TARGET_BRANCH", "fix/meshy-api-glb-download")
     subprocess.run(["git", "push", "origin", f"HEAD:{target}"], check=True)
     return 0
 
