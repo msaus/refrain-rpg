@@ -26,7 +26,7 @@ Viteの dist/ をWorkersの静的アセットとして配信します。ゲー�
 本番デプロイは main へのpushでGitHub Actionsが実行します。TypeScript検査、単体テスト、PlaywrightのChromium/WebKit E2E、本番ビルド、GLB/Basisアセット検証がすべて成功した後にWranglerで配信します。手動実行も main 以外からの本番デプロイはできません。GitHub Actionsの cloudflare environmentに既存の CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID が必要です。
 
 ## キャラクターGLB
-Leonの統合・圧縮済みGLB public/assets/characters/leon.glb はGitにコミット済みです。Viteが dist/assets/characters/leon.glb として同梱し、ゲームは /assets/characters/leon.glb から読み込みます。他の6人とNPCは既存のローカルモデルを維持します。GLB読み込み失敗時はローカルLeonを表示します。
+Leonの統合・圧縮済みGLB public/assets/characters/leon.glb はGitにコミット済みです。Viteが dist/assets/characters/leon.glb として同梱し、ゲームは /assets/characters/leon.glb から読み込みます。村人は既存のQuaterniusモデルを維持しながら、1人目にLeonの元リグを使う試験導入を行っています。`npm run dev` と `npm run build` は、`villager-base.glb` と同じ骨格のIdle / Walk / Run / Attack / Damage / Victoryを統合した `villager-leon.glb` を自動生成します。GLB読み込み失敗時はローカルモデルを表示します。
 
 GLBはスキンメッシュと5種類のアニメーション（Idle / Walk / Attack / Damage / Victory）を含みます。Meshopt + KTX2/Basisで圧縮し、約1.22 MiBです。圧縮・検証手順は docs/character-art/meshopt-ktx2-mobile-pipeline.md、配信設定は docs/character-art/cloudflare-workers-character-assets.md を参照してください。
 
