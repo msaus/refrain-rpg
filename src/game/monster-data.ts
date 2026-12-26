@@ -130,6 +130,18 @@ export const MONSTER_CATALOG = {
     ai: { actionCycle: ['heavy-cleave', 'curse-wave', 'heavy-cleave'] },
     drops: [{ itemId: 'cursed-metal', chance: 0.4 }, { itemId: 'dark-shard', chance: 0.25 }]
   },
+  'mechanical-crawler': {
+    id: 'mechanical-crawler', name: '機械走行兵器', era: 'civilization', rank: 'normal',
+    stats: { hp: 154, attack: 22, defense: 16, magic: 12, speed: 12 },
+    element: 'lightning', affinities: { water: 'weak', lightning: 'resist' },
+    actions: [
+      { id: 'clamp-crush', name: 'クランプ粉砕', kind: 'attack', power: 1.25, element: 'none', description: '大型クランプを振り下ろして押し潰す。' },
+      { id: 'core-discharge', name: '炉心放電', kind: 'special', power: 1.35, element: 'lightning', description: '露出した炉心から帯電した衝撃波を放つ。' }
+    ],
+    ai: { actionCycle: ['clamp-crush', 'core-discharge', 'clamp-crush'] },
+    drops: [{ itemId: 'machine-gear', chance: 0.5 }, { itemId: 'charged-core', chance: 0.25 }],
+    modelPath: '/assets/monsters/civilization/mechanical-crawler.glb'
+  },
   'mechanical-spider': {
     id: 'mechanical-spider', name: '機械蜘蛛', era: 'civilization', rank: 'normal',
     stats: { hp: 138, attack: 20, defense: 15, magic: 9, speed: 17 },
