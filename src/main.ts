@@ -19,6 +19,7 @@ import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
+import { getStaticModelBounds } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -28,8 +29,48 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[] } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name), leonResidentLoaded: Boolean(villagers[0]?.group.getObjectByName('LeonVillagerBase')), leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name) });
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
+window.__gameDebug = (includeBounds = false) => {
+  const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
+  const heroBounds = includeBounds ? getStaticModelBounds(heroModel ?? hero) : null;
+  const heroSize = heroBounds?.getSize(new THREE.Vector3());
+  const leonResident = villagers[0]?.group;
+  const leonResidentModel = includeBounds
+    ? leonResident?.getObjectByName('LeonVillagerBase')?.getObjectByProperty('isSkinnedMesh', true)
+    : undefined;
+  const leonBounds = leonResidentModel ? getStaticModelBounds(leonResidentModel) : null;
+  const leonSize = leonBounds?.getSize(new THREE.Vector3());
+  return {
+    ...state,
+    inputKeys: [...keys],
+    heldDirections: [...held],
+    dialogueActive: Boolean(activeDialogue),
+    battleActive: forestBattle,
+    animationFrames: debugAnimationFrames,
+    lastDelta: debugLastDelta,
+    movementStatus: debugMovementStatus,
+    runtimeReady: debugRuntimeReady,
+    forestWolfModelLoaded,
+    forestWolfModelVisible: forestWolfContainer.visible,
+    forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length,
+    characterAssets: partyAssetActors.map(([id, actor]) => ({
+      id,
+      visible: actor.visible,
+      loading: partyAssetLoading.has(actor),
+      loaded: Boolean(actor.userData.animator || actor.userData.glbModel),
+      failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel
+    })),
+    residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name),
+    leonResidentLoaded: Boolean(leonResident?.getObjectByName('LeonVillagerBase')),
+    leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name),
+    heroFallbackDesign: String(hero.userData.design ?? hero.userData.characterId ?? 'unknown'),
+    heroUsesExternalGlb: Boolean(hero.userData.glbModel),
+    heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y } : null,
+    leonResidentBounds: leonBounds && leonSize
+      ? { minY: leonBounds.min.y, height: leonSize.y, rootY: leonResident!.position.y }
+      : null
+  };
+};
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1266,14 +1307,14 @@ const loadCharacterModels = async () => {
             ? object.material.map((entry) => entry.clone())
             : object.material.clone();
         });
-        const bounds = new THREE.Box3().setFromObject(resident);
+        const bounds = getStaticModelBounds(resident);
         const size = bounds.getSize(new THREE.Vector3());
         if (!Number.isFinite(size.y) || size.y <= 0) {
           throw new Error('Leon villager base GLB has invalid bounds');
         }
         resident.scale.setScalar(1.72 / size.y);
         resident.updateMatrixWorld(true);
-        const normalizedBounds = new THREE.Box3().setFromObject(resident);
+        const normalizedBounds = getStaticModelBounds(resident);
         resident.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
         resident.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
         resident.position.y -= normalizedBounds.min.y;
@@ -1309,10 +1350,10 @@ const loadCharacterModels = async () => {
         const satchel = addMesh(
           new THREE.BoxGeometry(0.28, 0.34, 0.15),
           material('#65432f', 0.78, 0.04),
-          -0.38, 0.86, -0.12, resident
+          -0.38, 0.86, -0.12, person.group
         );
         satchel.rotation.z = -0.2;
-        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, resident);
+        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, person.group);
         person.idleArms = [];
         person.idleLegs = [];
         return;
@@ -1539,13 +1580,13 @@ async function loadForestWolfModel() {
         object.receiveShadow = true;
       }
     });
-    const bounds = new THREE.Box3().setFromObject(model);
+    const bounds = getStaticModelBounds(model);
     const size = bounds.getSize(new THREE.Vector3());
     const scale = 2.8 / Math.max(size.x, size.y, size.z, 0.001);
     model.scale.setScalar(scale);
-    bounds.setFromObject(model);
-    const center = bounds.getCenter(new THREE.Vector3());
-    model.position.set(-center.x, -bounds.min.y, -center.z);
+    const normalizedBounds = getStaticModelBounds(model);
+    const center = normalizedBounds.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -normalizedBounds.min.y, -center.z);
     forestWolfContainer.add(model);
     const mixer = new THREE.AnimationMixer(model);
     forestWolfMixer = mixer;

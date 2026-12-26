@@ -2,7 +2,7 @@
 
 ## Runtime inventory
 
-The seven playable characters use bundled assets served from the same Cloudflare Worker origin as the game. Six are rigged humanoids; Gear is a static mechanical character.
+The seven playable characters use bundled assets served from the same Cloudflare Worker origin as the game. Six are rigged humanoids; Gear is a static mechanical character. Leon's current bundled GLB is enabled in the runtime provisionally, but its final visual match to the approved turnaround has not yet been accepted. Leon's current bundled GLB is enabled in the runtime provisionally, but its final visual match to the approved turnaround has not yet been accepted.
 
 | Character | Asset | Rig | Required animation clips |
 |---|---|---:|---|

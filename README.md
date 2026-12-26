@@ -26,15 +26,15 @@ Viteの dist/ をWorkersの静的アセットとして配信します。ゲー�
 本番デプロイは main へのpushでGitHub Actionsが実行します。TypeScript検査、単体テスト、PlaywrightのChromium/WebKit E2E、本番ビルド、GLB/Basisアセット検証がすべて成功した後にWranglerで配信します。手動実行も main 以外からの本番デプロイはできません。GitHub Actionsの cloudflare environmentに既存の CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID が必要です。
 
 ## キャラクターGLB
-Leonの統合・圧縮済みGLB public/assets/characters/leon.glb はGitにコミット済みです。Viteが dist/assets/characters/leon.glb として同梱し、ゲームは /assets/characters/leon.glb から読み込みます。他の6人とNPCは既存のローカルモデルを維持します。GLB読み込み失敗時はローカルLeonを表示します。
+Leonの統合・圧縮済みGLB `public/assets/characters/leon.glb` はGitに保持し、操作キャラクターに読み込みます。読み込みに失敗した場合は `createLeonV2Protagonist` をフォールバックとして使用します。村人用には別の保存済み元Leonリグ `public/assets/characters/source/leon/villager-base.glb` を使用します。他の6人の仲間も既存のローカルGLBを表示時に読み込みます。
 
-GLBはスキンメッシュと5種類のアニメーション（Idle / Walk / Attack / Damage / Victory）を含みます。Meshopt + KTX2/Basisで圧縮し、約1.22 MiBです。圧縮・検証手順は docs/character-art/meshopt-ktx2-mobile-pipeline.md、配信設定は docs/character-art/cloudflare-workers-character-assets.md を参照してください。
+Leon GLBはスキンメッシュと6種類のアニメーション（Idle / Walk / Run / Attack / Damage / Victory）を含みます。Meshopt + KTX2/Basisで圧縮済みです。ただし、ターンアラウンドとの見た目の一致・接地・アニメーションのiPhone Safari実機確認は未完了であり、モデルの最終承認とは区別します。圧縮・検証手順は `docs/character-art/meshopt-ktx2-mobile-pipeline.md` を参照してください。
 
 ## 現時点の範囲
-- 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、Leon限定のGLB読み込みランタイム
+- 実装済み: Three.jsの3Dシーン、カメラ追従、タッチ/キーボード移動、セーブ、基本的な章進行の土台、パーティとNPCのGLB読み込みランタイム
 - テスト: 移動、会話中の移動停止、マップ境界、HP/MP、セーブデータ検証、Playwright起動/操作スモーク
 - 未実装: 完成版の会話演出、敵AI、戦闘UI、仲間加入、ダンジョン、章全体のシナリオ、ゲーム全体の音楽・効果音
-- LeonのIdle / Walk / Attack / Damage / VictoryアニメーションはGLBに収録済みです。ゲーム全体の演出・各キャラクター固有モーションは今後の開発対象です。
+- LeonのIdle / Walk / Run / Attack / Damage / VictoryアニメーションはGLBに収録済みです。ゲーム全体の演出・各キャラクター固有モーションは今後の開発対象です。
 - iPhone Safari実機テストは、実機またはBrowserStack等での確認が必要です。Playwrightで実機確認を代替したとは扱いません。
 
 ### Tripo character production
