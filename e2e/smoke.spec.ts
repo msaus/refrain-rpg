@@ -34,6 +34,8 @@ test('controllable Leon loads the bundled GLB and activates its animation contro
   expect(bounds.height).toBeLessThan(2.8);
   expect(bounds.minY).toBeGreaterThanOrEqual(-0.12);
   expect(bounds.minY).toBeLessThan(0.12);
+  expect(bounds.groundGap).toBeGreaterThan(-0.08);
+  expect(bounds.groundGap).toBeLessThan(0.16);
 });
 
 test('Leon source-rig village resident remains grounded and within the resident height budget', async ({ page }) => {
