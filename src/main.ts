@@ -1210,17 +1210,15 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('hair-female')),
         characterLoader.loadAsync(npcAsset('headgear-male')),
         characterLoader.loadAsync(npcAsset('animation-source')),
-        characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb'),
-        characterLoader.loadAsync('/assets/characters/source/leon/idle.glb')
+        characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb')
       ]);
     };
     const loadedAssets = await loadNpcAssets();
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
-      maleHair, femaleHair, headgear, animationAsset, villagerBaseAsset, villagerBaseAnimation
+      maleHair, femaleHair, headgear, animationAsset, villagerBaseAsset
     ] = loadedAssets;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
-    const villagerBaseIdleClip = villagerBaseAnimation.animations[0];
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
 
@@ -1292,7 +1290,7 @@ const loadCharacterModels = async () => {
           attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
         }
       }
-      const residentIdleClip = appearance.isGuard ? villagerBaseIdleClip : idleClip;
+      const residentIdleClip = appearance.isGuard ? undefined : idleClip;
       if (residentIdleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
         residentMixer.clipAction(residentIdleClip).play();
