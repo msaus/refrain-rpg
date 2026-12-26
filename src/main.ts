@@ -6,14 +6,14 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
-import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
-import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
+import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState, type MapId } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
+import { advanceRuinPuzzle, RUIN_SEAL_SEQUENCE, type RuinSeal } from './game/ruin-puzzle';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -941,15 +941,13 @@ function ensurePartyAsset(actor: THREE.Group): void {
   const entry = partyAssetActors.find(([, group]) => group === actor);
   if (!entry) return;
   const [id] = entry;
-  if (!isBundledCharacterAsset(id)) return;
+  // External production is intentionally limited to Leon until his asset is approved.
+  if (id !== 'leon') return;
   partyAssetAttempted.add(actor);
   partyAssetLoading.add(actor);
-  // Load only when a party member becomes visible to avoid downloading every
-  // full-resolution rig into iPhone memory at the opening scene.
-  const load = isStaticCharacterAsset(id)
-    ? loadStaticCharacterIntoGroup(id, actor)
-    : loadCharacterIntoGroup(id, actor);
-  void load.catch((error: unknown) => {
+  // Load only when a party member becomes visible to avoid downloading all
+  // seven full-resolution rigs into iPhone memory at the opening scene.
+  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;
@@ -995,8 +993,8 @@ const villagers = [
   };
 });
 
-// Load the CC0 Quaternius humanoid models used by village residents. Party members
-// use their own design-specific GLBs through external-character-runtime.
+// Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
+// as a safe fallback until both GLBs have loaded; no third-party runtime requests.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
@@ -1080,7 +1078,8 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    // All NPC assets are bundled and served from the same Worker origin.
+    // Leon is the only externally hosted character until the user approves his asset.
+    // Keep all NPCs on bundled local GLBs; character assets are served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return Promise.all([
@@ -1247,8 +1246,11 @@ const forestMarker = makeMarker(-9, -13, '#8de6b9');
 let forestBattle = false;
 let enemyHp = 80;
 let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' = 'forest';
+let battlePurpose: 'forest' | 'party-trial' | 'underground-guardian' = 'forest';
 let battleTurn = 0;
+function getActiveEnemy(): THREE.Group {
+  return battlePurpose === 'underground-guardian' ? ruinGuardian : forestBeast;
+}
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
 let enemyLunge = 0;
@@ -1258,7 +1260,7 @@ type HitEffect = { group: THREE.Group; age: number; duration: number; materials:
 const hitEffects: HitEffect[] = [];
 function spawnHitEffect() {
   const group = new THREE.Group();
-  group.position.copy(forestBeast.position).add(new THREE.Vector3(0, 1.25, 0.65));
+  group.position.copy(getActiveEnemy().position).add(new THREE.Vector3(0, 1.25, 0.65));
   group.rotation.y = -0.45 + battleTurn * 0.31;
   const slashMaterial = new THREE.MeshBasicMaterial({ color: '#d9fbff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const slash = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.075, 8, 32, Math.PI * 1.45), slashMaterial);
@@ -1331,6 +1333,31 @@ tail.rotation.x = -0.8;
 addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeast);
 forestBeast.visible = false;
 
+// A distinct stone-and-bronze sentinel guards the Queen's sealed archive.
+const ruinGuardian = new THREE.Group();
+ruinGuardian.position.set(106, 0, -24);
+scene.add(ruinGuardian);
+const guardianStone = material('#555b68', 0.94, 0.12);
+const guardianDarkStone = material('#303746', 0.9, 0.18);
+const guardianBronze = material('#9c7544', 0.42, 0.62);
+const guardianCore = new THREE.MeshStandardMaterial({ color: '#8bd9ff', emissive: '#318bce', emissiveIntensity: 2.2, metalness: 0.45, roughness: 0.24 });
+const guardianTorso = addMesh(new THREE.BoxGeometry(1.55, 1.9, 0.9), guardianStone, 0, 1.75, 0, ruinGuardian);
+guardianTorso.rotation.z = -0.035;
+addMesh(new THREE.BoxGeometry(1.12, 0.8, 0.8), guardianDarkStone, 0, 3.05, 0.04, ruinGuardian);
+addMesh(new THREE.OctahedronGeometry(0.48, 1), guardianCore, 0, 2.02, 0.53, ruinGuardian);
+for (const side of [-1, 1]) {
+  const shoulder = addMesh(new THREE.DodecahedronGeometry(0.72, 0), guardianBronze, side * 1.02, 2.62, 0, ruinGuardian);
+  shoulder.scale.set(1.18, 0.92, 1.12);
+  const arm = addMesh(new THREE.CapsuleGeometry(0.28, 0.92, 6, 10), guardianDarkStone, side * 1.22, 1.62, 0.08, ruinGuardian);
+  arm.rotation.z = side * -0.12;
+  addMesh(new THREE.BoxGeometry(0.72, 0.42, 0.7), guardianBronze, side * 1.26, 0.92, 0.12, ruinGuardian);
+  const leg = addMesh(new THREE.CapsuleGeometry(0.32, 0.72, 6, 10), guardianStone, side * 0.48, 0.48, 0, ruinGuardian);
+  leg.rotation.z = side * -0.06;
+  addMesh(new THREE.BoxGeometry(0.72, 0.32, 0.92), guardianDarkStone, side * 0.48, 0.16, 0.12, ruinGuardian);
+  addMesh(new THREE.ConeGeometry(0.15, 0.65, 8), guardianBronze, side * 0.42, 3.6, -0.05, ruinGuardian).rotation.z = side * -0.18;
+}
+ruinGuardian.visible = false;
+
 const ruinMarker = makeMarker(9, -19, '#a9a0ff');
 const portal = new THREE.Group();
 portal.position.set(0, 0, -29);
@@ -1350,6 +1377,102 @@ for (let i = 0; i < 24; i += 1) {
 const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
+
+// Chapter 2 is a separate underground map offset from the village world.
+// World-space coordinates keep camera following, collision, and save positions consistent.
+const royalRuinsWorld = new THREE.Group();
+royalRuinsWorld.position.set(100, 0, 0);
+scene.add(royalRuinsWorld);
+addBox(6, -0.32, -5, 24, 0.64, 52, '#34343d', royalRuinsWorld);
+addBox(-6.2, 2.5, -5, 0.8, 5, 52, '#4a4650', royalRuinsWorld);
+addBox(18.2, 2.5, -5, 0.8, 5, 52, '#4a4650', royalRuinsWorld);
+addBox(6, 2.5, -31.2, 24, 5, 0.8, '#4a4650', royalRuinsWorld);
+addBox(-1.5, 2.5, 21.2, 9, 5, 0.8, '#4a4650', royalRuinsWorld);
+addBox(13.5, 2.5, 21.2, 9, 5, 0.8, '#4a4650', royalRuinsWorld);
+for (const z of [-3, -11, -19, -27]) {
+  for (const x of [-3.7, 15.7]) {
+    addBox(x, 2.2, z, 0.95, 4.4, 0.95, '#625b60', royalRuinsWorld);
+    collisionCircles.push({ x: 100 + x, z, radius: 0.82 });
+  }
+}
+const ruinsAltar = new THREE.Group();
+ruinsAltar.position.set(106, 0, -7);
+scene.add(ruinsAltar);
+addBox(0, 0.38, 0, 3.6, 0.76, 2.7, '#716b70', ruinsAltar);
+addBox(0, 0.82, 0, 2.5, 0.16, 1.8, '#b49b73', ruinsAltar);
+addMesh(new THREE.CylinderGeometry(0.82, 0.96, 0.28, 8), guardianBronze, 0, 1.02, 0, ruinsAltar);
+const altarCrystal = addMesh(new THREE.OctahedronGeometry(0.55, 1), guardianCore, 0, 1.78, 0, ruinsAltar);
+altarCrystal.rotation.y = Math.PI / 4;
+
+const ruinSealDefinitions: ReadonlyArray<{ id: RuinSeal; x: number; z: number; color: string }> = [
+  { id: 'moon', x: 100, z: -15, color: '#79d8ff' },
+  { id: 'sun', x: 106, z: -19, color: '#ffc76b' },
+  { id: 'star', x: 112, z: -15, color: '#b99aff' }
+];
+const ruinSealActors = ruinSealDefinitions.map((definition) => {
+  const group = new THREE.Group();
+  group.position.set(definition.x, 0, definition.z);
+  scene.add(group);
+  addBox(0, 0.38, 0, 1.8, 0.76, 1.8, '#59545e', group);
+  addBox(0, 0.82, 0, 1.35, 0.12, 1.35, '#9d8b78', group);
+  const glow = new THREE.MeshStandardMaterial({ color: definition.color, emissive: definition.color, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.24 });
+  const crystal = addMesh(definition.id === 'moon' ? new THREE.TorusGeometry(0.42, 0.13, 10, 28, Math.PI * 1.55) : definition.id === 'sun' ? new THREE.SphereGeometry(0.43, 18, 14) : new THREE.OctahedronGeometry(0.58, 0), glow, 0, 1.45, 0, group);
+  if (definition.id === 'moon') crystal.rotation.z = -0.5;
+  if (definition.id === 'sun') {
+    for (let ray = 0; ray < 8; ray += 1) {
+      const angle = ray * Math.PI / 4;
+      const spike = addMesh(new THREE.ConeGeometry(0.075, 0.32, 6), glow, Math.cos(angle) * 0.62, 1.45 + Math.sin(angle) * 0.62, 0, group);
+      spike.rotation.z = -angle;
+    }
+  }
+  return { ...definition, group, crystal };
+});
+const ruinDoor = new THREE.Group();
+ruinDoor.position.set(106, 0, -22);
+scene.add(ruinDoor);
+addBox(-3.2, 2.3, 0, 1.1, 4.6, 0.9, '#57505b', ruinDoor);
+addBox(3.2, 2.3, 0, 1.1, 4.6, 0.9, '#57505b', ruinDoor);
+addBox(0, 4.35, 0, 7.5, 0.7, 0.9, '#85735f', ruinDoor);
+const recordingCrystal = new THREE.Group();
+recordingCrystal.position.set(106, 0, -27.2);
+scene.add(recordingCrystal);
+addMesh(new THREE.CylinderGeometry(0.72, 0.9, 0.32, 8), guardianBronze, 0, 0.16, 0, recordingCrystal);
+const recordingCore = addMesh(new THREE.OctahedronGeometry(0.72, 1), guardianCore, 0, 1.18, 0, recordingCrystal);
+recordingCore.rotation.y = 0.3;
+const ruinExitPortal = new THREE.Group();
+ruinExitPortal.position.set(106, 0, 1.5);
+scene.add(ruinExitPortal);
+for (let ring = 0; ring < 2; ring += 1) {
+  const mesh = addMesh(new THREE.TorusGeometry(1.6 + ring * 0.32, 0.075, 10, 40), new THREE.MeshStandardMaterial({ color: ring ? '#c7a9ff' : '#78d9ef', emissive: '#5a9fcf', emissiveIntensity: 1.1, metalness: 0.55 }), 0, 2.2 + ring * 0.12, 0, ruinExitPortal);
+  mesh.rotation.y = ring * 0.3;
+}
+const ruinsLights = [
+  new THREE.PointLight(0x8bbcff, 7, 18),
+  new THREE.PointLight(0xffbd72, 6, 16),
+  new THREE.PointLight(0x8bbcff, 7, 18)
+];
+ruinsLights[0].position.set(106, 3.2, -7);
+ruinsLights[1].position.set(100, 3, -17);
+ruinsLights[2].position.set(106, 3.2, -25);
+ruinsLights.forEach((light) => scene.add(light));
+const ruinsAltarPosition = new THREE.Vector3(106, 0, -7);
+const ruinGuardianPosition = new THREE.Vector3(106, 0, -24);
+const recordingCrystalPosition = new THREE.Vector3(106, 0, -27.2);
+const ruinExitPosition = new THREE.Vector3(106, 0, 1.5);
+const ruinSequenceLabel = RUIN_SEAL_SEQUENCE.map((seal) => seal === 'moon' ? '月' : seal === 'sun' ? '太陽' : '星').join(' → ');
+function setMapTheme(mapId: MapId) {
+  const fog = scene.fog as THREE.FogExp2;
+  if (mapId === 'royal-ruins') {
+    scene.background = new THREE.Color('#101927');
+    fog.color.set('#101927');
+    fog.density = 0.024;
+  } else {
+    scene.background = new THREE.Color('#a9cbd2');
+    fog.color.set('#a9cbd2');
+    fog.density = 0.011;
+  }
+}
+
 const held = new Set<Direction>();
 let runEnabled = false;
 const runButton = $('run-toggle');
@@ -1363,6 +1486,12 @@ runButton.addEventListener('click', () => setRunEnabled(!runEnabled));
 const keys = new Set<string>();
 
 function isBlocked(x: number, z: number): boolean {
+  if (
+    state.mapId === 'royal-ruins'
+    && ruinDoor.visible
+    && Math.abs(x - 106) < 4
+    && Math.abs(z + 22) < 0.85
+  ) return true;
   const playerRadius = 0.42;
   return collisionCircles.some((obstacle) => {
     const dx = x - obstacle.x;
@@ -1396,21 +1525,37 @@ const villagerDialogue = [
   '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
 ];
 function updateInteractLabel() {
+  if (state.mapId === 'royal-ruins') {
+    const nearAltar = hero.position.distanceTo(ruinsAltarPosition) < 3.8;
+    const nearSeal = ruinSealActors.some((seal) => hero.position.distanceTo(seal.group.position) < 3.2);
+    const nearGuardian = hero.position.distanceTo(ruinGuardianPosition) < 4.5;
+    const nearRecording = hero.position.distanceTo(recordingCrystalPosition) < 3.8;
+    const nearExit = hero.position.distanceTo(ruinExitPosition) < 3.8;
+    const label = state.chapterStage === 9 && nearAltar ? '中央祭壇を調べる'
+      : state.chapterStage === 10 && nearSeal ? '封印を起動する'
+      : state.chapterStage === 11 && nearGuardian ? '守護者に挑む'
+      : state.chapterStage === 12 && nearRecording ? '王妃の記録を再生する'
+      : state.chapterStage === 13 && nearExit ? '時環で王都へ戻る' : '遺跡を調べる';
+    $('interact').textContent = label;
+    return;
+  }
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
   const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
+  const nearPortalReturn = state.chapterStage === 13 && hero.position.distanceTo(portalPosition) < 5;
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : nearPortalReturn ? '時環を調べる' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
   $('interact').textContent = label;
 }
-
 function updateHud() {
   $('hp').textContent = String(state.hp);
   $('mp').textContent = String(state.mp);
   $('memory').textContent = String(state.memory);
-  $('objective').textContent = [
+  $('chapter-label').textContent = state.chapterStage >= 9 ? 'CHAPTER 02 — 王妃の地下遺跡' : 'CHAPTER 01 — 時の目覚め';
+  $('era').textContent = state.mapId === 'royal-ruins' ? '騎士の世界・王城地下' : '騎士の世界';
+  const objectives = [
     '村長に近づいて「話す」',
     '森の青白い結晶に近づいて「調べる」',
     '遺跡の紫色の結晶に近づいて「調べる」',
@@ -1419,17 +1564,29 @@ function updateHud() {
     '王都の鍛冶場にいるグランに近づいて「話す」',
     '時環の前で3人の力を試そう',
     '時環を調べて次の時代へ',
-    '第1章クリア'
-  ][state.chapterStage];
+    '第1章クリア。時環から王妃の地下遺跡へ進もう',
+    '王妃の地下遺跡の中央祭壇を調べる',
+    '月 → 太陽 → 星の順に3つの封印を起動する',
+    '王妃の封印守護者を倒す',
+    '王妃の記録結晶を再生する',
+    '第2章クリア。入口の時環から王都へ戻る'
+  ];
+  $('objective').textContent = objectives[state.chapterStage] ?? '時代の記録を確認する';
   updateInteractLabel();
-  forestMarker.group.visible = state.chapterStage === 1;
-  ruinMarker.group.visible = state.chapterStage === 2;
-  rize.visible = state.chapterStage >= 3;
-  king.visible = state.chapterStage >= 4;
-  kingCourt.visible = state.chapterStage >= 4;
-  royalTown.visible = state.chapterStage >= 4;
-  gran.visible = state.chapterStage >= 5;
-  smithAnvil.visible = state.chapterStage >= 4;
+  const inVillage = state.mapId === 'village';
+  forestMarker.group.visible = inVillage && state.chapterStage === 1;
+  ruinMarker.group.visible = inVillage && state.chapterStage === 2;
+  rize.visible = inVillage && state.chapterStage >= 3;
+  king.visible = inVillage && state.chapterStage >= 4;
+  kingCourt.visible = inVillage && state.chapterStage >= 4;
+  royalTown.visible = inVillage && state.chapterStage >= 4;
+  gran.visible = inVillage && state.chapterStage >= 5;
+  smithAnvil.visible = inVillage && state.chapterStage >= 4;
+  ruinSealActors.forEach((seal, index) => {
+    const material = seal.crystal.material as THREE.MeshStandardMaterial;
+    material.emissiveIntensity = index < state.ruinSeals ? 2.4 : 0.55;
+  });
+  ruinDoor.visible = state.ruinSeals < 3;
 }
 let openingIndex = 0;
 let openingTransitioning = false;
@@ -1506,6 +1663,7 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
+  $('enemy-name').textContent = battlePurpose === 'underground-guardian' ? '王妃の封印守護者' : battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣';
   $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
   ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
@@ -1522,7 +1680,70 @@ function interact() {
     return;
   }
   if (forestBattle) {
-    showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
+    showMessage(battlePurpose === 'underground-guardian' ? '封印守護者と対峙している。右側のコマンドで戦おう。' : '時蝕の獣と対峙している。右側のコマンドで戦おう。');
+    return;
+  }
+  if (state.mapId === 'royal-ruins') {
+    if (state.chapterStage === 9 && hero.position.distanceTo(ruinsAltarPosition) < 3.8) {
+      state = { ...state, chapterStage: 10, ruinSeals: 0 };
+      showDialogue([
+        { speaker: 'レオン', text: '王家の紋章が刻まれた祭壇だ。三つの封印が、まだ眠っている。' },
+        { speaker: 'セリア', text: `記録の断片が流れてくる……${ruinSequenceLabel}。その順に触れれば道が開くみたい。` },
+        { speaker: 'グラン', text: '順番を違えれば封印が戻る。慎重に進もう。' }
+      ]);
+    } else if (state.chapterStage === 10) {
+      const seal = ruinSealActors.find((candidate) => hero.position.distanceTo(candidate.group.position) < 3.2);
+      if (!seal) {
+        showMessage('三つの封印を調べよう。月、太陽、星の順だ。');
+      } else {
+        const result = advanceRuinPuzzle(state.ruinSeals, seal.id);
+        state = { ...state, ruinSeals: result.progress, ...(result.complete ? { chapterStage: 11 } : {}) };
+        updateHud();
+        if (!result.correct) {
+          showMessage('封印が低く唸り、光が消えた。順番が違うようだ。月の封印からやり直そう。');
+        } else if (result.complete) {
+          showDialogue([
+            { speaker: 'セリア', text: '三つの光がつながった……封印が解けていく！' },
+            { speaker: 'グラン', text: '奥の扉が開いた。気を抜くな、強い守護者がいるはずだ。' }
+          ]);
+        } else {
+          showMessage(`${seal.id === 'moon' ? '月' : seal.id === 'sun' ? '太陽' : '星'}の封印が灯った。次の封印を探そう。`);
+        }
+      }
+    } else if (state.chapterStage === 11 && hero.position.distanceTo(ruinGuardianPosition) < 4.5) {
+      forestBattle = true;
+      battlePurpose = 'underground-guardian';
+      battleTurn = 0;
+      enemyMaxHp = 180;
+      enemyHp = enemyMaxHp;
+      ruinGuardian.visible = true;
+      $('battle-action').hidden = false;
+      $('seria-skill').hidden = false;
+      $('gran-skill').hidden = false;
+      $('combo-skill').hidden = false;
+      $('enemy-status').hidden = false;
+      updateEnemyHud();
+      showDialogue([
+        { speaker: 'グラン', text: '王妃の紋章を守る石像……目を覚ましたぞ！' },
+        { speaker: 'レオン', text: 'ここを通らなければ、王妃の記録には届かない。みんな、構えて！' }
+      ]);
+    } else if (state.chapterStage === 12 && hero.position.distanceTo(recordingCrystalPosition) < 3.8) {
+      state = { ...state, chapterStage: 13 };
+      showDialogue([
+        { speaker: '王妃の記録', text: 'この記録を見つけた者へ。時の扉を開いてはなりません。あれは未来を救う扉ではなく、すべての時代を呑み込む傷です。' },
+        { speaker: '王妃の記録', text: '最初の時代の水源に、時環の起点が眠っています。騎士団の紋章を持つ者よ、原初の地へ向かう準備を。' },
+        { speaker: 'セリア', text: '王妃は、私に何かを託したわけじゃない。これはこの世界に残された警告……私自身の答えは、自分で見つける。' },
+        { speaker: 'レオン', text: 'ああ。記録を持ち帰って王に伝えよう。次は、最初の時代だ。' }
+      ]);
+    } else if (state.chapterStage === 13 && hero.position.distanceTo(ruinExitPosition) < 3.8) {
+      state = { ...state, mapId: 'village', x: 0, z: -29, chapterStage: 14 };
+      hero.position.set(state.x, 0, state.z);
+      setMapTheme('village');
+      showMessage('王都へ戻った。王妃の警告を胸に、次の時代へ進む準備が整った。第2章クリア！');
+    } else {
+      showMessage('遺跡の壁面には、王家と時環を結ぶ古い記録が刻まれている。');
+    }
+    updateHud();
     return;
   }
   if (state.chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8) {
@@ -1541,8 +1762,8 @@ function interact() {
     forestBeast.visible = true;
     $('battle-action').hidden = false;
     $('seria-skill').hidden = false;
-    $('gran-skill').hidden = state.chapterStage < 5;
-    $('combo-skill').hidden = state.chapterStage < 5;
+    $('gran-skill').hidden = true;
+    $('combo-skill').hidden = true;
     $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
@@ -1584,7 +1805,6 @@ function interact() {
     battleTurn = 0;
     enemyMaxHp = 150;
     enemyHp = enemyMaxHp;
-    battleTurn = 0;
     forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
     forestBeast.visible = true;
     $('battle-action').hidden = false;
@@ -1597,21 +1817,31 @@ function interact() {
     showDialogue([
       { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
       { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
-    ]); 
+    ]);
   } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
+  } else if (state.chapterStage === 8 && hero.position.distanceTo(portalPosition) < 5) {
+    state = { ...state, mapId: 'royal-ruins', x: 106, z: 0, chapterStage: 9, ruinSeals: 0 };
+    hero.position.set(state.x, 0, state.z);
+    setMapTheme('royal-ruins');
+    showDialogue([
+      { speaker: 'レオン', text: '時環の向こうは、王城の地下に続いていたのか……。' },
+      { speaker: 'グラン', text: 'ここは王妃の時代から封じられている地下遺跡だ。王ですら全貌を知らない。' },
+      { speaker: 'セリア', text: '壁の紋章が、さっきのペンダントと同じ光を放っている。奥に何かあるわ。' }
+    ]);
+  } else if (state.chapterStage === 13 && hero.position.distanceTo(portalPosition) < 5) {
+    showMessage('第2章は完了している。次の時代へ続く時環は、まだ安定していない。');
   } else if (nearestVillager()) {
     const person = nearestVillager()!;
     const index = villagers.indexOf(person);
     showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
-    showMessage(target);
+    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '時環の向こうへ進もう'][state.chapterStage];
+    showMessage(target ?? 'この場所には、まだ調べられるものはない。');
   }
   updateHud();
 }
-
 $('zoom-in').addEventListener('click', () => changeCameraZoom(-0.12));
 $('zoom-out').addEventListener('click', () => changeCameraZoom(0.12));
 
@@ -1686,7 +1916,7 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
 function finishBattle() {
   if (enemyHp > 0) return false;
   forestBattle = false;
-  forestBeast.visible = false;
+  getActiveEnemy().visible = false;
   $('battle-action').hidden = true;
   $('seria-skill').hidden = true;
   $('gran-skill').hidden = true;
@@ -1695,12 +1925,19 @@ function finishBattle() {
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
     showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
-  } else {
+  } else if (battlePurpose === 'party-trial') {
     state = { ...state, chapterStage: 7, memory: 4 };
     showDialogue([
       { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
       { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
       { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]);
+  } else {
+    state = { ...state, chapterStage: 12 };
+    showDialogue([
+      { speaker: 'グラン', text: '守護者が崩れた……王妃の記録結晶が姿を現したぞ。' },
+      { speaker: 'レオン', text: '王妃は何を封じたんだ？ 記録を確かめよう。' },
+      { speaker: 'セリア', text: 'この遺跡に残された声を、最後まで聞き届けたい。' }
     ]);
   }
   updateHud();
@@ -1716,6 +1953,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
   state = result.state;
   const currentIntent = getEnemyIntent(battleTurn);
+  const enemy = getActiveEnemy();
   animatePartyAction(action);
   let damage = 0;
   let message = '';
@@ -1735,7 +1973,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
   enemyHp = Math.max(0, enemyHp - damage);
   if (damage > 0) spawnHitEffect();
-  forestBeast.rotation.y += 0.28;
+  enemy.rotation.y += 0.28;
   if (finishBattle()) return;
 
   const enemyTurn = resolveEnemyIntent(currentIntent, {
@@ -1746,7 +1984,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
     state = { ...state, hp: Math.max(1, state.hp - enemyTurn.damage) };
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
-    enemyLungeOrigin = forestBeast.position.clone();
+    enemyLungeOrigin = enemy.position.clone();
   }
   battleTurn += 1;
   updateEnemyHud();
@@ -1785,6 +2023,7 @@ $('load').addEventListener('click', () => {
   }
   try {
     state = { ...deserializeState(raw), dialogueOpen: false };
+    setMapTheme(state.mapId);
     activeDialogue = null;
     renderDialogue();
     hero.position.set(state.x, 0, state.z);
@@ -1819,9 +2058,7 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 };
 
 function animate() {
-  debugAnimationFrames += 1;
   const delta = Math.min(clock.getDelta(), 0.05);
-  debugLastDelta = delta;
   const time = clock.elapsedTime;
   autosaveElapsed += delta;
   if (autosaveElapsed >= 30) {
@@ -1865,9 +2102,10 @@ function animate() {
   if (enemyLunge > 0 && enemyLungeOrigin) {
     enemyLunge = Math.max(0, enemyLunge - delta * 2.8);
     const lungeProgress = 1 - enemyLunge;
-    forestBeast.position.lerpVectors(enemyLungeOrigin, enemyLungeOrigin.clone().add(new THREE.Vector3(0, 0, 0.7)), Math.sin(lungeProgress * Math.PI));
+    const enemy = getActiveEnemy();
+    enemy.position.lerpVectors(enemyLungeOrigin, enemyLungeOrigin.clone().add(new THREE.Vector3(0, 0, 0.7)), Math.sin(lungeProgress * Math.PI));
     if (enemyLunge === 0) {
-      forestBeast.position.copy(enemyLungeOrigin);
+      enemy.position.copy(enemyLungeOrigin);
       enemyLungeOrigin = null;
     }
   }
@@ -1895,20 +2133,12 @@ function animate() {
   else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
-  debugMovementStatus = !direction ? 'no-input'
-    : forestBattle ? 'battle'
-    : activeDialogue ? 'dialogue'
-    : state.dialogueOpen ? 'stale-dialogue-state'
-    : 'moving';
   if (direction && !forestBattle && !activeDialogue) {
     const running = runEnabled || keys.has('shift');
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
-    const blockedX = isBlocked(proposed.x, state.z);
-    const nextX = blockedX ? state.x : proposed.x;
-    const blockedZ = isBlocked(nextX, proposed.z);
-    const nextZ = blockedZ ? state.z : proposed.z;
-    if (blockedX || blockedZ) debugMovementStatus = 'collision';
+    const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
+    const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
     state = { ...state, x: nextX, z: nextZ };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
     hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
@@ -1926,20 +2156,8 @@ function animate() {
     if (!actor.visible) continue;
     ensurePartyAsset(actor);
     const animator = actor.userData.animator as CharacterAnimationController | undefined;
-    if (animator) {
-      animator.update(delta);
-    } else if (!battleMotions.some((motion) => motion.actor === actor)) {
-      const moving = updateCharacterLocomotion(actor, delta);
-      if (actor === gear && actor.userData.glbModel) {
-        const model = actor.userData.glbModel as THREE.Object3D;
-        const baseY = Number(model.userData.baseY ?? 0);
-        const phase = time * (moving ? 7.2 : 1.3);
-        model.position.y = baseY + (moving
-          ? 0.045 + Math.abs(Math.sin(phase)) * 0.035
-          : Math.sin(phase) * 0.012);
-        model.rotation.z = moving ? Math.sin(phase) * 0.05 : Math.sin(phase) * 0.012;
-      }
-    }
+    if (animator) animator.update(delta);
+    else if (!battleMotions.some((motion) => motion.actor === actor)) updateCharacterLocomotion(actor, delta);
   }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
@@ -2017,10 +2235,11 @@ function animate() {
     seria.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
-    forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
-  } else {
+    getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
+  } else if (forestBeast.visible) {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
+  if (ruinGuardian.visible && !forestBattle) ruinGuardian.rotation.y = Math.sin(time * 0.8) * 0.025;
   rize.position.y = Math.sin(time * 1.8) * 0.04;
   gear.position.y = gear.visible ? Math.sin(time * 1.4) * 0.035 : 0;
   asha.position.y = asha.visible ? Math.abs(Math.sin(time * 1.9)) * 0.018 : 0;
@@ -2035,14 +2254,10 @@ window.addEventListener('resize', () => {
 });
 boot.remove();
 $('hud').hidden = true;
-$('opening').hidden = true;
+$('opening').hidden = false;
 renderOpening();
 updateHud();
 renderer.setAnimationLoop(animate);
-// Reveal the opening only after all controls and the render loop are ready.
-// This prevents taps during module startup from being silently discarded.
-debugRuntimeReady = true;
-$('opening').hidden = false;
 
 renderer.domElement.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
