@@ -65,6 +65,27 @@ jobs:
           url_file="$(mktemp)"
           trap 'rm -f "$response_file" "$url_file"' EXIT
 
+          # Meshy documents userinfo as requiring every API-key permission.
+          # A 200 response therefore verifies full access without exposing the key.
+          userinfo_file="$(mktemp)"
+          userinfo_code="$(curl --silent --show-error --output "$userinfo_file" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $MESHY_API_KEY" \
+            "https://api.meshy.ai/openapi/oauth/userinfo")"
+          if [[ "$userinfo_code" == "200" ]]; then
+            echo "Meshy API key permission check: full access confirmed (userinfo HTTP 200)."
+          else
+            node - "$userinfo_file" "$userinfo_code" <<'NODE'
+          const fs = require("node:fs");
+          const [file, code] = process.argv.slice(2);
+          let body = {};
+          try { body = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+          console.error("Meshy API key full-access check failed: HTTP " + code + "; " + (body.error_description || body.message || body.error || "no detail"));
+          if (body.required_scopes) console.error("Required scopes: " + body.required_scopes.join(", "));
+          process.exit(1);
+          NODE
+          fi
+          rm -f "$userinfo_file"
+
           http_code="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
             --header "Authorization: Bearer $MESHY_API_KEY" \
             "https://api.meshy.ai/openapi/v2/tasks/$MESHY_TASK_ID")"
