@@ -14,7 +14,7 @@ on:
       target_branch:
         description: Existing feature branch to receive the asset
         required: true
-        default: feat/modular-world-assets
+        default: feat/import-tree-glb-assets
         type: string
 
 permissions:
@@ -26,12 +26,11 @@ concurrency:
 
 jobs:
   import:
+    environment: meshy
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      MESHY_CONFIG_DIR: ${{ github.workspace }}/.meshy-config
-      MESHY_KEYRING: file
-      MESHY_CLI_NO_BROWSER: "1"
+      MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
       MESHY_TASK_ID: ${{ inputs.task_id }}
       OUTPUT_PATH: ${{ inputs.output_path }}
       TARGET_BRANCH: ${{ inputs.target_branch }}
@@ -55,11 +54,6 @@ jobs:
           node-version: 24.22.1
       - name: Install official Meshy CLI
         run: npm install --global meshy-cli@latest
-      - name: Authenticate Meshy account
-        run: |
-          echo "Meshy will print a one-time device code below."
-          echo "Open the displayed verification URL, sign in to the Meshy account that owns this task, and approve access."
-          meshy auth login
       - name: Download and validate GLB
         shell: bash
         run: |
