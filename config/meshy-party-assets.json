@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "description": "Preserve original character rigs, import refined Mixamo rigs separately, and retain the original Leon rig as a villager base.",
   "assets": [
     {

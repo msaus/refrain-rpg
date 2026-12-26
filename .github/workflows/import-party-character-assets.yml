@@ -52,14 +52,14 @@ jobs:
     timeout-minutes: 60
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-      BASE_BRANCH: ${{ inputs.base_branch }}
+      BASE_BRANCH: ${{ inputs.base_branch || 'main' }}
       GH_TOKEN: ${{ github.token }}
       NODE_OPTIONS: --use-openssl-ca
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.base_branch }}
+          ref: ${{ inputs.base_branch || 'main' }}
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
@@ -116,7 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           for id in leon seria rize gran asha zelevan; do
-            if [ "$id" = leon ]; then cp "public/assets/characters/source/$id/refined-rig.glb" "public/assets/characters/source/$id/rig.glb"; else cp "public/assets/characters/source/$id/refined-rig.glb" "public/assets/characters/source/$id/rig.glb"; fi
+            cp "public/assets/characters/source/$id/refined-rig.glb" "public/assets/characters/source/$id/rig.glb"
             node scripts/combine-character-animations.mjs "$id" "public/assets/characters/$id-source.glb"
             node scripts/compress-character.mjs "public/assets/characters/$id-source.glb" "public/assets/characters/$id.glb"
           done
