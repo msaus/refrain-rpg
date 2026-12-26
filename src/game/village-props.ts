@@ -74,8 +74,8 @@ export function addVillageProps(
 
     if (placement.kind === 'stall') {
       for (const side of [-1, 1]) {
-        add(group, new THREE.CylinderGeometry(0.07, 0.09, 2.35, 8), darkWood, side * 1.18, 1.17, -0.55);
-        add(group, new THREE.CylinderGeometry(0.06, 0.08, 2.35, 8), darkWood, side * 1.18, 1.17, 0.75);
+        addSharedPart(group, parts.timberPost, darkWood, side * 1.18, 1.17, -0.55, 1, 2.35, 1);
+        addSharedPart(group, parts.timberPost, darkWood, side * 1.18, 1.17, 0.75, 1, 2.35, 1);
       }
       add(group, new THREE.BoxGeometry(2.75, 0.16, 1.8), wood, 0, 1.05, 0.12);
       add(group, new THREE.BoxGeometry(2.9, 0.12, 1.95), canvas, 0, 2.42, 0.08);
@@ -120,7 +120,7 @@ export function addVillageProps(
         add(group, new THREE.SphereGeometry(0.105, 9, 7), flowers[flower % flowers.length], Math.cos(angle) * 0.22, 0.86, Math.sin(angle) * 0.22);
       }
     } else {
-      add(group, new THREE.CylinderGeometry(0.09, 0.12, 2.45, 8), darkWood, 0, 1.22, 0);
+      addSharedPart(group, parts.timberPost, darkWood, 0, 1.22, 0, 1.2, 2.45, 1.2);
       add(group, new THREE.BoxGeometry(1.55, 0.56, 0.12), wood, 0, 2.0, 0.02);
       add(group, new THREE.BoxGeometry(1.34, 0.38, 0.035), canvas, 0, 2.0, 0.1);
       add(group, new THREE.BoxGeometry(0.08, 0.4, 0.05), darkWood, 0, 2.0, 0.13);
