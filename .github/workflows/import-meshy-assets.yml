@@ -1,93 +1,96 @@
-name: Import Leon assets from Meshy
+name: Import Meshy assets (Remote MCP)
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-meshy-assets.yml"
+      - ".github/workflows/import-meshy-asset.yml"
+      - ".github/workflows/import-party-character-assets.yml"
+      - "scripts/import_meshy_glb.py"
+      - "tests/test_meshy_glb_import.py"
+      - "config/meshy-assets.json"
+      - "config/meshy-party-assets.json"
   workflow_dispatch:
     inputs:
-      rig_task_id:
-        description: Existing Meshy rig task ID
+      manifest_path:
+        description: Curated manifest of completed Meshy tasks
         required: true
+        default: config/meshy-assets.json
         type: string
-      idle_task_id:
-        description: Existing Meshy Idle animation task ID
+      base_branch:
+        description: Branch to create the asset PR against
         required: true
-        type: string
-      walk_task_id:
-        description: Existing Meshy Walk animation task ID
-        required: true
-        type: string
-      attack_task_id:
-        description: Existing Meshy Attack animation task ID
-        required: true
-        type: string
-      damage_task_id:
-        description: Existing Meshy Damage animation task ID
-        required: true
-        type: string
-      victory_task_id:
-        description: Existing Meshy Victory animation task ID
-        required: true
+        default: main
         type: string
 
 permissions:
   contents: write
-
-concurrency:
-  group: import-leon-meshy-assets
-  cancel-in-progress: false
+  pull-requests: write
 
 jobs:
-  import:
+  validate:
     runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile importer
+        run: python -m py_compile scripts/import_meshy_glb.py
+      - name: Run importer tests
+        run: python -m unittest discover -s tests -p "test_meshy_glb_import.py" -v
+      - name: Validate manifests
+        run: |
+          python -c 'from pathlib import Path; from scripts.import_meshy_glb import load_manifest; print("Environment assets:", len(load_manifest(Path("config/meshy-assets.json"))))'
+          python -c 'from pathlib import Path; from scripts.import_meshy_glb import load_manifest; print("Party assets:", len(load_manifest(Path("config/meshy-party-assets.json"))))'
+
+  import:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: meshy
     timeout-minutes: 30
     env:
-      MESHY_CONFIG_DIR: ${{ github.workspace }}/.meshy-config
-      MESHY_KEYRING: file
-      MESHY_CLI_NO_BROWSER: "1"
+      MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      MANIFEST_PATH: ${{ inputs.manifest_path }}
+      BASE_BRANCH: ${{ inputs.base_branch }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: feat/external-glb-mobile-runtime
+          ref: ${{ inputs.base_branch }}
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-python@v7
         with:
-          node-version: 24.22.1
-      - name: Install official Meshy CLI
-        run: npm install --global meshy-cli@latest
-      - name: Authenticate Meshy account
-        run: |
-          echo "Meshy will print a one-time device code below."
-          echo "Open the displayed verification URL, sign in to the Meshy account that owns the six tasks, and approve access."
-          meshy auth login
-      - name: Download existing rig and animation GLBs
-        env:
-          RIG_TASK_ID: ${{ inputs.rig_task_id }}
-          IDLE_TASK_ID: ${{ inputs.idle_task_id }}
-          WALK_TASK_ID: ${{ inputs.walk_task_id }}
-          ATTACK_TASK_ID: ${{ inputs.attack_task_id }}
-          DAMAGE_TASK_ID: ${{ inputs.damage_task_id }}
-          VICTORY_TASK_ID: ${{ inputs.victory_task_id }}
+          python-version: "3.12"
+      - name: Validate workflow inputs
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p public/assets/characters/source/leon
-          meshy download "$RIG_TASK_ID" -o public/assets/characters/source/leon/rig.glb
-          meshy download "$IDLE_TASK_ID" -o public/assets/characters/source/leon/idle.glb
-          meshy download "$WALK_TASK_ID" -o public/assets/characters/source/leon/walk.glb
-          meshy download "$ATTACK_TASK_ID" -o public/assets/characters/source/leon/attack.glb
-          meshy download "$DAMAGE_TASK_ID" -o public/assets/characters/source/leon/damage.glb
-          meshy download "$VICTORY_TASK_ID" -o public/assets/characters/source/leon/victory.glb
-          for file in public/assets/characters/source/leon/*.glb; do
-            test -s "$file"
-            test "$(head -c 4 "$file")" = "glTF"
-            printf '%s: %s bytes\n' "$file" "$(wc -c < "$file")"
-          done
-      - name: Commit source GLBs
+          [[ -n "$MESHY_API_KEY" ]]
+          [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9._/-]+$ && "$BASE_BRANCH" != *".."* ]]
+          [[ "$MANIFEST_PATH" == config/*.json && "$MANIFEST_PATH" != *".."* ]]
+          test -f "$MANIFEST_PATH"
+      - name: Import only missing completed assets
+        id: mesh_import
+        run: python scripts/import_meshy_glb.py --manifest "$MANIFEST_PATH"
+      - name: Open asset-only pull request
+        if: steps.mesh_import.outputs.imported_count != '0'
+        shell: bash
         run: |
+          set -euo pipefail
+          branch="assets/meshy-import-${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
+          git add -- public/assets
+          git diff --cached --quiet && { echo "No asset changes."; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/assets/characters/source/leon/*.glb
-          if git diff --cached --quiet; then
-            echo "No source asset changes to commit."
-            exit 0
-          fi
-          git commit -m "Import generated Leon rig and animation GLBs"
-          git push origin HEAD:feat/external-glb-mobile-runtime
+          git commit -m "Import existing Meshy assets"
+          git push origin "HEAD:$branch"
+          gh pr create --base "$BASE_BRANCH" --head "$branch" \
+            --title "Import existing Meshy assets" \
+            --body "Imports only completed tasks listed in the manifest through Meshy Remote MCP. No generation tasks are started. Existing valid GLBs are reused; missing assets are downloaded and validated."
+      - name: Report no-op
+        if: steps.mesh_import.outputs.imported_count == '0'
+        run: echo "All assets already exist and passed GLB validation; no download or PR needed." >> "$GITHUB_STEP_SUMMARY"
