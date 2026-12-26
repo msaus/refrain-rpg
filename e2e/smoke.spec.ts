@@ -258,8 +258,8 @@ test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queenâ€
   await page.locator('#load').click();
   await expect.poll(() => page.evaluate(() => {
     const state = window.__gameDebug!();
-    return { mapId: state.mapId, chapterStage: state.chapterStage, x: state.x, z: state.z, dialogueOpen: state.dialogueOpen };
-  })).toEqual({ mapId: 'royal-ruins', chapterStage: 13, x: 106, z: 1.5, dialogueOpen: false });
+    return { mapId: state.mapId, chapterStage: state.chapterStage, x: state.x, z: state.z, dialogueOpen: state.dialogueOpen, battleActive: state.battleActive };
+  })).toEqual({ mapId: 'royal-ruins', chapterStage: 13, x: 106, z: 1.5, dialogueOpen: false, battleActive: false });
   await expect(page.locator('#dialogue')).toBeHidden();
   await page.locator('#interact').click();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
