@@ -28,8 +28,8 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }> } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })) });
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }> } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })) });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1400,6 +1400,7 @@ forestBeast.add(forestBeastFallback);
 const forestWolfContainer = new THREE.Group();
 forestBeast.add(forestWolfContainer);
 let forestWolfMixer: THREE.AnimationMixer | null = null;
+let forestWolfLoadPromise: Promise<void> | null = null;
 let forestWolfModelLoaded = false;
 const forestWolfActions: Partial<Record<'idle' | 'alert' | 'attack' | 'death', THREE.AnimationAction>> = {};
 function syncForestEnemyVisual() {
@@ -1469,7 +1470,10 @@ async function loadForestWolfModel() {
     console.warn('Forest wolf model could not be loaded; using the procedural fallback.', error);
   }
 }
-void loadForestWolfModel();
+function ensureForestWolfLoaded() {
+  if (!forestWolfLoadPromise) forestWolfLoadPromise = loadForestWolfModel();
+  return forestWolfLoadPromise;
+}
 const beastHide = new THREE.MeshStandardMaterial({ color: '#263d3a', roughness: 0.82, metalness: 0.04 });
 const beastFur = new THREE.MeshStandardMaterial({ color: '#40594d', roughness: 0.94 });
 const beastBone = new THREE.MeshStandardMaterial({ color: '#b9c7ad', roughness: 0.48 });
@@ -1729,6 +1733,7 @@ function interact() {
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
     forestBattle = true;
     battlePurpose = 'forest';
+    void ensureForestWolfLoaded();
     syncForestEnemyVisual();
     playForestWolfAnimation('alert');
     battleTurn = 0;
