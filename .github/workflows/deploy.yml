@@ -1,7 +1,9 @@
 name: Deploy to Cloudflare Workers
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -14,16 +16,24 @@ concurrency:
 
 jobs:
   deploy:
-    # Manual dispatch can target any branch; production must only receive main.
-    if: github.ref == 'refs/heads/main'
+    # Deploy only the exact main commit after its complete CI workflow succeeds.
+    # Manual runs are also restricted to main.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     environment: cloudflare
     env:
       NODE_OPTIONS: --use-openssl-ca
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v7
+        with:
+          # workflow_run must deploy the exact SHA that passed CI, not a newer main.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24.22.1
@@ -34,25 +44,8 @@ jobs:
           node --version
           npm --version
       - run: npm ci
-      # E2E boots the game before the production build runs its prebuild hook.
-      # Copy the Basis Universal decoder into public/ so Vite serves it during tests.
-      - name: Copy Basis Universal transcoder assets
-        run: npm run copy:basis
-      - name: TypeScript type check
-        run: npm run typecheck
-      - name: Unit tests
-        run: npm test
-      - name: Restore Playwright browser cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-all-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-      - name: Install browser test dependencies
-        run: npx playwright install --with-deps chromium webkit
-      - name: Browser end-to-end tests
-        run: npm run test:e2e
+      # CI already ran typecheck, unit tests, and Chromium/WebKit E2E on this SHA.
+      # Keep the production build and deployable-asset checks in the deploy workflow.
       - name: Production build
         run: npm run build
       - name: Verify deployable character assets
@@ -64,9 +57,3 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
