@@ -19,7 +19,7 @@ import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
-import { getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
+import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -29,7 +29,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; groundY: number; groundGap: number }> } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; groundY: number; groundGap: number }> } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -42,13 +42,13 @@ function getTerrainHeightAt(worldX: number, worldZ: number): number {
 
 window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
-  const heroBounds = includeBounds ? getStaticModelBounds(heroModel ?? hero) : null;
+  const heroBounds = includeBounds ? getCharacterModelBounds(heroModel ?? hero) : null;
   const heroSize = heroBounds?.getSize(new THREE.Vector3());
   const leonResident = villagers[0]?.group;
   const leonResidentModel = includeBounds
     ? leonResident?.getObjectByName('LeonVillagerBase')?.getObjectByProperty('isSkinnedMesh', true)
     : undefined;
-  const leonBounds = leonResidentModel ? getStaticModelBounds(leonResidentModel) : null;
+  const leonBounds = leonResidentModel ? getCharacterModelBounds(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
   const characterPlacements = includeBounds ? [
     ...partyAssetActors.map(([id, actor]) => ({
@@ -67,7 +67,7 @@ window.__gameDebug = (includeBounds = false) => {
     { id: 'elder', actor: elder, loaded: elder.children.length > 0 },
     { id: 'king', actor: king, loaded: king.children.length > 0 }
   ].map(({ id, actor, loaded }) => {
-    const bounds = getStaticModelBounds(actor);
+    const bounds = getCharacterModelBounds(actor);
     const size = bounds.getSize(new THREE.Vector3());
     const groundY = id === 'king' ? 0.36 : getTerrainHeightAt(actor.position.x, actor.position.z);
     return {
@@ -106,7 +106,7 @@ window.__gameDebug = (includeBounds = false) => {
     leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name),
     heroFallbackDesign: String(hero.userData.design ?? hero.userData.characterId ?? 'unknown'),
     heroUsesExternalGlb: Boolean(hero.userData.glbModel),
-    heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y } : null,
+    heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y, groundGap: heroBounds.min.y - (activeInterior ? 0 : getTerrainHeightAt(hero.position.x, hero.position.z)) } : null,
     leonResidentBounds: leonBounds && leonSize
       ? { minY: leonBounds.min.y, height: leonSize.y, rootY: leonResident!.position.y }
       : null,
