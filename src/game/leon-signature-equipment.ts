@@ -9,9 +9,11 @@ export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
   let rightShoulder: THREE.Bone | undefined;
   let rightHand: THREE.Bone | undefined;
   model.traverse((object) => {
-    if (!(object instanceof THREE.Bone)) return;
-    if (object.name === 'mixamorig:RightShoulder') rightShoulder = object;
-    if (object.name === 'mixamorig:RightHand') rightHand = object;
+    // GLTFLoader may provide bones from a separately bundled Three.js copy.
+    // Use the stable Object3D isBone flag instead of instanceof across realms.
+    if (!('isBone' in object) || object.isBone !== true) return;
+    if (object.name === 'mixamorig:RightShoulder') rightShoulder = object as THREE.Bone;
+    if (object.name === 'mixamorig:RightHand') rightHand = object as THREE.Bone;
   });
   if (!rightShoulder || !rightHand) return false;
 
