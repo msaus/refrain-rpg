@@ -1,34 +1,61 @@
-name: Import party character assets from Meshy
+name: Import party character assets from Meshy (Remote MCP)
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-party-character-assets.yml"
+      - "config/meshy-party-assets.json"
+      - "scripts/import_meshy_glb.py"
+      - "tests/test_meshy_glb_import.py"
   workflow_dispatch:
     inputs:
-      confirm_existing_task_downloads:
-        description: Confirm importing existing Meshy tasks; existing files are reused and only missing GLBs are downloaded (no generation credits)
+      confirm_existing_task_import:
+        description: Confirm importing only missing source GLBs from the existing Meshy tasks (no generation; Meshy download allowance may apply)
         required: true
         type: boolean
+      base_branch:
+        description: Branch to create the character asset PR against
+        required: true
+        default: main
+        type: string
 
 permissions:
   contents: write
-
-concurrency:
-  group: import-party-character-assets
-  cancel-in-progress: false
+  pull-requests: write
 
 jobs:
-  import:
-    if: inputs.confirm_existing_task_downloads
-    environment: meshy
+  validate:
+    name: Validate Meshy importer and party manifest
     runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile importer
+        run: python -m py_compile scripts/import_meshy_glb.py
+      - name: Run offline importer tests
+        run: python -m unittest discover -s tests -p "test_meshy_glb_import.py" -v
+      - name: Validate party character manifest
+        run: python -c 'from pathlib import Path; from scripts.import_meshy_glb import load_manifest; assets=load_manifest(Path("config/meshy-party-assets.json")); assert len(assets)==43, len(assets); print("Validated", len(assets), "party source assets")'
+
+  import:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_existing_task_import
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: meshy
     timeout-minutes: 60
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      BASE_BRANCH: ${{ inputs.base_branch }}
+      GH_TOKEN: ${{ github.token }}
       NODE_OPTIONS: --use-openssl-ca
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ inputs.base_branch }}
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
@@ -37,88 +64,19 @@ jobs:
         with:
           node-version: 24.22.1
           cache: npm
-      - name: Download and verify existing Meshy character tasks
+      - name: Validate base branch
         shell: bash
         run: |
           set -euo pipefail
-          download_glb() {
-            local task_id="$1" field="$2" destination="$3"
-            if [[ -e "$destination" ]]; then
-              if [[ ! -s "$destination" ]]; then
-                echo "Existing source asset is empty: $destination" >&2
-                return 1
-              fi
-              echo "Reusing existing source asset: $destination"
-              return 0
-            fi
-            if [[ -z "${MESHY_API_KEY:-}" ]]; then
-              echo "MESHY_API_KEY is required to download missing asset: $destination" >&2
-              return 1
-            fi
-            MESHY_TASK_ID="$task_id" MESHY_ASSET_FIELD="$field" OUTPUT_PATH="$destination" \
-              python scripts/import_meshy_glb.py
-          }
-          download_character() {
-            local id="$1" rig="$2" idle="$3" walk="$4" attack="$5" damage="$6" victory="$7"
-            local dir="public/assets/characters/source/$id"
-            mkdir -p "$dir"
-            download_glb "$rig" rigged_character_glb_url "$dir/rig.glb"
-            download_glb "$rig" basic_animations.running_glb_url "$dir/run.glb"
-            download_glb "$idle" animation_glb_url "$dir/idle.glb"
-            download_glb "$walk" animation_glb_url "$dir/walk.glb"
-            download_glb "$attack" animation_glb_url "$dir/attack.glb"
-            download_glb "$damage" animation_glb_url "$dir/damage.glb"
-            download_glb "$victory" animation_glb_url "$dir/victory.glb"
-          }
-
-          download_character leon \
-            01a2ad38-621b-7798-a1c8-5b00a8bb4aa4 \
-            01a2ad39-9339-7455-b61c-9ed6dacf1dbe \
-            01a2ad39-9957-72d7-bc0c-a91f4a02bb8e \
-            01a2ad39-9f07-727b-96d4-249eaf6d2c0f \
-            01a2ad39-a47f-73dc-a9de-5412877bf706 \
-            01a2ad39-a9bf-71c4-91e4-1d1280da9050
-          download_character seria \
-            01a2ad3c-a0aa-7281-8186-efbaa440034a \
-            01a2ad3d-0505-76d7-bc1a-b41aceeef068 \
-            01a2ad3d-0b6a-740d-b191-602b42c117ba \
-            01a2ad3d-120b-7745-94ef-935df4f1ac02 \
-            01a2ad3d-2251-74d3-bd44-04ae1355d03a \
-            01a2ad3d-293e-7727-88fb-651a85bc5702
-          download_character rize \
-            01a2ad3c-a7e6-7444-8508-d3b6411d8ef1 \
-            01a2ad3d-2df2-77a5-82bc-6c48b59a14c1 \
-            01a2ad3d-33b1-7441-af3b-f9c8ff81457f \
-            01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c \
-            01a2ad3d-3e75-7572-878e-c57fa4dd0919 \
-            01a2ad3d-4402-72a1-80f6-2abab0976d1f
-          download_character gran \
-            01a2ad3c-af07-773b-84b8-e6d9a9634299 \
-            01a2ad3d-49d7-716b-83b4-9d061fa69c20 \
-            01a2ad3d-4f4c-752a-9a8f-24f40d7f0663 \
-            01a2ad3d-8e5b-7129-ab68-abf3362110e0 \
-            01a2ad3d-9539-7673-b044-18e785986611 \
-            01a2ad3d-9b19-7500-9303-b8187ee39553
-          download_character asha \
-            01a2ad3c-b6b1-72e9-9116-44580f3ddafd \
-            01a2ad3d-a0db-773c-842d-fea94ade19ac \
-            01a2ad3d-a63b-7175-8ecc-fd860c18c0d5 \
-            01a2ad3d-aca3-778d-a823-60c70f363e4c \
-            01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0 \
-            01a2ad3d-bb72-77de-be91-382020ee2dc2
-          download_character zelevan \
-            01a2ad3c-be26-74a8-997d-d02ee75aff5b \
-            01a2ad3d-fca8-703c-821b-aac207106d02 \
-            01a2ad3e-035c-7467-ab9b-d4a0d4195453 \
-            01a2ad3e-3ea6-7344-a90c-93a885a3ef7d \
-            01a2ad3e-4562-70df-829c-029b98694cdd \
-            01a2ad3e-671b-7291-ace8-fe9fad5f8835
-          download_glb 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d model_urls.glb \
-            public/assets/characters/source/gear/gear.glb
-
+          [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
+          [[ "$BASE_BRANCH" != *".."* ]]
+      - name: Import only missing existing character assets through Meshy Remote MCP
+        id: mesh_import
+        run: python scripts/import_meshy_glb.py --manifest config/meshy-party-assets.json
       - name: Install project dependencies
         run: npm ci
       - name: Install Khronos KTX-Software CLI
+        if: steps.mesh_import.outputs.imported_count != '0'
         shell: bash
         run: |
           set -euo pipefail
@@ -126,7 +84,7 @@ jobs:
           curl --fail --silent --show-error --location \
             https://api.github.com/repos/KhronosGroup/KTX-Software/releases/tags/v4.4.2 \
             -o "$release_json"
-          asset_url="$(jq -r '[.assets[] | select(.name | test("Linux.*x86_64.*\\.(tar\\.bz2|tar\\.gz)$"; "i"))][0].browser_download_url // empty' "$release_json")"
+          asset_url="$(jq -r '[.assets[] | select(.name | test("Linux.*x86_64.*\\\\.(tar\\\\.bz2|tar\\\\.gz)$"; "i"))][0].browser_download_url // empty' "$release_json")"
           if [ -z "$asset_url" ]; then
             echo "Could not find the pinned KTX v4.4.2 Linux x86_64 archive." >&2
             exit 1
@@ -148,7 +106,9 @@ jobs:
           export PATH="$ktx_dir:$PATH"
           export LD_LIBRARY_PATH="$lib_dir:${LD_LIBRARY_PATH:-}"
           "$ktx_bin" --version || "$ktx_bin" --help
-      - name: Combine and compress all six humanoid rigs
+      - name: Combine and compress imported humanoid rigs
+        if: steps.mesh_import.outputs.imported_count != '0'
+        shell: bash
         run: |
           set -euo pipefail
           for id in leon seria rize gran asha zelevan; do
@@ -156,25 +116,35 @@ jobs:
             node scripts/compress-character.mjs "public/assets/characters/$id-source.glb" "public/assets/characters/$id.glb"
           done
           node scripts/compress-character.mjs public/assets/characters/source/gear/gear.glb public/assets/characters/gear.glb
-      - name: Generate manifest and validate every asset
+      - name: Validate generated character assets and application
         run: |
+          set -euo pipefail
           npm run generate:character-manifest
           npm run validate:character-assets:strict
           npm run typecheck
           npm test
           npm run build
-      - name: Commit and push finished character assets
+      - name: Create character asset branch and pull request
+        if: steps.mesh_import.outputs.imported_count != '0'
+        shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ASSET_BRANCH="feat/party-character-assets-${GITHUB_RUN_ID}"
-          git checkout -b "$ASSET_BRANCH"
+          branch="assets/party-character-meshy-${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
           git add public/assets/characters src/game/character-assets.generated.ts
           if git diff --cached --quiet; then
-            echo "Character assets are already current."
+            echo "No character asset changes were produced."
             exit 0
           fi
-          git commit -m "Import and optimize all party character assets"
-          git push origin "$ASSET_BRANCH"
-          echo "Assets pushed to branch: $ASSET_BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import and optimize party character assets"
+          git push origin "HEAD:$branch"
+          gh pr create \
+            --base "$BASE_BRANCH" \
+            --head "$branch" \
+            --title "Import and optimize party character assets" \
+            --body "Imports only missing GLBs from the existing Meshy task manifest through the official Remote MCP server, then combines, compresses and validates the party assets. No model or animation generation tasks are started."
+      - name: Report existing assets reused
+        if: steps.mesh_import.outputs.imported_count == '0'
+        run: echo "All 43 party source GLBs already exist and passed validation. No Meshy download, compression or asset PR was needed." >> "$GITHUB_STEP_SUMMARY"
