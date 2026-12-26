@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Curated completed Meshy environment tasks. Only listed task IDs are imported.",
+  "description": "Curated environment assets generated in Meshy. Only completed task IDs listed here are imported.",
   "assets": [
     {
       "task_id": "01a2b131-d54c-730e-a8bb-3acb8a2800c8",

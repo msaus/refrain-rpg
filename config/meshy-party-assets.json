@@ -2,226 +2,48 @@
   "version": 1,
   "description": "Existing source models, rigging outputs and animation clips for the six party members plus Gear.",
   "assets": [
-    {
-      "task_id": "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
-      "task_type": "rigging",
-      "output_path": "public/assets/characters/source/leon/rig.glb"
-    },
-    {
-      "task_id": "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
-      "task_type": "rigging",
-      "animation": "running",
-      "output_path": "public/assets/characters/source/leon/run.glb"
-    },
-    {
-      "task_id": "01a2ad39-9339-7455-b61c-9ed6dacf1dbe",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/leon/idle.glb"
-    },
-    {
-      "task_id": "01a2ad39-9957-72d7-bc0c-a91f4a02bb8e",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/leon/walk.glb"
-    },
-    {
-      "task_id": "01a2ad39-9f07-727b-96d4-249eaf6d2c0f",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/leon/attack.glb"
-    },
-    {
-      "task_id": "01a2ad39-a47f-73dc-a9de-5412877bf706",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/leon/damage.glb"
-    },
-    {
-      "task_id": "01a2ad39-a9bf-71c4-91e4-1d1280da9050",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/leon/victory.glb"
-    },
-    {
-      "task_id": "01a2ad3c-a0aa-7281-8186-efbaa440034a",
-      "task_type": "rigging",
-      "output_path": "public/assets/characters/source/seria/rig.glb"
-    },
-    {
-      "task_id": "01a2ad3c-a0aa-7281-8186-efbaa440034a",
-      "task_type": "rigging",
-      "animation": "running",
-      "output_path": "public/assets/characters/source/seria/run.glb"
-    },
-    {
-      "task_id": "01a2ad3d-0505-76d7-bc1a-b41aceeef068",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/seria/idle.glb"
-    },
-    {
-      "task_id": "01a2ad3d-0b6a-740d-b191-602b42c117ba",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/seria/walk.glb"
-    },
-    {
-      "task_id": "01a2ad3d-120b-7745-94ef-935df4f1ac02",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/seria/attack.glb"
-    },
-    {
-      "task_id": "01a2ad3d-2251-74d3-bd44-04ae1355d03a",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/seria/damage.glb"
-    },
-    {
-      "task_id": "01a2ad3d-293e-7727-88fb-651a85bc5702",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/seria/victory.glb"
-    },
-    {
-      "task_id": "01a2ad3c-a7e6-7444-8508-d3b6411d8ef1",
-      "task_type": "rigging",
-      "output_path": "public/assets/characters/source/rize/rig.glb"
-    },
-    {
-      "task_id": "01a2ad3c-a7e6-7444-8508-d3b6411d8ef1",
-      "task_type": "rigging",
-      "animation": "running",
-      "output_path": "public/assets/characters/source/rize/run.glb"
-    },
-    {
-      "task_id": "01a2ad3d-2df2-77a5-82bc-6c48b59a14c1",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/rize/idle.glb"
-    },
-    {
-      "task_id": "01a2ad3d-33b1-7441-af3b-f9c8ff81457f",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/rize/walk.glb"
-    },
-    {
-      "task_id": "01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/rize/attack.glb"
-    },
-    {
-      "task_id": "01a2ad3d-3e75-7572-878e-c57fa4dd0919",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/rize/damage.glb"
-    },
-    {
-      "task_id": "01a2ad3d-4402-72a1-80f6-2abab0976d1f",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/rize/victory.glb"
-    },
-    {
-      "task_id": "01a2ad3c-af07-773b-84b8-e6d9a9634299",
-      "task_type": "rigging",
-      "output_path": "public/assets/characters/source/gran/rig.glb"
-    },
-    {
-      "task_id": "01a2ad3c-af07-773b-84b8-e6d9a9634299",
-      "task_type": "rigging",
-      "animation": "running",
-      "output_path": "public/assets/characters/source/gran/run.glb"
-    },
-    {
-      "task_id": "01a2ad3d-49d7-716b-83b4-9d061fa69c20",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/gran/idle.glb"
-    },
-    {
-      "task_id": "01a2ad3d-4f4c-752a-9a8f-24f40d7f0663",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/gran/walk.glb"
-    },
-    {
-      "task_id": "01a2ad3d-8e5b-7129-ab68-abf3362110e0",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/gran/attack.glb"
-    },
-    {
-      "task_id": "01a2ad3d-9539-7673-b044-18e785986611",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/gran/damage.glb"
-    },
-    {
-      "task_id": "01a2ad3d-9b19-7500-9303-b8187ee39553",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/gran/victory.glb"
-    },
-    {
-      "task_id": "01a2ad3c-b6b1-72e9-9116-44580f3ddafd",
-      "task_type": "rigging",
-      "output_path": "public/assets/characters/source/asha/rig.glb"
-    },
-    {
-      "task_id": "01a2ad3c-b6b1-72e9-9116-44580f3ddafd",
-      "task_type": "rigging",
-      "animation": "running",
-      "output_path": "public/assets/characters/source/asha/run.glb"
-    },
-    {
-      "task_id": "01a2ad3d-a0db-773c-842d-fea94ade19ac",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/asha/idle.glb"
-    },
-    {
-      "task_id": "01a2ad3d-a63b-7175-8ecc-fd860c18c0d5",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/asha/walk.glb"
-    },
-    {
-      "task_id": "01a2ad3d-aca3-778d-a823-60c70f363e4c",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/asha/attack.glb"
-    },
-    {
-      "task_id": "01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/asha/damage.glb"
-    },
-    {
-      "task_id": "01a2ad3d-bb72-77de-be91-382020ee2dc2",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/asha/victory.glb"
-    },
-    {
-      "task_id": "01a2ad3c-be26-74a8-997d-d02ee75aff5b",
-      "task_type": "rigging",
-      "output_path": "public/assets/characters/source/zelevan/rig.glb"
-    },
-    {
-      "task_id": "01a2ad3c-be26-74a8-997d-d02ee75aff5b",
-      "task_type": "rigging",
-      "animation": "running",
-      "output_path": "public/assets/characters/source/zelevan/run.glb"
-    },
-    {
-      "task_id": "01a2ad3d-fca8-703c-821b-aac207106d02",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/zelevan/idle.glb"
-    },
-    {
-      "task_id": "01a2ad3e-035c-7467-ab9b-d4a0d4195453",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/zelevan/walk.glb"
-    },
-    {
-      "task_id": "01a2ad3e-3ea6-7344-a90c-93a885a3ef7d",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/zelevan/attack.glb"
-    },
-    {
-      "task_id": "01a2ad3e-4562-70df-829c-029b98694cdd",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/zelevan/damage.glb"
-    },
-    {
-      "task_id": "01a2ad3e-671b-7291-ace8-fe9fad5f8835",
-      "task_type": "animation",
-      "output_path": "public/assets/characters/source/zelevan/victory.glb"
-    },
-    {
-      "task_id": "01a2ad3b-d4b1-723b-bd9f-a308cd267e1d",
-      "task_type": "text-to-3d-refine",
-      "output_path": "public/assets/characters/source/gear/gear.glb"
-    }
+    {"task_id":"01a2ad38-621b-7798-a1c8-5b00a8bb4aa4","task_type":"rigging","output_path":"public/assets/characters/source/leon/rig.glb"},
+    {"task_id":"01a2ad38-621b-7798-a1c8-5b00a8bb4aa4","task_type":"rigging","output_path":"public/assets/characters/source/leon/run.glb","animation":"running"},
+    {"task_id":"01a2ad39-9339-7455-b61c-9ed6dacf1dbe","task_type":"animation","output_path":"public/assets/characters/source/leon/idle.glb"},
+    {"task_id":"01a2ad39-9957-72d7-bc0c-a91f4a02bb8e","task_type":"animation","output_path":"public/assets/characters/source/leon/walk.glb"},
+    {"task_id":"01a2ad39-9f07-727b-96d4-249eaf6d2c0f","task_type":"animation","output_path":"public/assets/characters/source/leon/attack.glb"},
+    {"task_id":"01a2ad39-a47f-73dc-a9de-5412877bf706","task_type":"animation","output_path":"public/assets/characters/source/leon/damage.glb"},
+    {"task_id":"01a2ad39-a9bf-71c4-91e4-1d1280da9050","task_type":"animation","output_path":"public/assets/characters/source/leon/victory.glb"},
+    {"task_id":"01a2ad3c-a0aa-7281-8186-efbaa440034a","task_type":"rigging","output_path":"public/assets/characters/source/seria/rig.glb"},
+    {"task_id":"01a2ad3c-a0aa-7281-8186-efbaa440034a","task_type":"rigging","output_path":"public/assets/characters/source/seria/run.glb","animation":"running"},
+    {"task_id":"01a2ad3d-0505-76d7-bc1a-b41aceeef068","task_type":"animation","output_path":"public/assets/characters/source/seria/idle.glb"},
+    {"task_id":"01a2ad3d-0b6a-740d-b191-602b42c117ba","task_type":"animation","output_path":"public/assets/characters/source/seria/walk.glb"},
+    {"task_id":"01a2ad3d-120b-7745-94ef-935df4f1ac02","task_type":"animation","output_path":"public/assets/characters/source/seria/attack.glb"},
+    {"task_id":"01a2ad3d-2251-74d3-bd44-04ae1355d03a","task_type":"animation","output_path":"public/assets/characters/source/seria/damage.glb"},
+    {"task_id":"01a2ad3d-293e-7727-88fb-651a85bc5702","task_type":"animation","output_path":"public/assets/characters/source/seria/victory.glb"},
+    {"task_id":"01a2ad3c-a7e6-7444-8508-d3b6411d8ef1","task_type":"rigging","output_path":"public/assets/characters/source/rize/rig.glb"},
+    {"task_id":"01a2ad3c-a7e6-7444-8508-d3b6411d8ef1","task_type":"rigging","output_path":"public/assets/characters/source/rize/run.glb","animation":"running"},
+    {"task_id":"01a2ad3d-2df2-77a5-82bc-6c48b59a14c1","task_type":"animation","output_path":"public/assets/characters/source/rize/idle.glb"},
+    {"task_id":"01a2ad3d-33b1-7441-af3b-f9c8ff81457f","task_type":"animation","output_path":"public/assets/characters/source/rize/walk.glb"},
+    {"task_id":"01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c","task_type":"animation","output_path":"public/assets/characters/source/rize/attack.glb"},
+    {"task_id":"01a2ad3d-3e75-7572-878e-c57fa4dd0919","task_type":"animation","output_path":"public/assets/characters/source/rize/damage.glb"},
+    {"task_id":"01a2ad3d-4402-72a1-80f6-2abab0976d1f","task_type":"animation","output_path":"public/assets/characters/source/rize/victory.glb"},
+    {"task_id":"01a2ad3c-af07-773b-84b8-e6d9a9634299","task_type":"rigging","output_path":"public/assets/characters/source/gran/rig.glb"},
+    {"task_id":"01a2ad3c-af07-773b-84b8-e6d9a9634299","task_type":"rigging","output_path":"public/assets/characters/source/gran/run.glb","animation":"running"},
+    {"task_id":"01a2ad3d-49d7-716b-83b4-9d061fa69c20","task_type":"animation","output_path":"public/assets/characters/source/gran/idle.glb"},
+    {"task_id":"01a2ad3d-4f4c-752a-9a8f-24f40d7f0663","task_type":"animation","output_path":"public/assets/characters/source/gran/walk.glb"},
+    {"task_id":"01a2ad3d-8e5b-7129-ab68-abf3362110e0","task_type":"animation","output_path":"public/assets/characters/source/gran/attack.glb"},
+    {"task_id":"01a2ad3d-9539-7673-b044-18e785986611","task_type":"animation","output_path":"public/assets/characters/source/gran/damage.glb"},
+    {"task_id":"01a2ad3d-9b19-7500-9303-b8187ee39553","task_type":"animation","output_path":"public/assets/characters/source/gran/victory.glb"},
+    {"task_id":"01a2ad3c-b6b1-72e9-9116-44580f3ddafd","task_type":"rigging","output_path":"public/assets/characters/source/asha/rig.glb"},
+    {"task_id":"01a2ad3c-b6b1-72e9-9116-44580f3ddafd","task_type":"rigging","output_path":"public/assets/characters/source/asha/run.glb","animation":"running"},
+    {"task_id":"01a2ad3d-a0db-773c-842d-fea94ade19ac","task_type":"animation","output_path":"public/assets/characters/source/asha/idle.glb"},
+    {"task_id":"01a2ad3d-a63b-7175-8ecc-fd860c18c0d5","task_type":"animation","output_path":"public/assets/characters/source/asha/walk.glb"},
+    {"task_id":"01a2ad3d-aca3-778d-a823-60c70f363e4c","task_type":"animation","output_path":"public/assets/characters/source/asha/attack.glb"},
+    {"task_id":"01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0","task_type":"animation","output_path":"public/assets/characters/source/asha/damage.glb"},
+    {"task_id":"01a2ad3d-bb72-77de-be91-382020ee2dc2","task_type":"animation","output_path":"public/assets/characters/source/asha/victory.glb"},
+    {"task_id":"01a2ad3c-be26-74a8-997d-d02ee75aff5b","task_type":"rigging","output_path":"public/assets/characters/source/zelevan/rig.glb"},
+    {"task_id":"01a2ad3c-be26-74a8-997d-d02ee75aff5b","task_type":"rigging","output_path":"public/assets/characters/source/zelevan/run.glb","animation":"running"},
+    {"task_id":"01a2ad3d-fca8-703c-821b-aac207106d02","task_type":"animation","output_path":"public/assets/characters/source/zelevan/idle.glb"},
+    {"task_id":"01a2ad3e-035c-7467-ab9b-d4a0d4195453","task_type":"animation","output_path":"public/assets/characters/source/zelevan/walk.glb"},
+    {"task_id":"01a2ad3e-3ea6-7344-a90c-93a885a3ef7d","task_type":"animation","output_path":"public/assets/characters/source/zelevan/attack.glb"},
+    {"task_id":"01a2ad3e-4562-70df-829c-029b98694cdd","task_type":"animation","output_path":"public/assets/characters/source/zelevan/damage.glb"},
+    {"task_id":"01a2ad3e-671b-7291-ace8-fe9fad5f8835","task_type":"animation","output_path":"public/assets/characters/source/zelevan/victory.glb"},
+    {"task_id":"01a2ad3b-d4b1-723b-bd9f-a308cd267e1d","task_type":"text-to-3d-refine","output_path":"public/assets/characters/source/gear/gear.glb"}
   ]
 }

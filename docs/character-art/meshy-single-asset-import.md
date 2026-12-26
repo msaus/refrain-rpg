@@ -1,16 +1,17 @@
-# Importing individual Meshy GLB assets
+# Importing one existing Meshy asset
 
-Use the GitHub Actions workflow **Import a Meshy GLB asset** for completed Meshy tasks. It reuses the official Meshy CLI device-code OAuth flow introduced for the Leon import in PR #27; it does not regenerate a model and does not require copying signed download URLs into the repository.
+Use **Actions → Import one Meshy asset (Remote MCP)**. Enter the completed task ID, the task type where known, and a destination such as `public/assets/environment/props/market-cart.glb`.
 
-## Steps
+The workflow uses the official Meshy Remote MCP server with the `MESHY_API_KEY` secret from GitHub Environment `meshy`:
 
-1. Open **Actions → Import a Meshy GLB asset → Run workflow** on the default branch.
-2. Enter the existing completed Meshy task ID.
-3. Set the destination under `public/assets/`, ending in `.glb` (for example, `public/assets/environment/trees/broadleaf.glb`).
-4. Select the feature branch to receive the asset (default: `feat/modular-world-assets`).
-5. Start the workflow. In the **Authenticate Meshy account** log, open the one-time verification URL and approve the device code using the Meshy account that owns the task.
-6. The workflow downloads the existing GLB, checks the GLB magic header and non-empty file, then commits and pushes it to the selected branch.
+1. Call `get_task` and require `status: SUCCEEDED`.
+2. Call `download_model` for `format: glb` (or choose `running`/`walking` for a rigging task's built-in animation).
+3. Download the temporary signed URL immediately.
+4. Validate the GLB 2.0 container and write the file into `public/assets/`.
+5. Push an asset-only branch and open a PR against the selected base branch.
 
-The workflow rejects paths outside `public/assets/`, path traversal, invalid task IDs, and destinations that already exist. It only downloads; no generation endpoint is called. Never put API keys, OAuth tokens, or device codes in workflow inputs, repository files, or PR comments.
+No generation endpoint is called. Existing non-empty GLBs are validated and reused without a second download. The workflow does not merge the PR.
 
-The existing **Import Leon assets from Meshy** workflow remains unchanged and continues to handle the six-part Leon rig/animation import.
+For repeatable batches, update a JSON manifest under `config/` and use **Actions → Import Meshy assets (Remote MCP)** instead. The mapping from a Meshy task ID to a game path is explicit; the workflow does not guess a destination from the prompt.
+
+Never put API keys, OAuth tokens or signed URLs into workflow inputs, source files, logs or PR comments.
