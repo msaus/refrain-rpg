@@ -112,8 +112,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Import Meshy asset"
           git push origin "HEAD:$branch"
-          gh pr create \
+          if gh pr create \
             --base "$BASE_BRANCH" \
             --head "$branch" \
             --title "Import Meshy asset" \
-            --body "Imports one existing completed Meshy task through the official Remote MCP server. No model generation is started. The GLB is validated before it is committed."
+            --body "Imports one existing completed Meshy task through the official Remote MCP server. No model generation is started. The GLB is validated before it is committed." \
+            2>"$RUNNER_TEMP/gh-pr-create.err"; then
+            echo "Created the asset review PR for branch $branch." >> "$GITHUB_STEP_SUMMARY"
+          else
+            error="$(cat "$RUNNER_TEMP/gh-pr-create.err")"
+            if [[ "$error" == *"GitHub Actions is not permitted to create or approve pull requests"* ]]; then
+              compare_url="https://github.com/${GITHUB_REPOSITORY}/compare/${BASE_BRANCH}...${branch}?expand=1"
+              echo "::warning::The asset was committed, but repository settings block GitHub Actions from creating pull requests."
+              echo "The asset branch is $branch. Create the PR manually using: $compare_url" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '%s\n' "$error" >&2
+              exit 1
+            fi
+          fi
