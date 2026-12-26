@@ -19,7 +19,7 @@ import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
-import { getStaticModelBounds } from './game/model-bounds';
+import { getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -1285,6 +1285,7 @@ const loadCharacterModels = async () => {
     // Named story NPCs use the same authored rigged assets, not generated meshes.
     elder.clear();
     const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
+    normalizeCharacterModel(elderModel, 1.78);
     elder.add(elderModel);
     // The village elder keeps a weathered, recognisable face: side-parted hair
     // and a beard are reused from the existing rigged Quaternius accessory pack.
@@ -1292,13 +1293,14 @@ const loadCharacterModels = async () => {
 
     king.clear();
     const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing');
+    normalizeCharacterModel(kingModel, 1.98);
     king.add(kingModel);
     // Keep the royal silhouette distinct from the elder without generating a
     // second humanoid: reuse the rigged circlet and add a small gold crown crest.
     attachRiggedAccessories(kingModel, headgear.scene, ['Circlet'], '#d7b65f');
     const royalCrown = new THREE.Group();
     royalCrown.name = 'RoyalCrownCrest';
-    royalCrown.position.set(0, 2.43, 0.015);
+    royalCrown.position.set(0, 1.91, 0.015);
     const crownGold = material('#d7b65f', 0.34, 0.62);
     const crownGem = material('#8b3e55', 0.28, 0.42);
     addMesh(new THREE.TorusGeometry(0.19, 0.035, 6, 18), crownGold, 0, 0, 0, royalCrown);
@@ -1330,17 +1332,7 @@ const loadCharacterModels = async () => {
             ? object.material.map((entry) => entry.clone())
             : object.material.clone();
         });
-        const bounds = getStaticModelBounds(resident);
-        const size = bounds.getSize(new THREE.Vector3());
-        if (!Number.isFinite(size.y) || size.y <= 0) {
-          throw new Error('Leon villager base GLB has invalid bounds');
-        }
-        resident.scale.setScalar(1.72 / size.y);
-        resident.updateMatrixWorld(true);
-        const normalizedBounds = getStaticModelBounds(resident);
-        resident.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
-        resident.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
-        resident.position.y -= normalizedBounds.min.y;
+        normalizeCharacterModel(resident, 1.72);
 
         person.group.traverse((object) => {
           if (object instanceof THREE.Mesh) object.geometry.dispose();
@@ -1394,6 +1386,7 @@ const loadCharacterModels = async () => {
         `QuaterniusResident${index + 1}`
       );
       resident.scale.multiplyScalar(appearance.scale);
+      normalizeCharacterModel(resident, appearance.targetHeight);
       const outfitTint = new THREE.Color(appearance.outfitTint);
       resident.traverse((object) => {
         if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
