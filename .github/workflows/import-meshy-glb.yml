@@ -47,5 +47,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check Python syntax
+        run: python -m py_compile scripts/import_meshy_glb.py
       - name: Download, validate and commit GLB
         run: python scripts/import_meshy_glb.py
