@@ -1,12 +1,18 @@
 export type Direction = 'up' | 'down' | 'left' | 'right';
+export type MapId = 'village' | 'royal-ruins';
 export type GameState = {
   x: number; z: number; hp: number; mp: number; memory: number;
-  chapterStage: number; dialogueOpen: boolean; savedAt?: number;
+  chapterStage: number; dialogueOpen: boolean; mapId: MapId; ruinSeals: number; savedAt?: number;
 };
 export const INITIAL_STATE: GameState = {
-  x: 0, z: 8, hp: 100, mp: 30, memory: 0, chapterStage: 0, dialogueOpen: false
+  x: 0, z: 8, hp: 100, mp: 30, memory: 0, chapterStage: 0, dialogueOpen: false,
+  mapId: 'village', ruinSeals: 0
 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+const MAP_BOUNDS: Record<MapId, { minX: number; maxX: number; minZ: number; maxZ: number }> = {
+  village: { minX: -22, maxX: 22, minZ: -30, maxZ: 20 },
+  'royal-ruins': { minX: 94, maxX: 118, minZ: -30, maxZ: 20 }
+};
 
 export function movePlayer(state: GameState, direction: Direction, seconds: number, speed = 5): GameState {
   if (state.dialogueOpen || seconds <= 0) return state;
@@ -15,7 +21,12 @@ export function movePlayer(state: GameState, direction: Direction, seconds: numb
     up: [0, -distance], down: [0, distance],
     left: [-distance, 0], right: [distance, 0]
   }[direction];
-  return { ...state, x: clamp(state.x + delta[0], -22, 22), z: clamp(state.z + delta[1], -30, 20) };
+  const bounds = MAP_BOUNDS[state.mapId] ?? MAP_BOUNDS.village;
+  return {
+    ...state,
+    x: clamp(state.x + delta[0], bounds.minX, bounds.maxX),
+    z: clamp(state.z + delta[1], bounds.minZ, bounds.maxZ)
+  };
 }
 export function damagePlayer(state: GameState, damage: number): GameState {
   return { ...state, hp: clamp(state.hp - Math.max(0, damage), 0, 100) };
@@ -33,6 +44,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
+const isMapId = (value: unknown): value is MapId => value === 'village' || value === 'royal-ruins';
 
 export function deserializeState(raw: string): GameState {
   let parsed: unknown;
@@ -53,15 +65,25 @@ export function deserializeState(raw: string): GameState {
   if (parsed.savedAt !== undefined && !isFiniteNumber(parsed.savedAt)) {
     throw new Error('Invalid save data');
   }
+  if (parsed.mapId !== undefined && !isMapId(parsed.mapId)) {
+    throw new Error('Invalid save data');
+  }
+  if (parsed.ruinSeals !== undefined && !isFiniteNumber(parsed.ruinSeals)) {
+    throw new Error('Invalid save data');
+  }
 
+  const mapId: MapId = parsed.mapId === undefined ? 'village' : parsed.mapId;
+  const bounds = MAP_BOUNDS[mapId];
   return {
-    x: clamp(parsed.x as number, -22, 22),
-    z: clamp(parsed.z as number, -30, 20),
+    x: clamp(parsed.x as number, bounds.minX, bounds.maxX),
+    z: clamp(parsed.z as number, bounds.minZ, bounds.maxZ),
     hp: clamp(parsed.hp as number, 0, 100),
     mp: clamp(parsed.mp as number, 0, 30),
     memory: clamp(Math.floor(parsed.memory as number), 0, 4),
-    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 8),
+    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 13),
     dialogueOpen: parsed.dialogueOpen === true,
+    mapId,
+    ruinSeals: clamp(Math.floor((parsed.ruinSeals as number | undefined) ?? 0), 0, 3),
     ...(parsed.savedAt === undefined ? {} : { savedAt: parsed.savedAt as number })
   };
 }
