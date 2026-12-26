@@ -1303,14 +1303,18 @@ const loadCharacterModels = async () => {
       });
       person.group.clear();
       person.group.add(resident);
-      attachRiggedAccessories(
-        resident,
-        appearance.isFemale ? femaleHair.scene : maleHair.scene,
-        appearance.hairStyles,
-        appearance.hairTint
-      );
-      if (appearance.headgear) {
-        attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
+      // Quaternius accessories use a different 65-bone skeleton. Keep them off
+      // the 28-bone Leon rig; its original head and hair are already included.
+      if (!useLeonPrototype) {
+        attachRiggedAccessories(
+          resident,
+          appearance.isFemale ? femaleHair.scene : maleHair.scene,
+          appearance.hairStyles,
+          appearance.hairTint
+        );
+        if (appearance.headgear) {
+          attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
+        }
       }
       const residentClips = useLeonPrototype ? leonVillagerAsset!.animations : animationAsset.animations;
       if (useLeonPrototype) leonVillagerAnimationModes = residentClips.map((clip) => clip.name);
