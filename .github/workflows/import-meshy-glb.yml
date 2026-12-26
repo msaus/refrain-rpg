@@ -1,6 +1,11 @@
 name: Import a Meshy GLB asset
 
 on:
+  push:
+    branches:
+      - 'feat/meshy-import-*'
+    paths:
+      - 'mesh-import-queue/*.json'
   workflow_dispatch:
     inputs:
       task_id:
@@ -31,23 +36,27 @@ jobs:
     timeout-minutes: 30
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-      MESHY_TASK_ID: ${{ inputs.task_id }}
-      OUTPUT_PATH: ${{ inputs.output_path }}
-      TARGET_BRANCH: ${{ inputs.target_branch }}
+      MESHY_TASK_ID: ${{ inputs.task_id || '' }}
+      OUTPUT_PATH: ${{ inputs.output_path || '' }}
+      TARGET_BRANCH: ${{ inputs.target_branch || github.ref_name }}
     steps:
       - name: Validate destination
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
-          [[ "$OUTPUT_PATH" != *".."* ]]
-          [[ "$OUTPUT_PATH" != *"//"* ]]
-          [[ "$MESHY_TASK_ID" =~ ^[A-Za-z0-9_-]{20,64}$ ]]
           [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
           [[ "$TARGET_BRANCH" != *".."* ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
+            [[ "$OUTPUT_PATH" != *".."* ]]
+            [[ "$OUTPUT_PATH" != *"//"* ]]
+            [[ "$MESHY_TASK_ID" =~ ^[A-Za-z0-9_-]{20,64}$ ]]
+          else
+            [[ "$GITHUB_REF_NAME" == feat/meshy-import-* ]]
+          fi
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.target_branch }}
+          ref: ${{ inputs.target_branch || github.ref_name }}
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
