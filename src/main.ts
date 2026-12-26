@@ -15,6 +15,7 @@ import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deseri
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { addVillageProps } from './game/village-props';
+import { addRoyalTownStreetProps } from './game/royal-town-props';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -927,6 +928,7 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
   addBox(x, 1.95, -0.15, 0.16, 1.35, 0.16, '#624b3b', royalTown);
 }
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
+addRoyalTownStreetProps(royalTown, (x, z, radius) => collisionCircles.push({ x, z, radius }));
 const gran = createPartyModel('gran');
 gran.position.set(18, 0, -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
