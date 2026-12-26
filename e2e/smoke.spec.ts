@@ -47,6 +47,38 @@ test('Leon source-rig village resident remains grounded and within the resident 
   expect(Math.abs(bounds!.rootY)).toBeLessThan(0.04);
 });
 
+test('controllable Leon loads the bundled GLB and activates its animation controller', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path === '/assets/characters/leon.glb') assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await expect.poll(() => assetResponses.get('/assets/characters/leon.glb'), { timeout: 30000 }).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heroUsesExternalGlb), { timeout: 30000 }).toBe(true);
+  const leon = await page.evaluate(() => window.__gameDebug!().characterAssets.find((character) => character.id === 'leon'));
+  expect(leon?.loaded).toBe(true);
+  expect(leon?.failed).toBe(false);
+  const bounds = await page.evaluate(() => window.__gameDebug!().heroBounds);
+  expect(bounds.height).toBeGreaterThan(2.1);
+  expect(bounds.height).toBeLessThan(2.8);
+  expect(bounds.minY).toBeGreaterThanOrEqual(-0.12);
+  expect(bounds.minY).toBeLessThan(0.12);
+});
+
+test('Leon source-rig village resident remains grounded and within the resident height budget', async ({ page }) => {
+  await startGame(page);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentLoaded), { timeout: 45000 }).toBe(true);
+  const bounds = await page.evaluate(() => window.__gameDebug!().leonResidentBounds);
+  expect(bounds).not.toBeNull();
+  expect(bounds!.height).toBeGreaterThan(1.2);
+  expect(bounds!.height).toBeLessThan(2.2);
+  expect(bounds!.minY).toBeGreaterThanOrEqual(-0.12);
+  expect(bounds!.minY).toBeLessThan(0.12);
+  expect(Math.abs(bounds!.rootY)).toBeLessThan(0.04);
+});
+
 test('opening scene advances when its next control is activated', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
