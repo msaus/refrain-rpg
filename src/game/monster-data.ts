@@ -122,7 +122,7 @@ export const MONSTER_CATALOG = {
   'cursed-armor': {
     id: 'cursed-armor', name: '呪われた鎧', era: 'medieval', rank: 'elite',
     stats: { hp: 176, attack: 22, defense: 21, magic: 8, speed: 7 },
-    element: 'dark', affinities: { light: 'weak', dark: 'resist', poison: 'immune' },
+    element: 'dark', affinities: { light: 'weak', dark: 'resist' },
     actions: [
       { id: 'heavy-cleave', name: '重斬撃', kind: 'attack', power: 1.35, element: 'none', description: '全身の重みを乗せて斬る。' },
       { id: 'curse-wave', name: '呪詛の波動', kind: 'status', power: 0.8, element: 'dark', statusEffect: 'fear', description: '呪いの波動で恐怖を与える。' }
