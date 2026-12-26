@@ -2461,7 +2461,9 @@ function updateHud() {
     59: '時環から騎士の世界へ戻る',
     60: '第8章クリア！ 王妃とセリアのペンダントのつながりが明らかになった'
   };
-  $('objective').textContent = state.mapId === 'queen-era'
+  $('objective').textContent = state.chapterStage >= 68
+    ? '第9章クリア！ セリアの記憶の真実が明らかになった'
+    : state.mapId === 'queen-era'
     ? queenObjectives[state.chapterStage] ?? '王宮の記録を調べる'
     : state.mapId === 'ultra-future'
       ? futureObjectives[state.chapterStage] ?? '軌道都市の記録を調べる'
