@@ -15,6 +15,7 @@ import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deseri
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { addVillageProps } from './game/village-props';
+import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -252,12 +253,14 @@ flatRoad.receiveShadow = true;
 
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 const houses: THREE.Group[] = [];
+const treeGroups: THREE.Group[] = [];
 function addTree(x: number, z: number, scale = 1) {
   collisionCircles.push({ x, z, radius: 0.9 * scale });
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
   scene.add(group);
+  treeGroups.push(group);
 
   const bark = new THREE.MeshStandardMaterial({ color: '#59402e', roughness: 0.96 });
   const barkLight = new THREE.MeshStandardMaterial({ color: '#79563a', roughness: 0.92 });
@@ -305,6 +308,7 @@ function addTree(x: number, z: number, scale = 1) {
     leaves.setColorAt(i, new THREE.Color(['#315b43', '#3e704e', '#4c8057', '#5b8b5c'][i % 4]));
   }
   group.add(roots, branches, leaves);
+  group.userData.fallbackLeaves = leaves;
   roots.castShadow = branches.castShadow = leaves.castShadow = true;
   roots.receiveShadow = branches.receiveShadow = leaves.receiveShadow = true;
 }
@@ -313,7 +317,54 @@ for (let i = 0; i < 42; i += 1) {
   const radius = 18 + (i % 6) * 1.4;
   addTree(Math.cos(angle) * radius, Math.sin(angle) * radius - 4, 0.82 + (i % 3) * 0.13);
 }
+
 [[-16, -15], [15, -13], [-18, 5], [18, 7], [-13, 18], [13, 19]].forEach(([x, z]) => addTree(x, z, 1.18));
+
+// Upgrade the procedural fallback with the authored Meshy assets when present.
+// Missing files leave the existing low-cost trees intact, so startup never depends on them.
+async function loadTreeEnvironmentAssets() {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const load = (path: string) => loader.loadAsync(path).then((gltf) => gltf.scene);
+  const [foliageResult, broadleafResult] = await Promise.allSettled([
+    load('/assets/environment/trees/foliage-cluster.glb'),
+    load('/assets/environment/trees/broadleaf.glb')
+  ]);
+
+  if (foliageResult.status === 'fulfilled') {
+    const foliageTemplate = foliageResult.value;
+    treeGroups.forEach((group, index) => {
+      const fallbackLeaves = group.userData.fallbackLeaves as THREE.Object3D | undefined;
+      if (!fallbackLeaves) return;
+      group.remove(fallbackLeaves);
+      const canopy = createFoliageCanopy(foliageTemplate, {
+        count: 9,
+        radius: 0.72,
+        baseHeight: 3.05,
+        verticalSpread: 1.15,
+        scale: 0.82,
+        seed: index * 0.71
+      });
+      group.add(canopy);
+      group.userData.fallbackLeaves = undefined;
+    });
+  }
+
+  if (broadleafResult.status === 'fulfilled') {
+    const broadleafTemplate = broadleafResult.value;
+    normalizeTreeModel(broadleafTemplate, 6.4);
+    // Six landmark trees use the complete authored tree; the rest retain instanced foliage.
+    treeGroups.slice(-6).forEach((group, index) => {
+      const authoredTree = broadleafTemplate.clone(true);
+      authoredTree.rotation.y = index * 0.83;
+      group.clear();
+      group.add(authoredTree);
+    });
+  }
+}
+void loadTreeEnvironmentAssets().catch((error) => {
+  console.warn('Optional environment tree assets could not be loaded; using procedural trees.', error);
+});
 
 function addHouse(x: number, z: number, wallColor: string, roofColor: string, rotation: number) {
   const house = new THREE.Group();
