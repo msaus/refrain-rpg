@@ -26,7 +26,7 @@ test('controllable Leon loads the bundled GLB and activates its animation contro
   await expect.poll(() => assetResponses.get('/assets/characters/leon.glb'), { timeout: 30000 }).toBe(200);
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().heroUsesExternalGlb), { timeout: 30000 }).toBe(true);
   const leon = await page.evaluate(() => window.__gameDebug!().characterAssets.find((character) => character.id === 'leon'));
-  expect(leon?.loaded).toBe(true);
+  expect(leon?.loaded, `Leon GLB load failed: ${leon?.error ?? 'no error recorded'}`).toBe(true);
   expect(leon?.failed).toBe(false);
   const bounds = await page.evaluate(() => window.__gameDebug!(true).heroBounds);
   if (!bounds) throw new Error('Controllable Leon bounds are unavailable');
