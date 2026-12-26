@@ -62,7 +62,7 @@ describe('save data', () => {
   });
   it('clamps finite values to supported gameplay bounds', () => {
     expect(deserializeState(JSON.stringify({ x: 99, z: -99, hp: 500, mp: -5, memory: 99, chapterStage: 99 })))
-      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 13 });
+      .toMatchObject({ x: 22, z: -30, hp: 100, mp: 0, memory: 4, chapterStage: 14 });
   });
 });
 describe('map-aware exploration state', () => {
