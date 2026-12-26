@@ -50,4 +50,4 @@ For automatic PR creation, enable **Settings → Actions → General → Workflo
 
 `config/meshy-assets.json` contains the two completed environment tasks: the broadleaf tree and a reusable foliage cluster generated on December 26, 2026.
 
-`config/meshy-party-assets.json` contains 43 output mappings for 37 unique completed task IDs: the six party characters' rig/run/idle/walk/attack/damage/victory assets and Gear. The 43 source GLBs already exist on `main`; the party workflow validates and reuses them without redownloading.
+`config/meshy-party-assets.json` contains 50 output mappings for 38 unique completed task IDs: the six party characters' rig/run/idle/walk/attack/damage/victory assets and Gear. The 43 source GLBs already exist on `main`; the party workflow validates and reuses them without redownloading.

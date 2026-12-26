@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
@@ -1216,6 +1217,12 @@ const villagers = [
 // use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
+characterLoader.setKTX2Loader(
+  new KTX2Loader()
+    .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
+    .setWorkerLimit(2)
+    .detectSupport(renderer)
+);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
@@ -1330,7 +1337,7 @@ const loadCharacterModels = async () => {
     // The original Quaternius residents remain the fallback if the optional
     // Leon source-rig preview cannot be fetched on a constrained mobile device.
     const leonAssets = await Promise.all([
-      characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb'),
+      characterLoader.loadAsync('/assets/characters/leon-villager.glb'),
       characterLoader.loadAsync('/assets/characters/source/leon/idle.glb'),
       characterLoader.loadAsync('/assets/characters/source/leon/walk.glb'),
       characterLoader.loadAsync('/assets/characters/source/leon/run.glb')

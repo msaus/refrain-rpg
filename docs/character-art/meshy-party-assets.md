@@ -11,3 +11,6 @@ Run **Actions → Import party character assets from Meshy (Remote MCP)** and ex
 5. Pushes the result to an asset-only branch and opens a PR.
 
 No model or animation generation task is started, and no API key or signed URL is written to the repository or logs. Missing-file downloads may count toward the Meshy plan's download allowance; already-present files are not downloaded again.
+
+
+The protagonist Leon now uses the already-completed rigging task `01a2b2e1-1cbd-7662-8ebd-f145d9814da8`, imported as `source/leon/protagonist-rig.glb`. The previous optimized protagonist model is preserved as `leon-villager.glb` and is reused by the first village resident. No new model generation is part of this swap.
