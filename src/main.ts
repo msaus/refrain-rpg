@@ -1243,9 +1243,32 @@ const loadCharacterModels = async () => {
 
     // Named story NPCs use the same authored rigged assets, not generated meshes.
     elder.clear();
-    elder.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1, 1, 1], 'VillageElder'));
+    const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
+    elder.add(elderModel);
+    // The village elder keeps a weathered, recognisable face: side-parted hair
+    // and a beard are reused from the existing rigged Quaternius accessory pack.
+    attachRiggedAccessories(elderModel, maleHair.scene, ['Hair_Man_SidePart', 'Beard_Stubble'], '#88705b');
+
     king.clear();
-    king.add(buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.12, 1.12], 'RoyalKing'));
+    const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing');
+    king.add(kingModel);
+    // Keep the royal silhouette distinct from the elder without generating a
+    // second humanoid: reuse the rigged circlet and add a small gold crown crest.
+    attachRiggedAccessories(kingModel, headgear.scene, ['Circlet'], '#d7b65f');
+    const royalCrown = new THREE.Group();
+    royalCrown.name = 'RoyalCrownCrest';
+    royalCrown.position.set(0, 2.43, 0.015);
+    const crownGold = material('#d7b65f', 0.34, 0.62);
+    const crownGem = material('#8b3e55', 0.28, 0.42);
+    addMesh(new THREE.TorusGeometry(0.19, 0.035, 6, 18), crownGold, 0, 0, 0, royalCrown);
+    for (let point = 0; point < 5; point += 1) {
+      const angle = (point / 5) * Math.PI * 2;
+      const spike = addMesh(new THREE.ConeGeometry(0.055, 0.2, 5), crownGold,
+        Math.cos(angle) * 0.17, 0.11, Math.sin(angle) * 0.17, royalCrown);
+      spike.rotation.z = -Math.cos(angle) * 0.16;
+    }
+    addMesh(new THREE.OctahedronGeometry(0.075), crownGem, 0, 0.015, 0.2, royalCrown);
+    king.add(royalCrown);
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
