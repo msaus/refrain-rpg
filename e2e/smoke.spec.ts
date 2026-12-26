@@ -123,11 +123,17 @@ test('first village resident uses the preserved Leon model and matching locomoti
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
-    if (path.startsWith('/assets/characters/source/leon/')) assetResponses.set(path, response.status());
+    if (path === '/assets/characters/leon-villager.glb' || path.startsWith('/assets/characters/source/leon/')) {
+      assetResponses.set(path, response.status());
+    }
   });
 
   await startGame(page);
-  for (const asset of ['villager-base', 'idle', 'walk', 'run']) {
+  await expect.poll(
+    () => assetResponses.get('/assets/characters/leon-villager.glb'),
+    { timeout: 45000 }
+  ).toBe(200);
+  for (const asset of ['idle', 'walk', 'run']) {
     await expect.poll(
       () => assetResponses.get(`/assets/characters/source/leon/${asset}.glb`),
       { timeout: 45000 }
@@ -203,7 +209,9 @@ test('mobile dialogue stays above the action controls', async ({ page }) => {
 
 test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
   const villagerBase = await request.get('/assets/characters/source/leon/villager-base.glb');
-  expect(villagerBase.status(), 'original Leon villager base should remain available').toBe(200);
+  expect(villagerBase.status(), 'original Leon source asset should remain available').toBe(200);
+  const preservedHero = await request.get('/assets/characters/leon-villager.glb');
+  expect(preservedHero.status(), 'previous protagonist model should remain available for villagers').toBe(200);
   const humanoids = ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'];
   const characters = [...humanoids, 'gear'];
   for (const id of characters) {

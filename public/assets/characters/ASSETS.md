@@ -29,6 +29,7 @@ The game-specific party models are imported from the project's existing Meshy ta
 - Each humanoid GLB contains Idle, Walk, Run, Attack, Damage and Victory clips.
 - Gear is a distinct non-humanoid crawler. Its static GLB is paired with procedural chassis motion in the runtime.
 - Final runtime assets are `leon.glb`, `seria.glb`, `rize.glb`, `gran.glb`, `asha.glb`, `zelevan.glb` and `gear.glb`.
+- `leon-villager.glb` preserves the previous protagonist model for village residents and other NPC reuse; the new protagonist rig is imported separately before `leon.glb` is rebuilt.
 - Downloaded source rigs and animation clips are retained under `source/{character}/`.
 - Task IDs, import steps and character design summaries and task IDs are recorded in `docs/character-art/meshy-party-assets.md`.
 

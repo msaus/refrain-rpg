@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "description": "Preserve original character rigs, import refined Mixamo rigs separately, and retain the original Leon rig as a villager base.",
+  "description": "Use the newly generated Leon rig as the protagonist and preserve the previous optimized Leon model as a reusable villager/NPC asset. Retain existing animation tasks and other character assets.",
   "assets": [
     {
       "task_id": "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
@@ -252,6 +252,11 @@
       "task_id": "01a2b20b-b60d-72df-8098-edce81beb632",
       "task_type": "rigging",
       "output_path": "public/assets/characters/source/zelevan/refined-rig.glb"
+    },
+    {
+      "task_id": "01a2b2e1-1cbd-7662-8ebd-f145d9814da8",
+      "task_type": "rigging",
+      "output_path": "public/assets/characters/source/leon/protagonist-rig.glb"
     }
   ]
 }
