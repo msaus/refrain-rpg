@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       task_id:
-        description: Existing Meshy task ID (completed textured GLB task)
+        description: Existing Meshy task ID (completed textured GLB task; Meshy task IDs are alphanumeric)
         required: true
         type: string
       output_path:
@@ -42,7 +42,7 @@ jobs:
           [[ "$OUTPUT_PATH" == public/assets/*.glb ]]
           [[ "$OUTPUT_PATH" != *".."* ]]
           [[ "$OUTPUT_PATH" != *"//"* ]]
-          [[ "$MESHY_TASK_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
+          [[ "$MESHY_TASK_ID" =~ ^[A-Za-z0-9_-]{20,64}$ ]]
           [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
           [[ "$TARGET_BRANCH" != *".."* ]]
       - uses: actions/checkout@v7
