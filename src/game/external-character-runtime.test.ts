@@ -66,6 +66,20 @@ describe('shared character model normalization', () => {
     expect(root.scale.x).toBeCloseTo(0.625);
   });
 
+
+  it('ignores meshes nested under a hidden fallback model', () => {
+    const actor = new THREE.Group();
+    const activeModel = new THREE.Group();
+    activeModel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial()));
+    const fallback = new THREE.Group();
+    fallback.visible = false;
+    fallback.add(new THREE.Mesh(new THREE.BoxGeometry(1, 8, 1), new THREE.MeshBasicMaterial()));
+    actor.add(activeModel, fallback);
+
+    const bounds = getStaticModelBounds(actor);
+    expect(bounds.getSize(new THREE.Vector3()).y).toBeCloseTo(2);
+  });
+
   it('rejects invalid target heights and models without measurable geometry', () => {
     const valid = new THREE.Group();
     valid.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
