@@ -9,7 +9,7 @@
 - [ ] Write tests first for map-aware movement bounds, old-save defaults, new-save roundtrip, and invalid map IDs.
 - [ ] Run the focused Vitest suite and verify the expected failure.
 - [ ] Add MapId and ruinSeals to GameState; default legacy saves to village and zero puzzle progress.
-- [ ] Extend chapterStage validation through stage 13.
+- [ ] Extend chapterStage validation through stage 14 (completion).
 - [ ] Run focused and full unit tests.
 - [ ] Commit the state migration.
 
