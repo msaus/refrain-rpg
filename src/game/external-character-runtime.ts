@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { normalizeCharacterModel } from './model-bounds';
+import { attachLeonSignatureEquipment } from './leon-signature-equipment';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -209,6 +210,9 @@ export async function loadCharacterIntoGroup(
     // Keep the gameplay actor as the movement root; normalize only the child GLB.
     model.scale.setScalar(1);
     normalizeCharacterModel(model, TARGET_HEIGHT[id]);
+    if (id === 'leon' && !attachLeonSignatureEquipment(model)) {
+      throw new Error('leon.glb is missing the Mixamo right shoulder or right hand bone');
+    }
   } catch (error) {
     disposeCharacter(model);
     throw error;
