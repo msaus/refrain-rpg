@@ -80,7 +80,7 @@ export function deserializeState(raw: string): GameState {
     hp: clamp(parsed.hp as number, 0, 100),
     mp: clamp(parsed.mp as number, 0, 30),
     memory: clamp(Math.floor(parsed.memory as number), 0, 4),
-    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 13),
+    chapterStage: clamp(Math.floor(parsed.chapterStage as number), 0, 14),
     dialogueOpen: parsed.dialogueOpen === true,
     mapId,
     ruinSeals: clamp(Math.floor((parsed.ruinSeals as number | undefined) ?? 0), 0, 3),
