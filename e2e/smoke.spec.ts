@@ -165,7 +165,7 @@ test('visible party members load their bundled character models and animation co
       characterAssets: Array<{ id: string; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>;
     };
     return debug.characterAssets
-      .filter((character) => visiblePartyIds.includes(character.id) && character.visible)
+      .filter((character) => ['leon', 'seria', 'rize', 'gran'].includes(character.id) && character.visible)
       .filter((character) => character.loaded).map((character) => character.id).sort();
   }), { timeout: 30000 }).toEqual(visiblePartyIds.sort());
 
