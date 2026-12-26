@@ -1,16 +1,12 @@
 name: Import Meshy GLB asset (Python)
 
 on:
-  pull_request:
-    branches:
-      - feat/import-tree-glb-assets
-    paths-ignore:
-      - "public/assets/**/*.glb"
   push:
     branches:
       - fix/meshy-api-glb-download
-    paths-ignore:
-      - "public/assets/**/*.glb"
+    paths:
+      - ".github/workflows/import-meshy-glb.yml"
+      - "scripts/import_meshy_glb.py"
   workflow_dispatch:
     inputs:
       task_id:
@@ -61,10 +57,23 @@ jobs:
         with:
           ref: ${{ inputs.target_branch || github.head_ref || 'fix/meshy-api-glb-download' }}
           fetch-depth: 0
+      - name: Check whether the asset is already imported
+        id: asset
+        shell: bash
+        run: |
+          if [[ -s "$OUTPUT_PATH" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Asset already exists; skipping duplicate import."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.asset.outputs.exists != 'true'
         with:
           python-version: "3.12"
       - name: Check Python syntax
+        if: steps.asset.outputs.exists != 'true'
         run: python -m py_compile scripts/import_meshy_glb.py
       - name: Fetch URL from Meshy API, download, validate and commit GLB
+        if: steps.asset.outputs.exists != 'true'
         run: python scripts/import_meshy_glb.py
