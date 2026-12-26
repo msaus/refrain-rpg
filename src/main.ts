@@ -14,6 +14,7 @@ import { VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
+import { addVillageProps } from './game/village-props';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -459,6 +460,7 @@ registerInterior(-10, -2, -0.12);
 registerInterior(10, -5, 0.18);
 registerInterior(-11, 9, 0.1);
 registerInterior(12, 10, -0.2);
+addVillageProps(scene, (x, z, radius) => collisionCircles.push({ x, z, radius }));
 let activeInterior: HouseInterior | null = null;
 function updateInterior() {
   if (activeInterior) {
