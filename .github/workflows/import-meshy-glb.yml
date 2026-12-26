@@ -61,8 +61,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check Python syntax
-        if: steps.asset.outputs.exists != 'true'
         run: python -m py_compile scripts/import_meshy_glb.py
-      - name: Fetch URL from Meshy API, download, validate and commit GLB
+      - name: Fetch, validate and verify or import Meshy GLB
         if: steps.asset.outputs.exists != 'true'
         run: python scripts/import_meshy_glb.py
