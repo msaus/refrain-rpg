@@ -14,7 +14,11 @@ describe('monster catalog', () => {
     expect(Object.keys(MONSTER_CATALOG).length).toBeGreaterThanOrEqual(10);
   });
 
-  it('reuses the existing Meshy crawler model without requiring a new generation', () => {\n    expect(getMonster('mechanical-crawler').modelPath).toBe('/assets/monsters/civilization/mechanical-crawler.glb');\n  });\n\n  it('keeps monster stats and drop chances within valid ranges', () => {
+  it('reuses the existing Meshy crawler model without requiring a new generation', () => {
+    expect(getMonster('mechanical-crawler').modelPath).toBe('/assets/monsters/civilization/mechanical-crawler.glb');
+  });
+
+  it('keeps monster stats and drop chances within valid ranges', () => {
     for (const monster of Object.values(MONSTER_CATALOG)) {
       expect(monster.stats.hp).toBeGreaterThan(0);
       expect(monster.stats.speed).toBeGreaterThanOrEqual(0);
