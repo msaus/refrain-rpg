@@ -1,0 +1,86 @@
+name: Reusable Meshy GLB import
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-meshy-asset.yml"
+      - "scripts/import_meshy_glb.py"
+      - "tests/test_meshy_glb_import.py"
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: Existing succeeded Meshy task ID (no generation is performed)
+        required: true
+        type: string
+      output_path:
+        description: Destination .glb path under public/assets/
+        required: true
+        type: string
+      target_branch:
+        description: Existing repository branch to receive the asset
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: meshy-glb-import-${{ github.event.inputs.target_branch || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Python syntax and importer unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile importer
+        run: python -m py_compile scripts/import_meshy_glb.py
+      - name: Run offline importer tests
+        run: python -m unittest discover -s tests -p "test_meshy_glb_import.py" -v
+
+  import:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    environment: meshy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      MESHY_TASK_ID: ${{ inputs.task_id }}
+      OUTPUT_PATH: ${{ inputs.output_path }}
+      TARGET_BRANCH: ${{ inputs.target_branch }}
+    steps:
+      - name: Validate credentials and destination branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$MESHY_API_KEY" ]] || { echo "Missing environment secret MESHY_API_KEY" >&2; exit 1; }
+          [[ "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
+          [[ "$TARGET_BRANCH" != *".."* ]]
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Download and validate existing Meshy task
+        run: python scripts/import_meshy_glb.py
+      - name: Commit and push new asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$OUTPUT_PATH"
+          if git diff --cached --quiet; then
+            echo "Asset already exists and matches the downloaded Meshy GLB; no commit needed."
+            exit 0
+          fi
+          git commit -m "Import Meshy GLB asset"
+          git push origin "HEAD:$TARGET_BRANCH"
