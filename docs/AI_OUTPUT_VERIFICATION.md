@@ -1,6 +1,6 @@
 # AI Output Verification Rules for refrain-rpg
 
-These rules apply to AI-assisted code, design decisions, implementation plans, reviews, test results, and progress reports for this repository. They are tool-neutral: they do not require Claude, Claude Code, or any specific AI assistant.
+These rules apply to AI-assisted code, design decisions, implementation plans, reviews, test results, and progress reports for this repository. They are tool-neutral and do not require any specific AI assistant.
 
 Project context: Three.js / TypeScript browser game, Vite build, Cloudflare Workers distribution, with iPhone Safari as the primary target and desktop Chromium as an additional target.
 
