@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createModularPartLibrary, createPartMesh } from './modular-parts';
 
 export interface VillagePropPlacement {
   readonly id: string;
@@ -26,12 +27,13 @@ export function addVillageProps(
   scene: THREE.Scene,
   registerCollision: (x: number, z: number, radius: number) => void
 ): void {
-  const wood = new THREE.MeshStandardMaterial({ color: '#79543a', roughness: 0.92 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: '#49372d', roughness: 0.96 });
+  const parts = createModularPartLibrary();
+  const wood = parts.wood;
+  const darkWood = parts.darkWood;
   const canvas = new THREE.MeshStandardMaterial({ color: '#c5a36e', roughness: 0.98 });
   const canvasAlt = new THREE.MeshStandardMaterial({ color: '#8d594c', roughness: 0.98 });
   const stone = new THREE.MeshStandardMaterial({ color: '#8c8778', roughness: 1 });
-  const metal = new THREE.MeshStandardMaterial({ color: '#b28b55', metalness: 0.35, roughness: 0.58 });
+  const metal = parts.metal;
   const flowers = ['#d98b91', '#e5c16f', '#a9c68b'].map(
     color => new THREE.MeshStandardMaterial({ color, roughness: 0.85 })
   );
@@ -40,6 +42,24 @@ export function addVillageProps(
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const addSharedPart = (
+    parent: THREE.Object3D,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    scaleX = 1,
+    scaleY = 1,
+    scaleZ = 1
+  ) => {
+    const mesh = createPartMesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(scaleX, scaleY, scaleZ);
     parent.add(mesh);
     return mesh;
   };
@@ -72,24 +92,24 @@ export function addVillageProps(
     } else if (placement.kind === 'barrel') {
       add(group, new THREE.CylinderGeometry(0.36, 0.42, 0.82, 12), wood, 0, 0.43, 0);
       for (const y of [0.18, 0.68]) {
-        const hoop = add(group, new THREE.TorusGeometry(0.37, 0.035, 6, 16), metal, 0, y, 0);
+        const hoop = addSharedPart(group, parts.metalHoop, metal, 0, y, 0);
         hoop.rotation.x = Math.PI / 2;
       }
       add(group, new THREE.CylinderGeometry(0.34, 0.34, 0.035, 12), darkWood, 0, 0.85, 0);
     } else if (placement.kind === 'crate') {
       add(group, new THREE.BoxGeometry(0.9, 0.82, 0.82), wood, 0, 0.42, 0);
       for (const y of [0.16, 0.42, 0.68]) {
-        add(group, new THREE.BoxGeometry(0.94, 0.07, 0.06), darkWood, 0, y, 0.43);
+        addSharedPart(group, parts.cratePanel, darkWood, 0, y, 0.43, 0.94, 0.875, 1);
       }
       const diagonal = add(group, new THREE.BoxGeometry(0.08, 0.94, 0.07), metal, 0, 0.42, 0.47);
       diagonal.rotation.z = -Math.PI / 4;
     } else if (placement.kind === 'bench') {
-      add(group, new THREE.BoxGeometry(1.75, 0.14, 0.48), wood, 0, 0.62, 0);
+      addSharedPart(group, parts.plank, wood, 0, 0.62, 0, 1.75, 1.1667, 2.1818);
       for (const x of [-0.68, 0.68]) {
         add(group, new THREE.BoxGeometry(0.13, 0.58, 0.42), darkWood, x, 0.31, 0);
         add(group, new THREE.BoxGeometry(0.13, 0.58, 0.12), darkWood, x, 0.87, -0.12);
       }
-      add(group, new THREE.BoxGeometry(1.75, 0.12, 0.12), darkWood, 0, 0.92, -0.12);
+      addSharedPart(group, parts.beam, darkWood, 0, 0.92, -0.12, 1.75, 0.75, 0.75);
     } else if (placement.kind === 'planter') {
       add(group, new THREE.CylinderGeometry(0.38, 0.3, 0.42, 10), stone, 0, 0.21, 0);
       add(group, new THREE.CylinderGeometry(0.32, 0.32, 0.06, 10), darkWood, 0, 0.43, 0);
