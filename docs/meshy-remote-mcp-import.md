@@ -32,7 +32,9 @@ It uses MCP Streamable HTTP with the current stateless protocol version, request
 
 The manifests intentionally control the mapping from each exact Meshy task ID to its repository destination. The workflow does not guess file paths from model prompts or import every task in the Meshy account.
 
-When imported files are new, the workflow creates an asset-only branch and opens a PR. It does not merge the PR.
+When imported files are new, the workflow creates an asset-only branch. It opens a PR automatically if the repository allows GitHub Actions to create pull requests. If that setting is disabled, it preserves the branch and publishes a compare link in the Actions summary. It never merges an asset PR automatically.
+
+For automatic PR creation, enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**.
 
 ## Idempotence and safety
 

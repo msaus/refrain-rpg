@@ -140,11 +140,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Import and optimize party character assets"
           git push origin "HEAD:$branch"
-          gh pr create \
-            --base "$BASE_BRANCH" \
-            --head "$branch" \
+          if gh pr create --base "$BASE_BRANCH" --head "$branch" \
             --title "Import and optimize party character assets" \
-            --body "Imports only missing GLBs from the existing Meshy task manifest through the official Remote MCP server, then combines, compresses and validates the party assets. No model or animation generation tasks are started."
+            --body "Imports only missing GLBs from the existing Meshy task manifest through the official Remote MCP server, then combines, compresses and validates the party assets. No model or animation generation tasks are started."; then
+            echo "Created party character asset review PR for branch `$branch`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            compare_url="https://github.com/${GITHUB_REPOSITORY}/compare/${BASE_BRANCH}...${branch}?expand=1"
+            echo "::warning::Character assets were imported and pushed, but GitHub blocked PR creation. Enable the repository Actions setting for creating pull requests, or use the compare link in the job summary."
+            echo "Character assets are safely committed to branch `$branch`; PR creation was blocked by repository Actions permissions." >> "$GITHUB_STEP_SUMMARY"
+            echo "$compare_url" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Report existing assets reused
         if: steps.mesh_import.outputs.imported_count == '0'
         run: echo "All 43 party source GLBs already exist and passed validation. No Meshy download, compression or asset PR was needed." >> "$GITHUB_STEP_SUMMARY"

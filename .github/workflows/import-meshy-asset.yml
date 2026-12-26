@@ -112,8 +112,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Import Meshy asset"
           git push origin "HEAD:$branch"
-          gh pr create \
-            --base "$BASE_BRANCH" \
-            --head "$branch" \
+          if gh pr create --base "$BASE_BRANCH" --head "$branch" \
             --title "Import Meshy asset" \
-            --body "Imports one existing completed Meshy task through the official Remote MCP server. No model generation is started. The GLB is validated before it is committed."
+            --body "Imports one existing completed Meshy task through the official Remote MCP server. No model generation is started. The GLB is validated before it is committed."; then
+            echo "Created asset review PR for branch `$branch`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            compare_url="https://github.com/${GITHUB_REPOSITORY}/compare/${BASE_BRANCH}...${branch}?expand=1"
+            echo "::warning::Asset imported and pushed, but GitHub blocked PR creation. Enable the repository Actions setting for creating pull requests, or use the compare link in the job summary."
+            echo "Asset is safely committed to branch `$branch`; PR creation was blocked by repository Actions permissions." >> "$GITHUB_STEP_SUMMARY"
+            echo "$compare_url" >> "$GITHUB_STEP_SUMMARY"
+          fi
