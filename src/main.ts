@@ -1141,13 +1141,18 @@ const buildDressedCharacter = (
   // The head and outfit packs share the same 65-bone Quaternius humanoid rig.
   // Rebind the head, eyes and brows to the outfit skeleton to make one animated character.
   const head = cloneSkinnedModel(headSource);
+  // Collect before reparenting: Object3D.traverse iterates the live children array,
+  // so moving children during traversal can invalidate its index in WebKit.
+  const headMeshes: THREE.SkinnedMesh[] = [];
   head.traverse((object) => {
-    if (!(object instanceof THREE.SkinnedMesh)) return;
+    if (object instanceof THREE.SkinnedMesh) headMeshes.push(object);
+  });
+  for (const object of headMeshes) {
     object.bind(bodySkeleton!, bodyBindMatrix);
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
-  });
+  }
   character.scale.set(...bodyScale);
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
@@ -1177,8 +1182,12 @@ const attachRiggedAccessories = (
   if (!skeleton) return;
   const selected = new Set(selectedNames);
   const accessories = cloneSkinnedModel(source);
+  // Do not reparent while traversing; WebKit can observe a shifted children array.
+  const selectedMeshes: THREE.SkinnedMesh[] = [];
   accessories.traverse((object) => {
-    if (!(object instanceof THREE.SkinnedMesh) || !selected.has(object.name)) return;
+    if (object instanceof THREE.SkinnedMesh && selected.has(object.name)) selectedMeshes.push(object);
+  });
+  for (const object of selectedMeshes) {
     object.bind(skeleton!, bindMatrix);
     object.material = Array.isArray(object.material)
       ? object.material.map((entry) => {
@@ -1190,7 +1199,7 @@ const attachRiggedAccessories = (
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
-  });
+  }
 };
 
 const loadCharacterModels = async () => {
