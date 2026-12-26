@@ -2311,8 +2311,13 @@ function animate() {
     const patrol = index === 7 || index === 0;
     const pace = patrol ? 1.15 : 0.34;
     const radius = patrol ? 0.82 : 0.28;
-    person.group.position.x = person.homeX + Math.sin(time * pace + person.phase) * radius;
-    person.group.position.z = person.homeZ + Math.cos(time * pace * 0.85 + person.phase) * radius * 0.78;
+    // Leon's patrol alternates between an easy walk and a brisk run instead of
+    // holding one constant speed; the guard keeps the steady patrol pace.
+    const patrolPhase = index === 0
+      ? time * 0.95 + Math.sin(time * 0.42) * 0.55
+      : time * pace;
+    person.group.position.x = person.homeX + Math.sin(patrolPhase + person.phase) * radius;
+    person.group.position.z = person.homeZ + Math.cos(patrolPhase * 0.85 + person.phase) * radius * 0.78;
     const idle = time * 0.72 + person.phase;
     person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
