@@ -2,6 +2,11 @@ name: Import party character assets from Meshy
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_existing_task_downloads:
+        description: Confirm downloading 43 existing GLB files (no generation credits; Meshy download quota may apply)
+        required: true
+        type: boolean
 
 permissions:
   contents: write
@@ -12,80 +17,95 @@ concurrency:
 
 jobs:
   import:
+    if: inputs.confirm_existing_task_downloads
+    environment: meshy
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      MESHY_CONFIG_DIR: ${{ github.workspace }}/.meshy-config
-      MESHY_KEYRING: file
-      MESHY_CLI_NO_BROWSER: "1"
+      MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      NODE_OPTIONS: --use-openssl-ca
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
       - uses: actions/setup-node@v7
         with:
           node-version: 24.22.1
           cache: npm
-      - name: Install official Meshy CLI
-        run: |
-          npm install --global meshy-cli@latest
-          meshy --version
-      - name: Authenticate Meshy account
-        run: |
-          echo "Meshy will print a one-time device code below."
-          echo "Open the verification URL, sign in to the Meshy account that owns these existing tasks, and approve access."
-          meshy auth login
-      - name: Download existing character rigs and animation clips
+      - name: Validate Meshy API credential
+        run: test -n "$MESHY_API_KEY"
+      - name: Download and verify existing Meshy character tasks
         shell: bash
         run: |
           set -euo pipefail
-          # Meshy CLI refuses to overwrite files that were not created by an
-          # earlier download of the same task. Download into a fresh runner
-          # temp directory, then copy into the checked-out repository.
-          staging="$(mktemp -d "${RUNNER_TEMP}/meshy-assets.XXXXXX")"
+          download_glb() {
+            local task_id="$1" field="$2" destination="$3"
+            MESHY_TASK_ID="$task_id" MESHY_ASSET_FIELD="$field" OUTPUT_PATH="$destination" \
+              python scripts/import_meshy_glb.py
+          }
           download_character() {
             local id="$1" rig="$2" idle="$3" walk="$4" attack="$5" damage="$6" victory="$7"
             local dir="public/assets/characters/source/$id"
-            local stage="$staging/$id"
-            mkdir -p "$dir" "$stage"
-            meshy download "$rig" -o "$stage/rig.glb"
-            meshy download "$rig" --asset basic_animations.running_glb_url -o "$stage/run.glb"
-            meshy download "$idle" -o "$stage/idle.glb"
-            meshy download "$walk" -o "$stage/walk.glb"
-            meshy download "$attack" -o "$stage/attack.glb"
-            meshy download "$damage" -o "$stage/damage.glb"
-            meshy download "$victory" -o "$stage/victory.glb"
-            for file in "$stage"/*.glb; do
-              test -s "$file"
-              test "$(head -c 4 "$file")" = "glTF"
-            done
-            cp -f "$stage"/*.glb "$dir/"
+            mkdir -p "$dir"
+            download_glb "$rig" rigged_character_glb_url "$dir/rig.glb"
+            download_glb "$rig" basic_animations.running_glb_url "$dir/run.glb"
+            download_glb "$idle" animation_glb_url "$dir/idle.glb"
+            download_glb "$walk" animation_glb_url "$dir/walk.glb"
+            download_glb "$attack" animation_glb_url "$dir/attack.glb"
+            download_glb "$damage" animation_glb_url "$dir/damage.glb"
+            download_glb "$victory" animation_glb_url "$dir/victory.glb"
           }
 
-          download_character leon             01a2ad38-621b-7798-a1c8-5b00a8bb4aa4             01a2ad39-9339-7455-b61c-9ed6dacf1dbe             01a2ad39-9957-72d7-bc0c-a91f4a02bb8e             01a2ad39-9f07-727b-96d4-249eaf6d2c0f             01a2ad39-a47f-73dc-a9de-5412877bf706             01a2ad39-a9bf-71c4-91e4-1d1280da9050
+          download_character leon \
+            01a2ad38-621b-7798-a1c8-5b00a8bb4aa4 \
+            01a2ad39-9339-7455-b61c-9ed6dacf1dbe \
+            01a2ad39-9957-72d7-bc0c-a91f4a02bb8e \
+            01a2ad39-9f07-727b-96d4-249eaf6d2c0f \
+            01a2ad39-a47f-73dc-a9de-5412877bf706 \
+            01a2ad39-a9bf-71c4-91e4-1d1280da9050
+          download_character seria \
+            01a2ad3c-a0aa-7281-8186-efbaa440034a \
+            01a2ad3d-0505-76d7-bc1a-b41aceeef068 \
+            01a2ad3d-0b6a-740d-b191-602b42c117ba \
+            01a2ad3d-120b-7745-94ef-935df4f1ac02 \
+            01a2ad3d-2251-74d3-bd44-04ae1355d03a \
+            01a2ad3d-293e-7727-88fb-651a85bc5702
+          download_character rize \
+            01a2ad3c-a7e6-7444-8508-d3b6411d8ef1 \
+            01a2ad3d-2df2-77a5-82bc-6c48b59a14c1 \
+            01a2ad3d-33b1-7441-af3b-f9c8ff81457f \
+            01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c \
+            01a2ad3d-3e75-7572-878e-c57fa4dd0919 \
+            01a2ad3d-4402-72a1-80f6-2abab0976d1f
+          download_character gran \
+            01a2ad3c-af07-773b-84b8-e6d9a9634299 \
+            01a2ad3d-49d7-716b-83b4-9d061fa69c20 \
+            01a2ad3d-4f4c-752a-9a8f-24f40d7f0663 \
+            01a2ad3d-8e5b-7129-ab68-abf3362110e0 \
+            01a2ad3d-9539-7673-b044-18e785986611 \
+            01a2ad3d-9b19-7500-9303-b8187ee39553
+          download_character asha \
+            01a2ad3c-b6b1-72e9-9116-44580f3ddafd \
+            01a2ad3d-a0db-773c-842d-fea94ade19ac \
+            01a2ad3d-a63b-7175-8ecc-fd860c18c0d5 \
+            01a2ad3d-aca3-778d-a823-60c70f363e4c \
+            01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0 \
+            01a2ad3d-bb72-77de-be91-382020ee2dc2
+          download_character zelevan \
+            01a2ad3c-be26-74a8-997d-d02ee75aff5b \
+            01a2ad3d-fca8-703c-821b-aac207106d02 \
+            01a2ad3e-035c-7467-ab9b-d4a0d4195453 \
+            01a2ad3e-3ea6-7344-a90c-93a885a3ef7d \
+            01a2ad3e-4562-70df-829c-029b98694cdd \
+            01a2ad3e-671b-7291-ace8-fe9fad5f8835
+          download_glb 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d model_urls.glb \
+            public/assets/characters/source/gear/gear.glb
 
-          download_character seria             01a2ad3c-a0aa-7281-8186-efbaa440034a             01a2ad3d-0505-76d7-bc1a-b41aceeef068             01a2ad3d-0b6a-740d-b191-602b42c117ba             01a2ad3d-120b-7745-94ef-935df4f1ac02             01a2ad3d-2251-74d3-bd44-04ae1355d03a             01a2ad3d-293e-7727-88fb-651a85bc5702
-
-          download_character rize             01a2ad3c-a7e6-7444-8508-d3b6411d8ef1             01a2ad3d-2df2-77a5-82bc-6c48b59a14c1             01a2ad3d-33b1-7441-af3b-f9c8ff81457f             01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c             01a2ad3d-3e75-7572-878e-c57fa4dd0919             01a2ad3d-4402-72a1-80f6-2abab0976d1f
-
-          download_character gran             01a2ad3c-af07-773b-84b8-e6d9a9634299             01a2ad3d-49d7-716b-83b4-9d061fa69c20             01a2ad3d-4f4c-752a-9a8f-24f40d7f0663             01a2ad3d-8e5b-7129-ab68-abf3362110e0             01a2ad3d-9539-7673-b044-18e785986611             01a2ad3d-9b19-7500-9303-b8187ee39553
-
-          download_character asha             01a2ad3c-b6b1-72e9-9116-44580f3ddafd             01a2ad3d-a0db-773c-842d-fea94ade19ac             01a2ad3d-a63b-7175-8ecc-fd860c18c0d5             01a2ad3d-aca3-778d-a823-60c70f363e4c             01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0             01a2ad3d-bb72-77de-be91-382020ee2dc2
-
-          download_character zelevan             01a2ad3c-be26-74a8-997d-d02ee75aff5b             01a2ad3d-fca8-703c-821b-aac207106d02             01a2ad3e-035c-7467-ab9b-d4a0d4195453             01a2ad3e-3ea6-7344-a90c-93a885a3ef7d             01a2ad3e-4562-70df-829c-029b98694cdd             01a2ad3e-671b-7291-ace8-fe9fad5f8835
-
-          mkdir -p public/assets/characters/source/gear "$staging/gear"
-          meshy download 01a2ad3b-d4b1-723b-bd9f-a308cd267e1d -o "$staging/gear/gear.glb"
-          test -s "$staging/gear/gear.glb"
-          test "$(head -c 4 "$staging/gear/gear.glb")" = "glTF"
-          cp -f "$staging/gear/gear.glb" public/assets/characters/source/gear/gear.glb
-
-          for file in public/assets/characters/source/*/*.glb; do
-            test -s "$file"
-            test "$(head -c 4 "$file")" = "glTF"
-            printf '%s: %s bytes\\n' "$file" "$(wc -c < "$file")"
-          done
       - name: Install project dependencies
         run: npm ci
       - name: Install Khronos KTX-Software CLI
@@ -99,7 +119,6 @@ jobs:
           asset_url="$(jq -r '[.assets[] | select(.name | test("Linux.*x86_64.*\\.(tar\\.bz2|tar\\.gz)$"; "i"))][0].browser_download_url // empty' "$release_json")"
           if [ -z "$asset_url" ]; then
             echo "Could not find the pinned KTX v4.4.2 Linux x86_64 archive." >&2
-            jq -r '.assets[].name' "$release_json" >&2
             exit 1
           fi
           archive="$RUNNER_TEMP/ktx-linux.tar"
@@ -110,26 +129,15 @@ jobs:
             *.tar.gz) tar -xzf "$archive" -C "$RUNNER_TEMP/ktx" ;;
           esac
           ktx_bin="$(find "$RUNNER_TEMP/ktx" -type f -name ktx -perm -u+x -print -quit)"
-          if [ -z "$ktx_bin" ]; then
-            echo "KTX archive did not contain an executable named ktx." >&2
-            find "$RUNNER_TEMP/ktx" -maxdepth 4 -type f -print >&2
-            exit 1
-          fi
+          test -n "$ktx_bin"
           ktx_dir="$(dirname "$ktx_bin")"
           lib_dir="$ktx_dir"
-          if [ -d "$lib_dir/../lib" ]; then
-            lib_dir="$lib_dir/../lib"
-          fi
-
-          # GitHub Actions applies GITHUB_PATH/GITHUB_ENV to subsequent steps
-          # only. Export both values here as this step also verifies the CLI.
+          if [ -d "$lib_dir/../lib" ]; then lib_dir="$lib_dir/../lib"; fi
           echo "$ktx_dir" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$lib_dir:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
           export PATH="$ktx_dir:$PATH"
           export LD_LIBRARY_PATH="$lib_dir:${LD_LIBRARY_PATH:-}"
-
           "$ktx_bin" --version || "$ktx_bin" --help
-
       - name: Combine and compress all six humanoid rigs
         run: |
           set -euo pipefail
@@ -147,6 +155,7 @@ jobs:
           npm run build
       - name: Commit and push finished character assets
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           ASSET_BRANCH="feat/party-character-assets-${GITHUB_RUN_ID}"
