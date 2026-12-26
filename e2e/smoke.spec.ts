@@ -85,7 +85,7 @@ test('all 17 party and story characters share valid height and ground placement'
   for (const [id, targetHeight] of Object.entries(expectedPartyHeights)) {
     const character = placements.find((entry) => entry.id === id);
     expect(character, `${id} should be included in the placement audit`).toBeDefined();
-    expect(Math.abs(character!.height - targetHeight), `${id} should match its configured height`).toBeLessThan(0.01);
+    expect(Math.abs((character!.normalizedHeight ?? Number.NaN) - targetHeight), `${id} should match its configured height`).toBeLessThan(0.01);
   }
 });
 
