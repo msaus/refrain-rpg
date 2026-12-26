@@ -45,6 +45,20 @@ test('villagers use the existing idle, walk and jog animation clips', async ({ p
     .toContain('Jog_Fwd_Loop');
 });
 
+test('the original Leon rig powers the first village resident', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path === '/assets/characters/villager-leon.glb') assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await expect.poll(() => assetResponses.get('/assets/characters/villager-leon.glb'), { timeout: 30000 }).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonVillagerModelLoaded), { timeout: 30000 }).toBe(true);
+  const clips = await page.evaluate(() => window.__gameDebug!().leonVillagerAnimationModes);
+  expect(clips).toEqual(expect.arrayContaining(['Idle', 'Walk', 'Run']));
+});
+
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
