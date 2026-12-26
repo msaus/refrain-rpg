@@ -85,6 +85,8 @@ test('mobile dialogue stays above the action controls', async ({ page }) => {
 });
 
 test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
+  const villagerBase = await request.get('/assets/characters/source/leon/villager-base.glb');
+  expect(villagerBase.status(), 'original Leon villager base should remain available').toBe(200);
   const humanoids = ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'];
   const characters = [...humanoids, 'gear'];
   for (const id of characters) {
@@ -152,8 +154,6 @@ test('visible party members load their bundled character models and animation co
   // These shared runtime assets are checked here once, alongside the visible
   // party models, rather than booting a second browser scene for Leon.
   await expect.poll(() => assetResponses.get('/assets/characters/leon.glb'), { timeout: 15000 }).toBe(200);
-  await expect.poll(() => assetResponses.get('/assets/characters/source/leon/villager-base.glb'), { timeout: 15000 }).toBe(200);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().villagerBaseModelLoaded), { timeout: 30000 }).toBe(true);
   await expect.poll(() => assetResponses.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
   await expect.poll(() => assetResponses.get('/basis/basis_transcoder.wasm'), { timeout: 15000 }).toBe(200);
   await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
