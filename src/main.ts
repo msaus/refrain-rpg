@@ -1571,7 +1571,8 @@ function updateHud() {
     '月 → 太陽 → 星の順に3つの封印を起動する',
     '王妃の封印守護者を倒す',
     '王妃の記録結晶を再生する',
-    '第2章クリア。入口の時環から王都へ戻る'
+    '第2章クリア。入口の時環から王都へ戻る',
+    '第2章クリア！ 次の時代へ進む準備が整った'
   ];
   $('objective').textContent = objectives[state.chapterStage] ?? '時代の記録を確認する';
   updateInteractLabel();
