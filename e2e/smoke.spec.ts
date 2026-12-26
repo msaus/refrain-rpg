@@ -68,6 +68,34 @@ test('the first village resident uses the preserved Leon rig and matching animat
     .toContain('Casual_Walk');
 });
 
+test('first village resident uses the preserved Leon model and matching locomotion clips', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/assets/characters/source/leon/')) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  for (const asset of ['villager-base', 'idle', 'walk', 'run']) {
+    await expect.poll(
+      () => assetResponses.get(`/assets/characters/source/leon/${asset}.glb`),
+      { timeout: 45000 }
+    ).toBe(200);
+  }
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().leonResidentLoaded),
+    { timeout: 45000 }
+  ).toBe(true);
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().leonResidentAnimationModes),
+    { timeout: 30000 }
+  ).toContain('Casual_Walk');
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().leonResidentAnimationModes),
+    { timeout: 30000 }
+  ).toContain('Running');
+});
+
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
