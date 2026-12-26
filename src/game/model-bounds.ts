@@ -12,6 +12,13 @@ export function getStaticModelBounds(root: THREE.Object3D): THREE.Box3 {
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || !object.visible) return;
+    // Object3D.visible is inherited by rendering; do not count descendants of
+    // a hidden fallback model when measuring the active GLB on its actor root.
+    let ancestor = object.parent;
+    while (ancestor && ancestor !== root) {
+      if (!ancestor.visible) return;
+      ancestor = ancestor.parent;
+    }
     const geometry = object.geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) return;
