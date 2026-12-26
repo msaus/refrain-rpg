@@ -48,17 +48,6 @@ test('Leon source-rig village resident remains grounded and within the resident 
 });
 
 
-test('Leon source-rig village resident remains grounded and within the resident height budget', async ({ page }) => {
-  await startGame(page);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentLoaded), { timeout: 45000 }).toBe(true);
-  const bounds = await page.evaluate(() => window.__gameDebug!().leonResidentBounds);
-  expect(bounds).not.toBeNull();
-  expect(bounds!.height).toBeGreaterThan(1.2);
-  expect(bounds!.height).toBeLessThan(2.2);
-  expect(bounds!.minY).toBeGreaterThanOrEqual(-0.12);
-  expect(bounds!.minY).toBeLessThan(0.12);
-  expect(Math.abs(bounds!.rootY)).toBeLessThan(0.04);
-});
 
 test('opening scene advances when its next control is activated', async ({ page }) => {
   await page.goto('/');
