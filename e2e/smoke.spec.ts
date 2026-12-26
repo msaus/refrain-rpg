@@ -84,18 +84,6 @@ test('mobile dialogue stays above the action controls', async ({ page }) => {
   }
 });
 
-test('bundled NPC GLB assets load without an R2 bucket', async ({ page }) => {
-  const failedAssets: string[] = [];
-  page.on('response', (response) => {
-    if (response.url().includes('/assets/characters/') && response.status() >= 400) {
-      failedAssets.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  await page.goto('/');
-  await page.waitForTimeout(1600);
-  expect(failedAssets).toEqual([]);
-});
-
 test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
   const humanoids = ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'];
   const characters = [...humanoids, 'gear'];
@@ -122,38 +110,23 @@ test('all seven optimized party GLBs serve their expected rigs and animation cli
   }
 });
 
-test('game loads the bundled Leon GLB and Basis transcoder at runtime', async ({ page }) => {
-  const observedAssets = new Map<string, number>();
-  const assetFailures: string[] = [];
-  page.on('response', (response) => {
-    const url = new URL(response.url());
-    const path = url.pathname;
-    if (
-      path.endsWith('/assets/characters/leon.glb')
-      || path.endsWith('/basis/basis_transcoder.js')
-      || path.endsWith('/basis/basis_transcoder.wasm')
-    ) {
-      observedAssets.set(path, response.status());
-      if (response.status() >= 400) assetFailures.push(`${response.status()} ${path}`);
-    }
-  });
-
-  await startGame(page);
-  // Asset loading can finish before startGame resolves; poll the recorded
-  // responses instead of registering waitForResponse after the event.
-  await expect.poll(() => observedAssets.get('/assets/characters/leon.glb'), { timeout: 15000 }).toBe(200);
-  await expect.poll(() => observedAssets.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
-  expect(assetFailures).toEqual([]);
-});
-
 test('visible party members load their bundled character models and animation controllers', async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
-    if (path.startsWith('/assets/characters/')) assetResponses.set(path, response.status());
+    if (
+      path.startsWith('/assets/characters/')
+      || path.endsWith('/basis/basis_transcoder.js')
+      || path.endsWith('/basis/basis_transcoder.wasm')
+    ) assetResponses.set(path, response.status());
   });
 
   await startGame(page);
+  // These shared runtime assets are checked here once, alongside the visible
+  // party models, rather than booting a second browser scene for Leon.
+  await expect.poll(() => assetResponses.get('/assets/characters/leon.glb'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => assetResponses.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => assetResponses.get('/basis/basis_transcoder.wasm'), { timeout: 15000 }).toBe(200);
   await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
     x: 0, z: 8, hp: 100, mp: 30, memory: 4, chapterStage: 5, dialogueOpen: false
   })));
