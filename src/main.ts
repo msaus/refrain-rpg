@@ -1453,6 +1453,7 @@ async function loadForestWolfModel() {
         const animationGltf = await loader.loadAsync(path);
         const clip = animationGltf.animations[0];
         if (clip) forestWolfActions[name] = forestWolfMixer.clipAction(clip);
+        disposeCharacter(animationGltf.scene);
       } catch (error) {
         console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
       }
