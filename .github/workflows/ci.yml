@@ -29,6 +29,11 @@ jobs:
           uname -a
           lsb_release -a
       - run: npm ci
+      - name: Report dependency vulnerabilities
+        if: always()
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node scripts/report-npm-audit.mjs "$RUNNER_TEMP/npm-audit.json"
       - name: TypeScript type check
         run: npm run typecheck
       - name: Unit tests
