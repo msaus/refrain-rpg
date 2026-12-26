@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+printf '\n[pre-commit] Running TypeScript, unit-test, and production-build checks...\n'
+npm run validate:precommit
