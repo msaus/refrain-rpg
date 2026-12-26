@@ -14,6 +14,7 @@ import urllib.request
 from pathlib import Path
 
 API_ROOT = "https://api.meshy.ai/openapi/v2/tasks/"
+LEGACY_API_ROOT = "https://api.meshy.ai/openapi/v1/"
 DEFAULT_MAX_BYTES = 256 * 1024 * 1024
 ALLOWED_HOST_SUFFIXES = (".meshy.ai", ".amazonaws.com", ".cloudfront.net")
 ALLOWED_HOSTS = {"assets.meshy.ai"}
@@ -56,32 +57,69 @@ def select_asset_url(task: dict, asset_field: str) -> str:
     path = ASSET_FIELD_PATHS.get(asset_field)
     if path is None:
         raise ValueError(f"Unsupported MESHY_ASSET_FIELD: {asset_field}")
-    value = task.get("output") or {}
+
+    # Meshy API v2 calls this object "output"; v1 calls it "result".
+    value = task.get("output") or task.get("result") or {}
     for key in path:
         value = value.get(key) if isinstance(value, dict) else None
     if not isinstance(value, str) or not value:
-        raise RuntimeError(f"Meshy task output does not contain {asset_field}.")
+        raise RuntimeError(f"Meshy task output/result does not contain {asset_field}.")
     validate_url(value)
     return value
+
+
+def legacy_endpoint_for_asset(asset_field: str) -> str | None:
+    if asset_field in ("rigged_character_glb_url", "basic_animations.running_glb_url",
+                       "basic_animations.walking_glb_url"):
+        return "rigging"
+    if asset_field == "animation_glb_url":
+        return "animations"
+    return None
+
+
+def fetch_task(task_url: str, api_key: str) -> dict:
+    request = urllib.request.Request(
+        task_url,
+        headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Meshy task lookup failed with HTTP {exc.code}.") from exc
 
 
 def get_glb_url(task_id: str, api_key: str, asset_field: str = "model_urls.glb") -> str:
     if not task_id or any(ch not in "0123456789abcdef-" for ch in task_id.lower()):
         raise ValueError("MESHY_TASK_ID is not a valid task identifier.")
-    request = urllib.request.Request(
-        API_ROOT + urllib.parse.quote(task_id, safe=""),
-        headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            task = json.load(response)
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Meshy task lookup failed with HTTP {exc.code}.") from exc
 
+    encoded_task_id = urllib.parse.quote(task_id, safe="")
+    task = fetch_task(API_ROOT + encoded_task_id, api_key)
     status = task.get("status")
     if status != "SUCCEEDED":
         raise RuntimeError(f"Meshy task is not ready (status: {status or 'unknown'}).")
-    return select_asset_url(task, asset_field)
+
+    try:
+        return select_asset_url(task, asset_field)
+    except RuntimeError as v2_error:
+        legacy_endpoint = legacy_endpoint_for_asset(asset_field)
+        if legacy_endpoint is None:
+            raise
+
+        # Existing tasks created through the legacy API use /openapi/v1/
+        # and expose their signed file URLs under "result", not "output".
+        try:
+            legacy_task = fetch_task(
+                LEGACY_API_ROOT + legacy_endpoint + "/" + encoded_task_id,
+                api_key,
+            )
+        except RuntimeError:
+            raise v2_error
+        if legacy_task.get("status") != "SUCCEEDED":
+            raise RuntimeError(
+                f"Meshy task is not ready (status: {legacy_task.get('status') or 'unknown'})."
+            )
+        return select_asset_url(legacy_task, asset_field)
 
 
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
