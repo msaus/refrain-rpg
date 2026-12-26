@@ -52,9 +52,10 @@ describe('monster catalog', () => {
     expect(calculateMonsterDamage(5, 20, 1, 1)).toBe(1);
   });
 
-  it('does not expose mutable internal action cycles', () => {
+  it('does not mutate action cycles while selecting actions', () => {
     const wolf = getMonster('forest-wolf');
-    expect(Object.isFrozen(wolf)).toBe(false);
+    selectMonsterAction(wolf, 2);
+    selectMonsterAction(wolf, 3);
     expect(wolf.ai.actionCycle).toEqual(['bite', 'pounce', 'bite', 'howl']);
   });
 });
