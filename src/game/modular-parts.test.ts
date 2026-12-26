@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createModularPartLibrary, createPartMesh } from './modular-parts';
+import { createMaterialVariant, createModularPartLibrary, createPartMesh } from './modular-parts';
 
 describe('modular part library', () => {
   it('creates reusable structural geometries with stable dimensions', () => {
@@ -19,6 +19,14 @@ describe('modular part library', () => {
     expect(first.timberPost).toBe(first.timberPost);
     expect(first.wood).toBe(first.wood);
     expect(first.timberPost).not.toBe(second.timberPost);
+  });
+
+  it('creates color variants without mutating the shared base material', () => {
+    const parts = createModularPartLibrary();
+    const variant = createMaterialVariant(parts.wood, '#cc8844');
+    expect(variant).not.toBe(parts.wood);
+    expect(variant.color.getHexString()).toBe('cc8844');
+    expect(parts.wood.color.getHexString()).toBe('79543a');
   });
 
   it('creates independent meshes that share the supplied geometry and material', () => {
