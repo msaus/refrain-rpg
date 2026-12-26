@@ -89,8 +89,8 @@ describe('map-aware exploration state', () => {
     expect(() => deserializeState(JSON.stringify(invalid))).toThrow('Invalid save data');
   });
 
-  it('supports Chapter 2 stages through 13', () => {
-    const save = JSON.stringify({ ...INITIAL_STATE, chapterStage: 13 });
-    expect(deserializeState(save).chapterStage).toBe(13);
+  it('supports Chapter 2 stages through 14', () => {
+    const save = JSON.stringify({ ...INITIAL_STATE, chapterStage: 14 });
+    expect(deserializeState(save).chapterStage).toBe(14);
   });
 });
