@@ -43,7 +43,29 @@ def validate_url(url: str) -> None:
         raise ValueError("Credentials embedded in the URL are not accepted.")
 
 
-def get_glb_url(task_id: str, api_key: str) -> str:
+ASSET_FIELD_PATHS = {
+    "model_urls.glb": ("model_urls", "glb"),
+    "rigged_character_glb_url": ("rigged_character_glb_url",),
+    "animation_glb_url": ("animation_glb_url",),
+    "basic_animations.running_glb_url": ("basic_animations", "running_glb_url"),
+    "basic_animations.walking_glb_url": ("basic_animations", "walking_glb_url"),
+}
+
+
+def select_asset_url(task: dict, asset_field: str) -> str:
+    path = ASSET_FIELD_PATHS.get(asset_field)
+    if path is None:
+        raise ValueError(f"Unsupported MESHY_ASSET_FIELD: {asset_field}")
+    value = task.get("output") or {}
+    for key in path:
+        value = value.get(key) if isinstance(value, dict) else None
+    if not isinstance(value, str) or not value:
+        raise RuntimeError(f"Meshy task output does not contain {asset_field}.")
+    validate_url(value)
+    return value
+
+
+def get_glb_url(task_id: str, api_key: str, asset_field: str = "model_urls.glb") -> str:
     if not task_id or any(ch not in "0123456789abcdef-" for ch in task_id.lower()):
         raise ValueError("MESHY_TASK_ID is not a valid task identifier.")
     request = urllib.request.Request(
@@ -59,11 +81,7 @@ def get_glb_url(task_id: str, api_key: str) -> str:
     status = task.get("status")
     if status != "SUCCEEDED":
         raise RuntimeError(f"Meshy task is not ready (status: {status or 'unknown'}).")
-    url = ((task.get("output") or {}).get("model_urls") or {}).get("glb")
-    if not isinstance(url, str) or not url:
-        raise RuntimeError("Meshy returned no output.model_urls.glb for this task.")
-    validate_url(url)
-    return url
+    return select_asset_url(task, asset_field)
 
 
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -144,7 +162,7 @@ def import_asset(task_id: str, api_key: str, output: Path, max_bytes: int) -> bo
     os.close(fd)
     temporary = Path(temporary_name)
     try:
-        url = get_glb_url(task_id, api_key)
+        url = get_glb_url(task_id, api_key, os.environ.get("MESHY_ASSET_FIELD", "model_urls.glb"))
         download(url, temporary, max_bytes)
         validate_glb(temporary)
         if output.exists():
