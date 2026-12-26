@@ -19,3 +19,7 @@ These rules are mandatory when writing code for Three.js / browser-based 3D game
 - Calculate movement and animation using `delta time` with an upper clamp, for example `Math.min(delta, 0.05)`.
 - Handle resize and cap `pixelRatio` with `Math.min(window.devicePixelRatio, 2)`. Keep shadow maps and other rendering costs appropriate for mobile devices; avoid excessively large settings.
 - Separate controls from rendering and design for both keyboard input and touch / virtual joystick support.
+
+## AI output verification
+
+Before accepting AI-generated code, technical judgments, test results, or progress reports, follow [docs/AI_OUTPUT_VERIFICATION.md](docs/AI_OUTPUT_VERIFICATION.md). This supplements these Three.js, asset, visual, and mobile rules; it does not override them.
