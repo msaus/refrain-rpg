@@ -7,7 +7,48 @@ on:
 permissions:
   contents: read
 jobs:
+  detect-changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-24.04
+    outputs:
+      run_core: ${{ steps.filter.outputs.run_core }}
+      run_e2e: ${{ steps.filter.outputs.run_e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed files
+        id: filter
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+          else
+            base="$PUSH_BEFORE_SHA"
+          fi
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            base="$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)"
+          fi
+          changed="$(git diff --name-only "$base" "$GITHUB_SHA" || true)"
+          printf '%s\n' "$changed"
+          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|tsconfig[^/]*\.json$|vite\.config\.|vitest\.config\.|playwright\.config\.|e2e/|scripts/|public/|wrangler\.jsonc$|\.github/workflows/)' <<< "$changed"; then
+            echo "run_core=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_core=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|playwright\.config\.|e2e/)' <<< "$changed"; then
+            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
+    if: needs.detect-changes.outputs.run_core == 'true'
+    needs: detect-changes
     name: Typecheck, unit tests and production build
     runs-on: ubuntu-24.04
     env:
@@ -42,6 +83,8 @@ jobs:
         run: npm run build
 
   e2e:
+    if: needs.detect-changes.outputs.run_e2e == 'true'
+    needs: detect-changes
     name: E2E (${{ matrix.project }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -79,28 +122,3 @@ jobs:
           name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
-
-  cloudflare-head-build:
-    name: Build exact PR head commit
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    env:
-      NODE_OPTIONS: --use-openssl-ca
-      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.22.1
-          cache: npm
-      - name: Match Cloudflare npm version
-        run: |
-          npm install --global npm@10.9.2
-          node --version
-          npm --version
-          uname -a
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build

@@ -1512,6 +1512,9 @@ function advanceOpening() {
       { speaker: 'セリア', text: 'うん、私は大丈夫。空気も景色も、私たちの時代とはまるで違うね。' },
       { speaker: 'レオン', text: '遠くに街が見える。まずは人を探して、ここがどこなのか確かめよう。' }
     ]);
+    // On a fresh start, show the complete authored cast before normal play.
+    // Closing the gallery restores the opening scene and its story visibility.
+    openCharacterGallery();
     updateHud();
   }, 900);
 }
