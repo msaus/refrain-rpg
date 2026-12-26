@@ -59,6 +59,11 @@ test('all 17 party and story characters share valid height and ground placement'
   await page.evaluate(async () => {
     await window.__gameDebug!().requestAllPartyAssets();
   });
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!(true).characterPlacements
+      .filter(({ id }) => id.startsWith('villager:') || id === 'elder' || id === 'king')
+      .every(({ loaded }) => loaded)
+  ), { timeout: 45000 }).toBe(true);
 
   const placements = await page.evaluate(() => window.__gameDebug!(true).characterPlacements);
   expect(placements).toHaveLength(17);
