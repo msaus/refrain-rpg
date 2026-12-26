@@ -1220,7 +1220,10 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('hair-female')),
         characterLoader.loadAsync(npcAsset('headgear-male')),
         characterLoader.loadAsync(npcAsset('animation-source')),
-        characterLoader.loadAsync(npcAsset('villager-leon'))
+        characterLoader.loadAsync(npcAsset('villager-leon')).catch((error: unknown) => {
+          console.warn('Leon villager prototype could not be loaded; retaining the Quaternius resident.', error);
+          return null;
+        })
       ]);
     };
     const loadedAssets = await loadNpcAssets();
@@ -1247,9 +1250,9 @@ const loadCharacterModels = async () => {
         : (appearance.isFemale ? femalePeasant.scene : malePeasant.scene);
       // Prototype the original Leon rig on one resident first. The remaining
       // residents keep their existing Quaternius wardrobe until this rig is proven.
-      const useLeonPrototype = index === 0;
+      const useLeonPrototype = index === 0 && Boolean(leonVillagerAsset);
       const resident = useLeonPrototype
-        ? cloneSkinnedModel(leonVillagerAsset.scene)
+        ? cloneSkinnedModel(leonVillagerAsset!.scene)
         : buildDressedCharacter(
             headSource,
             outfitSource,
@@ -1309,7 +1312,7 @@ const loadCharacterModels = async () => {
       if (appearance.headgear) {
         attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
       }
-      const residentClips = useLeonPrototype ? leonVillagerAsset.animations : animationAsset.animations;
+      const residentClips = useLeonPrototype ? leonVillagerAsset!.animations : animationAsset.animations;
       if (useLeonPrototype) leonVillagerAnimationModes = residentClips.map((clip) => clip.name);
       const idleClip = residentClips.find((clip) => /idle/i.test(clip.name));
       if (idleClip) {
