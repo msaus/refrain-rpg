@@ -53,6 +53,22 @@ ASSET_FIELD_PATHS = {
 }
 
 
+def describe_task_shape(task: dict) -> str:
+    """Describe response keys without logging signed URLs or other values."""
+    def keys(value: object) -> str:
+        if isinstance(value, dict):
+            return ",".join(sorted(str(key) for key in value.keys())) or "(empty)"
+        return f"({type(value).__name__})"
+
+    output = task.get("output")
+    result = task.get("result")
+    return (
+        f"top-level keys=[{keys(task)}]; "
+        f"output keys=[{keys(output)}]; "
+        f"result keys=[{keys(result)}]"
+    )
+
+
 def select_asset_url(task: dict, asset_field: str) -> str:
     path = ASSET_FIELD_PATHS.get(asset_field)
     if path is None:
@@ -63,7 +79,10 @@ def select_asset_url(task: dict, asset_field: str) -> str:
     for key in path:
         value = value.get(key) if isinstance(value, dict) else None
     if not isinstance(value, str) or not value:
-        raise RuntimeError(f"Meshy task output/result does not contain {asset_field}.")
+        raise RuntimeError(
+            f"Meshy task output/result does not contain {asset_field}; "
+            f"response shape: {describe_task_shape(task)}"
+        )
     validate_url(value)
     return value
 
