@@ -1,6 +1,11 @@
 name: Import Meshy GLB asset (Python)
 
 on:
+  push:
+    branches:
+      - fix/meshy-api-glb-download
+    paths-ignore:
+      - "public/assets/**/*.glb"
   workflow_dispatch:
     inputs:
       task_id:
@@ -32,6 +37,7 @@ jobs:
     timeout-minutes: 15
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      MESHY_SIGNED_DOWNLOAD_URL: ${{ secrets.MESHY_SIGNED_DOWNLOAD_URL }}
       MESHY_TASK_ID: ${{ inputs.task_id }}
       TARGET_BRANCH: ${{ inputs.target_branch }}
       OUTPUT_PATH: ${{ inputs.output_path }}
