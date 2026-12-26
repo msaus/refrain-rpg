@@ -11,6 +11,14 @@ on:
       - "tests/test_meshy_glb_import.py"
       - "config/meshy-assets.json"
       - "config/meshy-party-assets.json"
+  # Run the curated environment import after this workflow/manifest is merged
+  # to main. This avoids requiring a manual Actions dispatch for the initial
+  # import while keeping all asset changes in a separate reviewable PR.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-meshy-assets.yml"
+      - "config/meshy-assets.json"
   workflow_dispatch:
     inputs:
       manifest_path:
@@ -46,20 +54,20 @@ jobs:
           python -c 'from pathlib import Path; from scripts.import_meshy_glb import load_manifest; print("Party assets:", len(load_manifest(Path("config/meshy-party-assets.json"))))'
 
   import:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     needs: validate
     runs-on: ubuntu-24.04
     environment: meshy
     timeout-minutes: 30
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-      MANIFEST_PATH: ${{ inputs.manifest_path }}
-      BASE_BRANCH: ${{ inputs.base_branch }}
+      MANIFEST_PATH: ${{ inputs.manifest_path || 'config/meshy-assets.json' }}
+      BASE_BRANCH: ${{ inputs.base_branch || 'main' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.base_branch }}
+          ref: ${{ inputs.base_branch || 'main' }}
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
