@@ -1,6 +1,11 @@
 name: Import a Meshy GLB asset
 
 on:
+  push:
+    branches:
+      - fix/meshy-api-glb-download
+    paths:
+      - .github/workflows/import-meshy-glb.yml
   workflow_dispatch:
     inputs:
       task_id:
@@ -21,7 +26,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: import-meshy-glb-${{ inputs.target_branch }}
+  group: import-meshy-glb-${{ inputs.target_branch || 'fix/meshy-api-glb-download' }}
   cancel-in-progress: false
 
 jobs:
@@ -31,9 +36,9 @@ jobs:
     timeout-minutes: 30
     env:
       MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
-      MESHY_TASK_ID: ${{ inputs.task_id }}
-      OUTPUT_PATH: ${{ inputs.output_path }}
-      TARGET_BRANCH: ${{ inputs.target_branch }}
+      MESHY_TASK_ID: ${{ inputs.task_id || '01a2b131-d54c-730e-a8bb-3acb8a2800c8' }}
+      OUTPUT_PATH: ${{ inputs.output_path || 'public/assets/environment/trees/broadleaf.glb' }}
+      TARGET_BRANCH: ${{ inputs.target_branch || 'fix/meshy-api-glb-download' }}
     steps:
       - name: Validate destination
         shell: bash
