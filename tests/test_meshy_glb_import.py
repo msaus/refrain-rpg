@@ -3,8 +3,10 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from io import BytesIO
+from unittest.mock import patch
 
-from scripts.import_meshy_glb import select_asset_url, validate_glb, validate_output_path, validate_url
+from scripts.import_meshy_glb import (get_glb_url, legacy_endpoint_for_asset, select_asset_url, validate_glb, validate_output_path, validate_url)
 
 
 def make_glb(document=None, binary=b""):
@@ -90,6 +92,38 @@ class MeshyGlbValidationTests(unittest.TestCase):
             select_asset_url({"output": {}}, "model_urls.obj")
         with self.assertRaisesRegex(RuntimeError, "does not contain"):
             select_asset_url({"output": {}}, "rigged_character_glb_url")
+
+
+    def test_selects_legacy_v1_rigging_result(self):
+        task = {"result": {"rigged_character_glb_url": "https://assets.meshy.ai/rig.glb"}}
+        self.assertEqual(select_asset_url(task, "rigged_character_glb_url"), "https://assets.meshy.ai/rig.glb")
+
+    def test_selects_legacy_v1_animation_result(self):
+        task = {"result": {"animation_glb_url": "https://assets.meshy.ai/idle.glb"}}
+        self.assertEqual(select_asset_url(task, "animation_glb_url"), "https://assets.meshy.ai/idle.glb")
+
+    def test_selects_legacy_v1_nested_running_animation(self):
+        task = {"result": {"basic_animations": {"running_glb_url": "https://assets.meshy.ai/run.glb"}}}
+        self.assertEqual(select_asset_url(task, "basic_animations.running_glb_url"), "https://assets.meshy.ai/run.glb")
+
+    def test_maps_legacy_task_types_to_their_v1_routes(self):
+        self.assertEqual(legacy_endpoint_for_asset("rigged_character_glb_url"), "rigging")
+        self.assertEqual(legacy_endpoint_for_asset("basic_animations.running_glb_url"), "rigging")
+        self.assertEqual(legacy_endpoint_for_asset("animation_glb_url"), "animations")
+        self.assertIsNone(legacy_endpoint_for_asset("model_urls.glb"))
+
+    def test_falls_back_to_v1_route_when_v2_task_has_no_asset_field(self):
+        v2_response = BytesIO(json.dumps({"status": "SUCCEEDED", "output": {}}).encode())
+        v1_response = BytesIO(json.dumps({
+            "status": "SUCCEEDED",
+            "result": {"rigged_character_glb_url": "https://assets.meshy.ai/legacy-rig.glb"}
+        }).encode())
+        with patch("scripts.import_meshy_glb.urllib.request.urlopen", side_effect=[v2_response, v1_response]) as mocked:
+            url = get_glb_url("01a2ad38-621b-7798-a1c8-5b00a8bb4aa4", "test-key", "rigged_character_glb_url")
+        self.assertEqual(url, "https://assets.meshy.ai/legacy-rig.glb")
+        self.assertEqual(mocked.call_count, 2)
+        self.assertIn("/openapi/v2/tasks/", mocked.call_args_list[0].args[0].full_url)
+        self.assertIn("/openapi/v1/rigging/", mocked.call_args_list[1].args[0].full_url)
 
     def test_accepts_only_glb_paths_under_public_assets(self):
         self.assertEqual(

@@ -19,7 +19,7 @@ These checks do not require Meshy credentials or consume Meshy downloads.
 4. Select an existing feature branch. Avoid importing directly into `main`; use a feature branch and review its PR.
 5. Run the workflow.
 
-The repository's GitHub Actions environment named `meshy` must contain `MESHY_API_KEY`. The importer requests the task's GLB URL from the Meshy v2 task API, accepts only HTTPS URLs on approved Meshy/CDN hosts, follows only similarly allowlisted redirects, limits the download size, and validates the GLB 2.0 header and chunks. The asset selector supports standard model GLBs, rigged-character GLBs, animation-task GLBs, and the rigging task's basic walking/running GLBs.
+The repository's GitHub Actions environment named `meshy` must contain `MESHY_API_KEY`. The importer requests the task's GLB URL from the Meshy v2 task API, accepts only HTTPS URLs on approved Meshy/CDN hosts, follows only similarly allowlisted redirects, limits the download size, and validates the GLB 2.0 header and chunks. The asset selector supports standard model GLBs, rigged-character GLBs, animation-task GLBs, and the rigging task's basic walking/running GLBs. For existing tasks created with API v1, it also reads the legacy `result` object and falls back to the documented v1 rigging/animation task routes when the v2 response does not contain the requested field.
 
 If the destination already exists, the workflow downloads and validates the new file, then compares SHA-256 hashes. An identical file is treated as success without a redundant commit. A different existing file is preserved and the run fails rather than overwriting it.
 
