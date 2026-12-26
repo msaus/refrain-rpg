@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.import_meshy_glb import validate_glb, validate_output_path, validate_url
+from scripts.import_meshy_glb import select_asset_url, validate_glb, validate_output_path, validate_url
 
 
 def make_glb(document=None, binary=b""):
@@ -67,6 +67,29 @@ class MeshyGlbValidationTests(unittest.TestCase):
         for url in ("http://assets.meshy.ai/a.glb", "https://example.com/a.glb"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 validate_url(url)
+
+
+    def test_selects_standard_model_glb_url(self):
+        task = {"output": {"model_urls": {"glb": "https://assets.meshy.ai/model.glb"}}}
+        self.assertEqual(select_asset_url(task, "model_urls.glb"), "https://assets.meshy.ai/model.glb")
+
+    def test_selects_rigged_character_glb_url(self):
+        task = {"output": {"rigged_character_glb_url": "https://assets.meshy.ai/rig.glb"}}
+        self.assertEqual(select_asset_url(task, "rigged_character_glb_url"), "https://assets.meshy.ai/rig.glb")
+
+    def test_selects_animation_clip_url(self):
+        task = {"output": {"animation_glb_url": "https://assets.meshy.ai/attack.glb"}}
+        self.assertEqual(select_asset_url(task, "animation_glb_url"), "https://assets.meshy.ai/attack.glb")
+
+    def test_selects_running_animation_from_rigging_task(self):
+        task = {"output": {"basic_animations": {"running_glb_url": "https://assets.meshy.ai/run.glb"}}}
+        self.assertEqual(select_asset_url(task, "basic_animations.running_glb_url"), "https://assets.meshy.ai/run.glb")
+
+    def test_rejects_missing_or_unsupported_asset_field(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            select_asset_url({"output": {}}, "model_urls.obj")
+        with self.assertRaisesRegex(RuntimeError, "does not contain"):
+            select_asset_url({"output": {}}, "rigged_character_glb_url")
 
     def test_accepts_only_glb_paths_under_public_assets(self):
         self.assertEqual(
