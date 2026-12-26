@@ -15,6 +15,7 @@ import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direc
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { resolvePartyBattleTurn } from './game/battle-system';
+import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
@@ -1363,6 +1364,7 @@ let enemyHp = 80;
 let enemyMaxHp = 80;
 let battlePurpose: 'forest' | 'party-trial' = 'forest';
 let battleTurn = 0;
+const forestWolfData = getMonster('forest-wolf');
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
 let enemyLunge = 0;
@@ -1393,17 +1395,90 @@ function spawnHitEffect() {
 const forestBeast = new THREE.Group();
 forestBeast.position.set(-9, 0, -13);
 scene.add(forestBeast);
+const forestBeastFallback = new THREE.Group();
+forestBeast.add(forestBeastFallback);
+const forestWolfContainer = new THREE.Group();
+forestBeast.add(forestWolfContainer);
+let forestWolfMixer: THREE.AnimationMixer | null = null;
+let forestWolfModelLoaded = false;
+const forestWolfActions: Partial<Record<'idle' | 'alert' | 'attack' | 'death', THREE.AnimationAction>> = {};
+function syncForestEnemyVisual() {
+  const useWolf = battlePurpose === 'forest' && forestWolfModelLoaded;
+  forestWolfContainer.visible = useWolf;
+  forestBeastFallback.visible = !useWolf;
+}
+function playForestWolfAnimation(name: 'idle' | 'alert' | 'attack' | 'death') {
+  const action = forestWolfActions[name];
+  if (!action || !forestWolfMixer) return;
+  forestWolfMixer.stopAllAction();
+  action.reset();
+  action.enabled = true;
+  action.setLoop(name === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce, name === 'idle' ? Infinity : 1);
+  action.clampWhenFinished = name !== 'idle';
+  action.fadeIn(0.12).play();
+}
+async function loadForestWolfModel() {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  try {
+    const gltf = await loader.loadAsync(forestWolfData.modelPath ?? '/assets/monsters/forest/forest-wolf.glb');
+    const model = gltf.scene;
+    model.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const scale = 2.8 / Math.max(size.x, size.y, size.z, 0.001);
+    model.scale.setScalar(scale);
+    bounds.setFromObject(model);
+    const center = bounds.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -bounds.min.y, -center.z);
+    forestWolfContainer.add(model);
+    forestWolfMixer = new THREE.AnimationMixer(model);
+    forestWolfModelLoaded = true;
+    syncForestEnemyVisual();
+
+    const animationEntries = [
+      ['idle', forestWolfData.animationPaths?.idle],
+      ['alert', forestWolfData.animationPaths?.alert],
+      ['attack', forestWolfData.animationPaths?.attack],
+      ['death', forestWolfData.animationPaths?.death]
+    ] as const;
+    await Promise.all(animationEntries.map(async ([name, path]) => {
+      if (!path || !forestWolfMixer) return;
+      try {
+        const animationGltf = await loader.loadAsync(path);
+        const clip = animationGltf.animations[0];
+        if (clip) forestWolfActions[name] = forestWolfMixer.clipAction(clip);
+      } catch (error) {
+        console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
+      }
+    }));
+    forestWolfMixer.addEventListener('finished', (event) => {
+      if (event.action === forestWolfActions.alert || event.action === forestWolfActions.attack) {
+        playForestWolfAnimation('idle');
+      }
+    });
+    playForestWolfAnimation(forestBattle && battlePurpose === 'forest' ? 'alert' : 'idle');
+  } catch (error) {
+    console.warn('Forest wolf model could not be loaded; using the procedural fallback.', error);
+  }
+}
+void loadForestWolfModel();
 const beastHide = new THREE.MeshStandardMaterial({ color: '#263d3a', roughness: 0.82, metalness: 0.04 });
 const beastFur = new THREE.MeshStandardMaterial({ color: '#40594d', roughness: 0.94 });
 const beastBone = new THREE.MeshStandardMaterial({ color: '#b9c7ad', roughness: 0.48 });
 const beastGlow = new THREE.MeshStandardMaterial({ color: '#9cf5d2', emissive: '#35d8a2', emissiveIntensity: 2.1, roughness: 0.2 });
-const beastBody = addMesh(new THREE.SphereGeometry(0.9, 32, 24), beastHide, 0, 1.25, 0, forestBeast);
+const beastBody = addMesh(new THREE.SphereGeometry(0.9, 32, 24), beastHide, 0, 1.25, 0, forestBeastFallback);
 beastBody.scale.set(1.25, 0.78, 1.68);
-const beastChest = addMesh(new THREE.SphereGeometry(0.72, 24, 18), beastFur, 0, 1.35, 0.86, forestBeast);
+const beastChest = addMesh(new THREE.SphereGeometry(0.72, 24, 18), beastFur, 0, 1.35, 0.86, forestBeastFallback);
 beastChest.scale.set(0.94, 1.05, 0.78);
 const beastHead = new THREE.Group();
 beastHead.position.set(0, 1.78, 1.28);
-forestBeast.add(beastHead);
+forestBeastFallback.add(beastHead);
 const skull = addMesh(new THREE.SphereGeometry(0.56, 28, 20), beastHide, 0, 0, 0.22, beastHead);
 skull.scale.set(0.9, 0.88, 1.15);
 const muzzle = addMesh(new THREE.SphereGeometry(0.32, 20, 16), beastFur, 0, -0.16, 0.67, beastHead);
@@ -1420,7 +1495,7 @@ for (const side of [-1, 1]) {
   // Layered mane plates run from the crown down the spine.
   for (let i = 0; i < 4; i += 1) {
     const mane = addMesh(new THREE.ConeGeometry(0.2, 0.62, 7), beastFur,
-      side * (0.42 - i * 0.035), 1.8 - i * 0.13, 0.68 - i * 0.48, forestBeast);
+      side * (0.42 - i * 0.035), 1.8 - i * 0.13, 0.68 - i * 0.48, forestBeastFallback);
     mane.rotation.z = side * -0.38;
   }
 }
@@ -1429,21 +1504,22 @@ for (const side of [-1, 1]) {
   for (const frontLeg of [true, false]) {
     const z = frontLeg ? 0.92 : -1.05;
     const leg = addMesh(new THREE.CapsuleGeometry(0.19, 0.62, 8, 14), beastHide,
-      side * 0.68, 0.58, z, forestBeast);
+      side * 0.68, 0.58, z, forestBeastFallback);
     leg.rotation.x = frontLeg ? -0.08 : 0.12;
     const paw = addMesh(new THREE.SphereGeometry(0.25, 16, 12), beastFur,
-      side * 0.68, 0.17, z + (frontLeg ? 0.12 : -0.12), forestBeast);
+      side * 0.68, 0.17, z + (frontLeg ? 0.12 : -0.12), forestBeastFallback);
     paw.scale.set(1.05, 0.55, 1.35);
     for (let claw = 0; claw < 3; claw += 1) {
       addMesh(new THREE.ConeGeometry(0.045, 0.18, 7), beastBone,
-        side * 0.68 + (claw - 1) * 0.12, 0.09, z + (frontLeg ? 0.32 : 0.08), forestBeast);
+        side * 0.68 + (claw - 1) * 0.12, 0.09, z + (frontLeg ? 0.32 : 0.08), forestBeastFallback);
     }
   }
 }
-const tail = addMesh(new THREE.CapsuleGeometry(0.12, 0.9, 8, 12), beastFur, 0, 1.25, -1.65, forestBeast);
+const tail = addMesh(new THREE.CapsuleGeometry(0.12, 0.9, 8, 12), beastFur, 0, 1.25, -1.65, forestBeastFallback);
 tail.rotation.x = -0.8;
-addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeast);
+addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, forestBeastFallback);
 forestBeast.visible = false;
+syncForestEnemyVisual();
 
 const ruinMarker = makeMarker(9, -19, '#a9a0ff');
 const portal = new THREE.Group();
@@ -1651,8 +1727,10 @@ function interact() {
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
     forestBattle = true;
     battlePurpose = 'forest';
+    syncForestEnemyVisual();
+    playForestWolfAnimation('alert');
     battleTurn = 0;
-    enemyMaxHp = 80;
+    enemyMaxHp = forestWolfData.stats.hp;
     enemyHp = enemyMaxHp;
     forestBeast.position.copy(forestPosition);
     forestBeast.visible = true;
@@ -1698,6 +1776,7 @@ function interact() {
   } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
     forestBattle = true;
     battlePurpose = 'party-trial';
+    syncForestEnemyVisual();
     battleTurn = 0;
     enemyMaxHp = 150;
     enemyHp = enemyMaxHp;
@@ -1808,7 +1887,12 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
 function finishBattle() {
   if (enemyHp > 0) return false;
   forestBattle = false;
-  forestBeast.visible = false;
+  if (battlePurpose === 'forest' && forestWolfModelLoaded) {
+    playForestWolfAnimation('death');
+    window.setTimeout(() => { if (!forestBattle) forestBeast.visible = false; }, 1400);
+  } else {
+    forestBeast.visible = false;
+  }
   $('battle-action').hidden = true;
   $('seria-skill').hidden = true;
   $('gran-skill').hidden = true;
@@ -1852,6 +1936,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   if (result.victory && finishBattle()) return;
 
   if (result.enemyDamage > 0) {
+    if (battlePurpose === 'forest') playForestWolfAnimation('attack');
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
     enemyLungeOrigin = forestBeast.position.clone();
@@ -2024,6 +2109,7 @@ function animate() {
     hero.position.y = 0;
   }
   residentMixers.forEach((mixer) => mixer.update(delta));
+  forestWolfMixer?.update(delta);
   updateInteractLabel();
   updateInterior();
   // One reusable locomotion component drives every visible party member.
@@ -2175,6 +2261,11 @@ window.addEventListener('pagehide', (event) => {
     mixer.uncacheRoot(mixer.getRoot());
   });
   for (const [, actor] of partyAssetActors) disposeCharacter(actor);
+  if (forestWolfMixer) {
+    forestWolfMixer.stopAllAction();
+    forestWolfMixer.uncacheRoot(forestWolfMixer.getRoot());
+  }
+  disposeCharacter(forestWolfContainer);
   for (const person of villagers) disposeCharacter(person.group);
   disposeCharacter(elder);
   disposeCharacter(king);
