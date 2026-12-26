@@ -2142,7 +2142,7 @@ function animate() {
     const dz = person.group.position.z - animator.lastPosition.z;
     const speed = delta > 0 ? Math.hypot(dx, dz) / delta : 0;
     animator.lastPosition.copy(person.group.position);
-    const next = speed > 0.16
+    const next = speed > 0.035
       ? (speed > 0.85 && animator.run ? animator.run : animator.walk ?? animator.idle)
       : animator.idle;
     if (next !== animator.active) {
@@ -2217,9 +2217,13 @@ function animate() {
     marker.crystal.position.y = 1.65 + Math.sin(time * 2 + index) * 0.16;
     marker.ring.rotation.z += delta * 0.3;
   });
-  villagers.forEach((person) => {
-    person.group.position.x = person.homeX + Math.sin(time * 0.34 + person.phase) * 0.28;
-    person.group.position.z = person.homeZ + Math.cos(time * 0.29 + person.phase) * 0.22;
+  villagers.forEach((person, index) => {
+    // The guard patrols a wider loop; other residents take short, unhurried steps.
+    const patrol = index === 7;
+    const pace = patrol ? 1.15 : 0.34;
+    const radius = patrol ? 0.82 : 0.28;
+    person.group.position.x = person.homeX + Math.sin(time * pace + person.phase) * radius;
+    person.group.position.z = person.homeZ + Math.cos(time * pace * 0.85 + person.phase) * radius * 0.78;
     const idle = time * 0.72 + person.phase;
     person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
