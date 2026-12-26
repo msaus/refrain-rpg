@@ -33,8 +33,8 @@ window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
   const heroBounds = includeBounds ? new THREE.Box3().setFromObject(heroModel ?? hero) : null;
   const heroSize = heroBounds?.getSize(new THREE.Vector3());
-  const leonResident = includeBounds ? villagers[0]?.group : undefined;
-  const leonResidentModel = leonResident?.getObjectByName('LeonVillagerBase');
+  const leonResident = villagers[0]?.group;
+  const leonResidentModel = includeBounds ? leonResident?.getObjectByName('LeonVillagerBase') : undefined;
   const leonBounds = leonResidentModel ? new THREE.Box3().setFromObject(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
   return {
