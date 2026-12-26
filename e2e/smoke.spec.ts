@@ -201,3 +201,58 @@ test('mobile camera zoom controls remain visible and functional', async ({ page 
   await zoomOut.click();
   await expect(readout).toHaveText('100%');
 });
+
+test('Chapter 1 time ring enters the Queen\'s underground ruins', async ({ page }) => {
+  await startGame(page);
+  await page.evaluate(() => {
+    localStorage.setItem('refrain-ch1', JSON.stringify({
+      x: 0, z: -29, hp: 100, mp: 30, memory: 4, chapterStage: 8,
+      dialogueOpen: false, mapId: 'village', ruinSeals: 0
+    }));
+  });
+  await page.locator('#load').click();
+  await page.locator('#interact').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('royal-ruins');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(9);
+  await expect(page.locator('#objective')).toContainText('王妃の地下遺跡');
+});
+test('Chapter 2 seal sequence opens the guardian chamber and reveals the Queen’s recording', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+  const interactFromSave = async (save: Record<string, unknown>) => {
+    // Dialogue overlays the command controls; dismiss every line before using the load action.
+    for (let index = 0; index < 8 && await page.locator('#dialogue').isVisible(); index += 1) {
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
+    }
+    await page.evaluate((value) => localStorage.setItem('refrain-ch1', JSON.stringify(value)), save);
+    await page.locator('#load').click();
+    await page.locator('#interact').click();
+  };
+  const base = { x: 106, z: -7, hp: 100, mp: 30, memory: 4, dialogueOpen: false, mapId: 'royal-ruins' };
+
+  await interactFromSave({ ...base, chapterStage: 9, ruinSeals: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(10);
+
+  await interactFromSave({ ...base, x: 100, z: -15, chapterStage: 10, ruinSeals: 0 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().ruinSeals)).toBe(1);
+  await interactFromSave({ ...base, x: 106, z: -19, chapterStage: 10, ruinSeals: 1 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().ruinSeals)).toBe(2);
+  await interactFromSave({ ...base, x: 112, z: -15, chapterStage: 10, ruinSeals: 2 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(11);
+
+  await interactFromSave({ ...base, x: 106, z: -24, chapterStage: 11, ruinSeals: 3 });
+  await expect(page.locator('#enemy-status')).toBeVisible();
+  await expect(page.locator('#enemy-name')).toHaveText('王妃の封印守護者');
+  for (let index = 0; index < 2; index += 1) await page.evaluate(() => document.querySelector<HTMLButtonElement>('#dialogue-next')?.click());
+  await page.locator('#combo-skill').click();
+  await page.locator('#combo-skill').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(12);
+
+  await interactFromSave({ ...base, x: 106, z: -27.2, chapterStage: 12, ruinSeals: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().chapterStage)).toBe(13);
+  await expect(page.locator('#dialogue')).toBeVisible();
+
+  await interactFromSave({ ...base, x: 106, z: 1.5, chapterStage: 13, ruinSeals: 3 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().mapId)).toBe('village');
+  await expect(page.locator('#objective')).toContainText('第2章クリア');
+});
