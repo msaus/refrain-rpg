@@ -108,18 +108,29 @@ def get_glb_url(task_id: str, api_key: str, asset_field: str = "model_urls.glb")
 
         # Existing tasks created through the legacy API use /openapi/v1/
         # and expose their signed file URLs under "result", not "output".
+        legacy_url = LEGACY_API_ROOT + legacy_endpoint + "/" + encoded_task_id
         try:
-            legacy_task = fetch_task(
-                LEGACY_API_ROOT + legacy_endpoint + "/" + encoded_task_id,
-                api_key,
-            )
-        except RuntimeError:
-            raise v2_error
+            legacy_task = fetch_task(legacy_url, api_key)
+        except RuntimeError as legacy_error:
+            # Preserve both failures: hiding the legacy HTTP/status error made
+            # it impossible to distinguish an API-key, route, or task issue.
+            raise RuntimeError(
+                f"Meshy v2 response is missing {asset_field}; "
+                f"legacy {legacy_endpoint} lookup also failed: {legacy_error}"
+            ) from legacy_error
         if legacy_task.get("status") != "SUCCEEDED":
             raise RuntimeError(
-                f"Meshy task is not ready (status: {legacy_task.get('status') or 'unknown'})."
+                f"Meshy v2 response is missing {asset_field}; "
+                f"legacy {legacy_endpoint} task status is "
+                f"{legacy_task.get('status') or 'unknown'}."
             )
-        return select_asset_url(legacy_task, asset_field)
+        try:
+            return select_asset_url(legacy_task, asset_field)
+        except RuntimeError as legacy_error:
+            raise RuntimeError(
+                f"Meshy v2 response is missing {asset_field}; "
+                f"legacy {legacy_endpoint} response is also missing it: {legacy_error}"
+            ) from legacy_error
 
 
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
