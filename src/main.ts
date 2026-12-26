@@ -19,7 +19,7 @@ import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
-import { getStaticModelBounds } from './game/model-bounds';
+import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -29,17 +29,64 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }> } } }
+function getTerrainHeightAt(worldX: number, worldZ: number): number {
+  // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
+  const terrainZ = -worldZ;
+  const broad = Math.sin(worldX * 0.105 + Math.cos(terrainZ * 0.08)) * 0.11
+    + Math.cos(terrainZ * 0.13 - worldX * 0.04) * 0.07;
+  const detail = Math.sin(worldX * 0.48 + terrainZ * 0.31)
+    * Math.cos(terrainZ * 0.39 - worldX * 0.22) * 0.025;
+  return -0.13 + broad + detail;
+}
+
 window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
-  const heroBounds = includeBounds ? getStaticModelBounds(heroModel ?? hero) : null;
+  const heroBounds = includeBounds ? getCharacterModelBounds(heroModel ?? hero) : null;
   const heroSize = heroBounds?.getSize(new THREE.Vector3());
   const leonResident = villagers[0]?.group;
   const leonResidentModel = includeBounds
     ? leonResident?.getObjectByName('LeonVillagerBase')?.getObjectByProperty('isSkinnedMesh', true)
     : undefined;
-  const leonBounds = leonResidentModel ? getStaticModelBounds(leonResidentModel) : null;
+  const leonBounds = leonResidentModel ? getCharacterModelBounds(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
+  const characterPlacements = includeBounds ? [
+    ...partyAssetActors.map(([id, actor]) => ({
+      id,
+      actor,
+      loaded: Boolean(actor.userData.animator || actor.userData.glbModel)
+    })),
+    ...villagers.map((person, index) => ({
+      id: `villager:${VILLAGER_APPEARANCES[index]?.id ?? index}`,
+      actor: person.group,
+      loaded: Boolean(
+        person.group.getObjectByName('LeonVillagerBase')
+        || person.group.getObjectByName(`QuaterniusResident${index + 1}`)
+      )
+    })),
+    { id: 'elder', actor: elder, loaded: elder.children.length > 0 },
+    { id: 'king', actor: king, loaded: king.children.length > 0 }
+  ].map(({ id, actor, loaded }) => {
+    const bounds = getCharacterModelBounds(actor);
+    const size = bounds.getSize(new THREE.Vector3());
+    let normalizedHeight: number | null = null;
+    actor.traverse((object) => {
+      const value = object.userData.characterNormalizedHeight;
+      if (typeof value === 'number' && Number.isFinite(value)) normalizedHeight = value;
+    });
+    const groundY = id === 'king' ? 0.36 : getTerrainHeightAt(actor.position.x, actor.position.z);
+    return {
+      id,
+      loaded,
+      visible: actor.visible,
+      rootY: actor.position.y,
+      minY: bounds.min.y,
+      height: size.y,
+      normalizedHeight,
+      groundY,
+      groundGap: bounds.min.y - groundY
+    };
+  }) : [];
   return {
     ...state,
     inputKeys: [...keys],
@@ -65,10 +112,14 @@ window.__gameDebug = (includeBounds = false) => {
     leonResidentAnimationModes: residentAnimators.filter(({ id }) => id === 'leon-villager').map(({ active }) => active.getClip().name),
     heroFallbackDesign: String(hero.userData.design ?? hero.userData.characterId ?? 'unknown'),
     heroUsesExternalGlb: Boolean(hero.userData.glbModel),
-    heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y } : null,
+    heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y, groundGap: heroBounds.min.y - (activeInterior ? 0 : getTerrainHeightAt(hero.position.x, hero.position.z)) } : null,
     leonResidentBounds: leonBounds && leonSize
       ? { minY: leonBounds.min.y, height: leonSize.y, rootY: leonResident!.position.y }
-      : null
+      : null,
+    requestAllPartyAssets: async () => {
+      for (const [, actor] of partyAssetActors) await ensurePartyAsset(actor);
+    },
+    characterPlacements
   };
 };
 
@@ -970,10 +1021,10 @@ function makeCharacter(coat: string, hairColor: string, kind: 'hero' | 'elder' |
   return group;
 }
 const hero = createPartyModel('leon');
-hero.position.set(state.x, 0, state.z);
+hero.position.set(state.x, activeInterior ? 0 : getTerrainHeightAt(state.x, state.z), state.z);
 scene.add(hero);
 const seria = createPartyModel('seria');
-seria.position.set(state.x + 1.25, 0, state.z + 1.15);
+seria.position.set(state.x + 1.25, activeInterior ? 0 : getTerrainHeightAt(state.x + 1.25, state.z + 1.15), state.z + 1.15);
 seria.visible = false;
 scene.add(seria);
 
@@ -981,22 +1032,22 @@ scene.add(seria);
 // The previous remote KayKit GLB silently replaced this model after loading,
 // which made the designed character appear unchanged and depended on third-party CORS.
 const elder = makeCharacter('#9c805d', '#e2d0a9', 'elder');
-elder.position.set(4, 0, -1);
+elder.position.set(4, getTerrainHeightAt(4, -1), -1);
 scene.add(elder);
 const gear = createPartyModel('gear');
-gear.position.set(34, 0, -34);
+gear.position.set(34, getTerrainHeightAt(34, -34), -34);
 gear.visible = false;
 scene.add(gear);
 const asha = createPartyModel('asha');
-asha.position.set(-34, 0, -34);
+asha.position.set(-34, getTerrainHeightAt(-34, -34), -34);
 asha.visible = false;
 scene.add(asha);
 const zelevan = createPartyModel('zelevan');
-zelevan.position.set(0, 0, -48);
+zelevan.position.set(0, getTerrainHeightAt(0, -48), -48);
 zelevan.visible = false;
 scene.add(zelevan);
 const rize = createPartyModel('rize');
-rize.position.set(-1, 0, -26);
+rize.position.set(-1, getTerrainHeightAt(-1, -26), -26);
 rize.visible = false;
 scene.add(rize);
 
@@ -1015,7 +1066,7 @@ for (const side of [-1, 1]) {
 }
 addBox(0, 4.1, -2.05, 7.9, 0.32, 0.42, '#6c4850', kingCourt);
 const king = makeCharacter('#68404c', '#d8bd91', 'elder', 6);
-king.position.set(14, 0, -21.3);
+king.position.set(14, 0.36, -21.3);
 king.rotation.y = Math.PI;
 scene.add(king);
 addMesh(new THREE.ConeGeometry(0.34, 0.38, 5), material('#d7b65f', 0.34, 0.62), 0, 2.42, 0, king);
@@ -1038,7 +1089,7 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
 addRoyalTownStreetProps(royalTown, (x, z, radius) => collisionCircles.push({ x, z, radius }));
 const gran = createPartyModel('gran');
-gran.position.set(18, 0, -12.2);
+gran.position.set(18, getTerrainHeightAt(18, -12.2), -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
 scene.add(gran);
 const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> = [
@@ -1046,28 +1097,38 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
 const partyAssetLoading = new Set<THREE.Group>();
+const partyAssetLoads = new Map<THREE.Group, Promise<void>>();
 const partyAssetAttempted = new Set<THREE.Group>();
 let partyAssetFailureMessageShown = false;
-function ensurePartyAsset(actor: THREE.Group): void {
-  if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
+function ensurePartyAsset(actor: THREE.Group): Promise<void> {
+  const pending = partyAssetLoads.get(actor);
+  if (pending) return pending;
+  if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || actor.userData.glbModel || partyAssetAttempted.has(actor)) {
+    return Promise.resolve();
+  }
   const entry = partyAssetActors.find(([, group]) => group === actor);
-  if (!entry) return;
+  if (!entry) return Promise.resolve();
   const [id] = entry;
-  if (!isBundledCharacterAsset(id)) return;
+  if (!isBundledCharacterAsset(id)) return Promise.resolve();
   partyAssetAttempted.add(actor);
   partyAssetLoading.add(actor);
-  // Load only when a party member becomes visible to avoid downloading every
-  // full-resolution rig into iPhone memory at the opening scene.
+  // Normal gameplay still loads lazily; the explicit audit hook awaits assets
+  // one at a time so the mobile test does not create a seven-model memory spike.
   const load = isStaticCharacterAsset(id)
     ? loadStaticCharacterIntoGroup(id, actor)
     : loadCharacterIntoGroup(id, actor);
-  void load.catch((error: unknown) => {
+  const request = load.catch((error: unknown) => {
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;
       showMessage('外部キャラクターを読み込めませんでした。ローカルモデルで続行します。同梱GLBファイルを確認してください。');
     }
-  }).finally(() => partyAssetLoading.delete(actor));
+  }).then(() => undefined).finally(() => {
+    partyAssetLoading.delete(actor);
+    partyAssetLoads.delete(actor);
+  });
+  partyAssetLoads.set(actor, request);
+  return request;
 }
 
 // A reversible 3D gallery exposes every already-authored party design without
@@ -1137,7 +1198,7 @@ const villagers = [
   { x: -2.8, z: -8.2, coat: '#9a6c4d', hair: '#d0b58a', kind: 'villager' as const, turn: -2.7 }
 ].map((person, index) => {
   const npc = makeCharacter(person.coat, person.hair, person.kind, index);
-  npc.position.set(person.x, 0, person.z);
+  npc.position.set(person.x, getTerrainHeightAt(person.x, person.z), person.z);
   scene.add(npc);
   npc.rotation.y = person.turn;
   if (person.kind !== 'villager') npc.scale.setScalar(index % 3 === 0 ? 0.94 : index % 3 === 1 ? 0.86 : 1);
@@ -1285,6 +1346,7 @@ const loadCharacterModels = async () => {
     // Named story NPCs use the same authored rigged assets, not generated meshes.
     elder.clear();
     const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
+    normalizeCharacterModel(elderModel, 1.78);
     elder.add(elderModel);
     // The village elder keeps a weathered, recognisable face: side-parted hair
     // and a beard are reused from the existing rigged Quaternius accessory pack.
@@ -1292,13 +1354,14 @@ const loadCharacterModels = async () => {
 
     king.clear();
     const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing');
+    normalizeCharacterModel(kingModel, 1.98);
     king.add(kingModel);
     // Keep the royal silhouette distinct from the elder without generating a
     // second humanoid: reuse the rigged circlet and add a small gold crown crest.
     attachRiggedAccessories(kingModel, headgear.scene, ['Circlet'], '#d7b65f');
     const royalCrown = new THREE.Group();
     royalCrown.name = 'RoyalCrownCrest';
-    royalCrown.position.set(0, 2.43, 0.015);
+    royalCrown.position.set(0, 1.91, 0.015);
     const crownGold = material('#d7b65f', 0.34, 0.62);
     const crownGem = material('#8b3e55', 0.28, 0.42);
     addMesh(new THREE.TorusGeometry(0.19, 0.035, 6, 18), crownGold, 0, 0, 0, royalCrown);
@@ -1330,17 +1393,7 @@ const loadCharacterModels = async () => {
             ? object.material.map((entry) => entry.clone())
             : object.material.clone();
         });
-        const bounds = getStaticModelBounds(resident);
-        const size = bounds.getSize(new THREE.Vector3());
-        if (!Number.isFinite(size.y) || size.y <= 0) {
-          throw new Error('Leon villager base GLB has invalid bounds');
-        }
-        resident.scale.setScalar(1.72 / size.y);
-        resident.updateMatrixWorld(true);
-        const normalizedBounds = getStaticModelBounds(resident);
-        resident.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
-        resident.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
-        resident.position.y -= normalizedBounds.min.y;
+        normalizeCharacterModel(resident, appearance.targetHeight);
 
         person.group.traverse((object) => {
           if (object instanceof THREE.Mesh) object.geometry.dispose();
@@ -1394,6 +1447,7 @@ const loadCharacterModels = async () => {
         `QuaterniusResident${index + 1}`
       );
       resident.scale.multiplyScalar(appearance.scale);
+      normalizeCharacterModel(resident, appearance.targetHeight);
       const outfitTint = new THREE.Color(appearance.outfitTint);
       resident.traverse((object) => {
         if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
@@ -2284,10 +2338,10 @@ function animate() {
     if (blockedX || blockedZ) debugMovementStatus = 'collision';
     state = { ...state, x: nextX, z: nextZ };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
-    hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
+    hero.position.set(state.x, (activeInterior ? 0 : getTerrainHeightAt(state.x, state.z)) + (isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0), state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
   } else if (!battleMotions.some((motion) => motion.actor === hero)) {
-    hero.position.y = 0;
+    hero.position.y = activeInterior ? 0 : getTerrainHeightAt(state.x, state.z);
   }
   residentAnimators.forEach((animator, index) => {
     const person = villagers[index];
@@ -2392,7 +2446,7 @@ function animate() {
     person.group.position.x = person.homeX + Math.sin(patrolPhase + person.phase) * radius;
     person.group.position.z = person.homeZ + Math.cos(patrolPhase * 0.85 + person.phase) * radius * 0.78;
     const idle = time * 0.72 + person.phase;
-    person.group.position.y = Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
+    person.group.position.y = getTerrainHeightAt(person.group.position.x, person.group.position.z) + Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
     // Subtle, offset gestures keep the residents from looking like frozen statues.
     person.idleArms.forEach((arm, armIndex) => {
@@ -2414,21 +2468,21 @@ function animate() {
     bird.rotation.y = Math.atan2(Math.cos(phase), -Math.sin(phase));
     bird.children.slice(1).forEach((wing, wingIndex) => { wing.rotation.z = (wingIndex === 0 ? -1 : 1) * (0.2 + Math.sin(time * 8 + index) * 0.48); });
   });
-  elder.position.y = Math.sin(time * 1.5) * 0.025;
+  elder.position.y = getTerrainHeightAt(elder.position.x, elder.position.z) + Math.sin(time * 1.5) * 0.025;
   const granMotionActive = battleMotions.some((motion) => motion.actor === gran);
   const seriaMotionActive = battleMotions.some((motion) => motion.actor === seria);
   if (!characterGalleryOpen && gran.visible && !granMotionActive) {
     const granTargetData = getFollowerTarget(hero.position, hero.rotation.y, [-1.05, 0, -1.55]);
     const granTarget = new THREE.Vector3(granTargetData.x, granTargetData.y, granTargetData.z);
     gran.position.lerp(granTarget, 1 - Math.pow(0.0008, delta));
-    gran.position.y = Math.abs(Math.sin(time * 1.45 + 1.1)) * 0.02;
+    gran.position.y = (activeInterior ? 0 : getTerrainHeightAt(gran.position.x, gran.position.z)) + Math.abs(Math.sin(time * 1.45 + 1.1)) * 0.02;
     gran.rotation.y = hero.rotation.y;
   }
   if (!characterGalleryOpen && seria.visible && !seriaMotionActive) {
     const companionTargetData = getFollowerTarget(hero.position, hero.rotation.y, [0.95, 0, -1.65]);
     const companionTarget = new THREE.Vector3(companionTargetData.x, companionTargetData.y, companionTargetData.z);
     seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));
-    seria.position.y = Math.abs(Math.sin(time * 1.7 + 0.8)) * 0.025;
+    seria.position.y = (activeInterior ? 0 : getTerrainHeightAt(seria.position.x, seria.position.z)) + Math.abs(Math.sin(time * 1.7 + 0.8)) * 0.025;
     // Party members travel in the same direction as the protagonist instead of
     // staring at the protagonist's previous world position.
     seria.rotation.y = hero.rotation.y;
@@ -2438,10 +2492,10 @@ function animate() {
   } else {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
-  rize.position.y = Math.sin(time * 1.8) * 0.04;
-  gear.position.y = gear.visible ? Math.sin(time * 1.4) * 0.035 : 0;
-  asha.position.y = asha.visible ? Math.abs(Math.sin(time * 1.9)) * 0.018 : 0;
-  zelevan.position.y = zelevan.visible ? Math.sin(time * 1.1) * 0.06 : 0;
+  if (!characterGalleryOpen) rize.position.y = getTerrainHeightAt(rize.position.x, rize.position.z) + Math.sin(time * 1.8) * 0.04;
+  if (!characterGalleryOpen) gear.position.y = getTerrainHeightAt(gear.position.x, gear.position.z) + (gear.visible ? Math.sin(time * 1.4) * 0.035 : 0);
+  if (!characterGalleryOpen) asha.position.y = getTerrainHeightAt(asha.position.x, asha.position.z) + (asha.visible ? Math.abs(Math.sin(time * 1.9)) * 0.018 : 0);
+  if (!characterGalleryOpen) zelevan.position.y = getTerrainHeightAt(zelevan.position.x, zelevan.position.z) + (zelevan.visible ? Math.sin(time * 1.1) * 0.06 : 0);
   renderer.render(scene, camera);
 }
 window.addEventListener('resize', () => {
