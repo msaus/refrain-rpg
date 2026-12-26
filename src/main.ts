@@ -28,8 +28,10 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[] } } }
-window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name) });
+let leonVillagerModelLoaded = false;
+let leonVillagerAnimationModes: string[] = [];
+declare global { interface Window { __gameDebug?: () => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonVillagerModelLoaded: boolean; leonVillagerAnimationModes: string[] } } }
+window.__gameDebug = () => ({ ...state, inputKeys: [...keys], heldDirections: [...held], dialogueActive: Boolean(activeDialogue), battleActive: forestBattle, animationFrames: debugAnimationFrames, lastDelta: debugLastDelta, movementStatus: debugMovementStatus, runtimeReady: debugRuntimeReady, forestWolfModelLoaded, forestWolfModelVisible: forestWolfContainer.visible, forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length, characterAssets: partyAssetActors.map(([id, actor]) => ({ id, visible: actor.visible, loading: partyAssetLoading.has(actor), loaded: Boolean(actor.userData.animator || actor.userData.glbModel), failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel })), residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name), leonVillagerModelLoaded, leonVillagerAnimationModes: [...leonVillagerAnimationModes] });
 
 let renderer: THREE.WebGLRenderer;
 try {
@@ -1217,15 +1219,18 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('hair-male')),
         characterLoader.loadAsync(npcAsset('hair-female')),
         characterLoader.loadAsync(npcAsset('headgear-male')),
-        characterLoader.loadAsync(npcAsset('animation-source'))
+        characterLoader.loadAsync(npcAsset('animation-source')),
+        characterLoader.loadAsync(npcAsset('villager-leon')).catch((error: unknown) => {
+          console.warn('Leon villager prototype could not be loaded; retaining the Quaternius resident.', error);
+          return null;
+        })
       ]);
     };
     const loadedAssets = await loadNpcAssets();
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
-      maleHair, femaleHair, headgear, animationAsset
+      maleHair, femaleHair, headgear, animationAsset, leonVillagerAsset
     ] = loadedAssets;
-    const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
 
@@ -1243,41 +1248,82 @@ const loadCharacterModels = async () => {
       const outfitSource = appearance.isGuard
         ? (appearance.isFemale ? femaleRanger.scene : maleRanger.scene)
         : (appearance.isFemale ? femalePeasant.scene : malePeasant.scene);
-      const resident = buildDressedCharacter(
-        headSource,
-        outfitSource,
-        outfitPrefix,
-        appearance.bodyScale,
-        `QuaterniusResident${index + 1}`
-      );
-      resident.scale.multiplyScalar(appearance.scale);
-      const outfitTint = new THREE.Color(appearance.outfitTint);
-      resident.traverse((object) => {
-        if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach((entry) => {
-          if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
+      // Prototype the original Leon rig on one resident first. The remaining
+      // residents keep their existing Quaternius wardrobe until this rig is proven.
+      const useLeonPrototype = index === 0 && Boolean(leonVillagerAsset);
+      const resident = useLeonPrototype
+        ? cloneSkinnedModel(leonVillagerAsset!.scene)
+        : buildDressedCharacter(
+            headSource,
+            outfitSource,
+            outfitPrefix,
+            appearance.bodyScale,
+            `QuaterniusResident${index + 1}`
+          );
+      if (useLeonPrototype) {
+        resident.name = 'LeonVillagerPrototype';
+        const sourceBounds = new THREE.Box3().setFromObject(resident);
+        const sourceHeight = sourceBounds.getSize(new THREE.Vector3()).y;
+        if (!Number.isFinite(sourceHeight) || sourceHeight <= 0) {
+          throw new Error('Leon villager base has invalid model bounds');
+        }
+        resident.scale.setScalar(1.78 / sourceHeight);
+        resident.traverse((object) => {
+          if (!(object instanceof THREE.Mesh)) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.frustumCulled = true;
+          object.material = Array.isArray(object.material)
+            ? object.material.map((entry) => entry.clone())
+            : object.material.clone();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((entry) => {
+            if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(new THREE.Color(appearance.outfitTint));
+          });
         });
-      });
+      } else {
+        const outfitTint = new THREE.Color(appearance.outfitTint);
+        resident.traverse((object) => {
+          if (!(object instanceof THREE.SkinnedMesh) || !object.name.startsWith(outfitPrefix + '_')) return;
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((entry) => {
+            if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
+          });
+        });
+      }
+      resident.scale.multiplyScalar(appearance.scale);
+      resident.updateMatrixWorld(true);
+      if (useLeonPrototype) {
+        const normalizedBounds = new THREE.Box3().setFromObject(resident);
+        resident.position.y -= normalizedBounds.min.y;
+        leonVillagerModelLoaded = true;
+      }
       person.group.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose();
       });
       person.group.clear();
       person.group.add(resident);
-      attachRiggedAccessories(
-        resident,
-        appearance.isFemale ? femaleHair.scene : maleHair.scene,
-        appearance.hairStyles,
-        appearance.hairTint
-      );
-      if (appearance.headgear) {
-        attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
+      // Quaternius accessories use a different 65-bone skeleton. Keep them off
+      // the 28-bone Leon rig; its original head and hair are already included.
+      if (!useLeonPrototype) {
+        attachRiggedAccessories(
+          resident,
+          appearance.isFemale ? femaleHair.scene : maleHair.scene,
+          appearance.hairStyles,
+          appearance.hairTint
+        );
+        if (appearance.headgear) {
+          attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
+        }
       }
+      const residentClips = useLeonPrototype ? leonVillagerAsset!.animations : animationAsset.animations;
+      if (useLeonPrototype) leonVillagerAnimationModes = residentClips.map((clip) => clip.name);
+      const idleClip = residentClips.find((clip) => /idle/i.test(clip.name));
       if (idleClip) {
         const residentMixer = new THREE.AnimationMixer(resident);
         const idleAction = residentMixer.clipAction(idleClip);
-        const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
-        const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
+        const walkClip = residentClips.find((clip) => /walk/i.test(clip.name));
+        const runClip = residentClips.find((clip) => /(?:run|jog|sprint)/i.test(clip.name));
         const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
         const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
