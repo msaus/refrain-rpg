@@ -1,6 +1,12 @@
 name: Import Meshy GLB asset (Python)
 
 on:
+  pull_request:
+    branches:
+      - feat/import-tree-glb-assets
+    paths:
+      - ".github/workflows/import-meshy-glb.yml"
+      - "scripts/import_meshy_glb.py"
   push:
     branches:
       - fix/meshy-api-glb-download
@@ -63,5 +69,4 @@ jobs:
       - name: Check Python syntax
         run: python -m py_compile scripts/import_meshy_glb.py
       - name: Fetch, validate and verify or import Meshy GLB
-        if: steps.asset.outputs.exists != 'true'
         run: python scripts/import_meshy_glb.py
