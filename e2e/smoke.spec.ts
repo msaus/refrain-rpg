@@ -50,6 +50,38 @@ test('Leon source-rig village resident remains grounded and within the resident 
 
 
 
+test('all 17 party and story characters share valid height and ground placement', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+
+  // Load party GLBs sequentially for this audit; normal gameplay remains lazy
+  // and does not download the full party into mobile memory at startup.
+  await page.evaluate(async () => {
+    await window.__gameDebug!().requestAllPartyAssets();
+  });
+
+  const placements = await page.evaluate(() => window.__gameDebug!(true).characterPlacements);
+  expect(placements).toHaveLength(17);
+
+  for (const character of placements) {
+    expect(character.loaded, `${character.id} should have its authored model loaded`).toBe(true);
+    expect(Number.isFinite(character.height), `${character.id} height should be finite`).toBe(true);
+    expect(character.height, `${character.id} should have a plausible world height`).toBeGreaterThan(0.9);
+    expect(character.height, `${character.id} should have a plausible world height`).toBeLessThan(2.7);
+    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeGreaterThan(-0.4);
+    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeLessThan(0.5);
+  }
+
+  const expectedPartyHeights: Record<string, number> = {
+    leon: 2.42, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
+  };
+  for (const [id, targetHeight] of Object.entries(expectedPartyHeights)) {
+    const character = placements.find((entry) => entry.id === id);
+    expect(character, `${id} should be included in the placement audit`).toBeDefined();
+    expect(Math.abs(character!.height - targetHeight), `${id} should match its configured height`).toBeLessThan(0.01);
+  }
+});
+
 test('opening scene advances when its next control is activated', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
