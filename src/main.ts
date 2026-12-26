@@ -29,7 +29,17 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; groundY: number; groundGap: number }> } } }
+function getTerrainHeightAt(worldX: number, worldZ: number): number {
+  // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
+  const terrainZ = -worldZ;
+  const broad = Math.sin(worldX * 0.105 + Math.cos(terrainZ * 0.08)) * 0.11
+    + Math.cos(terrainZ * 0.13 - worldX * 0.04) * 0.07;
+  const detail = Math.sin(worldX * 0.48 + terrainZ * 0.31)
+    * Math.cos(terrainZ * 0.39 - worldX * 0.22) * 0.025;
+  return -0.13 + broad + detail;
+}
+
 window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
   const heroBounds = includeBounds ? getStaticModelBounds(heroModel ?? hero) : null;
@@ -40,6 +50,37 @@ window.__gameDebug = (includeBounds = false) => {
     : undefined;
   const leonBounds = leonResidentModel ? getStaticModelBounds(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
+  const characterPlacements = includeBounds ? [
+    ...partyAssetActors.map(([id, actor]) => ({
+      id,
+      actor,
+      loaded: Boolean(actor.userData.animator || actor.userData.glbModel)
+    })),
+    ...villagers.map((person, index) => ({
+      id: `villager:${VILLAGER_APPEARANCES[index]?.id ?? index}`,
+      actor: person.group,
+      loaded: Boolean(
+        person.group.getObjectByName('LeonVillagerBase')
+        || person.group.getObjectByName(`QuaterniusResident${index + 1}`)
+      )
+    })),
+    { id: 'elder', actor: elder, loaded: elder.children.length > 0 },
+    { id: 'king', actor: king, loaded: king.children.length > 0 }
+  ].map(({ id, actor, loaded }) => {
+    const bounds = getStaticModelBounds(actor);
+    const size = bounds.getSize(new THREE.Vector3());
+    const groundY = getTerrainHeightAt(actor.position.x, actor.position.z);
+    return {
+      id,
+      loaded,
+      visible: actor.visible,
+      rootY: actor.position.y,
+      minY: bounds.min.y,
+      height: size.y,
+      groundY,
+      groundGap: bounds.min.y - groundY
+    };
+  }) : [];
   return {
     ...state,
     inputKeys: [...keys],
@@ -68,7 +109,11 @@ window.__gameDebug = (includeBounds = false) => {
     heroBounds: heroBounds && heroSize ? { minY: heroBounds.min.y, height: heroSize.y } : null,
     leonResidentBounds: leonBounds && leonSize
       ? { minY: leonBounds.min.y, height: leonSize.y, rootY: leonResident!.position.y }
-      : null
+      : null,
+    requestAllPartyAssets: async () => {
+      for (const [, actor] of partyAssetActors) await ensurePartyAsset(actor);
+    },
+    characterPlacements
   };
 };
 
@@ -1046,28 +1091,38 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
 const partyAssetLoading = new Set<THREE.Group>();
+const partyAssetLoads = new Map<THREE.Group, Promise<void>>();
 const partyAssetAttempted = new Set<THREE.Group>();
 let partyAssetFailureMessageShown = false;
-function ensurePartyAsset(actor: THREE.Group): void {
-  if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || partyAssetLoading.has(actor) || partyAssetAttempted.has(actor)) return;
+function ensurePartyAsset(actor: THREE.Group): Promise<void> {
+  const pending = partyAssetLoads.get(actor);
+  if (pending) return pending;
+  if (!CHARACTER_ASSETS_CONFIGURED || actor.userData.animator || actor.userData.glbModel || partyAssetAttempted.has(actor)) {
+    return Promise.resolve();
+  }
   const entry = partyAssetActors.find(([, group]) => group === actor);
-  if (!entry) return;
+  if (!entry) return Promise.resolve();
   const [id] = entry;
-  if (!isBundledCharacterAsset(id)) return;
+  if (!isBundledCharacterAsset(id)) return Promise.resolve();
   partyAssetAttempted.add(actor);
   partyAssetLoading.add(actor);
-  // Load only when a party member becomes visible to avoid downloading every
-  // full-resolution rig into iPhone memory at the opening scene.
+  // Normal gameplay still loads lazily; the explicit audit hook awaits assets
+  // one at a time so the mobile test does not create a seven-model memory spike.
   const load = isStaticCharacterAsset(id)
     ? loadStaticCharacterIntoGroup(id, actor)
     : loadCharacterIntoGroup(id, actor);
-  void load.catch((error: unknown) => {
+  const request = load.catch((error: unknown) => {
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;
       showMessage('外部キャラクターを読み込めませんでした。ローカルモデルで続行します。同梱GLBファイルを確認してください。');
     }
-  }).finally(() => partyAssetLoading.delete(actor));
+  }).then(() => undefined).finally(() => {
+    partyAssetLoading.delete(actor);
+    partyAssetLoads.delete(actor);
+  });
+  partyAssetLoads.set(actor, request);
+  return request;
 }
 
 // A reversible 3D gallery exposes every already-authored party design without
