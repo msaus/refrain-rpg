@@ -30,6 +30,21 @@ test('game boots and shows the mobile controls', async ({ page }) => {
   await expect(page.locator('canvas')).toBeVisible();
 });
 
+test('villagers use the existing idle, walk and jog animation clips', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/assets/characters/')) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await expect.poll(() => assetResponses.get('/assets/characters/animation-source.glb'), { timeout: 30000 }).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().residentAnimationModes), { timeout: 30000 })
+    .toContain('Walk_Loop');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().residentAnimationModes), { timeout: 30000 })
+    .toContain('Jog_Fwd_Loop');
+});
+
 test('holding the up direction moves the player north', async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
