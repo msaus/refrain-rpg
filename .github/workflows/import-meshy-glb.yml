@@ -57,18 +57,7 @@ jobs:
         with:
           ref: ${{ inputs.target_branch || github.head_ref || 'fix/meshy-api-glb-download' }}
           fetch-depth: 0
-      - name: Check whether the asset is already imported
-        id: asset
-        shell: bash
-        run: |
-          if [[ -s "$OUTPUT_PATH" ]]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Asset already exists; skipping duplicate import."
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-python@v5
-        if: steps.asset.outputs.exists != 'true'
         with:
           python-version: "3.12"
       - name: Check Python syntax
