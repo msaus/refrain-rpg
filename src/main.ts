@@ -957,6 +957,50 @@ function ensurePartyAsset(actor: THREE.Group): void {
     }
   }).finally(() => partyAssetLoading.delete(actor));
 }
+
+// A reversible 3D gallery exposes every already-authored party design without
+// changing chapter progression or replacing the in-world character models.
+let characterGalleryOpen = false;
+const gallerySavedTransforms = new Map<THREE.Group, {
+  position: THREE.Vector3; rotation: THREE.Euler; visible: boolean;
+}>();
+const galleryPanel = $('character-gallery');
+function openCharacterGallery() {
+  if (characterGalleryOpen) return;
+  releaseAllControls();
+  gallerySavedTransforms.clear();
+  const compact = window.innerWidth <= 760;
+  const positions: Array<[number, number, number]> = compact
+    ? [[-4.2, 0, -2.1], [-1.4, 0, -2.1], [1.4, 0, -2.1], [4.2, 0, -2.1], [-2.8, 0, 2.2], [0, 0, 2.2], [2.8, 0, 2.2]]
+    : [[-7.2, 0, 0], [-4.8, 0, 0], [-2.4, 0, 0], [0, 0, 0], [2.4, 0, 0], [4.8, 0, 0], [7.2, 0, 0]];
+  partyAssetActors.forEach(([, actor], index) => {
+    gallerySavedTransforms.set(actor, {
+      position: actor.position.clone(),
+      rotation: actor.rotation.clone(),
+      visible: actor.visible
+    });
+    actor.visible = true;
+    actor.position.set(...positions[index]);
+    actor.rotation.set(0, 0, 0);
+    ensurePartyAsset(actor);
+  });
+  characterGalleryOpen = true;
+  galleryPanel.hidden = false;
+}
+function closeCharacterGallery() {
+  if (!characterGalleryOpen) return;
+  gallerySavedTransforms.forEach((saved, actor) => {
+    actor.position.copy(saved.position);
+    actor.rotation.copy(saved.rotation);
+    actor.visible = saved.visible;
+  });
+  gallerySavedTransforms.clear();
+  characterGalleryOpen = false;
+  galleryPanel.hidden = true;
+}
+$('character-gallery-toggle').addEventListener('click', openCharacterGallery);
+$('character-gallery-close').addEventListener('click', closeCharacterGallery);
+
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
 addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);
 const smithAnvil = new THREE.Group();
@@ -1647,6 +1691,11 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (!$('opening').hidden) return;
+  if (characterGalleryOpen) {
+    if (key === 'escape') closeCharacterGallery();
+    event.preventDefault();
+    return;
+  }
   keys.add(key);
   if (key === ' ' || key === 'e' || key === 'enter') {
     event.preventDefault();
@@ -1948,15 +1997,22 @@ function animate() {
     // Remove the opaque shell from view while inside; the separate furnished room remains visible.
     house.visible = house !== activeHouse;
   });
-  const cameraOffset = activeInterior
-    ? new THREE.Vector3(0, 7.2, 6.0).multiplyScalar(cameraZoom)
-    : new THREE.Vector3(4.5, 5.4, 7.6).multiplyScalar(cameraZoom);
-  const desiredCamera = hero.position.clone().add(cameraOffset);
-  camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
-  const lookTarget = activeInterior
-    ? new THREE.Vector3(activeInterior.x, 0.7, activeInterior.z)
-    : hero.position.clone().add(new THREE.Vector3(0, 1, -1.8));
-  camera.lookAt(lookTarget);
+  if (characterGalleryOpen) {
+    const compact = window.innerWidth <= 760;
+    const galleryCamera = new THREE.Vector3(0, compact ? 11.5 : 8.5, compact ? 28 : 24);
+    camera.position.lerp(galleryCamera, 1 - Math.pow(0.0008, delta));
+    camera.lookAt(0, 1.15, 0);
+  } else {
+    const cameraOffset = activeInterior
+      ? new THREE.Vector3(0, 7.2, 6.0).multiplyScalar(cameraZoom)
+      : new THREE.Vector3(4.5, 5.4, 7.6).multiplyScalar(cameraZoom);
+    const desiredCamera = hero.position.clone().add(cameraOffset);
+    camera.position.lerp(desiredCamera, 1 - Math.pow(0.001, delta));
+    const lookTarget = activeInterior
+      ? new THREE.Vector3(activeInterior.x, 0.7, activeInterior.z)
+      : hero.position.clone().add(new THREE.Vector3(0, 1, -1.8));
+    camera.lookAt(lookTarget);
+  }
   portal.rotation.y = Math.sin(time * 0.35) * 0.13;
   if (forestBeast.visible) {
     forestBeast.position.y = Math.abs(Math.sin(time * 2.6)) * 0.12;
@@ -2000,14 +2056,14 @@ function animate() {
   elder.position.y = Math.sin(time * 1.5) * 0.025;
   const granMotionActive = battleMotions.some((motion) => motion.actor === gran);
   const seriaMotionActive = battleMotions.some((motion) => motion.actor === seria);
-  if (gran.visible && !granMotionActive) {
+  if (!characterGalleryOpen && gran.visible && !granMotionActive) {
     const granTargetData = getFollowerTarget(hero.position, hero.rotation.y, [-1.05, 0, -1.55]);
     const granTarget = new THREE.Vector3(granTargetData.x, granTargetData.y, granTargetData.z);
     gran.position.lerp(granTarget, 1 - Math.pow(0.0008, delta));
     gran.position.y = Math.abs(Math.sin(time * 1.45 + 1.1)) * 0.02;
     gran.rotation.y = hero.rotation.y;
   }
-  if (seria.visible && !seriaMotionActive) {
+  if (!characterGalleryOpen && seria.visible && !seriaMotionActive) {
     const companionTargetData = getFollowerTarget(hero.position, hero.rotation.y, [0.95, 0, -1.65]);
     const companionTarget = new THREE.Vector3(companionTargetData.x, companionTargetData.y, companionTargetData.z);
     seria.position.lerp(companionTarget, 1 - Math.pow(0.0005, delta));
