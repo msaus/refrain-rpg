@@ -1217,19 +1217,26 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('hair-male')),
         characterLoader.loadAsync(npcAsset('hair-female')),
         characterLoader.loadAsync(npcAsset('headgear-male')),
-        characterLoader.loadAsync(npcAsset('animation-source')),
-        characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb'),
-        characterLoader.loadAsync('/assets/characters/source/leon/idle.glb'),
-        characterLoader.loadAsync('/assets/characters/source/leon/walk.glb'),
-        characterLoader.loadAsync('/assets/characters/source/leon/run.glb')
+        characterLoader.loadAsync(npcAsset('animation-source'))
       ]);
     };
     const loadedAssets = await loadNpcAssets();
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
-      maleHair, femaleHair, headgear, animationAsset,
-      leonVillagerBase, leonIdleAsset, leonWalkAsset, leonRunAsset
+      maleHair, femaleHair, headgear, animationAsset
     ] = loadedAssets;
+    // The original Quaternius residents remain the fallback if the optional
+    // Leon source-rig preview cannot be fetched on a constrained mobile device.
+    const leonAssets = await Promise.all([
+      characterLoader.loadAsync('/assets/characters/source/leon/villager-base.glb'),
+      characterLoader.loadAsync('/assets/characters/source/leon/idle.glb'),
+      characterLoader.loadAsync('/assets/characters/source/leon/walk.glb'),
+      characterLoader.loadAsync('/assets/characters/source/leon/run.glb')
+    ]).catch((error: unknown) => {
+      console.warn('Leon resident preview unavailable; keeping the Quaternius resident.', error);
+      return null;
+    });
+    const [leonVillagerBase, leonIdleAsset, leonWalkAsset, leonRunAsset] = leonAssets ?? [];
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
@@ -1247,7 +1254,7 @@ const loadCharacterModels = async () => {
       // First resident is the Leon source-rig compatibility preview. It uses
       // the preserved base GLB plus its matching animation exports; the other
       // seven residents retain their distinct Quaternius outfits and props.
-      if (index === 0) {
+      if (index === 0 && leonVillagerBase && leonIdleAsset && leonWalkAsset && leonRunAsset) {
         const resident = cloneSkinnedModel(leonVillagerBase.scene);
         resident.name = 'LeonVillagerBase';
         resident.traverse((object) => {
