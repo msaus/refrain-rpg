@@ -20,7 +20,7 @@
     "compress:character": "node scripts/compress-character.mjs",
     "generate:character-manifest": "node scripts/generate-character-assets-manifest.mjs",
     "validate:character-assets:strict": "REQUIRE_ALL_CHARACTER_ASSETS=true node scripts/validate-character-assets.mjs",
-    "validate:prepush": "npm run typecheck && npm test && npm run build"
+    "validate:precommit": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "three": "0.160.0"
