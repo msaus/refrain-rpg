@@ -1239,7 +1239,7 @@ const loadCharacterModels = async () => {
       // Reuse Leon's preserved original rig for the village guard; all other residents
       // keep their distinct Quaternius outfit/head combinations.
       const resident = appearance.isGuard
-        ? cloneSkinnedModel(villagerBaseAsset.scene)
+        ? villagerBaseAsset.scene
         : buildDressedCharacter(
             headSource,
             outfitSource,
@@ -1248,20 +1248,12 @@ const loadCharacterModels = async () => {
             `QuaterniusResident${index + 1}`
           );
       if (appearance.isGuard) {
+        // This GLB is used once, so keep its original skinned hierarchy intact.
+        // Avoid SkeletonUtils cloning it; Meshy rigs can contain helper nodes
+        // that are not needed for this single NPC instance.
         resident.name = 'OriginalLeonVillagerGuard';
-        const originalBounds = new THREE.Box3().setFromObject(resident);
-        const originalSize = originalBounds.getSize(new THREE.Vector3());
-        const guardScale = (2.05 * appearance.scale) / Math.max(originalSize.y, 0.001);
-        resident.scale.setScalar(guardScale);
-        const scaledBounds = new THREE.Box3().setFromObject(resident);
-        const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
-        resident.position.set(-scaledCenter.x, -scaledBounds.min.y, -scaledCenter.z);
-        resident.traverse((object) => {
-          if (object instanceof THREE.Mesh) {
-            object.castShadow = true;
-            object.receiveShadow = true;
-          }
-        });
+        resident.scale.setScalar(2.1 * appearance.scale);
+        resident.position.set(0, 0, 0);
         villagerBaseModelLoaded = true;
       } else {
         resident.scale.multiplyScalar(appearance.scale);
