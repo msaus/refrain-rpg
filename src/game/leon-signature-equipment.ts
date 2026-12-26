@@ -6,14 +6,15 @@ import * as THREE from 'three';
  * the source of the body, face, clothing and all animation.
  */
 export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
-  let rightShoulder: THREE.Bone | undefined;
-  let rightHand: THREE.Bone | undefined;
+  // Resolve the authored joint nodes by their stable glTF names. Do not
+  // require isBone/instanceof here: exporters and loader versions can represent
+  // joint nodes differently while preserving the node hierarchy and animation
+  // bindings. Object3D.add keeps the equipment attached to the animated node.
+  let rightShoulder: THREE.Object3D | undefined;
+  let rightHand: THREE.Object3D | undefined;
   model.traverse((object) => {
-    // GLTFLoader may provide bones from a separately bundled Three.js copy.
-    // Use the stable Object3D isBone flag instead of instanceof across realms.
-    if (!('isBone' in object) || object.isBone !== true) return;
-    if (object.name === 'mixamorig:RightShoulder') rightShoulder = object as THREE.Bone;
-    if (object.name === 'mixamorig:RightHand') rightHand = object as THREE.Bone;
+    if (object.name === 'mixamorig:RightShoulder') rightShoulder = object;
+    if (object.name === 'mixamorig:RightHand') rightHand = object;
   });
   if (!rightShoulder || !rightHand) return false;
 
