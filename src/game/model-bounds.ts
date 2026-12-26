@@ -1,17 +1,24 @@
 import * as THREE from 'three';
 
+function isUnderVisibleHierarchy(object: THREE.Object3D, root: THREE.Object3D): boolean {
+  let ancestor = object.parent;
+  while (ancestor && ancestor !== root) {
+    if (!ancestor.visible) return false;
+    ancestor = ancestor.parent;
+  }
+  return true;
+}
+
 /**
- * Measures the authored mesh geometry in world space, independent of a
- * SkinnedMesh's cached/deformed animation bounds. Character normalization
- * must use the stable bind-pose geometry so an uninitialized skeleton cannot
- * produce a tiny height and amplify the whole model.
+ * Measures undeformed geometry bounds. Useful for static meshes and for
+ * diagnostics that must not change when a character animation is playing.
  */
 export function getStaticModelBounds(root: THREE.Object3D): THREE.Box3 {
   root.updateMatrixWorld(true);
   const bounds = new THREE.Box3();
 
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh) || !object.visible) return;
+    if (!(object instanceof THREE.Mesh) || !object.visible || !isUnderVisibleHierarchy(object, root)) return;
     const geometry = object.geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) return;
@@ -19,4 +26,99 @@ export function getStaticModelBounds(root: THREE.Object3D): THREE.Box3 {
   });
 
   return bounds;
+}
+
+/**
+ * Measures the actual current vertex positions of skinned meshes.
+ *
+ * BufferGeometry.boundingBox does not include bone deformation. A character
+ * can therefore have a mathematically correct bind-geometry box while its
+ * rendered feet are somewhere else. Update skeleton matrices and use
+ * SkinnedMesh.computeBoundingBox(), which evaluates getVertexPosition().
+ * Call during loading/diagnostics, not every render frame.
+ */
+export function getCharacterModelBounds(root: THREE.Object3D): THREE.Box3 {
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3();
+
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || !object.visible || !isUnderVisibleHierarchy(object, root)) return;
+
+    if (object instanceof THREE.SkinnedMesh) {
+      object.skeleton.update();
+      object.computeBoundingBox();
+      if (object.boundingBox && !object.boundingBox.isEmpty()) {
+        bounds.union(object.boundingBox.clone().applyMatrix4(object.matrixWorld));
+      }
+      return;
+    }
+
+    const geometry = object.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) return;
+    bounds.union(geometry.boundingBox.clone().applyMatrix4(object.matrixWorld));
+  });
+
+  return bounds;
+}
+
+export interface CharacterNormalizationResult {
+  readonly sourceHeight: number;
+  readonly targetHeight: number;
+  readonly scaleFactor: number;
+  readonly bounds: THREE.Box3;
+}
+
+/**
+ * Applies the shared character-space contract to an unattached model root:
+ * skinned bind/current-pose bounds, target world height, X/Z centering and
+ * rendered feet at Y=0.
+ *
+ * Call before creating the animation controller. The gameplay actor remains
+ * the movement/terrain transform; only the child model is normalized.
+ */
+export function normalizeCharacterModel(
+  root: THREE.Object3D,
+  targetHeight: number
+): CharacterNormalizationResult {
+  if (!Number.isFinite(targetHeight) || targetHeight <= 0) {
+    throw new Error(`Character target height must be a positive finite number: ${targetHeight}`);
+  }
+
+  root.updateMatrixWorld(true);
+  const sourceBounds = getCharacterModelBounds(root);
+  const sourceSize = sourceBounds.getSize(new THREE.Vector3());
+  if (sourceBounds.isEmpty() || !Number.isFinite(sourceSize.y) || sourceSize.y <= 0) {
+    throw new Error('Character model has empty or invalid geometry bounds');
+  }
+
+  const scaleFactor = targetHeight / sourceSize.y;
+  root.scale.multiplyScalar(scaleFactor);
+  root.updateMatrixWorld(true);
+
+  const scaledBounds = getCharacterModelBounds(root);
+  const center = scaledBounds.getCenter(new THREE.Vector3());
+  root.position.x -= center.x;
+  root.position.y -= scaledBounds.min.y;
+  root.position.z -= center.z;
+  root.updateMatrixWorld(true);
+
+  const normalizedBounds = getCharacterModelBounds(root);
+  const normalizedSize = normalizedBounds.getSize(new THREE.Vector3());
+  if (
+    normalizedBounds.isEmpty()
+    || !Number.isFinite(normalizedSize.y)
+    || Math.abs(normalizedSize.y - targetHeight) > Math.max(0.001, targetHeight * 0.001)
+    || Math.abs(normalizedBounds.min.y) > 0.001
+  ) {
+    throw new Error('Character model could not be normalized to the requested height and ground origin');
+  }
+
+  root.userData.characterNormalizedHeight = targetHeight;
+  return {
+    sourceHeight: sourceSize.y,
+    targetHeight,
+    scaleFactor,
+    bounds: normalizedBounds
+  };
 }
