@@ -2308,7 +2308,7 @@ function animate() {
   });
   villagers.forEach((person, index) => {
     // The guard patrols a wider loop; other residents take short, unhurried steps.
-    const patrol = index === 7;
+    const patrol = index === 7 || index === 0;
     const pace = patrol ? 1.15 : 0.34;
     const radius = patrol ? 0.82 : 0.28;
     person.group.position.x = person.homeX + Math.sin(time * pace + person.phase) * radius;
