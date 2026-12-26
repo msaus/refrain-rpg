@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getStaticModelBounds } from './model-bounds';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -208,14 +209,14 @@ export async function loadCharacterIntoGroup(
     // Normalize model scale and ground contact without changing the gameplay root.
     model.scale.setScalar(1);
     model.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(model);
+    const bounds = getStaticModelBounds(model);
     const size = bounds.getSize(new THREE.Vector3());
     if (size.y <= 0 || !Number.isFinite(size.y)) {
       throw new Error(`${id}.glb has invalid bounds`);
     }
     model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
     model.updateMatrixWorld(true);
-    const normalizedBounds = new THREE.Box3().setFromObject(model);
+    const normalizedBounds = getStaticModelBounds(model);
     model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
     model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
     model.position.y -= normalizedBounds.min.y;
@@ -281,14 +282,14 @@ export async function loadStaticCharacterIntoGroup(
   try {
     model.scale.setScalar(1);
     model.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(model);
+    const bounds = getStaticModelBounds(model);
     const size = bounds.getSize(new THREE.Vector3());
     if (size.y <= 0 || !Number.isFinite(size.y)) {
       throw new Error(`${id}.glb has invalid bounds`);
     }
     model.scale.setScalar(TARGET_HEIGHT[id] / size.y);
     model.updateMatrixWorld(true);
-    const normalizedBounds = new THREE.Box3().setFromObject(model);
+    const normalizedBounds = getStaticModelBounds(model);
     model.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
     model.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
     model.position.y -= normalizedBounds.min.y;
