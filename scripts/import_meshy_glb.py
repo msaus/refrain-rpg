@@ -2,6 +2,7 @@
 """Fetch a Meshy task's signed GLB URL via API v2, then validate and import it."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import struct
@@ -138,9 +139,7 @@ def main() -> int:
         return 2
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    if output.exists():
-        print(f"Refusing to overwrite existing asset: {output}", file=sys.stderr)
-        return 2
+    existing_asset = output.exists()
 
     fd, temporary_name = tempfile.mkstemp(prefix="meshy-", suffix=".glb", dir=output.parent)
     os.close(fd)
@@ -149,6 +148,21 @@ def main() -> int:
         url = get_glb_url(task_id, api_key)
         download(url, temporary, max_bytes)
         validate_glb(temporary)
+        if existing_asset:
+            def sha256(path: Path) -> str:
+                digest = hashlib.sha256()
+                with path.open("rb") as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                return digest.hexdigest()
+
+            if sha256(temporary) != sha256(output):
+                raise RuntimeError(
+                    f"A different valid GLB already exists at {output}; it was preserved unchanged."
+                )
+            print(f"Existing asset matches the downloaded Meshy GLB: {output}")
+            temporary.unlink(missing_ok=True)
+            return 0
         temporary.replace(output)
     except (OSError, urllib.error.URLError, ValueError, RuntimeError, struct.error) as exc:
         temporary.unlink(missing_ok=True)
