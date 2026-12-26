@@ -50,8 +50,8 @@ scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
 let cameraZoom = 1;
-const MIN_CAMERA_ZOOM = 0.68;
-const MAX_CAMERA_ZOOM = 1.65;
+const MIN_CAMERA_ZOOM = 0.35;
+const MAX_CAMERA_ZOOM = 2.5;
 function setCameraZoom(value: number) {
   cameraZoom = THREE.MathUtils.clamp(value, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM);
   const readout = $('zoom-level');
