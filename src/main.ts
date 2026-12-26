@@ -1221,7 +1221,6 @@ const loadCharacterModels = async () => {
     ] = loadedAssets;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     const villagerBaseIdleClip = villagerBaseAnimation.animations[0];
-    disposeCharacter(villagerBaseAnimation.scene);
     characterModelCache.male = maleHead.scene;
     characterModelCache.female = femaleHead.scene;
 
