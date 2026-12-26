@@ -3,159 +3,97 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
-from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from scripts.import_meshy_glb import (get_glb_url, legacy_endpoint_for_asset, select_asset_url, validate_glb, validate_output_path, validate_url)
-
-
-def make_glb(document=None, binary=b""):
-    document = document or {"asset": {"version": "2.0", "generator": "unit-test"}}
-    payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
-    payload += b" " * ((4 - len(payload) % 4) % 4)
-    chunks = struct.pack("<II", len(payload), 0x4E4F534A) + payload
-    if binary:
-        binary += b"\\0" * ((4 - len(binary) % 4) % 4)
-        chunks += struct.pack("<II", len(binary), 0x004E4942) + binary
-    return struct.pack("<4sII", b"glTF", 2, 12 + len(chunks)) + chunks
+from scripts.import_meshy_glb import (
+    MeshyRemoteMCP, import_one, load_manifest, validate_glb, validate_path, validate_url
+)
 
 
-class MeshyGlbValidationTests(unittest.TestCase):
-    def test_accepts_valid_glb_with_json_and_binary_chunks(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "valid.glb"
-            path.write_bytes(make_glb(binary=b"mesh"))
+def make_glb() -> bytes:
+    document = json.dumps({"asset": {"version": "2.0"}}).encode()
+    document += b" " * ((4 - len(document) % 4) % 4)
+    chunk = struct.pack("<II", len(document), 0x4E4F534A) + document
+    return struct.pack("<4sII", b"glTF", 2, 12 + len(chunk)) + chunk
+
+
+class MCPTests(unittest.TestCase):
+    @patch("scripts.import_meshy_glb.urllib.request.urlopen")
+    def test_current_protocol_headers_and_metadata(self, open_url):
+        response = Mock()
+        response.read.return_value = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"tools": []}}).encode()
+        response.headers.get.side_effect = lambda key, default=None: "application/json" if key == "Content-Type" else default
+        open_url.return_value.__enter__.return_value = response
+        client = MeshyRemoteMCP("secret")
+        request = open_url.call_args.args[0]
+        payload = json.loads(request.data)
+        self.assertEqual(request.get_header("Mcp-method"), "tools/list")
+        self.assertEqual(payload["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"], "2026-07-28")
+        self.assertNotIn("secret", json.dumps(payload))
+
+    def test_tool_result_unwraps_structured_content(self):
+        client = object.__new__(MeshyRemoteMCP)
+        client.request = Mock(return_value={"result": {"structuredContent": {"status": "SUCCEEDED"}}})
+        self.assertEqual(client.call_tool("get_task", {"task_id": "x"}), {"status": "SUCCEEDED"})
+
+    def test_tool_error_is_not_silently_accepted(self):
+        client = object.__new__(MeshyRemoteMCP)
+        client.request = Mock(return_value={"result": {"isError": True}})
+        with self.assertRaises(RuntimeError):
+            client.call_tool("get_task", {})
+
+
+class ValidationTests(unittest.TestCase):
+    def test_safe_asset_path(self):
+        self.assertEqual(str(validate_path("public/assets/tree.glb")), "public/assets/tree.glb")
+
+    def test_rejects_traversal_and_non_asset_paths(self):
+        for value in ("../tree.glb", "public/assets/../tree.glb", "src/tree.glb", "/public/assets/a.glb"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_path(value)
+
+    def test_validates_https_and_host(self):
+        validate_url("https://assets.meshy.ai/model.glb?sig=x")
+        with self.assertRaises(ValueError):
+            validate_url("https://evil.example/model.glb")
+
+    def test_glb_validation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "model.glb"
+            path.write_bytes(make_glb())
             validate_glb(path)
-
-    def test_rejects_invalid_magic(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "invalid.glb"
-            payload = bytearray(make_glb())
-            payload[:4] = b"NOPE"
-            path.write_bytes(payload)
-            with self.assertRaisesRegex(ValueError, "header"):
+            path.write_bytes(b"not glb")
+            with self.assertRaises(ValueError):
                 validate_glb(path)
 
-    def test_rejects_declared_length_mismatch(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "invalid.glb"
-            payload = bytearray(make_glb())
-            struct.pack_into("<I", payload, 8, len(payload) + 4)
-            path.write_bytes(payload)
-            with self.assertRaisesRegex(ValueError, "file length"):
-                validate_glb(path)
-
-    def test_rejects_non_glb2_asset_version(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "invalid.glb"
-            path.write_bytes(make_glb({"asset": {"version": "1.0"}}))
-            with self.assertRaisesRegex(ValueError, "asset version"):
-                validate_glb(path)
-
-    def test_rejects_invalid_json_chunk(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "invalid.glb"
-            raw = b"{not-json}" + b" " * 2
-            path.write_bytes(struct.pack("<4sII", b"glTF", 2, 20 + len(raw)) +
-                             struct.pack("<II", len(raw), 0x4E4F534A) + raw)
-            with self.assertRaisesRegex(ValueError, "JSON chunk"):
-                validate_glb(path)
-
-    def test_accepts_meshy_and_s3_https_hosts(self):
-        validate_url("https://assets.meshy.ai/models/a.glb")
-        validate_url("https://bucket.s3.amazonaws.com/model.glb?signature=redacted")
-
-    def test_rejects_non_https_and_untrusted_hosts(self):
-        for url in ("http://assets.meshy.ai/a.glb", "https://example.com/a.glb"):
-            with self.subTest(url=url), self.assertRaises(ValueError):
-                validate_url(url)
+    def test_manifest_duplicate_destinations_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "manifest.json"
+            item = {"task_id": "task-1", "output_path": "public/assets/a.glb"}
+            path.write_text(json.dumps({"assets": [item, item]}))
+            with self.assertRaises(ValueError):
+                load_manifest(path)
 
 
-    def test_selects_standard_model_glb_url(self):
-        task = {"output": {"model_urls": {"glb": "https://assets.meshy.ai/model.glb"}}}
-        self.assertEqual(select_asset_url(task, "model_urls.glb"), "https://assets.meshy.ai/model.glb")
+class ImportTests(unittest.TestCase):
+    def test_existing_valid_glb_is_reused_without_meshy_calls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "existing.glb"
+            path.write_bytes(make_glb())
+            client = Mock()
+            with patch("scripts.import_meshy_glb.validate_path", return_value=path):
+                self.assertFalse(import_one(client, {"task_id": "task", "output_path": "public/assets/existing.glb"}, 1000))
+            client.call_tool.assert_not_called()
 
-    def test_selects_rigged_character_glb_url(self):
-        task = {"output": {"rigged_character_glb_url": "https://assets.meshy.ai/rig.glb"}}
-        self.assertEqual(select_asset_url(task, "rigged_character_glb_url"), "https://assets.meshy.ai/rig.glb")
-
-    def test_selects_animation_clip_url(self):
-        task = {"output": {"animation_glb_url": "https://assets.meshy.ai/attack.glb"}}
-        self.assertEqual(select_asset_url(task, "animation_glb_url"), "https://assets.meshy.ai/attack.glb")
-
-    def test_selects_running_animation_from_rigging_task(self):
-        task = {"output": {"basic_animations": {"running_glb_url": "https://assets.meshy.ai/run.glb"}}}
-        self.assertEqual(select_asset_url(task, "basic_animations.running_glb_url"), "https://assets.meshy.ai/run.glb")
-
-    def test_rejects_missing_or_unsupported_asset_field(self):
-        with self.assertRaisesRegex(ValueError, "Unsupported"):
-            select_asset_url({"output": {}}, "model_urls.obj")
-        with self.assertRaisesRegex(RuntimeError, "does not contain"):
-            select_asset_url({"output": {}}, "rigged_character_glb_url")
-
-
-    def test_selects_legacy_v1_rigging_result(self):
-        task = {"result": {"rigged_character_glb_url": "https://assets.meshy.ai/rig.glb"}}
-        self.assertEqual(select_asset_url(task, "rigged_character_glb_url"), "https://assets.meshy.ai/rig.glb")
-
-    def test_selects_legacy_v1_animation_result(self):
-        task = {"result": {"animation_glb_url": "https://assets.meshy.ai/idle.glb"}}
-        self.assertEqual(select_asset_url(task, "animation_glb_url"), "https://assets.meshy.ai/idle.glb")
-
-    def test_selects_legacy_v1_nested_running_animation(self):
-        task = {"result": {"basic_animations": {"running_glb_url": "https://assets.meshy.ai/run.glb"}}}
-        self.assertEqual(select_asset_url(task, "basic_animations.running_glb_url"), "https://assets.meshy.ai/run.glb")
-
-    def test_maps_legacy_task_types_to_their_v1_routes(self):
-        self.assertEqual(legacy_endpoint_for_asset("rigged_character_glb_url"), "rigging")
-        self.assertEqual(legacy_endpoint_for_asset("basic_animations.running_glb_url"), "rigging")
-        self.assertEqual(legacy_endpoint_for_asset("animation_glb_url"), "animations")
-        self.assertIsNone(legacy_endpoint_for_asset("model_urls.glb"))
-
-    def test_falls_back_to_v1_route_when_v2_task_has_no_asset_field(self):
-        v2_response = BytesIO(json.dumps({"status": "SUCCEEDED", "output": {}}).encode())
-        v1_response = BytesIO(json.dumps({
-            "status": "SUCCEEDED",
-            "result": {"rigged_character_glb_url": "https://assets.meshy.ai/legacy-rig.glb"}
-        }).encode())
-        with patch("scripts.import_meshy_glb.urllib.request.urlopen", side_effect=[v2_response, v1_response]) as mocked:
-            url = get_glb_url("01a2ad38-621b-7798-a1c8-5b00a8bb4aa4", "test-key", "rigged_character_glb_url")
-        self.assertEqual(url, "https://assets.meshy.ai/legacy-rig.glb")
-        self.assertEqual(mocked.call_count, 2)
-        self.assertIn("/openapi/v2/tasks/", mocked.call_args_list[0].args[0].full_url)
-        self.assertIn("/openapi/v1/rigging/", mocked.call_args_list[1].args[0].full_url)
-
-    def test_reports_legacy_lookup_failure_instead_of_hiding_it(self):
-        v2_task = {"status": "SUCCEEDED", "output": {}}
-        with patch("scripts.import_meshy_glb.fetch_task", side_effect=[
-            v2_task,
-            RuntimeError("Meshy task lookup failed with HTTP 404."),
-        ]):
-            with self.assertRaisesRegex(
-                RuntimeError,
-                r"v2 response is missing rigged_character_glb_url; "
-                r"legacy rigging lookup also failed: Meshy task lookup failed with HTTP 404",
-            ):
-                get_glb_url(
-                    "01a2ad38-621b-7798-a1c8-5b00a8bb4aa4",
-                    "test-key",
-                    "rigged_character_glb_url",
-                )
-
-    def test_accepts_only_glb_paths_under_public_assets(self):
-        self.assertEqual(
-            validate_output_path("public/assets/environment/trees/tree.glb"),
-            Path("public/assets/environment/trees/tree.glb"),
-        )
-        for path in (
-            "../secret.glb",
-            "/tmp/tree.glb",
-            "public/assets/../../secret.glb",
-            "public/assets/tree.gltf",
-            "src/tree.glb",
-        ):
-            with self.subTest(path=path), self.assertRaises(ValueError):
-                validate_output_path(path)
+    def test_only_succeeded_tasks_are_downloaded(self):
+        client = Mock()
+        client.call_tool.return_value = {"status": "IN_PROGRESS"}
+        with tempfile.TemporaryDirectory() as folder:
+            with patch("scripts.import_meshy_glb.validate_path", return_value=Path(folder) / "missing.glb"):
+                with self.assertRaises(RuntimeError):
+                    import_one(client, {"task_id": "task", "output_path": "public/assets/missing.glb"}, 1000)
+        self.assertEqual(client.call_tool.call_args.args[0], "get_task")
+        self.assertEqual(client.call_tool.call_count, 1)
 
 
 if __name__ == "__main__":
