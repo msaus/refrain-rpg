@@ -78,7 +78,7 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   if (zoomPointers.size < 2 || pinchStartDistance <= 0) return;
   const points = [...zoomPointers.values()];
   const distance = points[0].distanceTo(points[1]);
-  setCameraZoom(pinchStartZoom * distance / pinchStartDistance);
+  setCameraZoom(pinchStartZoom * pinchStartDistance / distance);
 });
 const releaseZoomPointer = (event: PointerEvent) => {
   zoomPointers.delete(event.pointerId);
@@ -2002,7 +2002,7 @@ function animate() {
   });
   if (characterGalleryOpen) {
     const compact = window.innerWidth <= 760;
-    const galleryCamera = new THREE.Vector3(0, compact ? 11.5 : 8.5, compact ? 28 : 24);
+    const galleryCamera = new THREE.Vector3(0, compact ? 11.5 : 8.5, compact ? 28 : 24).multiplyScalar(cameraZoom);
     camera.position.lerp(galleryCamera, 1 - Math.pow(0.0008, delta));
     camera.lookAt(0, 1.15, 0);
   } else {
