@@ -6,7 +6,8 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
@@ -941,13 +942,15 @@ function ensurePartyAsset(actor: THREE.Group): void {
   const entry = partyAssetActors.find(([, group]) => group === actor);
   if (!entry) return;
   const [id] = entry;
-  // External production is intentionally limited to Leon until his asset is approved.
-  if (id !== 'leon') return;
+  if (!isBundledCharacterAsset(id)) return;
   partyAssetAttempted.add(actor);
   partyAssetLoading.add(actor);
-  // Load only when a party member becomes visible to avoid downloading all
-  // seven full-resolution rigs into iPhone memory at the opening scene.
-  void loadCharacterIntoGroup(id, actor).catch((error: unknown) => {
+  // Load only when a party member becomes visible to avoid downloading every
+  // full-resolution rig into iPhone memory at the opening scene.
+  const load = isStaticCharacterAsset(id)
+    ? loadStaticCharacterIntoGroup(id, actor)
+    : loadCharacterIntoGroup(id, actor);
+  void load.catch((error: unknown) => {
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;
@@ -993,8 +996,8 @@ const villagers = [
   };
 });
 
-// Load the CC0 Quaternius humanoid models locally. Keep the procedural characters
-// as a safe fallback until both GLBs have loaded; no third-party runtime requests.
+// Load the CC0 Quaternius humanoid models used by village residents. Party members
+// use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
 const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
@@ -1078,8 +1081,7 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   try {
-    // Leon is the only externally hosted character until the user approves his asset.
-    // Keep all NPCs on bundled local GLBs; character assets are served from the same Worker origin.
+    // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return Promise.all([
@@ -1762,8 +1764,8 @@ function interact() {
     forestBeast.visible = true;
     $('battle-action').hidden = false;
     $('seria-skill').hidden = false;
-    $('gran-skill').hidden = true;
-    $('combo-skill').hidden = true;
+    $('gran-skill').hidden = state.chapterStage < 5;
+    $('combo-skill').hidden = state.chapterStage < 5;
     $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
@@ -2058,7 +2060,9 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 };
 
 function animate() {
+  debugAnimationFrames += 1;
   const delta = Math.min(clock.getDelta(), 0.05);
+  debugLastDelta = delta;
   const time = clock.elapsedTime;
   autosaveElapsed += delta;
   if (autosaveElapsed >= 30) {
@@ -2133,12 +2137,20 @@ function animate() {
   else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
   else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
   let isWalking = false;
+  debugMovementStatus = !direction ? 'no-input'
+    : forestBattle ? 'battle'
+    : activeDialogue ? 'dialogue'
+    : state.dialogueOpen ? 'stale-dialogue-state'
+    : 'moving';
   if (direction && !forestBattle && !activeDialogue) {
     const running = runEnabled || keys.has('shift');
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
-    const nextX = isBlocked(proposed.x, state.z) ? state.x : proposed.x;
-    const nextZ = isBlocked(nextX, proposed.z) ? state.z : proposed.z;
+    const blockedX = isBlocked(proposed.x, state.z);
+    const nextX = blockedX ? state.x : proposed.x;
+    const blockedZ = isBlocked(nextX, proposed.z);
+    const nextZ = blockedZ ? state.z : proposed.z;
+    if (blockedX || blockedZ) debugMovementStatus = 'collision';
     state = { ...state, x: nextX, z: nextZ };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
     hero.position.set(state.x, isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0, state.z);
@@ -2156,8 +2168,20 @@ function animate() {
     if (!actor.visible) continue;
     ensurePartyAsset(actor);
     const animator = actor.userData.animator as CharacterAnimationController | undefined;
-    if (animator) animator.update(delta);
-    else if (!battleMotions.some((motion) => motion.actor === actor)) updateCharacterLocomotion(actor, delta);
+    if (animator) {
+      animator.update(delta);
+    } else if (!battleMotions.some((motion) => motion.actor === actor)) {
+      const moving = updateCharacterLocomotion(actor, delta);
+      if (actor === gear && actor.userData.glbModel) {
+        const model = actor.userData.glbModel as THREE.Object3D;
+        const baseY = Number(model.userData.baseY ?? 0);
+        const phase = time * (moving ? 7.2 : 1.3);
+        model.position.y = baseY + (moving
+          ? 0.045 + Math.abs(Math.sin(phase)) * 0.035
+          : Math.sin(phase) * 0.012);
+        model.rotation.z = moving ? Math.sin(phase) * 0.05 : Math.sin(phase) * 0.012;
+      }
+    }
   }
   const activeHouse = activeInterior
     ? houses[houseInteriors.indexOf(activeInterior)]
@@ -2235,8 +2259,8 @@ function animate() {
     seria.rotation.y = hero.rotation.y;
   }
   if (forestBattle) {
-    getActiveEnemy().position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
-  } else if (forestBeast.visible) {
+    forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
+  } else {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
   }
   if (ruinGuardian.visible && !forestBattle) ruinGuardian.rotation.y = Math.sin(time * 0.8) * 0.025;
@@ -2254,10 +2278,14 @@ window.addEventListener('resize', () => {
 });
 boot.remove();
 $('hud').hidden = true;
-$('opening').hidden = false;
+$('opening').hidden = true;
 renderOpening();
 updateHud();
 renderer.setAnimationLoop(animate);
+// Reveal the opening only after all controls and the render loop are ready.
+// This prevents taps during module startup from being silently discarded.
+debugRuntimeReady = true;
+$('opening').hidden = false;
 
 renderer.domElement.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
