@@ -15,14 +15,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect-deploy-changes:
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-24.04
+    outputs:
+      deploy: ${{ steps.filter.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Check whether the successful commit changes the deployed app
+        id: filter
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent="${DEPLOY_SHA}^1"
+          if ! git rev-parse --verify "$parent" >/dev/null 2>&1; then
+            parent="$(git hash-object -t tree /dev/null)"
+          fi
+          changed="$(git diff --name-only "$parent" "$DEPLOY_SHA")"
+          printf '%s\n' "$changed"
+          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|tsconfig[^/]*\.json$|vite\.config\.|scripts/|public/|wrangler\.jsonc$)' <<< "$changed"; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
-    # Deploy only the exact main commit after its complete CI workflow succeeds.
-    # Manual runs are also restricted to main.
+    needs: detect-deploy-changes
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+      always() &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        needs.detect-deploy-changes.result == 'success' &&
+        needs.detect-deploy-changes.outputs.deploy == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: cloudflare
@@ -32,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # workflow_run must deploy the exact SHA that passed CI, not a newer main.
+          # Deploy the exact SHA that passed CI, not a newer main.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v7
         with:
