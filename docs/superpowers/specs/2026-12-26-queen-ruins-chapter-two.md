@@ -22,7 +22,7 @@ Extend the playable vertical slice beyond Chapter 1 with the first real dungeon 
 - Add a persistent map identifier `royal-ruins` while retaining `village` as the default for legacy saves.
 - Dungeon world bounds are separated from the village bounds; state positions remain world-space so existing distance/camera logic continues to work.
 - Save data adds a small integer `ruinSeals` progress field (0–3). Missing values in old saves default to zero.
-- Chapter stage values 9–13 represent dungeon entry, puzzle, guardian, recording, and completion.
+- Chapter stage values 9–14 represent dungeon entry, puzzle, guardian, recording, return, and completion.
 
 ## Puzzle
 - Sequence: Moon, Sun, Star.
