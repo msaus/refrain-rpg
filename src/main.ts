@@ -19,6 +19,7 @@ import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
+import { getStaticModelBounds } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -31,11 +32,11 @@ let debugRuntimeReady = false;
 declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null } } }
 window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
-  const heroBounds = includeBounds ? new THREE.Box3().setFromObject(heroModel ?? hero) : null;
+  const heroBounds = includeBounds ? getStaticModelBounds(heroModel ?? hero) : null;
   const heroSize = heroBounds?.getSize(new THREE.Vector3());
   const leonResident = villagers[0]?.group;
   const leonResidentModel = includeBounds ? leonResident?.getObjectByName('LeonVillagerBase') : undefined;
-  const leonBounds = leonResidentModel ? new THREE.Box3().setFromObject(leonResidentModel) : null;
+  const leonBounds = leonResidentModel ? getStaticModelBounds(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
   return {
     ...state,
@@ -1304,14 +1305,14 @@ const loadCharacterModels = async () => {
             ? object.material.map((entry) => entry.clone())
             : object.material.clone();
         });
-        const bounds = new THREE.Box3().setFromObject(resident);
+        const bounds = getStaticModelBounds(resident);
         const size = bounds.getSize(new THREE.Vector3());
         if (!Number.isFinite(size.y) || size.y <= 0) {
           throw new Error('Leon villager base GLB has invalid bounds');
         }
         resident.scale.setScalar(1.72 / size.y);
         resident.updateMatrixWorld(true);
-        const normalizedBounds = new THREE.Box3().setFromObject(resident);
+        const normalizedBounds = getStaticModelBounds(resident);
         resident.position.x -= (normalizedBounds.min.x + normalizedBounds.max.x) * 0.5;
         resident.position.z -= (normalizedBounds.min.z + normalizedBounds.max.z) * 0.5;
         resident.position.y -= normalizedBounds.min.y;
