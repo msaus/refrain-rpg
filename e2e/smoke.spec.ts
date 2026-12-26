@@ -85,6 +85,8 @@ test('mobile dialogue stays above the action controls', async ({ page }) => {
 });
 
 test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
+  const villagerBase = await request.get('/assets/characters/source/leon/villager-base.glb');
+  expect(villagerBase.status(), 'original Leon villager base should remain available').toBe(200);
   const humanoids = ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'];
   const characters = [...humanoids, 'gear'];
   for (const id of characters) {
@@ -118,6 +120,12 @@ test('forest wolf Meshy model and four animation clips load successfully', async
   });
 
   await startGame(page);
+  await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
+    x: -9, z: -13, hp: 100, mp: 30, memory: 0, chapterStage: 1, dialogueOpen: false
+  })));
+  await page.locator('#load').click();
+  await page.locator('#interact').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().battleActive), { timeout: 5000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().forestWolfModelLoaded), { timeout: 30000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().forestWolfAnimationsLoaded), { timeout: 30000 }).toBe(4);
   for (const path of [
