@@ -11,9 +11,10 @@ import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/characte
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
-import { INITIAL_STATE, movePlayer, healPlayer, useSkill, serializeState, deserializeState, type Direction, type GameState } from './game/state';
+import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
-import { getEnemyIntent, resolveEnemyIntent, type EnemyIntent } from './game/battle-ai';
+import { getEnemyIntent, type EnemyIntent } from './game/battle-ai';
+import { resolvePartyBattleTurn } from './game/battle-system';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
 import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
@@ -1829,53 +1830,38 @@ function finishBattle() {
 }
 function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   if (!forestBattle) return;
-  const costs = { leon: 8, seria: 10, gran: 8, combo: 14 };
-  const result = useSkill(state, costs[action]);
-  if (!result.ok) {
-    showMessage(`MPが足りない！ 必要MP：${costs[action]}`);
+  const result = resolvePartyBattleTurn({
+    playerHp: state.hp,
+    playerMp: state.mp,
+    enemyHp,
+    enemyMaxHp,
+    turn: battleTurn
+  }, action);
+  if (!result.accepted) {
+    showMessage(result.actionMessage);
     return;
   }
-  state = result.state;
-  const currentIntent = getEnemyIntent(battleTurn);
-  animatePartyAction(action);
-  let damage = 0;
-  let message = '';
-  if (action === 'leon') {
-    damage = 42;
-    message = 'レオンの「蒼閃斬」！';
-  } else if (action === 'seria') {
-    state = healPlayer(state, 24);
-    damage = 0;
-    message = 'セリアの「やすらぎ」！ レオンのHPを回復した。';
-  } else if (action === 'gran') {
-    damage = 25;
-    message = 'グランの「守りの一撃」！';
-  } else {
-    damage = 110;
-    message = '3人の「時環連携」！ 三つの力が重なり、強烈な一撃を放った！';
-  }
-  enemyHp = Math.max(0, enemyHp - damage);
-  if (damage > 0) spawnHitEffect();
-  forestBeast.rotation.y += 0.28;
-  if (finishBattle()) return;
 
-  const enemyTurn = resolveEnemyIntent(currentIntent, {
-    guarded: action === 'gran',
-    interrupted: action === 'combo'
-  });
-  if (enemyTurn.damage > 0) {
-    state = { ...state, hp: Math.max(1, state.hp - enemyTurn.damage) };
+  state = { ...state, hp: result.state.playerHp, mp: result.state.playerMp };
+  enemyHp = result.state.enemyHp;
+  battleTurn = result.state.turn;
+  animatePartyAction(action);
+  if (result.damage > 0) spawnHitEffect();
+  forestBeast.rotation.y += 0.28;
+
+  if (result.victory && finishBattle()) return;
+
+  if (result.enemyDamage > 0) {
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
     enemyLungeOrigin = forestBeast.position.clone();
   }
-  battleTurn += 1;
   updateEnemyHud();
   updateHud();
-  const enemyResult = enemyTurn.damage > 0
-    ? `${enemyTurn.message}（HP -${enemyTurn.damage}）`
-    : enemyTurn.message;
-  showMessage(`${message} ${enemyResult}`);
+  const enemyResult = result.enemyDamage > 0
+    ? `${result.enemyMessage}（HP -${result.enemyDamage}）`
+    : result.enemyMessage;
+  showMessage(`${result.actionMessage} ${enemyResult}`.trim());
 }
 $('battle-action').addEventListener('click', () => performPartyAction('leon'));
 $('seria-skill').addEventListener('click', () => performPartyAction('seria'));
