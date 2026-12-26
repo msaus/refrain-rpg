@@ -1,47 +1,51 @@
-# Character assets: Meshopt + KTX2 on Cloudflare Workers
+# Party character assets: Meshopt + KTX2 on Cloudflare Workers
 
-Leon is the only externally rigged character in this rollout. The approved compressed Leon GLB is committed and enabled in the runtime. The authored local Leon model remains the fallback if loading or validation fails.
+## Runtime inventory
 
-## Runtime format
+The seven playable characters use bundled assets served from the same Cloudflare Worker origin as the game. Six are rigged humanoids; Gear is a static mechanical character.
 
-The runtime loads one optimized leon.glb through Three.js GLTFLoader. It contains the canonical rig and five embedded animation clips:
+| Character | Asset | Rig | Required animation clips |
+|---|---|---:|---|
+| Leon | `public/assets/characters/leon.glb` | Yes | Idle, Walk, Run, Attack, Damage, Victory |
+| Seria | `public/assets/characters/seria.glb` | Yes | Idle, Walk, Run, Attack, Damage, Victory |
+| Rize | `public/assets/characters/rize.glb` | Yes | Idle, Walk, Run, Attack, Damage, Victory |
+| Gran | `public/assets/characters/gran.glb` | Yes | Idle, Walk, Run, Attack, Damage, Victory |
+| Asha | `public/assets/characters/asha.glb` | Yes | Idle, Walk, Run, Attack, Damage, Victory |
+| Zelevan | `public/assets/characters/zelevan.glb` | Yes | Idle, Walk, Run, Attack, Damage, Victory |
+| Gear | `public/assets/characters/gear.glb` | No | Static pose; mechanical clamp is animated by gameplay code |
 
-- EXT_meshopt_compression for geometry, morph targets, and animation keyframes.
-- KHR_texture_basisu with KTX2/Basis Universal textures for smaller transfers and GPU-native texture formats.
-- MeshoptDecoder is registered on GLTFLoader.
-- KTX2Loader detects the active WebGL renderer and uses the Basis transcoder copied from the installed Three.js package into public/basis/.
-- Only the active Leon GLB is requested. NPC assets and the other six party characters retain their current paths.
+The generated manifest in `src/game/character-assets.generated.ts` is the source of truth for which IDs are rigged and which are static. The runtime uses `GLTFLoader`, `SkeletonUtils.clone` for skinned instances, and `AnimationMixer` through `src/game/external-character-runtime.ts`.
 
-The animation controller maps the exported clips as follows:
+The original Leon source rig under `public/assets/characters/source/leon/` is a separate preserved asset used for the first village resident preview. It is not the controllable player's model and must not be substituted for `leon.glb`.
 
-| GLB clip | Runtime motion |
-|---|---|
-| Idle | idle |
-| Walk | walk (and run fallback) |
-| Attack | attack |
-| Damage | hurt |
-| Victory | victory |
+## Compression and delivery
 
-## Prepare the model
+Party GLBs are bundled under `public/assets/characters/` and served from the same origin as the game. The optimized character files are checked for:
 
-1. Use the six committed sources in public/assets/characters/source/leon/ (one rig and five animation GLBs).
-2. Run npm run combine:leon to bind all five clips to the canonical rig by joint name and write public/assets/characters/leon-source.glb.
-3. Run npm run compress:leon.
-4. The script uses glTF Transform CLI 4.5.1 and Khronos KTX-Software 4.4.2. Texture conversion runs before final Meshopt compression so the geometry/animation extension is retained.
-5. It writes public/assets/characters/leon.glb, reports before/after sizes, and fails if the result exceeds 10 MiB.
-6. Run npm run build. Build validation checks the GLB container, size budget, both compression extensions, skinned rig, and all five required animation names.
+- A valid GLB container and renderable mesh data.
+- `EXT_meshopt_compression` for compressed geometry and animation data.
+- `KHR_texture_basisu` for Basis/KTX2 textures.
+- A skinned humanoid rig and the six required named clips for each humanoid.
+- No skin or animation requirement for the static Gear asset.
+- A per-file transfer-size ceiling enforced by the E2E asset test.
 
-## Deployment and validation
+The runtime registers `MeshoptDecoder` on `GLTFLoader`. `KTX2Loader` detects renderer support and loads the Basis transcoder from `public/basis/`.
 
-Vite copies public/assets/characters/leon.glb to dist/assets/characters/leon.glb and the Basis transcoder to dist/basis/. The game and model are served from the same Cloudflare Workers origin. No R2 bucket, CORS policy, external host, or custom domain is required.
+## Rebuild and validation
 
-The pull-request CI workflow runs type checking, unit tests, the production build, and Playwright Chromium/WebKit end-to-end tests. The production workflow repeats those checks on main, verifies the GLB and transcoder outputs, and then deploys with Wrangler. A manual deployment started from a non-main branch is blocked.
+Use the repository's existing asset-generation and compression scripts for the relevant character. Do not regenerate an asset merely because an import or runtime integration needs adjustment; inspect and reuse the committed GLB first.
 
-On the Cloudflare PR preview, verify the GLB and /basis/basis_transcoder.js requests return HTTP 200. Verify first-load transfer size, animation, fallback, touch controls, cleanup, and WebGL recovery. Physical iPhone Safari validation must be recorded separately; Playwright mobile emulation is not a substitute.
+Before accepting an asset change:
 
-## Current acceptance status
+1. Confirm the generated manifest matches the files in `public/assets/characters/`.
+2. Validate the GLB container, compression extensions, rig and clip names.
+3. Run `npm run typecheck`, `npm test`, and `npm run build`.
+4. Run the Playwright Chromium desktop and WebKit mobile suites.
+5. Inspect the Cloudflare preview and confirm character and Basis-transcoder requests return HTTP 200.
+6. Review the model's silhouette, face, costume, weapon grip, scale, grounding, and animation transitions against its approved design sheet.
 
-- Automated asset validation and the pull-request CI workflow pass for the current PR head.
-- Cloudflare has deployed a preview for the PR head.
-- Visual acceptance of all five animation transitions and physical iPhone Safari QA are still outstanding.
-- Do not merge to production until those two manual acceptance checks are complete.
+## Acceptance status and limits
+
+Automated asset-structure checks and browser tests establish that assets can be served and loaded in the tested browser environments. They do not establish that a character visually matches its design sheet or that animation quality is approved.
+
+Physical iPhone Safari review remains a separate release check. Record the device/browser, character, tested motions, visual result, and any defects before marking that character visually accepted. Never describe Playwright mobile emulation as physical-device verification.
