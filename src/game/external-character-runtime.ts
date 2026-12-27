@@ -298,7 +298,7 @@ export async function loadStaticCharacterIntoGroup(
   target: THREE.Group
 ): Promise<THREE.Object3D> {
   const gltf = await loadGLTF(id);
-  const model = cloneSkinnedModel(gltf.scene);
+  const model = cloneCharacterScene(gltf.scene);
   model.name = `${id}_glb`;
   let hasMesh = false;
   model.traverse((object) => {
