@@ -301,13 +301,93 @@ describe('AssetComponent', () => {
     expect(release).toHaveBeenCalledOnce();
     expect(model.parent).toBeNull();
   });
-
-
-
 });
 
-
 describe('AssetComponent cleanup failure handling', () => {
+  it('releases a candidate model when attaching it to the root fails', () => {
+    const root = new THREE.Group();
+    const previousModel = new THREE.Group();
+    const candidateModel = new THREE.Group();
+    const dispose = vi.fn((object: THREE.Object3D) => object.removeFromParent());
+    const component = new AssetComponent(root, { disposeObject: dispose });
+
+    expect(component.setReady(previousModel)).toBe(true);
+    component.beginLoading();
+    const originalAdd = root.add.bind(root);
+    const add = vi.spyOn(root, 'add').mockImplementation((...objects: THREE.Object3D[]) => {
+      originalAdd(...objects);
+      throw new Error('model attachment failed');
+    });
+
+    expect(() => component.setReady(candidateModel)).toThrow('model attachment failed');
+
+    expect(candidateModel.parent).toBeNull();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledWith(candidateModel);
+    expect(previousModel.parent).toBe(root);
+    expect(component.state).toBe('failed');
+
+    add.mockRestore();
+    component.dispose();
+    expect(dispose).toHaveBeenCalledTimes(2);
+    expect(dispose).toHaveBeenNthCalledWith(2, previousModel);
+  });
+
+  it('retains ownership of an active model when reattachment fails', () => {
+    const root = new THREE.Group();
+    const model = new THREE.Group();
+    const dispose = vi.fn((object: THREE.Object3D) => object.removeFromParent());
+    const component = new AssetComponent(root, { disposeObject: dispose });
+
+    expect(component.setReady(model)).toBe(true);
+    model.removeFromParent();
+    const add = vi.spyOn(root, 'add').mockImplementation(() => {
+      throw new Error('model reattachment failed');
+    });
+
+    expect(() => component.setReady(model)).toThrow('model reattachment failed');
+
+    expect(model.parent).toBeNull();
+    expect(dispose).not.toHaveBeenCalled();
+    expect(component.state).toBe('failed');
+
+    add.mockRestore();
+    component.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledWith(model);
+  });
+
+  it('restores its fallback when attaching the first model fails', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const candidateModel = new THREE.Group();
+    const dispose = vi.fn((object: THREE.Object3D) => object.removeFromParent());
+    const component = new AssetComponent(root, {
+      fallbackNodes: [fallback],
+      disposeObject: dispose
+    });
+    component.beginLoading();
+    expect(fallback.visible).toBe(false);
+    const originalAdd = root.add.bind(root);
+    const add = vi.spyOn(root, 'add').mockImplementation((...objects: THREE.Object3D[]) => {
+      originalAdd(...objects);
+      throw new Error('model attachment failed');
+    });
+
+    expect(() => component.setReady(candidateModel)).toThrow('model attachment failed');
+
+    expect(candidateModel.parent).toBeNull();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledWith(candidateModel);
+    expect(fallback.parent).toBe(root);
+    expect(fallback.visible).toBe(true);
+    expect(component.state).toBe('failed');
+
+    add.mockRestore();
+    component.dispose();
+  });
+
   it('releases the previous active model even when fallback disposal throws', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();

@@ -210,6 +210,101 @@ describe('animation owner cleanup failures', () => {
   });
 });
 
+describe('character clone construction failure cleanup', () => {
+  it('releases only cloned resources when a later mesh clone fails', () => {
+    const source = new THREE.Group();
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.SphereGeometry(0.5);
+    const sourceTexture = new THREE.Texture();
+    const firstMaterial = new THREE.MeshBasicMaterial({ map: sourceTexture });
+    const secondMaterial = new THREE.MeshBasicMaterial();
+    const skeletonGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const skeletonMaterial = new THREE.MeshBasicMaterial();
+    const skinnedMesh = new THREE.SkinnedMesh(skeletonGeometry, skeletonMaterial);
+    const bone = new THREE.Bone();
+    skinnedMesh.add(bone);
+    const sourceSkeleton = new THREE.Skeleton([bone]);
+    skinnedMesh.bind(sourceSkeleton);
+    source.add(
+      new THREE.Mesh(firstGeometry, firstMaterial),
+      new THREE.Mesh(secondGeometry, secondMaterial),
+      skinnedMesh
+    );
+
+    const firstGeometryClone = firstGeometry.clone();
+    const secondGeometryClone = secondGeometry.clone();
+    const firstMaterialClone = firstMaterial.clone();
+    const firstTextureClone = sourceTexture.clone();
+    const firstGeometryCloneDispose = vi.spyOn(firstGeometryClone, 'dispose');
+    const secondGeometryCloneDispose = vi.spyOn(secondGeometryClone, 'dispose');
+    const firstMaterialCloneDispose = vi.spyOn(firstMaterialClone, 'dispose');
+    const firstTextureCloneDispose = vi.spyOn(firstTextureClone, 'dispose');
+    const firstGeometryDispose = vi.spyOn(firstGeometry, 'dispose');
+    const secondGeometryDispose = vi.spyOn(secondGeometry, 'dispose');
+    const firstMaterialDispose = vi.spyOn(firstMaterial, 'dispose');
+    const secondMaterialDispose = vi.spyOn(secondMaterial, 'dispose');
+    const sourceTextureDispose = vi.spyOn(sourceTexture, 'dispose');
+    const disposedSkeletons: THREE.Skeleton[] = [];
+    const skeletonDispose = vi
+      .spyOn(THREE.Skeleton.prototype, 'dispose')
+      .mockImplementation(function (this: THREE.Skeleton) {
+        disposedSkeletons.push(this);
+      });
+
+    vi.spyOn(firstGeometry, 'clone').mockReturnValue(firstGeometryClone);
+    vi.spyOn(secondGeometry, 'clone').mockReturnValue(secondGeometryClone);
+    vi.spyOn(firstMaterial, 'clone').mockReturnValue(firstMaterialClone);
+    vi.spyOn(sourceTexture, 'clone').mockReturnValue(firstTextureClone);
+    vi.spyOn(secondMaterial, 'clone').mockImplementation(() => {
+      throw new Error('material clone failure');
+    });
+
+    try {
+      expect(() => cloneCharacterScene(source)).toThrow('material clone failure');
+
+      expect(firstGeometryCloneDispose).toHaveBeenCalledOnce();
+      expect(secondGeometryCloneDispose).toHaveBeenCalledOnce();
+      expect(firstMaterialCloneDispose).toHaveBeenCalledOnce();
+      expect(firstTextureCloneDispose).toHaveBeenCalledOnce();
+      expect(firstGeometryDispose).not.toHaveBeenCalled();
+      expect(secondGeometryDispose).not.toHaveBeenCalled();
+      expect(firstMaterialDispose).not.toHaveBeenCalled();
+      expect(secondMaterialDispose).not.toHaveBeenCalled();
+      expect(sourceTextureDispose).not.toHaveBeenCalled();
+      expect(disposedSkeletons).toHaveLength(1);
+      expect(disposedSkeletons[0]).not.toBe(sourceSkeleton);
+    } finally {
+      skeletonDispose.mockRestore();
+    }
+
+    disposeCharacterSourceAsset(source);
+
+    expect(firstGeometryDispose).toHaveBeenCalledOnce();
+    expect(secondGeometryDispose).toHaveBeenCalledOnce();
+    expect(firstMaterialDispose).toHaveBeenCalledOnce();
+    expect(secondMaterialDispose).toHaveBeenCalledOnce();
+    expect(sourceTextureDispose).toHaveBeenCalledOnce();
+  });
+
+  it('releases a mesh geometry clone when its material clone fails', () => {
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshBasicMaterial();
+    const mesh = new THREE.Mesh(geometry, material);
+    const geometryClone = geometry.clone();
+    const geometryCloneDispose = vi.spyOn(geometryClone, 'dispose');
+    vi.spyOn(geometry, 'clone').mockReturnValue(geometryClone);
+    vi.spyOn(material, 'clone').mockImplementation(() => {
+      throw new Error('mesh material clone failure');
+    });
+
+    expect(() => cloneCharacterMeshResources(mesh)).toThrow('mesh material clone failure');
+
+    expect(mesh.geometry).toBe(geometry);
+    expect(mesh.material).toBe(material);
+    expect(geometryCloneDispose).toHaveBeenCalledOnce();
+  });
+});
+
 describe('character Line and Points resource ownership', () => {
   it('clones Line and Points resources and releases each source and instance owner', () => {
     const lifecycle = new SceneLifecycle();

@@ -170,33 +170,95 @@ export function configureCharacterAssetLoaders(renderer: THREE.WebGLRenderer): v
  */
 type CharacterRenderable = THREE.Mesh | THREE.Line | THREE.Points;
 
+interface CharacterCloneResourceScope {
+  readonly geometries: Set<THREE.BufferGeometry>;
+  readonly materials: Set<THREE.Material>;
+  readonly textures: Set<THREE.Texture>;
+  readonly skeletons: Set<THREE.Skeleton>;
+  readonly instancedMeshes: Set<THREE.InstancedMesh>;
+}
+
+function createCharacterCloneResourceScope(): CharacterCloneResourceScope {
+  return {
+    geometries: new Set(),
+    materials: new Set(),
+    textures: new Set(),
+    skeletons: new Set(),
+    instancedMeshes: new Set()
+  };
+}
+
+/** Releases only resources created by an incomplete character clone. */
+function disposeCharacterCloneResourceScope(scope: CharacterCloneResourceScope): void {
+  runCharacterCleanup([
+    ...[...scope.instancedMeshes].map((mesh) => () => mesh.dispose()),
+    ...[...scope.geometries].map((geometry) => () => geometry.dispose()),
+    ...[...scope.skeletons].map((skeleton) => () => skeleton.dispose()),
+    ...[...scope.materials].map((material) => () => material.dispose()),
+    ...[...scope.textures].map((texture) => () => texture.dispose())
+  ]);
+}
+
+function cloneCharacterMeshResourcesWithScope(
+  mesh: CharacterRenderable,
+  textures: Map<THREE.Texture, THREE.Texture>,
+  scope: CharacterCloneResourceScope
+): void {
+  const texturesCreatedHere: Array<readonly [THREE.Texture, THREE.Texture]> = [];
+  try {
+    const geometry = mesh.geometry.clone();
+    scope.geometries.add(geometry);
+
+    const cloneTexture = (texture: THREE.Texture): THREE.Texture => {
+      const cached = textures.get(texture);
+      if (cached) return cached;
+      const cloned = texture.clone();
+      textures.set(texture, cloned);
+      texturesCreatedHere.push([texture, cloned]);
+      scope.textures.add(cloned);
+      return cloned;
+    };
+
+    const cloneMaterial = (sourceMaterial: THREE.Material): THREE.Material => {
+      const material = sourceMaterial.clone();
+      scope.materials.add(material);
+      for (const [key, value] of Object.entries(material)) {
+        if (value instanceof THREE.Texture) {
+          (material as unknown as Record<string, unknown>)[key] = cloneTexture(value);
+        }
+      }
+      return material;
+    };
+
+    const material = Array.isArray(mesh.material)
+      ? mesh.material.map(cloneMaterial)
+      : cloneMaterial(mesh.material);
+    // Transfer ownership only after every clone operation for this mesh succeeds.
+    mesh.geometry = geometry;
+    mesh.material = material;
+  } catch (error) {
+    for (const [source, cloned] of texturesCreatedHere) {
+      if (textures.get(source) === cloned) textures.delete(source);
+    }
+    throw error;
+  }
+}
+
 export function cloneCharacterMeshResources(
   mesh: CharacterRenderable,
   textures: Map<THREE.Texture, THREE.Texture> = new Map()
 ): void {
-  mesh.geometry = mesh.geometry.clone();
-
-  const cloneTexture = (texture: THREE.Texture): THREE.Texture => {
-    const cached = textures.get(texture);
-    if (cached) return cached;
-    const cloned = texture.clone();
-    textures.set(texture, cloned);
-    return cloned;
-  };
-
-  const cloneMaterial = (sourceMaterial: THREE.Material): THREE.Material => {
-    const material = sourceMaterial.clone();
-    for (const [key, value] of Object.entries(material)) {
-      if (value instanceof THREE.Texture) {
-        (material as unknown as Record<string, unknown>)[key] = cloneTexture(value);
-      }
+  const scope = createCharacterCloneResourceScope();
+  try {
+    cloneCharacterMeshResourcesWithScope(mesh, textures, scope);
+  } catch (error) {
+    try {
+      disposeCharacterCloneResourceScope(scope);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Character mesh clone and cleanup both failed');
     }
-    return material;
-  };
-
-  mesh.material = Array.isArray(mesh.material)
-    ? mesh.material.map(cloneMaterial)
-    : cloneMaterial(mesh.material);
+    throw error;
+  }
 }
 
 /**
@@ -207,18 +269,37 @@ export function cloneCharacterMeshResources(
  */
 export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
   const instance = cloneSkinnedModel(source);
+  const scope = createCharacterCloneResourceScope();
   const textures = new Map<THREE.Texture, THREE.Texture>();
 
-  instance.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    const line = object as THREE.Line;
-    const points = object as THREE.Points;
-    if (mesh.isMesh || line.isLine || points.isPoints) {
-      cloneCharacterMeshResources(object as CharacterRenderable, textures);
+  try {
+    // Collect every per-instance skeleton/buffer before cloning can fail partway
+    // through the renderable tree.
+    instance.traverse((object) => {
+      if (object instanceof THREE.SkinnedMesh) scope.skeletons.add(object.skeleton);
+      const instanced = object as THREE.InstancedMesh;
+      if (instanced.isInstancedMesh) scope.instancedMeshes.add(instanced);
+    });
+    instance.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      const line = object as THREE.Line;
+      const points = object as THREE.Points;
+      if (mesh.isMesh || line.isLine || points.isPoints) {
+        cloneCharacterMeshResourcesWithScope(object as CharacterRenderable, textures, scope);
+      }
+    });
+    return instance;
+  } catch (error) {
+    try {
+      runCharacterCleanup([
+        () => disposeCharacterCloneResourceScope(scope),
+        () => instance.removeFromParent()
+      ]);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Character scene clone and cleanup both failed');
     }
-  });
-
-  return instance;
+    throw error;
+  }
 }
 
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {

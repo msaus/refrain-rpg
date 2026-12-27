@@ -95,7 +95,32 @@ export class AssetComponent {
     const previousModel = this.activeModel;
     const previousRelease = this.releaseActiveModel;
     model.visible = true;
-    this.root.add(model);
+    if (model.parent !== this.root) {
+      try {
+        this.root.add(model);
+      } catch (error) {
+        if (previousModel === model) {
+          this.fail();
+          throw error;
+        }
+        let cleanupFailed = false;
+        let cleanupError: unknown;
+        try {
+          runAssetCleanup([
+            () => model.removeFromParent(),
+            () => this.releaseModelOnce(model, release ?? this.disposeObject)
+          ]);
+        } catch (failure) {
+          cleanupFailed = true;
+          cleanupError = failure;
+        }
+        this.fail();
+        if (cleanupFailed) {
+          throw new AggregateError([error, cleanupError], 'Model attachment and cleanup both failed');
+        }
+        throw error;
+      }
+    }
     this.activeModel = model;
     this.releaseActiveModel = release ?? (previousModel === model ? previousRelease : null) ?? this.disposeObject;
     this.lifecycleState = 'ready';
