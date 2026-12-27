@@ -277,8 +277,9 @@ export function disposeCharacter(root: THREE.Object3D): void {
       hasError = true;
     }
   };
-  run(() => (root.userData.characterComponent as CharacterComponent | undefined)?.dispose());
+  const component = root.userData.characterComponent as CharacterComponent | undefined;
   const animator = root.userData.animator as CharacterAnimationController | undefined;
+  run(() => component?.dispose());
   run(() => animator?.dispose());
   run(() => { delete root.userData.animator; });
   run(() => { delete root.userData.glbModel; });
