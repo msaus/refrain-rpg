@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { AssetManager, disposeObject3DResources } from './asset-manager';
+import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './asset-manager';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -235,6 +235,21 @@ describe('AssetManager', () => {
 
     expect(geometryDispose).toHaveBeenCalledOnce();
     expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
+  it('releases InstancedMesh-owned GPU buffers without disposing shared geometry or material', () => {
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    const instance = new THREE.InstancedMesh(geometry, material, 4);
+    const instanceDispose = vi.spyOn(instance, 'dispose');
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    disposeObject3DInstanceResources(instance);
+
+    expect(instanceDispose).toHaveBeenCalledOnce();
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
   });
 
 });
