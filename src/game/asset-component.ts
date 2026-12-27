@@ -26,6 +26,7 @@ export class AssetComponent {
   private readonly disposeFallbackOnReady: boolean;
   private activeModel: THREE.Object3D | null = null;
   private releaseActiveModel: ((object: THREE.Object3D) => void) | null = null;
+  private readonly releasedModels = new WeakSet<THREE.Object3D>();
   private lifecycleState: AssetLifecycleState = 'ready';
 
   constructor(
@@ -58,11 +59,15 @@ export class AssetComponent {
 
   setReady(
     model: THREE.Object3D,
-    release: (object: THREE.Object3D) => void = this.disposeObject
+    release?: (object: THREE.Object3D) => void
   ): boolean {
+    if (this.releasedModels.has(model)) {
+      model.removeFromParent();
+      return false;
+    }
     if (this.lifecycleState === 'disposed') {
       model.removeFromParent();
-      release(model);
+      this.releaseModelOnce(model, release ?? this.disposeObject);
       return false;
     }
 
@@ -71,7 +76,7 @@ export class AssetComponent {
     model.visible = true;
     this.root.add(model);
     this.activeModel = model;
-    this.releaseActiveModel = release;
+    this.releaseActiveModel = release ?? (previousModel === model ? previousRelease : null) ?? this.disposeObject;
     this.lifecycleState = 'ready';
 
     for (const fallback of this.fallbackNodes) {
@@ -84,7 +89,7 @@ export class AssetComponent {
     }
     if (previousModel && previousModel !== model) {
       previousModel.removeFromParent();
-      previousRelease?.(previousModel);
+      this.releaseModelOnce(previousModel, previousRelease ?? this.disposeObject);
     }
     return true;
   }
@@ -103,6 +108,15 @@ export class AssetComponent {
     }
   }
 
+  private releaseModelOnce(
+    model: THREE.Object3D,
+    release: (object: THREE.Object3D) => void
+  ): void {
+    if (this.releasedModels.has(model)) return;
+    this.releasedModels.add(model);
+    release(model);
+  }
+
   /** Mark unavailable before the owning actor or scene releases its resources. */
   dispose(): void {
     if (this.lifecycleState === 'disposed') return;
@@ -116,7 +130,7 @@ export class AssetComponent {
     if (activeModel) {
       activeModel.visible = false;
       activeModel.removeFromParent();
-      releaseActiveModel?.(activeModel);
+      this.releaseModelOnce(activeModel, releaseActiveModel ?? this.disposeObject);
     }
   }
 }
