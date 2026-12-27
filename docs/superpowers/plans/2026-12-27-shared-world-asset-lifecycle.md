@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** キャラクター・建物・環境物・小物を共通Asset lifecycleとシーン単位のリソース所有権で管理する。
+**Goal:** Separate game rules from Three.js presentation and make world asset/resource ownership safe across async replacement and scene teardown.
 
-**Architecture:** `AssetComponent` がvisual instanceの状態遷移を所有し、Character / Building / Environment / Propは用途別の薄い型付きクラスとする。`AssetManager` はGLTF templateと読み込みPromiseをURL単位で共有し、`SceneLifecycle` はComponentのinstanceを先に解放してから共有template資源を解放する。
+**Architecture:** Domain contains only gameplay identity/state/rules; Application/Runtime coordinates use cases and scene lifetime; Presentation owns visual components and animation; Infrastructure owns GLTF payload caching and GPU resources. Asset templates, per-instance leases, procedural scene resources, and visual lifecycle have explicit, non-overlapping ownership.
 
 **Tech Stack:** TypeScript, Three.js 0.160.0, GLTFLoader, SkeletonUtils, Vitest, Playwright.
 
@@ -12,132 +12,142 @@
 
 ## Global Constraints
 
-- 新規依存を追加しない。
-- 既存GLB、VRM、Meshy出力、アニメーションクリップを再生成・置換しない。
-- 既存の見た目、配置、Transform、当たり判定、移動、戦闘、アニメーションを変更しない。
-- iPhone Safariを優先し、共有資源の寿命はSceneLifecycleが所有する。
-- LODは実機計測前に追加しない。
-- CI WebKitと実機iPhone Safariの確認を混同しない。
-
-## DDD境界の実装ルール
-
-- src/game/domain/（または既存構成に沿った同等の境界）にはThree.js importを持ち込まない。
-- src/game/assets/等の表示・インフラ側にGLTFLoader、SkeletonUtils、Three.jsリソース所有権を置く。
-- Scene/Application側でDomain EntityとVisual Componentを関連付ける。ドメイン状態をObject3D.userDataだけに保存しない。
-- このPRではDDD用の空のEntity/Repository/ValueObjectクラスを先行量産しない。扉・宝箱等の具体的なゲームルールを実装するときに、必要なEntity/Aggregate/Value Objectを追加する。
-- 既存コードの移動は責務境界の明確化に必要な範囲に限定し、動作変更を混ぜない。
+- Preserve Three.js and existing Node.js 24 / npm 10.9.2 CI environment.
+- Add no runtime dependency.
+- Reuse existing GLB/VRM and animations; do not regenerate or recompress assets.
+- Preserve visuals, placement, transforms, collision, movement, battle and animation behavior.
+- Keep Domain free of Three.js, GLTFLoader, DOM and renderer types.
+- Do not dispose shared Geometry / Material / Texture from an individual instance.
+- iPhone Safari remains the priority; Playwright WebKit is not physical-device acceptance.
+- Do not add speculative LOD before profiling.
 
 ## Review Focus
 
-- 同じURLを同時に要求: GLTFLoaderの呼び出しが一度だけであることをテストする。
-- 同一templateから複数instance: 一つの解放が他のinstanceのGeometry / Materialを破棄しないことをテストする。
-- Scene終了中にロード完了: Disposed Componentへ接続せずinstanceを解放することをテストする。
-- GLTFロード失敗: Environment fallbackが維持され、状態がFailedになることをテストする。
-- SceneLifecycleの二重dispose: 共有資源を二度解放しないことをテストする。
+- Late GLTF load after component or scene disposal must never reconnect to a dead root.
+- Two instances sharing a template must remain independently renderable after one release.
+- SkeletonUtils.clone creates per-instance skeletons while retaining shared geometry/material references.
+- Procedural fallback and GLB canopy must not be disposed through the same ownership path.
+- Multiple props share Geometry / Material; one prop removal must not invalidate siblings.
 
 ---
 
-### Task 1: 共通AssetComponent
+### Task 1: Make visual component release deterministic
 
 **Files:**
-- Create: `src/game/asset-component.ts`
-- Modify: `src/game/character-component.ts`
+- Modify: `src/game/asset-component.ts`
 - Test: `src/game/asset-component.test.ts`
-- Test: `src/game/character-component.test.ts`
 
 **Interfaces:**
-- Produces: `AssetComponent(root, options)`, `beginLoading()`, `setReady(model, release?)`, `fail()`, `dispose()`, `state`, `fallbackVisible`.
-- CharacterComponent preserves existing constructor and methods by delegating to / extending AssetComponent.
+- Preserve `AssetComponent(root, options)`, `beginLoading()`, `setReady(model, release?)`, `fail()`, `dispose()`.
+- Add explicit `disposeFallbackOnDispose?: boolean` only if a real owner needs it; default fallback resource ownership remains with its creator.
+- `dispose()` detaches active model and invokes its stored release callback exactly once.
 
-- [ ] **Step 1: Write failing tests** for Loading hides fallback, Ready replaces fallback, Failed restores only permitted fallback, Disposed rejects late models, and repeated dispose is safe.
-- [ ] **Step 2: Run the focused Vitest file and verify the expected failures.**
-- [ ] **Step 3: Implement AssetComponent** with an injected instance disposer; do not add movement, animation, or gameplay state.
-- [ ] **Step 4: Adapt CharacterComponent** without changing its public contract.
-- [ ] **Step 5: Run focused tests and full `npm test`.**
-- [ ] **Step 6: Commit** `feat: extract shared asset lifecycle component`.
+- [ ] Add a failing test proving active model release is invoked once on dispose and repeated dispose is idempotent.
+- [ ] Add a failing test proving replacing a model releases the previous instance once and late setReady after dispose releases immediately.
+- [ ] Run `npm test -- src/game/asset-component.test.ts` and observe expected failures.
+- [ ] Implement the minimal state/resource transition; do not add gameplay or animation state.
+- [ ] Run the focused test and full `npm test`.
 
-### Task 2: Typed world asset components and SceneLifecycle
-
-**Files:**
-- Create: `src/game/building-component.ts`
-- Create: `src/game/environment-component.ts`
-- Create: `src/game/prop-component.ts`
-- Create: `src/game/scene-lifecycle.ts`
-- Test: `src/game/scene-lifecycle.test.ts`
-
-**Interfaces:**
-- Each typed component exposes the AssetComponent lifecycle while retaining a category-specific type.
-- `SceneLifecycle.register(component)`, `registerDisposer(disposer)`, `dispose()`.
-
-- [ ] **Step 1: Write failing tests** for registration, deterministic reverse-order disposal, idempotence, and registration after disposal.
-- [ ] **Step 2: Run focused tests and verify expected failures.**
-- [ ] **Step 3: Implement SceneLifecycle** so all visual instances are disposed before registered shared-resource disposers.
-- [ ] **Step 4: Add typed Building / Environment / Prop wrappers** with no extra behavior beyond category typing.
-- [ ] **Step 5: Run focused and full unit tests.**
-- [ ] **Step 6: Commit** `feat: add typed world asset lifecycle owners`.
-
-### Task 3: AssetManager template cache and instance leases
+### Task 2: Retain GLTF payload and track instance-owned resources
 
 **Files:**
-- Create: `src/game/asset-manager.ts`
+- Modify: `src/game/asset-manager.ts`
 - Test: `src/game/asset-manager.test.ts`
 
 **Interfaces:**
-- `AssetManager(loader, cloneScene)`, `loadTemplate(url)`, `createInstance(url, options?)`, `releaseInstance(instance)`, `dispose()`.
-- The loader and clone function are injectable for deterministic tests; production uses GLTFLoader and SkeletonUtils.clone.
+- `AssetLoader.loadAsync(url)` returns `{ scene: THREE.Object3D; animations?: readonly THREE.AnimationClip[] }`.
+- Add `loadAsset(url)` returning a cached payload; keep `loadTemplate(url)` as a scene-only compatibility helper.
+- Keep `createInstance(url, options?)` returning Object3D and add `getAnimations(instance)`.
+- Instance records own cloned Skeletons and optional cloned Materials; shared template Geometry / Material / Texture remain template-owned.
 
-- [ ] **Step 1: Write failing tests** for in-flight URL deduplication, resolved-template reuse, independent Object3D instances, release isolation, failed-load retry, and manager disposal.
-- [ ] **Step 2: Run focused tests and verify expected failures.**
-- [ ] **Step 3: Implement URL-keyed Promise/template caching** and track instance-specific material clones separately from shared template resources.
-- [ ] **Step 4: Implement releaseInstance** to detach instances and release only instance-owned materials.
-- [ ] **Step 5: Implement manager disposal** to release outstanding instances then each template's Geometry / Material / Texture / Skeleton once.
-- [ ] **Step 6: Run focused and full unit tests.**
-- [ ] **Step 7: Commit** `feat: cache shared gltf templates with safe instance leases`.
+- [ ] Add failing tests for animation clip retention and per-instance animation lookup.
+- [ ] Add a skinned fixture and failing tests proving Skeletons are distinct and each cloned Skeleton is disposed once on release.
+- [ ] Add/retain tests for in-flight dedupe, failed-load retry, clone isolation, shared texture lifetime, late load after manager disposal and idempotent dispose.
+- [ ] Run `npm test -- src/game/asset-manager.test.ts` and observe expected failures.
+- [ ] Implement template payload cache and per-instance ownership records. Do not dispose shared template resources from releaseInstance.
+- [ ] Run focused and full unit tests.
 
-### Task 4: Migrate environment trees
+### Task 3: Formalize scene resource teardown
+
+**Files:**
+- Modify: `src/game/scene-lifecycle.ts`
+- Test: `src/game/scene-lifecycle.test.ts`
+- Create if needed: `src/game/scene-resource-scope.ts` and focused tests.
+
+**Interfaces:**
+- Register visual components and arbitrary idempotent resource disposers.
+- Scene teardown invalidates components before shared resource disposers.
+- Registration after teardown immediately releases the late resource.
+- All registered disposers are attempted even if one throws; first error is rethrown after cleanup.
+
+- [ ] Add failing tests for duplicate registration, reverse order, late disposer registration and cleanup continuation after one disposer throws.
+- [ ] Run focused tests and observe expected failures.
+- [ ] Implement the smallest scope API that supports the tree and props integration.
+- [ ] Run focused and full unit tests.
+
+### Task 4: Migrate tree replacement without disposing shared GLB resources
 
 **Files:**
 - Modify: `src/main.ts`
 - Modify: `src/game/tree-asset-runtime.ts`
-- Test: `e2e/smoke.spec.ts`
+- Test: `src/game/tree-asset-runtime.test.ts`
+- Reuse: `src/game/asset-manager.ts`, `src/game/environment-component.ts`
 
 **Interfaces:**
-- Each tree root receives an EnvironmentComponent; the existing foliage and broadleaf GLBs are loaded through AssetManager.
-- Existing procedural tree trunk / roots / branches remain unchanged and are fallback-owned by EnvironmentComponent.
+- One AssetManager owns the foliage and broadleaf GLTF templates for the world scene.
+- Procedural trunk/root/branch/leaf fallback resources are distinguishable from imported GLB resources.
+- Per-tree EnvironmentComponent owns the replacement transition; full broadleaf instances use AssetManager leases.
+- The shared foliage template remains alive while any canopy instance uses it.
 
-- [ ] **Step 1: Add a regression test** for tree fallback visibility while GLB loading, Ready state after success, and fallback retention on load failure.
-- [ ] **Step 2: Run the focused E2E test and verify it fails before implementation.**
-- [ ] **Step 3: Replace manual `group.clear()` and ad-hoc disposal** with EnvironmentComponent transitions and AssetManager instance leases.
-- [ ] **Step 4: Run the focused E2E test, then Chromium and WebKit E2E.**
-- [ ] **Step 5: Commit** `refactor: manage tree model replacement through asset lifecycle`.
+- [ ] Add failing tests for tree fallback preservation, instance isolation and ensuring removal of one tree does not dispose shared foliage template resources.
+- [ ] Run focused tests and observe expected failures.
+- [ ] Separate procedural fallback nodes from imported canopy nodes; never traverse a mixed group and dispose all meshes.
+- [ ] Route GLTF template/instance loading through AssetManager while retaining current Meshopt configuration and optional-failure behavior.
+- [ ] Run tree tests, full unit tests and focused E2E assertions.
 
-### Task 5: Register buildings and props
+### Task 5: Register building and prop resource ownership
 
 **Files:**
 - Modify: `src/main.ts`
 - Modify: `src/game/village-props.ts`
 - Modify: `src/game/royal-town-props.ts`
-- Test: `src/game/scene-lifecycle.test.ts` and relevant E2E assertions.
+- Modify: `src/game/modular-parts.ts`
+- Test: `src/game/scene-lifecycle.test.ts` and relevant E2E tests.
 
 **Interfaces:**
-- `addVillageProps` and `addRoyalTownStreetProps` return typed PropComponent instances or a typed registry, while preserving collision registration and existing placement.
-- Four house roots are registered as BuildingComponent instances without changing procedural geometry.
+- Props builders return an idempotent disposer or register their owned resources with the scene scope.
+- Disposers collect unique Geometry / Material / Texture references and release each once.
+- Only nodes/resources created by a builder are disposed; pre-existing town/building children remain untouched.
+- Existing collision registration and layout remain unchanged.
 
-- [ ] **Step 1: Write failing tests** for all generated prop roots being registered exactly once and for building / prop disposal detaching only owned roots.
-- [ ] **Step 2: Run focused tests and verify expected failures.**
-- [ ] **Step 3: Register the four house roots and generated village / royal-town prop roots** with SceneLifecycle.
-- [ ] **Step 4: Keep all current transforms, materials, geometry, and collision coordinates unchanged.**
-- [ ] **Step 5: Run typecheck, unit tests, E2E, asset inspection, glTF validation, and production build.**
-- [ ] **Step 6: Commit** `refactor: register buildings and props with shared asset lifecycle`.
+- [ ] Add tests proving shared resources are disposed once and unrelated scene resources are not disposed.
+- [ ] Run focused tests and observe expected failures.
+- [ ] Implement owner-scoped cleanup for village and royal-town props.
+- [ ] Register cleanup with the world SceneLifecycle; do not alter placement or collision.
+- [ ] Run focused and full unit tests plus Chromium/WebKit E2E.
 
-### Task 6: Final verification and review
+### Task 6: Domain boundary guard and architecture documentation
 
 **Files:**
-- Modify: `docs/superpowers/specs/2026-12-27-shared-world-asset-lifecycle-design.md`
-- Modify: `README.md` only if architecture docs are required.
+- Create only if a real Domain module is introduced: `src/game/domain/**`
+- Test: an import-boundary test or existing lint/typecheck configuration.
+- Update: spec and plan.
 
-- [ ] **Step 1: Run all local validation commands**: `npm run typecheck`, `npm test`, `npm run inspect:character-assets`, `npm run validate:gltf`, `npm run build`, `npm run test:e2e`.
-- [ ] **Step 2: Review resource ownership and async races** across all changed files.
-- [ ] **Step 3: Request a whole-branch code review**; fix all Critical / Important findings with tests.
-- [ ] **Step 4: Verify all GitHub Actions jobs pass** and note that physical iPhone Safari still requires device confirmation.
-- [ ] **Step 5: Create / update the PR** with scope, test evidence, and any remaining limitations.
+- [ ] Do not create empty Domain Entity/Repository/Aggregate/EventBus scaffolding.
+- [ ] If Domain modules are added by concrete gameplay requirements, add a test that rejects imports from `three`, GLTFLoader, DOM and renderer code.
+- [ ] Document that Domain/Bounded Context decisions are based on gameplay rules, not visual asset categories.
+- [ ] Run typecheck and all unit tests.
+
+### Task 7: Full verification and review
+
+**Files:** all files changed above.
+
+- [ ] Run `npm run typecheck`.
+- [ ] Run `npm test`.
+- [ ] Run `npm run inspect:character-assets`.
+- [ ] Run `npm run validate:gltf`.
+- [ ] Run `npm run build`.
+- [ ] Run `npm run test:e2e` in Chromium desktop and WebKit mobile CI.
+- [ ] Review the full diff for ownership symmetry, async races, visual/collision changes and unused abstractions.
+- [ ] Fix Critical/Important review findings with failing regression tests first.
+- [ ] Update Issue #124 checkboxes and PR #123 description with exact verification evidence. Keep the PR draft until every required CI job is green and the review is clean.
