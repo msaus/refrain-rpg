@@ -1,6 +1,33 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+
+async function waitForGalleryCameraToSettle(page: Page) {
+  // Await camera-controls' documented transition-end promise instead of
+  // sampling its transient frame-level active flag.
+  await page.evaluate(async () => {
+    await window.__gameDebug!().waitForGalleryCameraTransition();
+  });
+  await expect.poll(() => page.evaluate(() =>
+    Number.isFinite(window.__gameDebug!().galleryCameraDistance)
+      && window.__gameDebug!().galleryCameraDistance > 1
+  )).toBe(true);
+}
+
+async function captureCanvasScreenshot(page: Page, path: string) {
+  const bounds = await page.locator('canvas').boundingBox();
+  if (!bounds) throw new Error('WebGL canvas is not visible');
+  // Element screenshots wait for layout stability, which never occurs while
+  // the WebGL canvas is continuously rendered. A clipped page screenshot
+  // captures the same canvas pixels without that element-stability wait.
+  await page.screenshot({
+    path,
+    clip: bounds,
+    animations: 'disabled',
+    timeout: 30_000
+  });
+}
+
 async function startGame(page: Page) {
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
@@ -32,6 +59,7 @@ test('controllable Leon loads the bundled GLB and activates its animation contro
   const leon = await page.evaluate(() => window.__gameDebug!().characterAssets.find((character) => character.id === 'leon'));
   expect(leon?.loaded, `Leon GLB load failed: ${leon?.error ?? 'no error recorded'}`).toBe(true);
   expect(leon?.failed).toBe(false);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heroUsesExternalGlb)).toBe(true);
   const bounds = await page.evaluate(() => window.__gameDebug!(true).heroBounds);
   if (!bounds) throw new Error('Controllable Leon bounds are unavailable');
   expect(bounds.height).toBeGreaterThan(2.1);
@@ -310,7 +338,7 @@ test('visible party members load their bundled character models and animation co
   expect(failures).toEqual([]);
 });
 
-test('closing the intro character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
+test('closing the character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
   test.setTimeout(180_000);
   let releaseSeriaAsset!: () => void;
   let seriaAssetRequested!: () => void;
@@ -323,16 +351,15 @@ test('closing the intro character gallery never reveals Seria fallback while her
     await route.fulfill({ response });
   });
 
-  await page.goto('/');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
-  await expect(page.locator('#opening-next')).toBeVisible();
-
-  // Complete the authored intro; its last line opens the party gallery automatically.
-  for (let line = 0; line < 6; line += 1) {
-    await page.locator('#opening-next').click();
-  }
+  await startGame(page);
+  const initialSeriaVisibility = await page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((character) => character.id === 'seria')?.visible ?? false
+  );
+  await page.locator('#character-gallery-toggle').click();
   const gallery = page.locator('#character-gallery');
-  await expect(gallery).toBeVisible({ timeout: 15000 });
+  await expect(gallery).toBeVisible();
+  // The audit gallery loads models lazily when a character is selected.
+  await page.locator('#character-gallery-select-seria').click();
   await seriaAssetRequest;
 
   const seria = () => page.evaluate(() => {
@@ -346,7 +373,9 @@ test('closing the intro character gallery never reveals Seria fallback while her
 
     await page.locator('#character-gallery-close').click();
     await expect(gallery).toBeHidden({ timeout: 30000 });
-    expect((await seria())?.visible).toBe(true);
+    // Closing the gallery must restore the actor's pre-gallery visibility,
+    // not force a character that was hidden in gameplay to become visible.
+    expect((await seria())?.visible).toBe(initialSeriaVisibility);
     expect((await seria())?.fallbackVisible).toBe(false);
 
     releaseSeriaAsset();
@@ -357,7 +386,7 @@ test('closing the intro character gallery never reveals Seria fallback while her
     const finalSeriaState = await seria();
     expect(finalSeriaState?.failed, 'Seria GLB should not fail after the intercepted response is released').toBe(false);
     expect(finalSeriaState?.loaded).toBe(true);
-    expect((await seria())?.visible).toBe(true);
+    expect((await seria())?.visible).toBe(initialSeriaVisibility);
     expect((await seria())?.fallbackVisible).toBe(false);
     expect((await seria())?.lifecycleState).toBe('ready');
   } finally {
@@ -449,4 +478,193 @@ test('character gallery accessibility has no critical or serious violations', as
   expect(severe, JSON.stringify(severe.map(({ id, help, nodes }) => ({
     id, help, targets: nodes.map((node) => node.target)
   })), null, 2)).toEqual([]);
+});
+
+
+test('character gallery zoom-in changes the actual camera distance', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(true);
+
+  await waitForGalleryCameraToSettle(page);
+  const distanceBefore = await page.evaluate(() => window.__gameDebug!().galleryCameraDistance);
+  await page.locator('#zoom-in').click();
+  await expect(page.locator('#zoom-level')).toHaveText('88%');
+  await waitForGalleryCameraToSettle(page);
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().galleryCameraDistance),
+    { timeout: 10_000 }
+  ).toBeLessThan(distanceBefore - 0.1);
+
+  await page.locator('#character-gallery-close').click();
+});
+
+
+
+test('character gallery opens with a real pointer tap at mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect(page.locator('#character-gallery-close')).toBeInViewport();
+  await page.locator('#character-gallery-close').click();
+  await expect(page.locator('#character-gallery')).toBeHidden();
+});
+
+test('party character gallery loads all seven bundled models and captures review frames', async ({ page }, testInfo) => {
+  // Fourteen WebGL screenshots are intentionally captured for visual review.
+  // Keep responsive-layout assertions in a separate, fast test so they do not
+  // consume the evidence-capture test's timeout budget.
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+
+  // Load the authored party GLBs one at a time to avoid a seven-model memory spike.
+  await page.evaluate(async () => {
+    await window.__gameDebug!().requestAllPartyAssets();
+  });
+  const partyIds = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+  await expect.poll(() => page.evaluate((ids) => {
+    const states = window.__gameDebug!().characterAssets;
+    return ids.every((id) => states.some((state) =>
+      state.id === id && state.loaded && !state.failed
+    ));
+  }, partyIds), { timeout: 60_000 }).toBe(true);
+
+  const roster = page.locator('.character-gallery-roster');
+  for (const name of ['レオン', 'セリア', 'リゼ', 'グラン', 'ギア', 'アシャ', 'ゼルヴァン']) {
+    await expect(roster).toContainText(name);
+  }
+
+  // The gallery DOM is a sibling of the WebGL canvas. Capture the canvas itself
+  // for actual character evidence; a screenshot of #character-gallery contains UI only.
+  const gallery = page.locator('#character-gallery');
+  await gallery.screenshot({
+    path: testInfo.outputPath('party-gallery-controls-desktop.png'),
+    animations: 'disabled',
+    timeout: 30_000
+  });
+  for (const id of partyIds) {
+    await page.locator(`#character-gallery-select-${id}`).click();
+    await expect(page.locator(`#character-gallery-select-${id}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate((characterId) =>
+      window.__gameDebug!().characterAssets.some((asset) => asset.id === characterId && asset.loaded && !asset.failed), id
+    )).toBe(true);
+    await page.locator('#character-gallery-view-front').click();
+    await waitForGalleryCameraToSettle(page);
+    await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-front.png`));
+    await page.locator('#character-gallery-view-back').click();
+    await waitForGalleryCameraToSettle(page);
+    await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-back.png`));
+  }
+
+  // Dedicated mobile tests cover pointer interaction and responsive scrolling.
+  // Keep this test focused on collecting the seven-model visual evidence.
+  await page.locator('#character-gallery-close').dispatchEvent('click');
+});
+
+test('character gallery controls remain reachable in a short mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  const gallery = page.locator('#character-gallery');
+  await expect(gallery).toBeVisible();
+
+  const panel = page.locator('.character-gallery-panel');
+  const scrollMetrics = await panel.evaluate((element) => ({
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight
+  }));
+  expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight);
+
+  const lastCharacter = page.locator('#character-gallery-select-zelevan');
+  await lastCharacter.scrollIntoViewIfNeeded();
+  await expect(lastCharacter).toBeInViewport();
+  await expect(page.locator('#character-gallery-close')).toBeInViewport();
+});
+
+
+
+
+test('character gallery selects Leon as the single-character inspection target', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().gallerySceneIsolated)).toBe(true);
+  // Keep the selection test lightweight: selection must work while assets load,
+  // and loading every GLB here adds no coverage to the selection contract.
+  const ids = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+  for (const id of ids) await expect(page.locator(`#character-gallery-select-${id}`)).toBeVisible();
+  await expect(page.locator('#character-gallery-select-leon')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#character-gallery-selected-name')).toHaveText('レオン');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().characterAssets.filter((asset) => asset.visible).map((asset) => asset.id)))
+    .toEqual(['leon']);
+
+  await page.locator('#character-gallery-select-seria').click();
+  await expect(page.locator('#character-gallery-select-seria')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#character-gallery-selected-name')).toHaveText('セリア');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().characterAssets.filter((asset) => asset.visible).map((asset) => asset.id)))
+    .toEqual(['seria']);
+  await page.locator('#character-gallery-close').click();
+});
+
+
+test('character gallery view presets and humanoid animation previews remain active', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  const originalGameplayPlacements = await page.evaluate(() =>
+    // rootY is animated (idle breathing/bobbing), so only compare stable placement fields.
+    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootZ, rotationY, visible }) =>
+      ({ id, rootX, rootZ, rotationY, visible })
+    )
+  );
+  await page.locator('#character-gallery-toggle').click();
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
+  ), { timeout: 30_000 }).toBe(true);
+  const before = await page.evaluate(() => {
+    const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    return {
+      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
+      rotationY: leon?.rotationY, visible: leon?.visible
+    };
+  });
+  for (const id of ['front', 'right', 'back', 'left']) {
+    const button = page.locator(`#character-gallery-view-${id}`);
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await waitForGalleryCameraToSettle(page);
+  }
+  const walk = page.locator('[data-gallery-motion="walk"]');
+  await expect(walk).toBeEnabled();
+  await walk.click();
+  await expect(walk).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(600);
+  await expect(walk).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#character-gallery-select-gear').click();
+  await expect(page.locator('#character-gallery-static-note')).toBeVisible();
+  await expect(page.locator('[data-gallery-motion="idle"]')).toBeDisabled();
+  await page.locator('#character-gallery-select-leon').click();
+  const after = await page.evaluate(() => {
+    const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    return {
+      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
+      rotationY: leon?.rotationY, visible: leon?.visible
+    };
+  });
+  expect(after).toEqual(before);
+  await page.locator('#character-gallery-close').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(false);
+  const restoredGameplayPlacements = await page.evaluate(() =>
+    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootZ, rotationY, visible }) =>
+      ({ id, rootX, rootZ, rotationY, visible })
+    )
+  );
+  expect(restoredGameplayPlacements).toEqual(originalGameplayPlacements);
 });

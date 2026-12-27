@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -35,7 +35,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -104,6 +104,12 @@ window.__gameDebug = (includeBounds = false) => {
     movementStatus: debugMovementStatus,
     runtimeReady: debugRuntimeReady,
     galleryCameraControlsEnabled: galleryCameraControls.enabled,
+    galleryCameraDistance: galleryCameraControls.distance,
+    galleryCameraControlsActive: galleryCameraControls.active,
+    waitForGalleryCameraTransition: () => galleryCameraTransition,
+    gallerySceneIsolated: characterGalleryOpen && scene.children.every((object) =>
+      !object.visible || object === ground || object instanceof THREE.Light || partyActorsForDebug.has(object as THREE.Group)
+    ),
     rendererInfo: {
       render: {
         calls: renderer.info.render.calls,
@@ -195,7 +201,7 @@ CameraControls.install({ THREE });
 const galleryCameraControls = new CameraControls(camera, renderer.domElement);
 worldLifecycle.registerDisposer(() => galleryCameraControls.dispose());
 galleryCameraControls.enabled = false;
-galleryCameraControls.minDistance = 8;
+galleryCameraControls.minDistance = 2;
 galleryCameraControls.maxDistance = 48;
 galleryCameraControls.minPolarAngle = 0.15;
 galleryCameraControls.maxPolarAngle = 1.48;
@@ -211,6 +217,7 @@ const MIN_CAMERA_ZOOM = 0.35;
 const MAX_CAMERA_ZOOM = 2.5;
 function setCameraZoom(value: number) {
   cameraZoom = THREE.MathUtils.clamp(value, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM);
+  if (characterGalleryOpen) updateGalleryCamera();
   const readout = $('zoom-level');
   if (readout) readout.textContent = `${Math.round(cameraZoom * 100)}%`;
 }
@@ -248,7 +255,12 @@ renderer.domElement.addEventListener('wheel', (event) => {
   event.preventDefault();
   changeCameraZoom(event.deltaY < 0 ? 0.08 : -0.08);
 }, { passive: false });
-scene.add(new THREE.HemisphereLight(0xdff5ff, 0x46513c, 1.8));
+// Soft, warm ambient fill keeps facial features readable without flattening armor.
+scene.add(new THREE.HemisphereLight(0xffead8, 0x596579, 2.05));
+const faceFillLight = new THREE.DirectionalLight(0xffe5d2, 0.85);
+faceFillLight.position.set(0, 7, 16);
+faceFillLight.castShadow = false;
+scene.add(faceFillLight);
 const sun = new THREE.DirectionalLight(0xffdfb4, 2.8);
 sun.position.set(-18, 28, 14);
 sun.castShadow = true;
@@ -1203,6 +1215,7 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
   ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
+const partyActorsForDebug = new Set(partyAssetActors.map(([, actor]) => actor));
 // Register every actor up front so even party members whose GLBs remain lazy-loaded
 // have their procedural fallback resources released by the scene lifecycle.
 partyAssetActors.forEach(([, actor]) => getCharacterComponent(actor));
@@ -1243,39 +1256,135 @@ function ensurePartyAsset(actor: THREE.Group): Promise<void> {
   return request;
 }
 
+// Load the controllable protagonist's bundled Meshy GLB immediately after
+// registering the shared asset loader. The procedural model remains a fallback
+// only while the GLB is loading or if loading fails.
+void ensurePartyAsset(hero);
+
 // A reversible 3D gallery exposes every already-authored party design without
 // changing chapter progression or replacing the in-world character models.
 let characterGalleryOpen = false;
+let gallerySelectedId: PartyCharacterId = 'leon';
+let galleryView: 'front' | 'right' | 'back' | 'left' = 'front';
+let galleryMotion: 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory' = 'idle';
+let galleryCameraTransition: Promise<void> = Promise.resolve();
 const gallerySavedTransforms = new Map<THREE.Group, {
   position: THREE.Vector3; rotation: THREE.Euler; visible: boolean;
 }>();
+const gallerySavedMotions = new Map<THREE.Group, CharacterMotion>();
+const gallerySavedWorldVisibility = new Map<THREE.Object3D, boolean>();
 const galleryPanel = $('character-gallery');
+const galleryActor = (id: PartyCharacterId) => partyAssetActors.find(([candidate]) => candidate === id)?.[1];
+function updateGalleryStatus() {
+  const actor = galleryActor(gallerySelectedId);
+  const loaded = Boolean(actor?.userData.animator || actor?.userData.glbModel);
+  const loading = Boolean(actor && partyAssetLoading.has(actor));
+  const failed = Boolean(actor && partyAssetAttempted.has(actor) && !loading && !loaded);
+  $('character-gallery-selected-name').textContent = CHARACTER_DESIGNS[gallerySelectedId].name;
+  $('character-gallery-selected-role').textContent = CHARACTER_DESIGNS[gallerySelectedId].role;
+  $('character-gallery-load-status').textContent = loading ? 'モデル読み込み中…' : failed
+    ? `読み込み失敗：${String(actor?.userData.assetLoadError ?? '原因不明')}`
+    : loaded ? 'モデル読み込み完了（外観の合否は未判定）' : 'モデル未読み込み';
+  $('character-gallery-static-note').hidden = gallerySelectedId !== 'gear';
+  const animator = actor?.userData.animator as CharacterAnimationController | undefined;
+  document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]').forEach((button) => {
+    const motion = button.dataset.galleryMotion as CharacterMotion;
+    const available = gallerySelectedId !== 'gear' && Boolean(animator?.hasMotion(motion));
+    button.disabled = !available;
+    button.setAttribute('aria-pressed', String(available && galleryMotion === motion));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.galleryCharacter === gallerySelectedId));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.galleryView === galleryView));
+  });
+}
+function updateGalleryCamera() {
+  const actor = galleryActor(gallerySelectedId);
+  const bounds = actor ? getCharacterModelBounds(actor) : new THREE.Box3();
+  const size = bounds.getSize(new THREE.Vector3());
+  const height = size.y > 0 ? size.y : 2.2;
+  const center = bounds.isEmpty() ? new THREE.Vector3(0, height * 0.5, 0) : bounds.getCenter(new THREE.Vector3());
+  const azimuth = galleryView === 'right' ? Math.PI / 2
+    : galleryView === 'back' ? Math.PI
+    : galleryView === 'left' ? -Math.PI / 2 : 0;
+  const distance = Math.max(8, height * 2.75) * cameraZoom;
+  // Keep the transition promise so automated review waits for the actual
+  // camera-controls completion signal instead of sampling its transient active flag.
+  galleryCameraTransition = galleryCameraControls.setLookAt(
+    center.x + Math.sin(azimuth) * distance,
+    center.y + Math.max(0.65, height * 0.12) + distance * 0.08,
+    center.z + Math.cos(azimuth) * distance,
+    center.x, center.y, center.z, true
+  );
+}
+function selectGalleryCharacter(id: PartyCharacterId) {
+  if (!characterGalleryOpen) return;
+  gallerySelectedId = id;
+  const selected = galleryActor(id);
+  partyAssetActors.forEach(([candidate, actor]) => {
+    actor.visible = candidate === id;
+    if (candidate === id) {
+      actor.position.set(0, 0, 0);
+      actor.rotation.set(0, 0, 0);
+    }
+  });
+  galleryMotion = 'idle';
+  if (selected) {
+    void ensurePartyAsset(selected).then(() => {
+      if (characterGalleryOpen && gallerySelectedId === id) {
+        const animator = selected.userData.animator as CharacterAnimationController | undefined;
+        animator?.play('idle', 0.22, true);
+        updateGalleryStatus();
+        updateGalleryCamera();
+      }
+    });
+  }
+  updateGalleryStatus();
+  updateGalleryCamera();
+}
+function setGalleryMotion(motion: CharacterMotion) {
+  if (!characterGalleryOpen || gallerySelectedId === 'gear') return;
+  const actor = galleryActor(gallerySelectedId);
+  const animator = actor?.userData.animator as CharacterAnimationController | undefined;
+  if (!animator?.hasMotion(motion)) return;
+  galleryMotion = motion;
+  animator.play(motion, 0.22, true);
+  updateGalleryStatus();
+}
 function openCharacterGallery() {
   if (characterGalleryOpen) return;
   releaseAllControls();
   gallerySavedTransforms.clear();
-  const compact = window.innerWidth <= 760;
-  const positions: Array<[number, number, number]> = compact
-    ? [[-4.2, 0, -2.1], [-1.4, 0, -2.1], [1.4, 0, -2.1], [4.2, 0, -2.1], [-2.8, 0, 2.2], [0, 0, 2.2], [2.8, 0, 2.2]]
-    : [[-7.2, 0, 0], [-4.8, 0, 0], [-2.4, 0, 0], [0, 0, 0], [2.4, 0, 0], [4.8, 0, 0], [7.2, 0, 0]];
-  partyAssetActors.forEach(([, actor], index) => {
+  gallerySavedWorldVisibility.clear();
+  const partyActors = new Set(partyAssetActors.map(([, actor]) => actor));
+  scene.children.forEach((object) => {
+    if (partyActors.has(object as THREE.Group)) return;
+    gallerySavedWorldVisibility.set(object, object.visible);
+    if (object !== ground && !(object instanceof THREE.Light)) object.visible = false;
+  });
+  partyAssetActors.forEach(([, actor]) => {
     gallerySavedTransforms.set(actor, {
       position: actor.position.clone(),
       rotation: actor.rotation.clone(),
       visible: actor.visible
     });
-    actor.visible = true;
-    actor.position.set(...positions[index]);
-    actor.rotation.set(0, 0, 0);
-    ensurePartyAsset(actor);
+    const animator = actor.userData.animator as CharacterAnimationController | undefined;
+    const activeMotion = animator?.getActiveMotion();
+    if (activeMotion) gallerySavedMotions.set(actor, activeMotion);
+    actor.visible = false;
   });
   characterGalleryOpen = true;
   galleryPanel.hidden = false;
   galleryCameraControls.enabled = true;
-  galleryCameraControls.setLookAt(0, compact ? 11.5 : 8.5, compact ? 28 : 24, 0, 1.15, 0, true);
+  galleryView = 'front';
+  selectGalleryCharacter('leon');
+  $('character-gallery-view-front').focus();
 }
 function closeCharacterGallery() {
   if (!characterGalleryOpen) return;
+  galleryCameraControls.cancel();
   galleryCameraControls.enabled = false;
   gallerySavedTransforms.forEach((saved, actor) => {
     actor.position.copy(saved.position);
@@ -1283,9 +1392,33 @@ function closeCharacterGallery() {
     actor.visible = saved.visible;
   });
   gallerySavedTransforms.clear();
+  gallerySavedWorldVisibility.forEach((visible, object) => { object.visible = visible; });
+  gallerySavedWorldVisibility.clear();
+  partyAssetActors.forEach(([, actor]) => {
+    const animator = actor.userData.animator as CharacterAnimationController | undefined;
+    if (!animator) return;
+    // Actors loaded after the gallery opened have no saved motion, but may have
+    // entered preview-locked Idle. Always release the preview lock on close.
+    animator.play(gallerySavedMotions.get(actor) ?? 'idle', 0.12, false);
+  });
+  gallerySavedMotions.clear();
   characterGalleryOpen = false;
   galleryPanel.hidden = true;
+  $('character-gallery-toggle').focus();
 }
+document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]').forEach((button) => {
+  button.addEventListener('click', () => selectGalleryCharacter(button.dataset.galleryCharacter as PartyCharacterId));
+});
+document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]').forEach((button) => {
+  button.addEventListener('click', () => {
+    galleryView = button.dataset.galleryView as typeof galleryView;
+    updateGalleryStatus();
+    updateGalleryCamera();
+  });
+});
+document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]').forEach((button) => {
+  button.addEventListener('click', () => setGalleryMotion(button.dataset.galleryMotion as CharacterMotion));
+});
 $('character-gallery-toggle').addEventListener('click', openCharacterGallery);
 $('character-gallery-close').addEventListener('click', closeCharacterGallery);
 
@@ -2647,6 +2780,13 @@ function animate() {
     house.visible = house !== activeHouse;
   });
   if (characterGalleryOpen) {
+    // Runtime systems above may update visibility (for example, house shells).
+    // Re-apply the gallery's scene isolation immediately before rendering so
+    // world objects cannot reappear while the single-character review is open.
+    scene.children.forEach((object) => {
+      if (object === ground || object instanceof THREE.Light || partyActorsForDebug.has(object as THREE.Group)) return;
+      object.visible = false;
+    });
     galleryCameraControls.update(delta);
   } else {
     const cameraOffset = activeInterior
