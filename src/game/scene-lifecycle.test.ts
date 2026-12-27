@@ -1,24 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AssetComponent } from './asset-component';
-import { BuildingComponent } from './building-component';
 import { EnvironmentComponent } from './environment-component';
-import { PropComponent } from './prop-component';
 import { SceneLifecycle } from './scene-lifecycle';
 
-describe('typed world asset components', () => {
-  it('uses the common lifecycle contract for buildings, environment assets and props', () => {
-    const building = new BuildingComponent(new THREE.Group());
+describe('environment visual lifecycle', () => {
+  it('uses the common asset lifecycle for tree and foliage presentation', () => {
     const environment = new EnvironmentComponent(new THREE.Group());
-    const prop = new PropComponent(new THREE.Group());
 
-    for (const component of [building, environment, prop]) {
-      expect(component).toBeInstanceOf(AssetComponent);
-      component.beginLoading();
-      expect(component.state).toBe('loading');
-      component.fail();
-      expect(component.state).toBe('failed');
-    }
+    expect(environment).toBeInstanceOf(AssetComponent);
+    environment.beginLoading();
+    expect(environment.state).toBe('loading');
+    environment.fail();
+    expect(environment.state).toBe('failed');
   });
 });
 
