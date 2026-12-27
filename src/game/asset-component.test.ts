@@ -163,6 +163,22 @@ describe('AssetComponent', () => {
     expect(component.fallbackVisible).toBe(false);
     expect(component.state).toBe('disposed');
   });
+  it('releases fallback references after the component is disposed', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const component = new AssetComponent(root);
+    const internals = component as unknown as {
+      fallbackNodes: THREE.Object3D[];
+      fallbackVisibility: Map<THREE.Object3D, boolean>;
+    };
+
+    component.dispose();
+
+    expect(internals.fallbackNodes).toHaveLength(0);
+    expect(internals.fallbackVisibility.size).toBe(0);
+  });
+
   it('releases the active instance exactly once when disposed', () => {
     const root = new THREE.Group();
     const model = new THREE.Group();
