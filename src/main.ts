@@ -1502,12 +1502,6 @@ const loadCharacterModels = async () => {
           active: idleAction,
           lastPosition: person.group.position.clone()
         };
-        residentAnimators.push(residentAnimator);
-        worldLifecycle.register(new AnimationMixerOwner(mixer, resident, () => {
-          const index = residentAnimators.indexOf(residentAnimator);
-          if (index >= 0) residentAnimators.splice(index, 1);
-        }));
-
         // Keep the merchant's silhouette cue while validating the Leon rig.
         const satchel = addMesh(
           new THREE.BoxGeometry(0.28, 0.34, 0.15),
@@ -1521,7 +1515,12 @@ const loadCharacterModels = async () => {
           material('#c79b52', 0.34, 0.72),
           0, 1.7 / merchantModelScale, 0, resident
         );
-        getCharacterComponent(person.group).setReady(resident);
+        if (getCharacterComponent(person.group).setReady(resident)) {
+          registerResidentAnimator(residentAnimator, mixer, resident);
+        } else {
+          mixer.stopAllAction();
+          mixer.uncacheRoot(resident);
+        }
         person.idleArms = [];
         person.idleLegs = [];
         return;
@@ -1557,15 +1556,17 @@ const loadCharacterModels = async () => {
       if (appearance.headgear) {
         attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
       }
+      let residentMixer: THREE.AnimationMixer | undefined;
+      let residentAnimator: ResidentAnimator | undefined;
       if (idleClip) {
-        const residentMixer = new THREE.AnimationMixer(resident);
+        residentMixer = new THREE.AnimationMixer(resident);
         const idleAction = residentMixer.clipAction(idleClip);
         const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
         const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
         const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
         const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
-        const residentAnimator: ResidentAnimator = {
+        residentAnimator = {
           mixer: residentMixer,
           idle: idleAction,
           walk: walkAction,
@@ -1573,11 +1574,6 @@ const loadCharacterModels = async () => {
           active: idleAction,
           lastPosition: person.group.position.clone()
         };
-        residentAnimators.push(residentAnimator);
-        worldLifecycle.register(new AnimationMixerOwner(residentMixer, resident, () => {
-          const index = residentAnimators.indexOf(residentAnimator);
-          if (index >= 0) residentAnimators.splice(index, 1);
-        }));
       }
 
       // Profession silhouettes: readable props layered over real cloth and armour meshes.
@@ -1629,7 +1625,12 @@ const loadCharacterModels = async () => {
           break;
         }
       }
-      getCharacterComponent(person.group).setReady(resident);
+      if (getCharacterComponent(person.group).setReady(resident)) {
+        if (residentAnimator && residentMixer) registerResidentAnimator(residentAnimator, residentMixer, resident);
+      } else if (residentMixer) {
+        residentMixer.stopAllAction();
+        residentMixer.uncacheRoot(resident);
+      }
       person.idleArms = [];
       person.idleLegs = [];
     });
@@ -1656,6 +1657,17 @@ type ResidentAnimator = {
   lastPosition: THREE.Vector3;
 };
 const residentAnimators: ResidentAnimator[] = [];
+function registerResidentAnimator(
+  animator: ResidentAnimator,
+  mixer: THREE.AnimationMixer,
+  root: THREE.Object3D
+): void {
+  residentAnimators.push(animator);
+  worldLifecycle.register(new AnimationMixerOwner(mixer, root, () => {
+    const index = residentAnimators.indexOf(animator);
+    if (index >= 0) residentAnimators.splice(index, 1);
+  }));
+}
 void loadCharacterModels();
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
