@@ -72,6 +72,16 @@ function closeCharacterImageSources(): void {
 }
 
 /** Releases a source GLTF after its cloned instances have taken ownership of texture objects. */
+/** Releases a GLTF result that arrived after its owning character actor was disposed. */
+export function releaseLateCharacterAssetIfDisposed(
+  component: CharacterComponent,
+  root: THREE.Object3D
+): boolean {
+  if (component.state !== 'disposed') return false;
+  disposeCharacterSourceAsset(root);
+  return true;
+}
+
 export function disposeCharacterSourceAsset(root: THREE.Object3D): void {
   runCharacterCleanup([
     () => collectCharacterImageSources(root),
