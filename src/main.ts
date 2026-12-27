@@ -165,12 +165,14 @@ renderer.toneMappingExposure = 1.12;
 app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
+let npcKtx2Loader: KTX2Loader | null = null;
 const worldLifecycle = new SceneLifecycle();
 // Register the renderer first so it is disposed last, after every scene resource owner.
 worldLifecycle.registerDisposer(() => {
   renderer.setAnimationLoop(null);
   renderer.dispose();
 });
+worldLifecycle.registerDisposer(() => npcKtx2Loader?.dispose());
 // Specific owners detach and release their resources first. This final scene pass
 // catches remaining static world meshes without revisiting detached owned roots.
 worldLifecycle.registerDisposer(() => disposeObject3DResources(scene));
@@ -1307,12 +1309,11 @@ const villagers = [
 // use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
-characterLoader.setKTX2Loader(
-  new KTX2Loader()
-    .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
-    .setWorkerLimit(2)
-    .detectSupport(renderer)
-);
+npcKtx2Loader = new KTX2Loader()
+  .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
+  .setWorkerLimit(2)
+  .detectSupport(renderer);
+characterLoader.setKTX2Loader(npcKtx2Loader);
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
