@@ -73,3 +73,16 @@ npm run validate:precommit
 5. commit時には `.githooks/pre-commit` が `npm run validate:precommit` を実行します。
 
 Codespacesの作成・起動自体はGitHub上で行ってください。GitHub MCPのリポジトリ操作機能だけではCodespaces内のシェルへ直接接続できないため、ChatGPTからの直接ターミナル操作には別途リモート実行ブリッジが必要です。
+
+
+## キャラクター監査ツール
+
+既存の7体のGLBを変更せずに構造確認するには、次を実行します。
+
+```bash
+npm run inspect:character-assets
+```
+
+glTF Transformでシーン、メッシュ、マテリアル、テクスチャ、アニメーションクリップを読み取り、6体の人型キャラクターに必要な6種類のモーションがあること、Gearが静的モデルであることを検査します。このコマンドはGLBを書き換えません。
+
+Playwright E2Eには `@axe-core/playwright` によるギャラリーのアクセシビリティ検査を含みます。Three.jsの描画コール・三角形数・ジオメトリ数・テクスチャ数は `window.__gameDebug().rendererInfo` で確認できます。これらは性能診断値であり、実機での見た目の承認を代替しません。
