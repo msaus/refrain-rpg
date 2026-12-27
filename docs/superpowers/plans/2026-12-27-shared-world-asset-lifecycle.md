@@ -137,12 +137,12 @@
 **Interfaces:**
 - Configure the active SceneLifecycle before any character loads.
 - Register each CharacterComponent and its CharacterAnimationController with the scene scope.
-- Register a character-root disposer after component registration; it runs after all components/animators and releases fallback resources in one deduplicated traversal.
+- Register one scene-level character-root disposer that tracks live actor roots; it runs after all components/animators and releases remaining fallback resources in one deduplicated traversal. Explicit actor removal removes that root from the tracked set.
 - Reverse registration order ensures animation stops before its model instance is released.
 - Existing explicit `disposeCharacter` calls remain safe and idempotent.
 
 - [ ] Add a focused lifecycle test proving an animation owner is disposed before its character visual component.
-- [ ] Register CharacterComponent at creation, CharacterAnimationController after validated construction, and a root disposer for remaining fallback resources.
+- [ ] Register CharacterComponent at creation, CharacterAnimationController after validated construction, and one scene-level disposer for remaining actor fallback resources.
 - [ ] Verify late character loads after scene disposal cannot attach a model or retain a running mixer.
 - [ ] Run character lifecycle unit tests and the existing Chromium / WebKit character E2E suite.
 
