@@ -212,20 +212,30 @@ describe('independent character instance geometry ownership', () => {
   it('keeps a sibling instance geometry alive when another character is disposed', () => {
     const source = new THREE.Group();
     const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshBasicMaterial();
+    const texture = new THREE.Texture();
+    const material = new THREE.MeshBasicMaterial({ map: texture });
     source.add(new THREE.Mesh(geometry, material));
 
     const first = cloneCharacterScene(source);
     const second = cloneCharacterScene(source);
-    const firstGeometry = (first.children[0] as THREE.Mesh).geometry;
-    const secondGeometry = (second.children[0] as THREE.Mesh).geometry;
-    const secondDispose = vi.spyOn(secondGeometry, 'dispose');
+    const firstMesh = first.children[0] as THREE.Mesh;
+    const secondMesh = second.children[0] as THREE.Mesh;
+    const secondGeometry = secondMesh.geometry;
+    const secondMaterial = secondMesh.material as THREE.MeshBasicMaterial;
+    const secondTexture = secondMaterial.map!;
+    const secondGeometryDispose = vi.spyOn(secondGeometry, 'dispose');
+    const secondMaterialDispose = vi.spyOn(secondMaterial, 'dispose');
+    const secondTextureDispose = vi.spyOn(secondTexture, 'dispose');
 
-    expect(firstGeometry).not.toBe(secondGeometry);
+    expect(firstMesh.geometry).not.toBe(secondGeometry);
+    expect(firstMesh.material).not.toBe(secondMaterial);
+    expect((firstMesh.material as THREE.MeshBasicMaterial).map).not.toBe(secondTexture);
     disposeCharacter(first);
 
-    expect(secondDispose).not.toHaveBeenCalled();
-    expect((second.children[0] as THREE.Mesh).geometry).toBe(secondGeometry);
+    expect(secondGeometryDispose).not.toHaveBeenCalled();
+    expect(secondMaterialDispose).not.toHaveBeenCalled();
+    expect(secondTextureDispose).not.toHaveBeenCalled();
+    expect(secondMesh.geometry).toBe(secondGeometry);
     disposeCharacter(second);
   });
 });
