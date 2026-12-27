@@ -1,0 +1,114 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { AssetComponent } from './asset-component';
+
+describe('AssetComponent', () => {
+  it('hides the fallback while loading without changing the root transform or visibility', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    root.position.set(2, 3, 4);
+    root.visible = false;
+    const component = new AssetComponent(root);
+
+    component.beginLoading();
+
+    expect(fallback.visible).toBe(false);
+    expect(root.visible).toBe(false);
+    expect(root.position.toArray()).toEqual([2, 3, 4]);
+    expect(component.state).toBe('loading');
+  });
+
+  it('commits a ready model and disposes the replaced fallback exactly once', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const model = new THREE.Group();
+    const dispose = vi.fn();
+    root.add(fallback);
+    const component = new AssetComponent(root, { disposeObject: dispose });
+
+    component.beginLoading();
+    expect(component.setReady(model)).toBe(true);
+
+    expect(model.parent).toBe(root);
+    expect(fallback.parent).toBeNull();
+    expect(component.state).toBe('ready');
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(fallback);
+  });
+
+  it('restores the configured fallback after a failed load', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const component = new AssetComponent(root);
+
+    component.beginLoading();
+    component.fail();
+
+    expect(fallback.visible).toBe(true);
+    expect(component.fallbackVisible).toBe(true);
+    expect(component.state).toBe('failed');
+  });
+
+  it('disposes a late model and refuses to reconnect it after disposal', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const lateModel = new THREE.Group();
+    const dispose = vi.fn();
+    root.add(fallback);
+    const component = new AssetComponent(root, { disposeObject: dispose });
+
+    component.beginLoading();
+    component.dispose();
+
+    expect(component.setReady(lateModel)).toBe(false);
+    expect(lateModel.parent).toBeNull();
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(lateModel);
+    expect(component.state).toBe('disposed');
+  });
+
+  it('retains a hidden fallback when configured to reuse it', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const model = new THREE.Group();
+    root.add(fallback);
+    const component = new AssetComponent(root, { disposeFallbackOnReady: false });
+
+    component.beginLoading();
+    expect(component.setReady(model)).toBe(true);
+
+    expect(fallback.parent).toBe(root);
+    expect(fallback.visible).toBe(false);
+    expect(model.parent).toBe(root);
+  });
+
+  it('uses an instance-specific release callback when replacing a model', () => {
+    const root = new THREE.Group();
+    const first = new THREE.Group();
+    const second = new THREE.Group();
+    const releaseFirst = vi.fn();
+    const component = new AssetComponent(root);
+
+    component.setReady(first, releaseFirst);
+    component.setReady(second);
+
+    expect(first.parent).toBeNull();
+    expect(releaseFirst).toHaveBeenCalledExactlyOnceWith(first);
+    expect(second.parent).toBe(root);
+  });
+
+  it('does not reveal fallbacks after disposal even if fail is called later', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const component = new AssetComponent(root);
+
+    component.beginLoading();
+    component.dispose();
+    component.fail();
+
+    expect(fallback.visible).toBe(false);
+    expect(component.fallbackVisible).toBe(false);
+    expect(component.state).toBe('disposed');
+  });
+});
