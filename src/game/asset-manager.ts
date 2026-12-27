@@ -192,7 +192,7 @@ export class AssetManager {
     for (const instance of [...this.instances.keys()]) {
       this.releaseInstance(instance);
     }
-    this.templates.forEach((template) => disposeObject3DResources(template.scene));
+    disposeObject3DResources([...this.templates].map((template) => template.scene));
     this.templates.clear();
     this.templateLoads.clear();
   }
