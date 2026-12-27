@@ -1,26 +1,28 @@
-import type { AssetComponent } from './asset-component';
+export interface SceneDisposable {
+  dispose(): void;
+}
 
 /**
- * Coordinates scene-scoped visual owners and shared-resource disposers.
- * Components are invalidated first so late async completions are rejected;
- * shared resources are released only after every component has been invalidated.
+ * Owns scene-scoped visual and non-visual resources.
+ * Registered resources are invalidated in reverse order before shared-resource
+ * disposers run, so async completions cannot attach to a dead scene.
  */
 export class SceneLifecycle {
-  private readonly components: AssetComponent[] = [];
-  private readonly componentSet = new Set<AssetComponent>();
+  private readonly components: SceneDisposable[] = [];
+  private readonly componentSet = new Set<SceneDisposable>();
   private readonly disposers: Array<() => void> = [];
   private disposed = false;
 
-  register<T extends AssetComponent>(component: T): T {
+  register<T extends SceneDisposable>(resource: T): T {
     if (this.disposed) {
-      component.dispose();
-      return component;
+      resource.dispose();
+      return resource;
     }
-    if (!this.componentSet.has(component)) {
-      this.componentSet.add(component);
-      this.components.push(component);
+    if (!this.componentSet.has(resource)) {
+      this.componentSet.add(resource);
+      this.components.push(resource);
     }
-    return component;
+    return resource;
   }
 
   registerDisposer(disposer: () => void): void {
@@ -50,8 +52,8 @@ export class SceneLifecycle {
       }
     };
 
-    for (const component of [...this.components].reverse()) {
-      run(() => component.dispose());
+    for (const resource of [...this.components].reverse()) {
+      run(() => resource.dispose());
     }
     for (const disposer of [...this.disposers].reverse()) {
       run(disposer);
