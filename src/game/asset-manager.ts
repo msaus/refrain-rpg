@@ -104,7 +104,9 @@ export function disposeObject3DResources(
 
   roots.forEach((root) => root.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    const line = object as THREE.Line;
+    const points = object as THREE.Points;
+    if (!mesh.isMesh && !line.isLine && !points.isPoints) return;
     geometries.add(mesh.geometry);
     const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     meshMaterials.forEach((material) => materials.add(material));
@@ -256,7 +258,9 @@ export class AssetManager {
 
     instance.traverse((object) => {
       const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh) return;
+      const line = object as THREE.Line;
+      const points = object as THREE.Points;
+      if (!mesh.isMesh && !line.isLine && !points.isPoints) return;
       mesh.material = Array.isArray(mesh.material)
         ? mesh.material.map(cloneMaterial)
         : cloneMaterial(mesh.material);
