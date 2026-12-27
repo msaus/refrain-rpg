@@ -168,7 +168,7 @@ const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
 window.addEventListener('pagehide', (event) => {
   if (!event.persisted) worldLifecycle.dispose();
-}, { once: true });
+});
 scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
