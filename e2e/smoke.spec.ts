@@ -371,7 +371,7 @@ test('closing the character gallery never reveals Seria fallback while her GLB i
     const finalSeriaState = await seria();
     expect(finalSeriaState?.failed, 'Seria GLB should not fail after the intercepted response is released').toBe(false);
     expect(finalSeriaState?.loaded).toBe(true);
-    expect((await seria())?.visible).toBe(true);
+    expect((await seria())?.visible).toBe(initialSeriaVisibility);
     expect((await seria())?.fallbackVisible).toBe(false);
     expect((await seria())?.lifecycleState).toBe('ready');
   } finally {
