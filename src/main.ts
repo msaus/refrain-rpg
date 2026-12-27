@@ -497,7 +497,6 @@ async function loadTreeEnvironmentAssets() {
   if (foliageResult.status === 'fulfilled') {
     const foliageTemplate = foliageResult.value.scene;
     treeVisuals.forEach((tree, index) => {
-      tree.foliageComponent.beginLoading();
       const canopy = createFoliageCanopy(foliageTemplate, {
         count: 9,
         radius: 0.72,
@@ -506,6 +505,7 @@ async function loadTreeEnvironmentAssets() {
         scale: 0.82,
         seed: index * 0.71
       });
+      tree.foliageComponent.beginLoading();
       if (!tree.foliageComponent.setReady(canopy, (model) => model.removeFromParent())) return;
       tree.fallbackLeaves.removeFromParent();
       disposeObject3DResources(tree.fallbackLeaves);
