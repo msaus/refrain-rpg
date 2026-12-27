@@ -1,3 +1,337 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function startGame(page: Page) {
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
+  await expect(page.locator('#opening-next')).toBeAttached();
+  // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
+  await page.evaluate(() => {
+    const opening = document.getElementById('opening');
+    const hud = document.getElementById('hud');
+    if (!opening || !hud) throw new Error('Game shell is missing');
+    opening.hidden = true;
+    hud.hidden = false;
+  });
+  await expect(page.locator('#hud')).toBeVisible();
+}
+
+test('controllable Leon loads the bundled GLB and activates its animation controller', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path === '/assets/characters/leon.glb') assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await expect.poll(() => assetResponses.get('/assets/characters/leon.glb'), { timeout: 30000 }).toBe(200);
+  await expect.poll(() => page.evaluate(() => {
+    const leon = window.__gameDebug!().characterAssets.find((character) => character.id === 'leon');
+    return Boolean(leon?.loaded || leon?.failed);
+  }), { timeout: 30000 }).toBe(true);
+  const leon = await page.evaluate(() => window.__gameDebug!().characterAssets.find((character) => character.id === 'leon'));
+  expect(leon?.loaded, `Leon GLB load failed: ${leon?.error ?? 'no error recorded'}`).toBe(true);
+  expect(leon?.failed).toBe(false);
+  const bounds = await page.evaluate(() => window.__gameDebug!(true).heroBounds);
+  if (!bounds) throw new Error('Controllable Leon bounds are unavailable');
+  expect(bounds.height).toBeGreaterThan(2.1);
+  expect(bounds.height).toBeLessThan(2.8);
+  expect(bounds.minY).toBeGreaterThanOrEqual(-0.12);
+  expect(bounds.minY).toBeLessThan(0.12);
+  expect(bounds.groundGap).toBeGreaterThan(-0.08);
+  expect(bounds.groundGap).toBeLessThan(0.16);
+});
+
+test('Leon source-rig village resident remains grounded and within the resident height budget', async ({ page }) => {
+  await startGame(page);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentLoaded), { timeout: 45000 }).toBe(true);
+  const bounds = await page.evaluate(() => window.__gameDebug!(true).leonResidentBounds);
+  expect(bounds).not.toBeNull();
+  expect(bounds!.height).toBeGreaterThan(1.2);
+  expect(bounds!.height).toBeLessThan(2.2);
+  expect(bounds!.minY).toBeGreaterThanOrEqual(-0.12);
+  expect(bounds!.minY).toBeLessThan(0.12);
+  expect(Math.abs(bounds!.rootY)).toBeLessThan(0.04);
+});
+
+
+
+test('all 17 party and story characters share valid height and ground placement', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page);
+
+  // Load party GLBs sequentially for this audit; normal gameplay remains lazy
+  // and does not download the full party into mobile memory at startup.
+  await page.evaluate(async () => {
+    await window.__gameDebug!().requestAllPartyAssets();
+  });
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!(true).characterPlacements
+      .filter(({ id }) => id.startsWith('villager:') || id === 'elder' || id === 'king')
+      .every(({ loaded }) => loaded)
+  ), { timeout: 45000 }).toBe(true);
+
+  const placements = await page.evaluate(() => window.__gameDebug!(true).characterPlacements);
+  expect(placements).toHaveLength(17);
+
+  for (const character of placements) {
+    expect(character.loaded, `${character.id} should have its authored model loaded`).toBe(true);
+    expect(Number.isFinite(character.height), `${character.id} height should be finite`).toBe(true);
+    expect(character.height, `${character.id} should have a plausible world height`).toBeGreaterThan(0.9);
+    expect(character.height, `${character.id} should have a plausible world height`).toBeLessThan(2.7);
+    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeGreaterThan(-0.08);
+    expect(character.groundGap, `${character.id} should remain near the terrain surface`).toBeLessThan(0.16);
+  }
+
+  const expectedPartyHeights: Record<string, number> = {
+    leon: 2.42, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
+  };
+  for (const [id, targetHeight] of Object.entries(expectedPartyHeights)) {
+    const character = placements.find((entry) => entry.id === id);
+    expect(character, `${id} should be included in the placement audit`).toBeDefined();
+    expect(Math.abs((character!.normalizedHeight ?? Number.NaN) - targetHeight), `${id} should match its configured height`).toBeLessThan(0.01);
+  }
+});
+
+test('opening scene advances when its next control is activated', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
+  await expect(page.locator('#opening-progress')).toHaveText('1 / 6');
+  await page.locator('#opening-next').click();
+  await expect(page.locator('#opening-progress')).toHaveText('2 / 6');
+});
+
+test('game boots and shows the mobile controls', async ({ page }) => {
+  await startGame(page);
+  await expect(page.locator('[data-dir="up"]')).toBeVisible();
+  await expect(page.locator('#objective')).toContainText('村長');
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('villagers use the existing idle, walk and jog animation clips', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/assets/characters/')) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await expect.poll(() => assetResponses.get('/assets/characters/animation-source.glb'), { timeout: 30000 }).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().residentAnimationModes), { timeout: 30000 })
+    .toContain('Walk_Loop');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().residentAnimationModes), { timeout: 30000 })
+    .toContain('Jog_Fwd_Loop');
+});
+
+test('first village resident uses the preserved Leon model and matching locomotion clips', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path === '/assets/characters/leon-villager.glb' || path.startsWith('/assets/characters/source/leon/')) {
+      assetResponses.set(path, response.status());
+    }
+  });
+
+  await startGame(page);
+  await expect.poll(
+    () => assetResponses.get('/assets/characters/leon-villager.glb'),
+    { timeout: 45000 }
+  ).toBe(200);
+  for (const asset of ['idle', 'walk', 'run']) {
+    await expect.poll(
+      () => assetResponses.get(`/assets/characters/source/leon/${asset}.glb`),
+      { timeout: 45000 }
+    ).toBe(200);
+  }
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().leonResidentLoaded),
+    { timeout: 45000 }
+  ).toBe(true);
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().leonResidentAnimationModes),
+    { timeout: 30000 }
+  ).toContain('Casual_Walk');
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().leonResidentAnimationModes),
+    { timeout: 30000 }
+  ).toContain('Running');
+});
+
+test('holding the up direction moves the player north', async ({ page }) => {
+  await startGame(page);
+  const before = await page.evaluate(() => window.__gameDebug!().z);
+  const up = page.locator('[data-dir="up"]');
+  await expect(up).toBeVisible();
+  // Dispatch a deterministic pointer sequence directly to the control. The
+  // game uses Pointer Events + pointer capture; desktop mouse hit-testing over
+  // the mobile-sized overlay is unreliable in headless Chromium with WebGL.
+  await up.dispatchEvent('pointerdown', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons: 1,
+    isPrimary: true,
+  });
+  try {
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 5000 }).toContain('up');
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 5000 }).toBeLessThan(before);
+  } finally {
+    await up.dispatchEvent('pointerup', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    });
+  }
+});
+test('game scene stays free of uncaught runtime errors', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(`${error.message}\n${error.stack ?? 'No stack available'}`));
+  await page.goto('/');
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(pageErrors).toEqual([]);
+});
+
+test('mobile dialogue stays above the action controls', async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    await startGame(page);
+    await page.evaluate(() => {
+      const dialogue = document.getElementById('dialogue');
+      if (!dialogue) throw new Error('Dialogue panel is missing');
+      dialogue.hidden = false;
+    });
+    const dialogue = await page.locator('#dialogue').boundingBox();
+    const actions = await page.locator('.actions').boundingBox();
+    expect(dialogue).not.toBeNull();
+    expect(actions).not.toBeNull();
+    expect(dialogue!.y + dialogue!.height).toBeLessThanOrEqual(actions!.y - 1);
+  }
+});
+
+test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
+  const villagerBase = await request.get('/assets/characters/source/leon/villager-base.glb');
+  expect(villagerBase.status(), 'original Leon source asset should remain available').toBe(200);
+  const preservedHero = await request.get('/assets/characters/leon-villager.glb');
+  expect(preservedHero.status(), 'previous protagonist model should remain available for villagers').toBe(200);
+  const humanoids = ['leon', 'seria', 'rize', 'gran', 'asha', 'zelevan'];
+  const characters = [...humanoids, 'gear'];
+  for (const id of characters) {
+    const response = await request.get(`/assets/characters/${id}.glb`);
+    expect(response.status(), `${id}.glb should be served`).toBe(200);
+    const bytes = await response.body();
+    expect(bytes.subarray(0, 4).toString('ascii'), id).toBe('glTF');
+    expect(bytes.length, `${id}.glb should stay below 10 MiB`).toBeLessThan(10 * 1024 * 1024);
+    const jsonLength = bytes.readUInt32LE(12);
+    const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength).trim());
+    expect(gltf.meshes?.length, `${id} should contain renderable meshes`).toBeGreaterThan(0);
+    expect(gltf.extensionsUsed, `${id} should use Meshopt compression`).toContain('EXT_meshopt_compression');
+    expect(gltf.extensionsUsed, `${id} should use Basis texture compression`).toContain('KHR_texture_basisu');
+    if (id === 'gear') {
+      expect(gltf.skins?.length ?? 0).toBe(0);
+      expect(gltf.animations?.length ?? 0).toBe(0);
+    } else {
+      expect(gltf.skins?.length, `${id} should contain a humanoid rig`).toBeGreaterThan(0);
+      expect(gltf.animations?.map((animation: { name: string }) => animation.name)).toEqual([
+        'Idle', 'Walk', 'Run', 'Attack', 'Damage', 'Victory'
+      ]);
+    }
+  }
+});
+
+test('forest wolf Meshy model and four animation clips load successfully', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/assets/monsters/forest/')) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
+    x: -9, z: -13, hp: 100, mp: 30, memory: 0, chapterStage: 1, dialogueOpen: false
+  })));
+  await page.locator('#load').click();
+  await page.locator('#interact').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().battleActive), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().forestWolfModelLoaded), { timeout: 30000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().forestWolfAnimationsLoaded), { timeout: 30000 }).toBe(4);
+  for (const path of [
+    '/assets/monsters/forest/forest-wolf.glb',
+    '/assets/monsters/forest/animations/wolf-idle.glb',
+    '/assets/monsters/forest/animations/wolf-alert.glb',
+    '/assets/monsters/forest/animations/wolf-lunge.glb',
+    '/assets/monsters/forest/animations/wolf-death.glb'
+  ]) {
+    expect(assetResponses.get(path), `${path} should load`).toBe(200);
+  }
+});
+
+test('visible party members load their bundled character models and animation controllers', async ({ page }) => {
+  const assetResponses = new Map<string, number>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (
+      path.startsWith('/assets/characters/')
+      || path.endsWith('/basis/basis_transcoder.js')
+      || path.endsWith('/basis/basis_transcoder.wasm')
+    ) assetResponses.set(path, response.status());
+  });
+
+  await startGame(page);
+  // The controllable Leon's GLB is verified by the dedicated test above.
+  await expect.poll(() => assetResponses.get('/basis/basis_transcoder.js'), { timeout: 15000 }).toBe(200);
+  await expect.poll(() => assetResponses.get('/basis/basis_transcoder.wasm'), { timeout: 15000 }).toBe(200);
+  await page.evaluate(() => localStorage.setItem('refrain-ch1', JSON.stringify({
+    x: 0, z: 8, hp: 100, mp: 30, memory: 4, chapterStage: 5, dialogueOpen: false
+  })));
+  await page.locator('#load').click();
+
+  const visiblePartyIds = ['leon', 'rize', 'gran'];
+  await expect.poll(() => page.evaluate(() => {
+    const debug = window.__gameDebug!() as ReturnType<NonNullable<typeof window.__gameDebug>> & {
+      characterAssets: Array<{ id: string; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>;
+    };
+    return debug.characterAssets
+      .filter((character) => ['leon', 'rize', 'gran'].includes(character.id) && character.visible)
+      .filter((character) => character.loaded).map((character) => character.id).sort();
+  }), { timeout: 30000 }).toEqual(visiblePartyIds.sort());
+
+  for (const id of visiblePartyIds) {
+    await expect.poll(() => assetResponses.get(`/assets/characters/${id}.glb`), { timeout: 15000 }).toBe(200);
+  }
+  const failures = await page.evaluate(() => {
+    const debug = window.__gameDebug!() as ReturnType<NonNullable<typeof window.__gameDebug>> & {
+      characterAssets: Array<{ id: string; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>;
+    };
+    return debug.characterAssets.filter((character) => character.visible && character.failed).map((character) => character.id);
+  });
+  expect(failures).toEqual([]);
+});
+
+test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+
+  const zoomControls = page.locator('.zoom-controls');
+  const zoomIn = page.locator('#zoom-in');
+  const zoomOut = page.locator('#zoom-out');
+  const readout = page.locator('#zoom-level');
+
+  await expect(zoomControls).toBeVisible();
+  await expect(zoomIn).toBeVisible();
+  await expect(zoomOut).toBeVisible();
+  await expect(readout).toHaveText('100%');
+
+  await zoomIn.click();
+  await expect(readout).toHaveText('88%');
+
+  await zoomOut.click();
+  await expect(readout).toHaveText('100%');
+});
+
+
 test('gallery camera controls are enabled only while the gallery is open', async ({ page }) => {
   await startGame(page);
   const debug = () => page.evaluate(() =>
@@ -20,4 +354,44 @@ test('gallery camera controls are enabled only while the gallery is open', async
     async () => (await debug())['galleryCameraControlsEnabled'],
     { timeout: 15_000 }
   ).toBe(false);
+});
+
+test('renderer performance diagnostics expose finite non-negative counters', async ({ page }) => {
+  await startGame(page);
+  await expect.poll(() => page.evaluate(() => {
+    const debug = window.__gameDebug!() as unknown as Record<string, any>;
+    const info = debug['rendererInfo'] as {
+      render?: { calls?: number; triangles?: number; points?: number; lines?: number };
+      memory?: { geometries?: number; textures?: number };
+    } | undefined;
+    if (!info?.render || !info.memory) return false;
+    const values = [
+      info.render.calls, info.render.triangles, info.render.points, info.render.lines,
+      info.memory.geometries, info.memory.textures
+    ];
+    return values.every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
+  }), { timeout: 10000 }).toBe(true);
+});
+
+test('character gallery accessibility has no critical or serious violations', async ({ page }) => {
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .include('#character-gallery')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const severe = results.violations.filter((violation) =>
+    violation.impact === 'critical' || violation.impact === 'serious'
+  );
+  const minor = results.violations.filter((violation) =>
+    violation.impact !== 'critical' && violation.impact !== 'serious'
+  );
+  for (const violation of minor) {
+    console.warn(`axe-core ${violation.impact}: ${violation.id} — ${violation.help}`);
+  }
+  expect(severe, JSON.stringify(severe.map(({ id, help, nodes }) => ({
+    id, help, targets: nodes.map((node) => node.target)
+  })), null, 2)).toEqual([]);
 });
