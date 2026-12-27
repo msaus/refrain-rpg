@@ -1473,9 +1473,6 @@ const loadCharacterModels = async () => {
           object.castShadow = true;
           object.receiveShadow = true;
           object.frustumCulled = true;
-          object.material = Array.isArray(object.material)
-            ? object.material.map((entry) => entry.clone())
-            : object.material.clone();
         });
         normalizeCharacterModel(resident, appearance.targetHeight);
 
