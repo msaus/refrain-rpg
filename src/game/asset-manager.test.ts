@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { AssetManager } from './asset-manager';
+import { AssetManager, disposeObject3DResources } from './asset-manager';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -202,6 +202,22 @@ describe('AssetManager', () => {
 
     expect(secondDispose).toHaveBeenCalledOnce();
     expect(templateDispose).toHaveBeenCalledOnce();
+  });
+
+  it('disposes shared resources across multiple owned roots only once', () => {
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    const first = new THREE.Group();
+    const second = new THREE.Group();
+    first.add(new THREE.Mesh(geometry, material));
+    second.add(new THREE.Mesh(geometry, material));
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    disposeObject3DResources([first, second]);
+
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
   });
 
 });
