@@ -185,6 +185,7 @@ scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
 CameraControls.install({ THREE });
 const galleryCameraControls = new CameraControls(camera, renderer.domElement);
+worldLifecycle.registerDisposer(() => galleryCameraControls.dispose());
 galleryCameraControls.enabled = false;
 galleryCameraControls.minDistance = 8;
 galleryCameraControls.maxDistance = 48;
