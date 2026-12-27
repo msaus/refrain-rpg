@@ -176,3 +176,27 @@ describe('character lifecycle after scene teardown', () => {
     expect(fallback.visible).toBe(false);
   });
 });
+
+
+describe('resident animation mixer lifecycle', () => {
+  it('stops and uncaches a resident mixer before its visual component is released', async () => {
+    const { AnimationMixerOwner } = await import('./external-character-runtime');
+    const root = new THREE.Group();
+    const clip = new THREE.AnimationClip('Idle', 1, []);
+    const mixer = new THREE.AnimationMixer(root);
+    const action = mixer.clipAction(clip);
+    action.play();
+    const onDispose = vi.fn();
+    const owner = new AnimationMixerOwner(mixer, root, onDispose);
+    const lifecycle = new SceneLifecycle();
+
+    lifecycle.register(owner);
+    expect(mixer.existingAction(clip, root)).toBe(action);
+
+    lifecycle.dispose();
+    lifecycle.dispose();
+
+    expect(mixer.existingAction(clip, root)).toBeUndefined();
+    expect(onDispose).toHaveBeenCalledOnce();
+  });
+});
