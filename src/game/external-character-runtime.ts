@@ -237,6 +237,9 @@ export function getCharacterComponent(target: THREE.Group): CharacterComponent {
   const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
   target.userData.characterComponent = component;
   if (characterSceneLifecycle?.isDisposed) {
+    // A component created after scene teardown must be terminal immediately;
+    // otherwise a late GLTF completion could attach a model to the dead actor.
+    component.dispose();
     disposeCharacter(target);
     return component;
   }
