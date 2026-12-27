@@ -135,7 +135,10 @@ export function addRoyalTownStreetProps(
   return () => {
     if (disposed) return;
     disposed = true;
-    disposeObject3DResources(ownedRoots);
-    ownedRoots.forEach((root) => root.removeFromParent());
+    try {
+      disposeObject3DResources(ownedRoots);
+    } finally {
+      ownedRoots.forEach((root) => root.removeFromParent());
+    }
   };
 }
