@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacter, disposeCharacterSourceAsset, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacter, disposeCharacterSourceAsset, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -1813,6 +1813,7 @@ async function loadForestWolfModel() {
   loader.setMeshoptDecoder(MeshoptDecoder);
   try {
     const gltf = await loader.loadAsync(forestWolfData.modelPath ?? '/assets/monsters/forest/forest-wolf.glb');
+    if (releaseLateCharacterAssetIfDisposed(forestLifecycle, gltf.scene)) return;
     const model = gltf.scene;
     model.traverse((object) => {
       if (object instanceof THREE.Mesh) {
