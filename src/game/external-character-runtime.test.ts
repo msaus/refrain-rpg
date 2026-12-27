@@ -157,6 +157,56 @@ describe('animation owner cleanup failures', () => {
   });
 });
 
+describe('character Line and Points resource ownership', () => {
+  it('clones and disposes Line and Points resources without touching their source templates', () => {
+    const source = new THREE.Group();
+    const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 1, 1)
+    ]);
+    const lineMaterial = new THREE.LineBasicMaterial();
+    source.add(new THREE.Line(lineGeometry, lineMaterial));
+    const pointsGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 1, 1)
+    ]);
+    const texture = new THREE.Texture();
+    const pointsMaterial = new THREE.PointsMaterial({ map: texture });
+    source.add(new THREE.Points(pointsGeometry, pointsMaterial));
+    const sourceGeometryDispose = vi.spyOn(lineGeometry, 'dispose');
+    const sourceMaterialDispose = vi.spyOn(lineMaterial, 'dispose');
+    const sourcePointsGeometryDispose = vi.spyOn(pointsGeometry, 'dispose');
+    const sourcePointsMaterialDispose = vi.spyOn(pointsMaterial, 'dispose');
+    const sourceTextureDispose = vi.spyOn(texture, 'dispose');
+
+    const clone = cloneCharacterScene(source);
+    const clonedLine = clone.children[0] as THREE.Line;
+    const clonedPoints = clone.children[1] as THREE.Points;
+    const clonedLineGeometryDispose = vi.spyOn(clonedLine.geometry, 'dispose');
+    const clonedLineMaterialDispose = vi.spyOn(clonedLine.material, 'dispose');
+    const clonedPointsGeometryDispose = vi.spyOn(clonedPoints.geometry, 'dispose');
+    const clonedPointsMaterialDispose = vi.spyOn(clonedPoints.material, 'dispose');
+    const clonedTextureDispose = vi.spyOn((clonedPoints.material as THREE.PointsMaterial).map!, 'dispose');
+
+    expect(clonedLine.geometry).not.toBe(lineGeometry);
+    expect(clonedLine.material).not.toBe(lineMaterial);
+    expect(clonedPoints.geometry).not.toBe(pointsGeometry);
+    expect(clonedPoints.material).not.toBe(pointsMaterial);
+    expect((clonedPoints.material as THREE.PointsMaterial).map).not.toBe(texture);
+
+    disposeCharacter(clone);
+
+    expect(clonedLineGeometryDispose).toHaveBeenCalledOnce();
+    expect(clonedLineMaterialDispose).toHaveBeenCalledOnce();
+    expect(clonedPointsGeometryDispose).toHaveBeenCalledOnce();
+    expect(clonedPointsMaterialDispose).toHaveBeenCalledOnce();
+    expect(clonedTextureDispose).toHaveBeenCalledOnce();
+    expect(sourceGeometryDispose).not.toHaveBeenCalled();
+    expect(sourceMaterialDispose).not.toHaveBeenCalled();
+    expect(sourcePointsGeometryDispose).not.toHaveBeenCalled();
+    expect(sourcePointsMaterialDispose).not.toHaveBeenCalled();
+    expect(sourceTextureDispose).not.toHaveBeenCalled();
+  });
+});
+
 describe('character disposal idempotency', () => {
   it('continues releasing remaining character resources when one dispose listener throws', () => {
     const root = new THREE.Group();
