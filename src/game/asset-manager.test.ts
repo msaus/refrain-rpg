@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { AssetManager } from './asset-manager';
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function createScene() {
+  const scene = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff' });
+  scene.add(new THREE.Mesh(geometry, material));
+  return { scene, geometry, material };
+}
+
+describe('AssetManager', () => {
+  it('deduplicates concurrent template loads by URL', async () => {
+    const loaded = deferred<{ scene: THREE.Object3D }>();
+    const loader = { loadAsync: vi.fn(() => loaded.promise) };
+    const manager = new AssetManager(loader, { cloneScene: (source) => source.clone(true) });
+    const first = manager.loadTemplate('/assets/trees/oak.glb');
+    const second = manager.loadTemplate('/assets/trees/oak.glb');
+    const source = new THREE.Group();
+
+    expect(loader.loadAsync).toHaveBeenCalledOnce();
+    loaded.resolve({ scene: source });
+    await expect(first).resolves.toBe(source);
+    await expect(second).resolves.toBe(source);
+    manager.dispose();
+  });
+
+  it('creates independent scene instances from one cached template', async () => {
+    const { scene } = createScene();
+    const loader = { loadAsync: vi.fn().mockResolvedValue({ scene }) };
+    const manager = new AssetManager(loader, { cloneScene: (source) => source.clone(true) });
+
+    const first = await manager.createInstance('/assets/trees/oak.glb');
+    const second = await manager.createInstance('/assets/trees/oak.glb');
+
+    expect(first).not.toBe(second);
+    expect(first.children[0]).not.toBe(second.children[0]);
+    expect(loader.loadAsync).toHaveBeenCalledOnce();
+    manager.dispose();
+  });
+
+  it('releasing one instance does not dispose resources shared by another instance', async () => {
+    const { scene, geometry, material } = createScene();
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const manager = new AssetManager(
+      { loadAsync: vi.fn().mockResolvedValue({ scene }) },
+      { cloneScene: (source) => source.clone(true) }
+    );
+    const first = await manager.createInstance('/assets/trees/oak.glb');
+    const second = await manager.createInstance('/assets/trees/oak.glb');
+    const root = new THREE.Group();
+    root.add(first, second);
+
+    manager.releaseInstance(first);
+
+    expect(first.parent).toBeNull();
+    expect(second.parent).toBe(root);
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
+    manager.dispose();
+  });
+
+  it('releases only instance-owned material clones without disposing shared textures', async () => {
+    const texture = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    const { scene } = createScene();
+    const sourceMesh = scene.children[0] as THREE.Mesh;
+    (sourceMesh.material as THREE.MeshStandardMaterial).map = texture;
+    const sourceMaterial = sourceMesh.material as THREE.MeshStandardMaterial;
+    const sourceMaterialDispose = vi.spyOn(sourceMaterial, 'dispose');
+    const textureDispose = vi.spyOn(texture, 'dispose');
+    const manager = new AssetManager(
+      { loadAsync: vi.fn().mockResolvedValue({ scene }) },
+      { cloneScene: (source) => source.clone(true) }
+    );
+
+    const instance = await manager.createInstance('/assets/trees/oak.glb', { cloneMaterials: true });
+    const instanceMaterial = (instance.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+    const instanceMaterialDispose = vi.spyOn(instanceMaterial, 'dispose');
+
+    manager.releaseInstance(instance);
+
+    expect(instanceMaterial).not.toBe(sourceMaterial);
+    expect(instanceMaterialDispose).toHaveBeenCalledOnce();
+    expect(sourceMaterialDispose).not.toHaveBeenCalled();
+    expect(textureDispose).not.toHaveBeenCalled();
+    manager.dispose();
+  });
+
+  it('retries a failed template load instead of caching the rejection', async () => {
+    const { scene } = createScene();
+    const loader = {
+      loadAsync: vi.fn()
+        .mockRejectedValueOnce(new Error('temporary network failure'))
+        .mockResolvedValueOnce({ scene })
+    };
+    const manager = new AssetManager(loader, { cloneScene: (source) => source.clone(true) });
+
+    await expect(manager.loadTemplate('/assets/trees/oak.glb')).rejects.toThrow('temporary network failure');
+    await expect(manager.loadTemplate('/assets/trees/oak.glb')).resolves.toBe(scene);
+    expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+    manager.dispose();
+  });
+
+  it('disposes a template that finishes loading after the manager was disposed', async () => {
+    const loaded = deferred<{ scene: THREE.Object3D }>();
+    const { scene, geometry, material } = createScene();
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const manager = new AssetManager({ loadAsync: vi.fn(() => loaded.promise) });
+
+    const pending = manager.loadTemplate('/assets/trees/oak.glb');
+    manager.dispose();
+    loaded.resolve({ scene });
+
+    await expect(pending).rejects.toThrow('AssetManager has been disposed');
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
+  it('releases instances and template resources only once when disposed repeatedly', async () => {
+    const { scene, geometry, material } = createScene();
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const manager = new AssetManager(
+      { loadAsync: vi.fn().mockResolvedValue({ scene }) },
+      { cloneScene: (source) => source.clone(true) }
+    );
+    const instance = await manager.createInstance('/assets/trees/oak.glb');
+
+    manager.dispose();
+    manager.dispose();
+
+    expect(instance.parent).toBeNull();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+    await expect(manager.loadTemplate('/assets/trees/oak.glb')).rejects.toThrow('AssetManager has been disposed');
+  });
+});
