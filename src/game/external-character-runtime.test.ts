@@ -1021,3 +1021,19 @@ describe('world-wide image source teardown ordering', () => {
     expect(image.close).toHaveBeenCalledOnce();
   });
 });
+
+
+describe('character animation preview lock', () => {
+  it('keeps the selected preview motion until gameplay animation is explicitly restored', () => {
+    const root = new THREE.Group();
+    const clips = [new THREE.AnimationClip('Idle', 1, []), new THREE.AnimationClip('Walk', 1, [])];
+    const animator = new CharacterAnimationController(root, clips);
+    animator.play('walk', 0, true);
+    root.position.x = 5;
+    animator.update(1);
+    expect(animator.getActiveMotion()).toBe('walk');
+    animator.play('idle', 0, false);
+    expect(animator.getActiveMotion()).toBe('idle');
+    animator.dispose();
+  });
+});

@@ -436,6 +436,7 @@ export class CharacterAnimationController {
   private lastPosition = new THREE.Vector3();
   private disposed = false;
   private oneShotActive = false;
+  private previewLocked = false;
 
   constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[], private readonly motionRoot: THREE.Object3D = root) {
     this.mixer = new THREE.AnimationMixer(root);
@@ -465,8 +466,20 @@ export class CharacterAnimationController {
     }
   }
 
-  play(motion: CharacterMotion, fadeSeconds = 0.22): void {
+  hasMotion(motion: CharacterMotion): boolean {
+    return this.actions.has(motion);
+  }
+
+  getActiveMotion(): CharacterMotion | null {
+    for (const [motion, action] of this.actions) {
+      if (action === this.active) return motion;
+    }
+    return null;
+  }
+
+  play(motion: CharacterMotion, fadeSeconds = 0.22, preview = false): void {
     if (this.disposed) return;
+    this.previewLocked = preview;
     const next = this.actions.get(motion)
       ?? (motion === 'run' ? this.actions.get('walk') : undefined)
       ?? (motion === 'idle' ? undefined : this.actions.get('idle'));
@@ -489,7 +502,7 @@ export class CharacterAnimationController {
     const distance = Math.hypot(dx, dz);
     const speed = delta > 0 ? distance / delta : 0;
     this.lastPosition.copy(this.motionRoot.position);
-    if (!this.oneShotActive) {
+    if (!this.oneShotActive && !this.previewLocked) {
       const motion = selectLocomotionMotion(speed, this.actions.has('walk'), this.actions.has('run'));
       const next = this.actions.get(motion);
       if (this.active !== next) this.play(motion);

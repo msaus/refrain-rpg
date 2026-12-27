@@ -69,13 +69,45 @@
     </div>
     <section id="character-gallery" class="character-gallery" hidden aria-label="キャラクターギャラリー" aria-modal="true" role="dialog">
       <div class="character-gallery-toolbar">
-        <div><strong>CHARACTER GALLERY</strong><span>7人の仲間 — デザイン確認</span></div>
+        <div><strong>CHARACTER AUDIT</strong><span>1人ずつ大きく表示してデザインを確認</span></div>
         <button id="character-gallery-close" type="button">閉じる ✕</button>
       </div>
-      <div class="character-gallery-roster" aria-label="表示中のキャラクター">
-        <span>レオン</span><span>セリア</span><span>リゼ</span><span>グラン</span><span>ギア</span><span>アシャ</span><span>ゼルヴァン</span>
+      <div class="character-gallery-panel">
+        <div class="character-gallery-roster" aria-label="キャラクター選択">
+          <button id="character-gallery-select-leon" data-gallery-character="leon" type="button" aria-pressed="true">レオン</button>
+          <button id="character-gallery-select-seria" data-gallery-character="seria" type="button" aria-pressed="false">セリア</button>
+          <button id="character-gallery-select-rize" data-gallery-character="rize" type="button" aria-pressed="false">リゼ</button>
+          <button id="character-gallery-select-gran" data-gallery-character="gran" type="button" aria-pressed="false">グラン</button>
+          <button id="character-gallery-select-gear" data-gallery-character="gear" type="button" aria-pressed="false">ギア</button>
+          <button id="character-gallery-select-asha" data-gallery-character="asha" type="button" aria-pressed="false">アシャ</button>
+          <button id="character-gallery-select-zelevan" data-gallery-character="zelevan" type="button" aria-pressed="false">ゼルヴァン</button>
+        </div>
+        <div class="character-gallery-info">
+          <strong id="character-gallery-selected-name">レオン</strong>
+          <span id="character-gallery-selected-role">超未来出身の剣士・主人公</span>
+          <span id="character-gallery-load-status" role="status">モデル読み込み中…</span>
+        </div>
+        <div class="character-gallery-controls">
+          <div class="character-gallery-control-group" aria-label="視点">
+            <span>視点</span>
+            <button id="character-gallery-view-front" data-gallery-view="front" type="button" aria-pressed="true">正面</button>
+            <button id="character-gallery-view-right" data-gallery-view="right" type="button" aria-pressed="false">右側面</button>
+            <button id="character-gallery-view-back" data-gallery-view="back" type="button" aria-pressed="false">背面</button>
+            <button id="character-gallery-view-left" data-gallery-view="left" type="button" aria-pressed="false">左側面</button>
+          </div>
+          <div class="character-gallery-control-group" aria-label="アニメーション">
+            <span>動作</span>
+            <button data-gallery-motion="idle" type="button">Idle</button>
+            <button data-gallery-motion="walk" type="button">Walk</button>
+            <button data-gallery-motion="run" type="button">Run</button>
+            <button data-gallery-motion="attack" type="button">Attack</button>
+            <button data-gallery-motion="hurt" type="button">Damage</button>
+            <button data-gallery-motion="victory" type="button">Victory</button>
+          </div>
+          <p id="character-gallery-static-note" hidden>ギアは静的な機械モデルです。アニメーションはありません。</p>
+          <p class="character-gallery-hint">技術的な読み込み状態を表示します。モデルの見た目の合否は別途確認が必要です。</p>
+        </div>
       </div>
-      <p class="character-gallery-hint">3Dモデルを回転・拡大して確認できます。閉じるとゲームの状態に戻ります。</p>
     </section>
   </div>
   <script type="module" src="/src/main.ts"></script>

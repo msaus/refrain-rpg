@@ -121,6 +121,13 @@ jobs:
       - name: Run browser E2E suite
         run: npm run test:e2e -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: character-gallery-review-${{ matrix.project }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report-${{ matrix.project }}

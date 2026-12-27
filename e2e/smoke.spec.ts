@@ -450,3 +450,178 @@ test('character gallery accessibility has no critical or serious violations', as
     id, help, targets: nodes.map((node) => node.target)
   })), null, 2)).toEqual([]);
 });
+
+
+test('character gallery zoom-in changes the actual camera distance', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(true);
+
+  const distanceBefore = await page.evaluate(() => window.__gameDebug!().galleryCameraDistance);
+  await page.locator('#zoom-in').click();
+  await expect(page.locator('#zoom-level')).toHaveText('88%');
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().galleryCameraDistance),
+    { timeout: 5_000 }
+  ).toBeLessThan(distanceBefore - 0.1);
+
+  await page.locator('#character-gallery-close').click();
+});
+
+
+
+test('party character gallery loads all seven bundled models and captures review frames', async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+
+  // Load the authored party GLBs one at a time to avoid a seven-model memory spike.
+  await page.evaluate(async () => {
+    await window.__gameDebug!().requestAllPartyAssets();
+  });
+  const partyIds = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+  await expect.poll(() => page.evaluate((ids) => {
+    const states = window.__gameDebug!().characterAssets;
+    return ids.every((id) => states.some((state) =>
+      state.id === id && state.loaded && !state.failed
+    ));
+  }, partyIds), { timeout: 60_000 }).toBe(true);
+
+  const roster = page.locator('.character-gallery-roster');
+  for (const name of ['レオン', 'セリア', 'リゼ', 'グラン', 'ギア', 'アシャ', 'ゼルヴァン']) {
+    await expect(roster).toContainText(name);
+  }
+
+  // The gallery DOM is a sibling of the WebGL canvas. Capture the canvas itself
+  // for actual character evidence; a screenshot of #character-gallery contains UI only.
+  const gallery = page.locator('#character-gallery');
+  await gallery.screenshot({
+    path: testInfo.outputPath('party-gallery-controls-desktop.png'),
+    animations: 'disabled',
+    timeout: 30_000
+  });
+  for (const id of partyIds) {
+    await page.locator(`#character-gallery-select-${id}`).click();
+    await expect(page.locator(`#character-gallery-select-${id}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate((characterId) =>
+      window.__gameDebug!().characterAssets.some((asset) => asset.id === characterId && asset.loaded && !asset.failed), id
+    )).toBe(true);
+    await page.locator('#character-gallery-view-front').click();
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsActive)).toBe(false);
+    await page.locator('canvas').screenshot({
+      path: testInfo.outputPath(`character-audit-${id}-front.png`),
+      timeout: 30_000
+    });
+    await page.locator('#character-gallery-view-back').click();
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsActive)).toBe(false);
+    await page.locator('canvas').screenshot({
+      path: testInfo.outputPath(`character-audit-${id}-back.png`),
+      timeout: 30_000
+    });
+  }
+
+  await page.locator('#character-gallery-close').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#character-gallery-toggle').click();
+  await expect(gallery).toBeVisible();
+  await gallery.screenshot({
+    path: testInfo.outputPath('party-gallery-controls-mobile.png'),
+    animations: 'disabled',
+    timeout: 30_000
+  });
+
+  await page.setViewportSize({ width: 390, height: 560 });
+  const panel = page.locator('.character-gallery-panel');
+  const scrollMetrics = await panel.evaluate((element) => ({
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight
+  }));
+  expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight);
+  await panel.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(page.locator('#character-gallery-select-zelevan')).toBeInViewport();
+  await expect(page.locator('#character-gallery-close')).toBeInViewport();
+});
+
+
+
+
+test('character gallery selects Leon as the single-character inspection target', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  // Keep the selection test lightweight: selection must work while assets load,
+  // and loading every GLB here adds no coverage to the selection contract.
+  const ids = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+  for (const id of ids) await expect(page.locator(`#character-gallery-select-${id}`)).toBeVisible();
+  await expect(page.locator('#character-gallery-select-leon')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#character-gallery-selected-name')).toHaveText('レオン');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().characterAssets.filter((asset) => asset.visible).map((asset) => asset.id)))
+    .toEqual(['leon']);
+
+  await page.locator('#character-gallery-select-seria').click();
+  await expect(page.locator('#character-gallery-select-seria')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#character-gallery-selected-name')).toHaveText('セリア');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().characterAssets.filter((asset) => asset.visible).map((asset) => asset.id)))
+    .toEqual(['seria']);
+  await page.locator('#character-gallery-close').click();
+});
+
+
+test('character gallery view presets and humanoid animation previews remain active', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  const originalGameplayPlacements = await page.evaluate(() =>
+    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootY, rootZ, rotationY, visible }) =>
+      ({ id, rootX, rootY, rootZ, rotationY, visible })
+    )
+  );
+  await page.locator('#character-gallery-toggle').click();
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
+  ), { timeout: 30_000 }).toBe(true);
+  const before = await page.evaluate(() => {
+    const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    return {
+      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
+      rotationY: leon?.rotationY, visible: leon?.visible
+    };
+  });
+  for (const id of ['front', 'right', 'back', 'left']) {
+    const button = page.locator(`#character-gallery-view-${id}`);
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsActive)).toBe(false);
+  }
+  const walk = page.locator('[data-gallery-motion="walk"]');
+  await expect(walk).toBeEnabled();
+  await walk.click();
+  await expect(walk).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(600);
+  await expect(walk).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#character-gallery-select-gear').click();
+  await expect(page.locator('#character-gallery-static-note')).toBeVisible();
+  await expect(page.locator('[data-gallery-motion="idle"]')).toBeDisabled();
+  await page.locator('#character-gallery-select-leon').click();
+  const after = await page.evaluate(() => {
+    const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    return {
+      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
+      rotationY: leon?.rotationY, visible: leon?.visible
+    };
+  });
+  expect(after).toEqual(before);
+  await page.locator('#character-gallery-close').click();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(false);
+  const restoredGameplayPlacements = await page.evaluate(() =>
+    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootY, rootZ, rotationY, visible }) =>
+      ({ id, rootX, rootY, rootZ, rotationY, visible })
+    )
+  );
+  expect(restoredGameplayPlacements).toEqual(originalGameplayPlacements);
+});
