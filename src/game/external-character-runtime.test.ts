@@ -177,6 +177,20 @@ describe('character disposal idempotency', () => {
     expect(secondMaterialDispose).toHaveBeenCalledOnce();
     expect(root.parent).toBeNull();
   });
+  it('clears disposed model and animator references from userData', () => {
+    const root = new THREE.Group();
+    const model = new THREE.Group();
+    const animator = { dispose: vi.fn() };
+    root.userData.glbModel = model;
+    root.userData.animator = animator;
+
+    disposeCharacter(root);
+
+    expect(animator.dispose).toHaveBeenCalledOnce();
+    expect(root.userData.glbModel).toBeUndefined();
+    expect(root.userData.animator).toBeUndefined();
+  });
+
   it('disposes geometry, material and texture only once for repeated cleanup calls', () => {
     const root = new THREE.Group();
     const geometry = new THREE.BoxGeometry(1, 1, 1);
