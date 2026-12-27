@@ -31,7 +31,26 @@ export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
       if (object.name === 'mixamorig:RightHand') rightHand ??= object;
     });
   }
-  if (!rightShoulder || !rightHand) return false;
+  if (!rightShoulder || !rightHand) {
+    const sceneNames: string[] = [];
+    const skeletonNames: string[] = [];
+    model.traverse((object) => {
+      if (/RightShoulder|RightHand/i.test(object.name)) sceneNames.push(object.name);
+      const mesh = object as THREE.SkinnedMesh;
+      if (mesh.isSkinnedMesh) {
+        for (const bone of mesh.skeleton.bones) {
+          if (/RightShoulder|RightHand/i.test(bone.name)) skeletonNames.push(bone.name);
+        }
+      }
+    });
+    model.userData.leonRigDiagnostics = {
+      sceneNames,
+      skeletonNames,
+      sceneNodeCount: (() => { let count = 0; model.traverse(() => count++); return count; })(),
+      skinnedMeshCount: (() => { let count = 0; model.traverse((object) => { if ((object as THREE.SkinnedMesh).isSkinnedMesh) count++; }); return count; })()
+    };
+    return false;
+  }
 
   const steel = new THREE.MeshStandardMaterial({
     color: '#b9c9d5', metalness: 0.78, roughness: 0.3
