@@ -45,6 +45,7 @@ test('controllable Leon loads the bundled GLB and activates its animation contro
   const leon = await page.evaluate(() => window.__gameDebug!().characterAssets.find((character) => character.id === 'leon'));
   expect(leon?.loaded, `Leon GLB load failed: ${leon?.error ?? 'no error recorded'}`).toBe(true);
   expect(leon?.failed).toBe(false);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heroUsesExternalGlb)).toBe(true);
   const bounds = await page.evaluate(() => window.__gameDebug!(true).heroBounds);
   if (!bounds) throw new Error('Controllable Leon bounds are unavailable');
   expect(bounds.height).toBeGreaterThan(2.1);

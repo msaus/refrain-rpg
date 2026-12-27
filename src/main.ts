@@ -254,7 +254,12 @@ renderer.domElement.addEventListener('wheel', (event) => {
   event.preventDefault();
   changeCameraZoom(event.deltaY < 0 ? 0.08 : -0.08);
 }, { passive: false });
-scene.add(new THREE.HemisphereLight(0xdff5ff, 0x46513c, 1.8));
+// Soft, warm ambient fill keeps facial features readable without flattening armor.
+scene.add(new THREE.HemisphereLight(0xffead8, 0x596579, 2.05));
+const faceFillLight = new THREE.DirectionalLight(0xffe5d2, 0.85);
+faceFillLight.position.set(0, 7, 16);
+faceFillLight.castShadow = false;
+scene.add(faceFillLight);
 const sun = new THREE.DirectionalLight(0xffdfb4, 2.8);
 sun.position.set(-18, 28, 14);
 sun.castShadow = true;
@@ -1249,6 +1254,11 @@ function ensurePartyAsset(actor: THREE.Group): Promise<void> {
   partyAssetLoads.set(actor, request);
   return request;
 }
+
+// Load the controllable protagonist's bundled Meshy GLB immediately after
+// registering the shared asset loader. The procedural model remains a fallback
+// only while the GLB is loading or if loading fails.
+void ensurePartyAsset(hero);
 
 // A reversible 3D gallery exposes every already-authored party design without
 // changing chapter progression or replacing the in-world character models.
