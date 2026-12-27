@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, failCharacterLoading, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -122,6 +122,7 @@ window.__gameDebug = (includeBounds = false) => {
       loaded: Boolean(actor.userData.animator || actor.userData.glbModel),
       failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel,
       fallbackVisible: actor.children.some((child) => child !== actor.userData.glbModel && child.visible),
+      lifecycleState: (actor.userData.characterComponent as { state?: string } | undefined)?.state ?? null,
       error: typeof actor.userData.assetLoadError === 'string' ? actor.userData.assetLoadError : null
     })),
     residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name),
@@ -1149,6 +1150,7 @@ function ensurePartyAsset(actor: THREE.Group): Promise<void> {
     ? loadStaticCharacterIntoGroup(id, actor)
     : loadCharacterIntoGroup(id, actor);
   const request = load.catch((error: unknown) => {
+    failCharacterLoading(actor);
     actor.userData.assetLoadError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
