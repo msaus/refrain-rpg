@@ -175,7 +175,11 @@ worldLifecycle.registerDisposer(() => {
     renderer.dispose();
   }
 });
-worldLifecycle.registerDisposer(() => npcKtx2Loader?.dispose());
+worldLifecycle.registerDisposer(() => {
+  const loaderToDispose = npcKtx2Loader;
+  npcKtx2Loader = null;
+  loaderToDispose?.dispose();
+});
 // Specific owners detach and release their resources first. This final scene pass
 // catches remaining static world meshes without revisiting detached owned roots.
 worldLifecycle.registerDisposer(() => disposeObject3DResources(scene));
