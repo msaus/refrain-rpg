@@ -166,8 +166,8 @@ app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
-configureCharacterSceneLifecycle(worldLifecycle);
 worldLifecycle.registerDisposer(() => renderer.dispose());
+configureCharacterSceneLifecycle(worldLifecycle);
 window.addEventListener('pagehide', (event) => {
   if (!event.persisted) worldLifecycle.dispose();
 });
