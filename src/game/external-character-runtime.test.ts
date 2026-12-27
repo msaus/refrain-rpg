@@ -126,6 +126,25 @@ describe('shared character model normalization', () => {
 
 
 describe('character disposal idempotency', () => {
+  it('continues releasing remaining character resources when one dispose listener throws', () => {
+    const root = new THREE.Group();
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const firstMaterial = new THREE.MeshBasicMaterial();
+    const secondMaterial = new THREE.MeshBasicMaterial();
+    root.add(new THREE.Mesh(firstGeometry, firstMaterial));
+    root.add(new THREE.Mesh(secondGeometry, secondMaterial));
+    const secondGeometryDispose = vi.spyOn(secondGeometry, 'dispose');
+    const firstMaterialDispose = vi.spyOn(firstMaterial, 'dispose');
+    const secondMaterialDispose = vi.spyOn(secondMaterial, 'dispose');
+    firstGeometry.addEventListener('dispose', () => { throw new Error('character geometry failure'); });
+
+    expect(() => disposeCharacter(root)).toThrow('character geometry failure');
+    expect(secondGeometryDispose).toHaveBeenCalledOnce();
+    expect(firstMaterialDispose).toHaveBeenCalledOnce();
+    expect(secondMaterialDispose).toHaveBeenCalledOnce();
+    expect(root.parent).toBeNull();
+  });
   it('disposes geometry, material and texture only once for repeated cleanup calls', () => {
     const root = new THREE.Group();
     const geometry = new THREE.BoxGeometry(1, 1, 1);
