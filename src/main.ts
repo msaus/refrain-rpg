@@ -1551,8 +1551,7 @@ const loadCharacterModels = async () => {
         if (getCharacterComponent(person.group).setReady(resident)) {
           registerResidentAnimator(residentAnimator, mixer, resident);
         } else {
-          mixer.stopAllAction();
-          mixer.uncacheRoot(resident);
+          new AnimationMixerOwner(mixer, resident).dispose();
         }
         person.idleArms = [];
         person.idleLegs = [];
@@ -1661,8 +1660,7 @@ const loadCharacterModels = async () => {
       if (getCharacterComponent(person.group).setReady(resident)) {
         if (residentAnimator && residentMixer) registerResidentAnimator(residentAnimator, residentMixer, resident);
       } else if (residentMixer) {
-        residentMixer.stopAllAction();
-        residentMixer.uncacheRoot(resident);
+        new AnimationMixerOwner(residentMixer, resident).dispose();
       }
       person.idleArms = [];
       person.idleLegs = [];
@@ -1831,8 +1829,7 @@ async function loadForestWolfModel() {
     forestWolfContainer.add(model);
     const mixer = new THREE.AnimationMixer(model);
     if (!forestLifecycle.setReady(forestWolfContainer)) {
-      mixer.stopAllAction();
-      mixer.uncacheRoot(model);
+      new AnimationMixerOwner(mixer, model).dispose();
       return;
     }
     forestWolfMixer = mixer;
