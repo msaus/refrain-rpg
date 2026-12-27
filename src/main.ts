@@ -1852,6 +1852,7 @@ async function loadForestWolfModel() {
   let model: THREE.Object3D | null = null;
   let mixer: THREE.AnimationMixer | null = null;
   let modelCommitted = false;
+  const isForestLifecycleDisposed = () => forestLifecycle.state === 'disposed';
   try {
     const gltf = await loader.loadAsync(forestWolfData.modelPath ?? '/assets/monsters/forest/forest-wolf.glb');
     if (releaseLateCharacterAssetIfDisposed(forestLifecycle, gltf.scene)) return;
@@ -1872,7 +1873,7 @@ async function loadForestWolfModel() {
     forestWolfContainer.add(model);
     mixer = new THREE.AnimationMixer(model);
     // Do not let a disposed component release the container before its mixer.
-    if (forestLifecycle.state === 'disposed' || !forestLifecycle.setReady(forestWolfContainer)) {
+    if (isForestLifecycleDisposed() || !forestLifecycle.setReady(forestWolfContainer)) {
       const uncommittedModel = model;
       const uncommittedMixer = mixer;
       model = null;
@@ -1906,7 +1907,7 @@ async function loadForestWolfModel() {
       try {
         const animationGltf = await loader.loadAsync(path);
         try {
-          if (forestLifecycle.state === 'disposed') return;
+          if (isForestLifecycleDisposed()) return;
           const clip = animationGltf.animations[0];
           if (clip) forestWolfActions[name] = committedMixer.clipAction(clip);
         } finally {
@@ -1917,7 +1918,7 @@ async function loadForestWolfModel() {
         console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
       }
     }));
-    if (forestLifecycle.state === 'disposed') return;
+    if (isForestLifecycleDisposed()) return;
     committedMixer.addEventListener('finished', (event) => {
       if (event.action === forestWolfActions.alert || event.action === forestWolfActions.attack) {
         playForestWolfAnimation('idle');
@@ -1932,7 +1933,7 @@ async function loadForestWolfModel() {
         console.warn('Forest wolf partial model cleanup failed.', cleanupError);
       }
     }
-    if (forestLifecycle.state !== 'disposed') {
+    if (!isForestLifecycleDisposed()) {
       forestLifecycle.fail();
       syncForestEnemyVisual();
     }

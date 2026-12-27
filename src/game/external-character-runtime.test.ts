@@ -9,7 +9,7 @@ import { CharacterComponent } from './character-component';
 describe('character fallback resource ownership', () => {
   it('disposes resources shared by sibling fallback nodes only once', () => {
     const actor = new THREE.Group();
-    const sharedTexture = new THREE.Texture({});
+    const sharedTexture = new THREE.Texture();
     const sharedMaterial = new THREE.ShaderMaterial({
       uniforms: { uTexture: { value: sharedTexture } }
     });
