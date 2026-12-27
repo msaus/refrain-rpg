@@ -244,3 +244,49 @@ describe('AssetComponent', () => {
 
 
 });
+
+
+describe('AssetComponent cleanup failure handling', () => {
+  it('releases the previous active model even when fallback disposal throws', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const previous = new THREE.Group();
+    const replacement = new THREE.Group();
+    const releasePrevious = vi.fn();
+    const component = new AssetComponent(root, {
+      fallbackNodes: [fallback],
+      disposeObject: (object) => {
+        if (object === fallback) throw new Error('fallback disposal failure');
+      }
+    });
+
+    component.setReady(previous, releasePrevious);
+    root.add(fallback);
+
+    expect(() => component.setReady(replacement)).toThrow('fallback disposal failure');
+    expect(releasePrevious).toHaveBeenCalledOnce();
+    expect(releasePrevious).toHaveBeenCalledWith(previous);
+    expect(replacement.parent).toBe(root);
+  });
+
+  it('clears fallback references even when active model release throws', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const model = new THREE.Group();
+    root.add(fallback);
+    const component = new AssetComponent(root, {
+      disposeFallbackOnReady: false,
+      disposeObject: () => { throw new Error('active model release failure'); }
+    });
+    component.setReady(model);
+    const internals = component as unknown as {
+      fallbackNodes: THREE.Object3D[];
+      fallbackVisibility: Map<THREE.Object3D, boolean>;
+    };
+
+    expect(() => component.dispose()).toThrow('active model release failure');
+    expect(internals.fallbackNodes).toHaveLength(0);
+    expect(internals.fallbackVisibility.size).toBe(0);
+    expect(component.state).toBe('disposed');
+  });
+});

@@ -1,5 +1,19 @@
 import type * as THREE from 'three';
 
+function runAssetCleanup(operations: readonly (() => void)[]): void {
+  let hasError = false;
+  let firstError: unknown;
+  for (const operation of operations) {
+    try {
+      operation();
+    } catch (error) {
+      if (!hasError) firstError = error;
+      hasError = true;
+    }
+  }
+  if (hasError) throw firstError;
+}
+
 export type AssetLifecycleState = 'ready' | 'loading' | 'failed' | 'disposed';
 
 export interface AssetComponentOptions {
@@ -66,8 +80,10 @@ export class AssetComponent {
       return false;
     }
     if (this.lifecycleState === 'disposed') {
-      model.removeFromParent();
-      this.releaseModelOnce(model, release ?? this.disposeObject);
+      runAssetCleanup([
+        () => model.removeFromParent(),
+        () => this.releaseModelOnce(model, release ?? this.disposeObject)
+      ]);
       return false;
     }
 
@@ -79,18 +95,24 @@ export class AssetComponent {
     this.releaseActiveModel = release ?? (previousModel === model ? previousRelease : null) ?? this.disposeObject;
     this.lifecycleState = 'ready';
 
+    const cleanup: Array<() => void> = [];
     for (const fallback of this.fallbackNodes) {
       if (fallback === model || fallback === previousModel) continue;
       fallback.visible = false;
       if (this.disposeFallbackOnReady && fallback.parent) {
-        fallback.removeFromParent();
-        this.disposeObject(fallback);
+        cleanup.push(
+          () => fallback.removeFromParent(),
+          () => this.disposeObject(fallback)
+        );
       }
     }
     if (previousModel && previousModel !== model) {
-      previousModel.removeFromParent();
-      this.releaseModelOnce(previousModel, previousRelease ?? this.disposeObject);
+      cleanup.push(
+        () => previousModel.removeFromParent(),
+        () => this.releaseModelOnce(previousModel, previousRelease ?? this.disposeObject)
+      );
     }
+    runAssetCleanup(cleanup);
     return true;
   }
 
@@ -121,18 +143,24 @@ export class AssetComponent {
   dispose(): void {
     if (this.lifecycleState === 'disposed') return;
     this.lifecycleState = 'disposed';
-    this.fallbackNodes.forEach((fallback) => { fallback.visible = false; });
-
     const activeModel = this.activeModel;
     const releaseActiveModel = this.releaseActiveModel;
     this.activeModel = null;
     this.releaseActiveModel = null;
+    const cleanup: Array<() => void> = [
+      ...this.fallbackNodes.map((fallback) => () => { fallback.visible = false; })
+    ];
     if (activeModel) {
-      activeModel.visible = false;
-      activeModel.removeFromParent();
-      this.releaseModelOnce(activeModel, releaseActiveModel ?? this.disposeObject);
+      cleanup.push(
+        () => { activeModel.visible = false; },
+        () => activeModel.removeFromParent(),
+        () => this.releaseModelOnce(activeModel, releaseActiveModel ?? this.disposeObject)
+      );
     }
-    this.fallbackNodes.length = 0;
-    this.fallbackVisibility.clear();
+    cleanup.push(
+      () => { this.fallbackNodes.length = 0; },
+      () => this.fallbackVisibility.clear()
+    );
+    runAssetCleanup(cleanup);
   }
 }
