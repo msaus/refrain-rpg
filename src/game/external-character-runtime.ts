@@ -41,12 +41,20 @@ function collectCharacterImageSources(root: THREE.Object3D): void {
 }
 
 function closeCharacterImageSources(): void {
+  let hasError = false;
+  let firstError: unknown;
   for (const source of characterImageSources) {
     if (closedCharacterImageSources.has(source)) continue;
     closedCharacterImageSources.add(source);
-    source.close();
+    try {
+      source.close();
+    } catch (error) {
+      if (!hasError) firstError = error;
+      hasError = true;
+    }
   }
   characterImageSources.clear();
+  if (hasError) throw firstError;
 }
 
 /** Releases a source GLTF after its cloned instances have taken ownership of texture objects. */
