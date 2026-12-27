@@ -147,4 +147,21 @@ describe('AssetComponent', () => {
     expect(component.state).toBe('failed');
   });
 
+  it('releases owned fallback nodes on disposal when explicitly configured', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const release = vi.fn((object: THREE.Object3D) => object.removeFromParent());
+    root.add(fallback);
+    const component = new AssetComponent(root, {
+      disposeObject: release,
+      disposeFallbackOnDispose: true
+    });
+
+    component.dispose();
+
+    expect(fallback.parent).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledWith(fallback);
+  });
+
 });
