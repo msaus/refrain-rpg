@@ -33,7 +33,8 @@ describe('AssetComponent', () => {
     expect(model.parent).toBe(root);
     expect(fallback.parent).toBeNull();
     expect(component.state).toBe('ready');
-    expect(dispose).toHaveBeenCalledExactlyOnceWith(fallback);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledWith(fallback);
   });
 
   it('restores the configured fallback after a failed load', () => {
@@ -63,7 +64,8 @@ describe('AssetComponent', () => {
 
     expect(component.setReady(lateModel)).toBe(false);
     expect(lateModel.parent).toBeNull();
-    expect(dispose).toHaveBeenCalledExactlyOnceWith(lateModel);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledWith(lateModel);
     expect(component.state).toBe('disposed');
   });
 
@@ -93,7 +95,8 @@ describe('AssetComponent', () => {
     component.setReady(second);
 
     expect(first.parent).toBeNull();
-    expect(releaseFirst).toHaveBeenCalledExactlyOnceWith(first);
+    expect(releaseFirst).toHaveBeenCalledOnce();
+    expect(releaseFirst).toHaveBeenCalledWith(first);
     expect(second.parent).toBe(root);
   });
 
