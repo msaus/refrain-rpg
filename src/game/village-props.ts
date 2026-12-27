@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createModularPartLibrary, createPartMesh } from './modular-parts';
+import { disposeObject3DResources } from './asset-manager';
 
 export interface VillagePropPlacement {
   readonly id: string;
@@ -26,7 +27,9 @@ export const VILLAGE_PROP_LAYOUT: readonly VillagePropPlacement[] = [
 export function addVillageProps(
   scene: THREE.Scene,
   registerCollision: (x: number, z: number, radius: number) => void
-): void {
+): () => void {
+  const ownedGroups: THREE.Group[] = [];
+  let disposed = false;
   const parts = createModularPartLibrary();
   const wood = parts.wood;
   const darkWood = parts.darkWood;
@@ -70,6 +73,7 @@ export function addVillageProps(
     group.position.set(placement.x, 0, placement.z);
     group.rotation.y = placement.rotation;
     scene.add(group);
+    ownedGroups.push(group);
     registerCollision(placement.x, placement.z, placement.radius);
 
     if (placement.kind === 'stall') {
@@ -127,4 +131,13 @@ export function addVillageProps(
       add(group, new THREE.ConeGeometry(0.14, 0.28, 6), metal, 0, 2.56, 0);
     }
   }
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    try {
+      disposeObject3DResources(ownedGroups);
+    } finally {
+      ownedGroups.forEach((group) => group.removeFromParent());
+    }
+  };
 }

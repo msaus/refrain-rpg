@@ -8,11 +8,15 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
+import { CharacterComponent } from './game/character-component';
+import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
+import { EnvironmentComponent } from './game/environment-component';
+import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, type EnemyIntent } from './game/battle-ai';
@@ -20,7 +24,7 @@ import { resolvePartyBattleTurn } from './game/battle-system';
 import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
-import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
+import { createFoliageCanopy, createProceduralTreeMaterials, hasRenderableFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -31,7 +35,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -121,6 +125,8 @@ window.__gameDebug = (includeBounds = false) => {
       loading: partyAssetLoading.has(actor),
       loaded: Boolean(actor.userData.animator || actor.userData.glbModel),
       failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel,
+      fallbackVisible: actor.children.some((child) => child !== actor.userData.glbModel && child.visible),
+      lifecycleState: (actor.userData.characterComponent as { state?: string } | undefined)?.state ?? null,
       error: typeof actor.userData.assetLoadError === 'string' ? actor.userData.assetLoadError : null
     })),
     residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name),
@@ -159,11 +165,35 @@ renderer.toneMappingExposure = 1.12;
 app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
+let npcKtx2Loader: KTX2Loader | null = null;
+const worldLifecycle = new SceneLifecycle();
+// Register the renderer first so it is disposed last, after every scene resource owner.
+worldLifecycle.registerDisposer(() => {
+  try {
+    renderer.setAnimationLoop(null);
+  } finally {
+    renderer.dispose();
+  }
+});
+worldLifecycle.registerDisposer(() => {
+  const loaderToDispose = npcKtx2Loader;
+  npcKtx2Loader = null;
+  loaderToDispose?.dispose();
+});
+registerCharacterImageSourceCleanup(worldLifecycle);
+// Specific owners detach and release their resources first. This final scene pass
+// catches remaining static world meshes without revisiting detached owned roots.
+worldLifecycle.registerDisposer(() => disposeObject3DResources(scene));
+configureCharacterSceneLifecycle(worldLifecycle);
+window.addEventListener('pagehide', (event) => {
+  if (!event.persisted) worldLifecycle.dispose();
+});
 scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
 CameraControls.install({ THREE });
 const galleryCameraControls = new CameraControls(camera, renderer.domElement);
+worldLifecycle.registerDisposer(() => galleryCameraControls.dispose());
 galleryCameraControls.enabled = false;
 galleryCameraControls.minDistance = 8;
 galleryCameraControls.maxDistance = 48;
@@ -378,21 +408,36 @@ flatRoad.receiveShadow = true;
 
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 const houses: THREE.Group[] = [];
-const treeGroups: THREE.Group[] = [];
+type TreeVisual = {
+  readonly proceduralRoot: THREE.Group;
+  readonly foliageComponent: EnvironmentComponent;
+  readonly treeComponent: EnvironmentComponent;
+  readonly fallbackLeaves: THREE.InstancedMesh;
+};
+const treeVisuals: TreeVisual[] = [];
+const proceduralTreeFallbacks = new Set<THREE.Object3D>();
+worldLifecycle.registerDisposer(() => {
+  const roots = [...proceduralTreeFallbacks];
+  try {
+    disposeObject3DResources(roots);
+  } finally {
+    roots.forEach((root) => root.removeFromParent());
+    proceduralTreeFallbacks.clear();
+  }
+});
 function addTree(x: number, z: number, scale = 1) {
   collisionCircles.push({ x, z, radius: 0.9 * scale });
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
   scene.add(group);
-  treeGroups.push(group);
+  const proceduralRoot = new THREE.Group();
+  const foliageRoot = new THREE.Group();
+  group.add(proceduralRoot);
+  proceduralRoot.add(foliageRoot);
 
-  const bark = new THREE.MeshStandardMaterial({ color: '#59402e', roughness: 0.96 });
-  const barkLight = new THREE.MeshStandardMaterial({ color: '#79563a', roughness: 0.92 });
-  const leafMaterials = ['#315b43', '#3e704e', '#4c8057', '#5b8b5c'].map(
-    color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
-  );
-  const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, group);
+  const { bark, barkLight, foliage: leafMaterial } = createProceduralTreeMaterials();
+  const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, proceduralRoot);
   trunk.rotation.z = 0.035;
   // Instanced roots, branches and foliage keep the forest affordable on iPhone.
   const rootGeometry = new THREE.CylinderGeometry(0.035, 0.16, 1.05, 7);
@@ -400,7 +445,7 @@ function addTree(x: number, z: number, scale = 1) {
   const branchGeometry = new THREE.CylinderGeometry(0.035, 0.13, 1, 8);
   const branches = new THREE.InstancedMesh(branchGeometry, barkLight, 8);
   const leafGeometry = new THREE.SphereGeometry(0.78, 14, 12);
-  const leaves = new THREE.InstancedMesh(leafGeometry, leafMaterials[0], 13);
+  const leaves = new THREE.InstancedMesh(leafGeometry, leafMaterial, 13);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 5; i += 1) {
     const angle = i * Math.PI * 2 / 5;
@@ -432,10 +477,19 @@ function addTree(x: number, z: number, scale = 1) {
     leaves.setMatrixAt(i, dummy.matrix);
     leaves.setColorAt(i, new THREE.Color(['#315b43', '#3e704e', '#4c8057', '#5b8b5c'][i % 4]));
   }
-  group.add(roots, branches, leaves);
-  group.userData.fallbackLeaves = leaves;
+  proceduralRoot.add(roots, branches);
+  foliageRoot.add(leaves);
   roots.castShadow = branches.castShadow = leaves.castShadow = true;
   roots.receiveShadow = branches.receiveShadow = leaves.receiveShadow = true;
+
+  const foliageComponent = worldLifecycle.register(new EnvironmentComponent(foliageRoot, {
+    fallbackNodes: [leaves]
+  }));
+  const treeComponent = worldLifecycle.register(new EnvironmentComponent(group, {
+    fallbackNodes: [proceduralRoot]
+  }));
+  proceduralTreeFallbacks.add(proceduralRoot);
+  treeVisuals.push({ proceduralRoot, foliageComponent, treeComponent, fallbackLeaves: leaves });
 }
 for (let i = 0; i < 42; i += 1) {
   const angle = i * 2.399;
@@ -445,60 +499,71 @@ for (let i = 0; i < 42; i += 1) {
 
 [[-16, -15], [15, -13], [-18, 5], [18, 7], [-13, 18], [13, 19]].forEach(([x, z]) => addTree(x, z, 1.18));
 
-// Upgrade the procedural fallback with the authored Meshy assets when present.
-// Missing files leave the existing low-cost trees intact, so startup never depends on them.
+// Optional authored tree models replace procedural fallbacks without taking
+// ownership of the shared GLB template resources used by other tree instances.
 async function loadTreeEnvironmentAssets() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const load = (path: string) => loader.loadAsync(path).then((gltf) => gltf.scene);
-  const [foliageResult, broadleafResult] = await Promise.allSettled([
-    load('/assets/environment/trees/foliage-cluster.glb'),
-    load('/assets/environment/trees/broadleaf.glb')
-  ]);
+  const assets = new AssetManager(loader);
+  worldLifecycle.registerDisposer(() => assets.dispose());
 
-  if (foliageResult.status === 'fulfilled') {
-    const foliageTemplate = foliageResult.value;
-    treeGroups.forEach((group, index) => {
-      const fallbackLeaves = group.userData.fallbackLeaves as THREE.Object3D | undefined;
-      if (!fallbackLeaves) return;
-      group.remove(fallbackLeaves);
-      fallbackLeaves.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((entry) => entry.dispose());
-        }
-      });
-      const canopy = createFoliageCanopy(foliageTemplate, {
-        count: 9,
-        radius: 0.72,
-        baseHeight: 3.05,
-        verticalSpread: 1.15,
-        scale: 0.82,
-        seed: index * 0.71
-      });
-      group.add(canopy);
-      group.userData.fallbackLeaves = undefined;
-    });
-  }
+  try {
+    const [foliageResult, broadleafResult] = await Promise.allSettled([
+      assets.loadAsset('/assets/environment/trees/foliage-cluster.glb'),
+      assets.loadAsset('/assets/environment/trees/broadleaf.glb')
+    ]);
+    if (worldLifecycle.isDisposed) return;
 
-  if (broadleafResult.status === 'fulfilled') {
-    const broadleafTemplate = broadleafResult.value;
-    normalizeTreeModel(broadleafTemplate, 6.4);
-    // Six landmark trees use the complete authored tree; the rest retain instanced foliage.
-    treeGroups.slice(-6).forEach((group, index) => {
-      const authoredTree = broadleafTemplate.clone(true);
-      authoredTree.rotation.y = index * 0.83;
-      group.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((entry) => entry.dispose());
+    if (foliageResult.status === 'fulfilled') {
+      const foliageTemplate = foliageResult.value.scene;
+      treeVisuals.forEach((tree, index) => {
+        const canopy = createFoliageCanopy(foliageTemplate, {
+          count: 9,
+          radius: 0.72,
+          baseHeight: 3.05,
+          verticalSpread: 1.15,
+          scale: 0.82,
+          seed: index * 0.71
+        });
+        if (!hasRenderableFoliageCanopy(canopy)) {
+          console.warn('Foliage template contains no renderable meshes; keeping procedural leaves.');
+          return;
         }
+        tree.foliageComponent.beginLoading();
+        if (!tree.foliageComponent.setReady(canopy, (model) => {
+          try {
+            disposeObject3DInstanceResources(model);
+          } finally {
+            model.removeFromParent();
+          }
+        })) return;
+        tree.fallbackLeaves.removeFromParent();
+        disposeObject3DResources(tree.fallbackLeaves);
       });
-      group.clear();
-      group.add(authoredTree);
-    });
+    }
+
+    if (broadleafResult.status === 'fulfilled') {
+      const broadleafTemplate = broadleafResult.value.scene;
+      normalizeTreeModel(broadleafTemplate, 6.4);
+      // Six landmark trees use the complete authored tree; other trees retain the
+      // authored foliage canopy with their procedural trunk, roots and branches.
+      for (const [index, tree] of treeVisuals.slice(-6).entries()) {
+        const authoredTree = await assets.createInstance('/assets/environment/trees/broadleaf.glb');
+        if (worldLifecycle.isDisposed) {
+          assets.releaseInstance(authoredTree);
+          return;
+        }
+        authoredTree.rotation.y = index * 0.83;
+        tree.foliageComponent.dispose();
+        tree.treeComponent.beginLoading();
+        if (!tree.treeComponent.setReady(authoredTree, (model) => assets.releaseInstance(model))) return;
+        proceduralTreeFallbacks.delete(tree.proceduralRoot);
+        disposeObject3DResources(tree.proceduralRoot);
+      }
+    }
+  } finally {
+    // These temporary references include already-disposed fallback InstancedMeshes.
+    treeVisuals.length = 0;
   }
 }
 void loadTreeEnvironmentAssets().catch((error) => {
@@ -650,7 +715,17 @@ registerInterior(-10, -2, -0.12);
 registerInterior(10, -5, 0.18);
 registerInterior(-11, 9, 0.1);
 registerInterior(12, 10, -0.2);
-addVillageProps(scene, (x, z, radius) => collisionCircles.push({ x, z, radius }));
+worldLifecycle.registerDisposer(() => {
+  const ownedRoots: THREE.Object3D[] = [...houses, ...houseInteriors.map((interior) => interior.group)];
+  try {
+    disposeObject3DResources(ownedRoots);
+  } finally {
+    ownedRoots.forEach((root) => root.removeFromParent());
+  }
+});
+worldLifecycle.registerDisposer(
+  addVillageProps(scene, (x, z, radius) => collisionCircles.push({ x, z, radius }))
+);
 let activeInterior: HouseInterior | null = null;
 function updateInterior() {
   if (activeInterior) {
@@ -1117,7 +1192,9 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
   addBox(x, 1.95, -0.15, 0.16, 1.35, 0.16, '#624b3b', royalTown);
 }
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
-addRoyalTownStreetProps(royalTown, (x, z, radius) => collisionCircles.push({ x, z, radius }));
+worldLifecycle.registerDisposer(
+  addRoyalTownStreetProps(royalTown, (x, z, radius) => collisionCircles.push({ x, z, radius }))
+);
 const gran = createPartyModel('gran');
 gran.position.set(18, getTerrainHeightAt(18, -12.2), -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
@@ -1126,6 +1203,9 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
   ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
+// Register every actor up front so even party members whose GLBs remain lazy-loaded
+// have their procedural fallback resources released by the scene lifecycle.
+partyAssetActors.forEach(([, actor]) => getCharacterComponent(actor));
 const partyAssetLoading = new Set<THREE.Group>();
 const partyAssetLoads = new Map<THREE.Group, Promise<void>>();
 const partyAssetAttempted = new Set<THREE.Group>();
@@ -1148,6 +1228,7 @@ function ensurePartyAsset(actor: THREE.Group): Promise<void> {
     ? loadStaticCharacterIntoGroup(id, actor)
     : loadCharacterIntoGroup(id, actor);
   const request = load.catch((error: unknown) => {
+    failCharacterLoading(actor);
     actor.userData.assetLoadError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
@@ -1250,21 +1331,20 @@ const villagers = [
 // use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
-characterLoader.setKTX2Loader(
-  new KTX2Loader()
-    .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
-    .setWorkerLimit(2)
-    .detectSupport(renderer)
-);
-const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
+npcKtx2Loader = new KTX2Loader()
+  .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
+  .setWorkerLimit(2)
+  .detectSupport(renderer);
+characterLoader.setKTX2Loader(npcKtx2Loader);
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
   outfitPrefix: 'Peasant' | 'Ranger',
   bodyScale: readonly [number, number, number],
-  name: string
+  name: string,
+  buildScope: CharacterBuildScope
 ) => {
-  const character = cloneSkinnedModel(outfitSource);
+  const character = buildScope.trackModel(cloneCharacterScene(outfitSource));
   character.name = name;
   let bodySkeleton: THREE.Skeleton | undefined;
   let bodyBindMatrix = new THREE.Matrix4();
@@ -1282,7 +1362,7 @@ const buildDressedCharacter = (
   if (!bodySkeleton) throw new Error(`No skinned body found for ${name}`);
   // The head and outfit packs share the same 65-bone Quaternius humanoid rig.
   // Rebind the head, eyes and brows to the outfit skeleton to make one animated character.
-  const head = cloneSkinnedModel(headSource);
+  const head = buildScope.trackModel(cloneCharacterScene(headSource));
   // Collect before reparenting: Object3D.traverse iterates the live children array,
   // so moving children during traversal can invalidate its index in WebKit.
   const headMeshes: THREE.SkinnedMesh[] = [];
@@ -1299,9 +1379,6 @@ const buildDressedCharacter = (
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.frustumCulled = true;
-      object.material = Array.isArray(object.material)
-        ? object.material.map((entry) => entry.clone())
-        : object.material.clone();
     }
   });
   return character;
@@ -1329,15 +1406,14 @@ const attachRiggedAccessories = (
   accessories.traverse((object) => {
     if (object instanceof THREE.SkinnedMesh && selected.has(object.name)) selectedMeshes.push(object);
   });
+  const accessoryTextures = new Map<THREE.Texture, THREE.Texture>();
   for (const object of selectedMeshes) {
+    cloneCharacterMeshResources(object, accessoryTextures);
     object.bind(skeleton!, bindMatrix);
-    object.material = Array.isArray(object.material)
-      ? object.material.map((entry) => {
-          const copy = entry.clone();
-          if (copy instanceof THREE.MeshStandardMaterial) copy.color.multiply(new THREE.Color(tint));
-          return copy;
-        })
-      : object.material.clone();
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach((entry) => {
+      if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(new THREE.Color(tint));
+    });
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
@@ -1345,57 +1421,78 @@ const attachRiggedAccessories = (
 };
 
 const loadCharacterModels = async () => {
+  const npcActors = [...villagers.map(({ group }) => group), elder, king];
+  const sourceAssetScenes: THREE.Object3D[] = [];
+  const buildScope = new CharacterBuildScope();
+  const commitCharacterModel = (actor: THREE.Group, model: THREE.Object3D): boolean => {
+    const component = getCharacterComponent(actor);
+    try {
+      return component.setReady(model);
+    } finally {
+      // setReady either transfers ownership or releases a late model itself.
+      buildScope.commitModel(model);
+    }
+  };
+  let sourceCleanupStarted = false;
+  npcActors.forEach((actor) => getCharacterComponent(actor).beginLoading());
   try {
+    // Track each successful source scene immediately. If a sibling request
+    // fails, late completions dispose themselves after the finally cleanup.
+    const loadTrackedAsset = async (path: string) => {
+      const asset = await characterLoader.loadAsync(path);
+      if (sourceCleanupStarted) disposeCharacterSourceAsset(asset.scene);
+      else sourceAssetScenes.push(asset.scene);
+      return asset;
+    };
+    const loadTrackedAssets = (paths: readonly string[]) =>
+      Promise.all(paths.map(loadTrackedAsset));
     // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
-      return Promise.all([
-        characterLoader.loadAsync(npcAsset('villager-male')),
-        characterLoader.loadAsync(npcAsset('villager-female')),
-        characterLoader.loadAsync(npcAsset('man-ranger')),
-        characterLoader.loadAsync(npcAsset('man-peasant')),
-        characterLoader.loadAsync(npcAsset('woman-ranger')),
-        characterLoader.loadAsync(npcAsset('woman-peasant')),
-        characterLoader.loadAsync(npcAsset('hair-male')),
-        characterLoader.loadAsync(npcAsset('hair-female')),
-        characterLoader.loadAsync(npcAsset('headgear-male')),
-        characterLoader.loadAsync(npcAsset('animation-source'))
+      return loadTrackedAssets([
+        npcAsset('villager-male'),
+        npcAsset('villager-female'),
+        npcAsset('man-ranger'),
+        npcAsset('man-peasant'),
+        npcAsset('woman-ranger'),
+        npcAsset('woman-peasant'),
+        npcAsset('hair-male'),
+        npcAsset('hair-female'),
+        npcAsset('headgear-male'),
+        npcAsset('animation-source')
       ]);
     };
     const loadedAssets = await loadNpcAssets();
+    if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
     ] = loadedAssets;
     // The original Quaternius residents remain the fallback if the optional
     // Leon source-rig preview cannot be fetched on a constrained mobile device.
-    const leonAssets = await Promise.all([
-      characterLoader.loadAsync('/assets/characters/leon-villager.glb'),
-      characterLoader.loadAsync('/assets/characters/source/leon/idle.glb'),
-      characterLoader.loadAsync('/assets/characters/source/leon/walk.glb'),
-      characterLoader.loadAsync('/assets/characters/source/leon/run.glb')
+    const leonAssets = await loadTrackedAssets([
+      '/assets/characters/leon-villager.glb',
+      '/assets/characters/source/leon/idle.glb',
+      '/assets/characters/source/leon/walk.glb',
+      '/assets/characters/source/leon/run.glb'
     ]).catch((error: unknown) => {
       console.warn('Leon resident preview unavailable; keeping the Quaternius resident.', error);
       return null;
     });
     const [leonVillagerBase, leonIdleAsset, leonWalkAsset, leonRunAsset] = leonAssets ?? [];
+    // If Safari left the page while assets were in flight, do not create new rigs or mixers.
+    if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
-    characterModelCache.male = maleHead.scene;
-    characterModelCache.female = femaleHead.scene;
-
     // Named story NPCs use the same authored rigged assets, not generated meshes.
-    elder.clear();
-    const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
+    const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder', buildScope);
     normalizeCharacterModel(elderModel, 1.78);
-    elder.add(elderModel);
     // The village elder keeps a weathered, recognisable face: side-parted hair
     // and a beard are reused from the existing rigged Quaternius accessory pack.
     attachRiggedAccessories(elderModel, maleHair.scene, ['Hair_Man_SidePart', 'Beard_Stubble'], '#88705b');
+    commitCharacterModel(elder, elderModel);
 
-    king.clear();
-    const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing');
+    const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing', buildScope);
     normalizeCharacterModel(kingModel, 1.98);
-    king.add(kingModel);
     // Keep the royal silhouette distinct from the elder without generating a
     // second humanoid: reuse the rigged circlet and add a small gold crown crest.
     attachRiggedAccessories(kingModel, headgear.scene, ['Circlet'], '#d7b65f');
@@ -1412,7 +1509,8 @@ const loadCharacterModels = async () => {
       spike.rotation.z = -Math.cos(angle) * 0.16;
     }
     addMesh(new THREE.OctahedronGeometry(0.075), crownGem, 0, 0.015, 0.2, royalCrown);
-    king.add(royalCrown);
+    kingModel.add(royalCrown);
+    commitCharacterModel(king, kingModel);
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
@@ -1422,24 +1520,15 @@ const loadCharacterModels = async () => {
       // the preserved base GLB plus its matching animation exports; the other
       // seven residents retain their distinct Quaternius outfits and props.
       if (index === 0 && leonVillagerBase && leonIdleAsset && leonWalkAsset && leonRunAsset) {
-        const resident = cloneSkinnedModel(leonVillagerBase.scene);
+        const resident = buildScope.trackModel(cloneCharacterScene(leonVillagerBase.scene));
         resident.name = 'LeonVillagerBase';
         resident.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
           object.castShadow = true;
           object.receiveShadow = true;
           object.frustumCulled = true;
-          object.material = Array.isArray(object.material)
-            ? object.material.map((entry) => entry.clone())
-            : object.material.clone();
         });
         normalizeCharacterModel(resident, appearance.targetHeight);
-
-        person.group.traverse((object) => {
-          if (object instanceof THREE.Mesh) object.geometry.dispose();
-        });
-        person.group.clear();
-        person.group.add(resident);
 
         const idleClip = leonIdleAsset.animations[0];
         const walkClip = leonWalkAsset.animations[0];
@@ -1448,11 +1537,12 @@ const loadCharacterModels = async () => {
           throw new Error('Leon villager animation exports are incomplete');
         }
         const mixer = new THREE.AnimationMixer(resident);
+        buildScope.trackMixer(mixer, resident);
         const idleAction = mixer.clipAction(idleClip);
         const walkAction = mixer.clipAction(walkClip);
         const runAction = mixer.clipAction(runClip);
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
-        residentAnimators.push({
+        const residentAnimator: ResidentAnimator = {
           id: 'leon-villager',
           mixer,
           idle: idleAction,
@@ -1460,16 +1550,35 @@ const loadCharacterModels = async () => {
           run: runAction,
           active: idleAction,
           lastPosition: person.group.position.clone()
-        });
-
-        // Keep the merchant's silhouette cue while validating the Leon rig.
+        };
+        // Keep the merchant's silhouette cue at the same world size as the
+        // previous actor-root attachment, compensating for the normalized model scale.
+        const merchantModelScale = resident.scale.y;
         const satchel = addMesh(
-          new THREE.BoxGeometry(0.28, 0.34, 0.15),
+          new THREE.BoxGeometry(
+            0.28 / merchantModelScale,
+            0.34 / merchantModelScale,
+            0.15 / merchantModelScale
+          ),
           material('#65432f', 0.78, 0.04),
-          -0.38, 0.86, -0.12, person.group
+          -0.38 / merchantModelScale,
+          0.86 / merchantModelScale,
+          -0.12 / merchantModelScale,
+          resident
         );
         satchel.rotation.z = -0.2;
-        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, person.group);
+        addMesh(
+          new THREE.TorusGeometry(0.2 / merchantModelScale, 0.025 / merchantModelScale, 6, 16),
+          material('#c79b52', 0.34, 0.72),
+          0, 1.7 / merchantModelScale, 0, resident
+        );
+        if (commitCharacterModel(person.group, resident)) {
+          registerResidentAnimator(residentAnimator, mixer, resident);
+          buildScope.commitMixer(mixer);
+        } else {
+          buildScope.commitMixer(mixer);
+          new AnimationMixerOwner(mixer, resident).dispose();
+        }
         person.idleArms = [];
         person.idleLegs = [];
         return;
@@ -1484,7 +1593,8 @@ const loadCharacterModels = async () => {
         outfitSource,
         outfitPrefix,
         appearance.bodyScale,
-        `QuaterniusResident${index + 1}`
+        `QuaterniusResident${index + 1}`,
+        buildScope
       );
       resident.scale.multiplyScalar(appearance.scale);
       normalizeCharacterModel(resident, appearance.targetHeight);
@@ -1496,11 +1606,6 @@ const loadCharacterModels = async () => {
           if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
         });
       });
-      person.group.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
-      person.group.clear();
-      person.group.add(resident);
       attachRiggedAccessories(
         resident,
         appearance.isFemale ? femaleHair.scene : maleHair.scene,
@@ -1510,22 +1615,25 @@ const loadCharacterModels = async () => {
       if (appearance.headgear) {
         attachRiggedAccessories(resident, headgear.scene, [appearance.headgear.name], appearance.headgear.tint);
       }
+      let residentMixer: THREE.AnimationMixer | undefined;
+      let residentAnimator: ResidentAnimator | undefined;
       if (idleClip) {
-        const residentMixer = new THREE.AnimationMixer(resident);
+        residentMixer = new THREE.AnimationMixer(resident);
+        buildScope.trackMixer(residentMixer, resident);
         const idleAction = residentMixer.clipAction(idleClip);
         const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
         const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
         const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
         const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
-        residentAnimators.push({
+        residentAnimator = {
           mixer: residentMixer,
           idle: idleAction,
           walk: walkAction,
           run: runAction,
           active: idleAction,
           lastPosition: person.group.position.clone()
-        });
+        };
       }
 
       // Profession silhouettes: readable props layered over real cloth and armour meshes.
@@ -1577,12 +1685,37 @@ const loadCharacterModels = async () => {
           break;
         }
       }
+      if (commitCharacterModel(person.group, resident)) {
+        if (residentAnimator && residentMixer) {
+          registerResidentAnimator(residentAnimator, residentMixer, resident);
+          buildScope.commitMixer(residentMixer);
+        }
+      } else if (residentMixer) {
+        buildScope.commitMixer(residentMixer);
+        new AnimationMixerOwner(residentMixer, resident).dispose();
+      }
       person.idleArms = [];
       person.idleLegs = [];
     });
   } catch (error) {
+    npcActors.forEach((actor) => {
+      if (getCharacterComponent(actor).state === 'loading') failCharacterLoading(actor);
+    });
     console.error('External NPC GLB assets could not be loaded. Local resident models remain active.', error);
     showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
+  } finally {
+    // These GLTF scenes are source templates only; every resident owns cloned
+    // geometry/material/texture resources after construction, so release the
+    // originals on success, failure, and late completion after page teardown.
+    sourceCleanupStarted = true;
+    const sources = sourceAssetScenes.splice(0);
+    try {
+      // Uncommitted models and mixers are construction-owned; release mixers
+      // first so they cannot retain bindings to models being disposed.
+      buildScope.dispose();
+    } finally {
+      disposeCharacterSourceAssets(sources);
+    }
   }
 };
 type ResidentAnimator = {
@@ -1595,7 +1728,20 @@ type ResidentAnimator = {
   lastPosition: THREE.Vector3;
 };
 const residentAnimators: ResidentAnimator[] = [];
-void loadCharacterModels();
+function registerResidentAnimator(
+  animator: ResidentAnimator,
+  mixer: THREE.AnimationMixer,
+  root: THREE.Object3D
+): void {
+  residentAnimators.push(animator);
+  worldLifecycle.register(new AnimationMixerOwner(mixer, root, () => {
+    const index = residentAnimators.indexOf(animator);
+    if (index >= 0) residentAnimators.splice(index, 1);
+  }));
+}
+void loadCharacterModels().catch((error: unknown) => {
+  console.error('NPC source asset cleanup failed.', error);
+});
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
 const birds: THREE.Group[] = [];
@@ -1666,10 +1812,24 @@ const forestBeastFallback = new THREE.Group();
 forestBeast.add(forestBeastFallback);
 const forestWolfContainer = new THREE.Group();
 forestBeast.add(forestWolfContainer);
+const forestLifecycle = new CharacterComponent(forestBeast, {
+  fallbackNodes: [forestBeastFallback],
+  disposeObject: disposeCharacterSourceAsset,
+  disposeFallbackOnReady: false
+});
+forestBeast.userData.characterComponent = forestLifecycle;
+worldLifecycle.register(forestLifecycle);
 let forestWolfMixer: THREE.AnimationMixer | null = null;
 let forestWolfLoadPromise: Promise<void> | null = null;
 let forestWolfModelLoaded = false;
 const forestWolfActions: Partial<Record<'idle' | 'alert' | 'attack' | 'death', THREE.AnimationAction>> = {};
+worldLifecycle.registerDisposer(() => {
+  try {
+    disposeObject3DResources(forestBeastFallback);
+  } finally {
+    forestBeastFallback.removeFromParent();
+  }
+});
 function syncForestEnemyVisual() {
   const useWolf = battlePurpose === 'forest' && forestWolfModelLoaded;
   forestWolfContainer.visible = useWolf;
@@ -1686,11 +1846,17 @@ function playForestWolfAnimation(name: 'idle' | 'alert' | 'attack' | 'death') {
   action.fadeIn(0.12).play();
 }
 async function loadForestWolfModel() {
+  forestLifecycle.beginLoading();
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
+  let model: THREE.Object3D | null = null;
+  let mixer: THREE.AnimationMixer | null = null;
+  let modelCommitted = false;
+  const isForestLifecycleDisposed = () => forestLifecycle.state === 'disposed';
   try {
     const gltf = await loader.loadAsync(forestWolfData.modelPath ?? '/assets/monsters/forest/forest-wolf.glb');
-    const model = gltf.scene;
+    if (releaseLateCharacterAssetIfDisposed(forestLifecycle, gltf.scene)) return;
+    model = gltf.scene;
     model.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.castShadow = true;
@@ -1705,8 +1871,28 @@ async function loadForestWolfModel() {
     const center = normalizedBounds.getCenter(new THREE.Vector3());
     model.position.set(-center.x, -normalizedBounds.min.y, -center.z);
     forestWolfContainer.add(model);
-    const mixer = new THREE.AnimationMixer(model);
-    forestWolfMixer = mixer;
+    mixer = new THREE.AnimationMixer(model);
+    // Do not let a disposed component release the container before its mixer.
+    if (isForestLifecycleDisposed() || !forestLifecycle.setReady(forestWolfContainer)) {
+      const uncommittedModel = model;
+      const uncommittedMixer = mixer;
+      model = null;
+      mixer = null;
+      disposeUncommittedCharacterModel(uncommittedModel, uncommittedMixer);
+      return;
+    }
+    if (!mixer) throw new Error('Forest wolf mixer was not created');
+    const committedMixer = mixer;
+    modelCommitted = true;
+    forestWolfMixer = committedMixer;
+    // Register only after the visual commit succeeds; reverse-order teardown
+    // stops/unbinds the mixer before the component releases model GPU resources.
+    worldLifecycle.register(new AnimationMixerOwner(committedMixer, model, () => {
+      if (forestWolfMixer === committedMixer) forestWolfMixer = null;
+      for (const name of Object.keys(forestWolfActions) as Array<keyof typeof forestWolfActions>) {
+        delete forestWolfActions[name];
+      }
+    }));
     forestWolfModelLoaded = true;
     syncForestEnemyVisual();
 
@@ -1720,20 +1906,37 @@ async function loadForestWolfModel() {
       if (!path) return;
       try {
         const animationGltf = await loader.loadAsync(path);
-        const clip = animationGltf.animations[0];
-        if (clip) forestWolfActions[name] = mixer.clipAction(clip);
-        disposeCharacter(animationGltf.scene);
+        try {
+          if (isForestLifecycleDisposed()) return;
+          const clip = animationGltf.animations[0];
+          if (clip) forestWolfActions[name] = committedMixer.clipAction(clip);
+        } finally {
+          // Animation clips are independent of their source scene after binding.
+          disposeCharacterSourceAsset(animationGltf.scene);
+        }
       } catch (error) {
         console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
       }
     }));
-    mixer.addEventListener('finished', (event) => {
+    if (isForestLifecycleDisposed()) return;
+    committedMixer.addEventListener('finished', (event) => {
       if (event.action === forestWolfActions.alert || event.action === forestWolfActions.attack) {
         playForestWolfAnimation('idle');
       }
     });
     playForestWolfAnimation(forestBattle && battlePurpose === 'forest' ? 'alert' : 'idle');
   } catch (error) {
+    if (!modelCommitted && model) {
+      try {
+        disposeUncommittedCharacterModel(model, mixer ?? undefined);
+      } catch (cleanupError) {
+        console.warn('Forest wolf partial model cleanup failed.', cleanupError);
+      }
+    }
+    if (!isForestLifecycleDisposed()) {
+      forestLifecycle.fail();
+      syncForestEnemyVisual();
+    }
     console.warn('Forest wolf model could not be loaded; using the procedural fallback.', error);
   }
 }
@@ -2067,7 +2270,7 @@ function interact() {
     showDialogue([
       { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
       { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
-    ]); 
+    ]);
   } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
@@ -2561,21 +2764,4 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   renderer.setAnimationLoop(animate);
   showMessage('3D描画を再開しました。');
 });
-window.addEventListener('pagehide', (event) => {
-  if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
-  renderer.setAnimationLoop(null);
-  residentAnimators.forEach(({ mixer }) => {
-    mixer.stopAllAction();
-    mixer.uncacheRoot(mixer.getRoot());
-  });
-  for (const [, actor] of partyAssetActors) disposeCharacter(actor);
-  if (forestWolfMixer) {
-    forestWolfMixer.stopAllAction();
-    forestWolfMixer.uncacheRoot(forestWolfMixer.getRoot());
-  }
-  disposeCharacter(forestWolfContainer);
-  for (const person of villagers) disposeCharacter(person.group);
-  disposeCharacter(elder);
-  disposeCharacter(king);
-  renderer.dispose();
-});
+// The earlier pagehide listener disposes the complete scene scope in dependency order.

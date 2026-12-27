@@ -310,6 +310,61 @@ test('visible party members load their bundled character models and animation co
   expect(failures).toEqual([]);
 });
 
+test('closing the intro character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
+  test.setTimeout(180_000);
+  let releaseSeriaAsset!: () => void;
+  let seriaAssetRequested!: () => void;
+  const seriaAssetReady = new Promise<void>((resolve) => { releaseSeriaAsset = resolve; });
+  const seriaAssetRequest = new Promise<void>((resolve) => { seriaAssetRequested = resolve; });
+  await page.route('**/assets/characters/seria.glb', async (route) => {
+    seriaAssetRequested();
+    const response = await route.fetch();
+    await seriaAssetReady;
+    await route.fulfill({ response });
+  });
+
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
+  await expect(page.locator('#opening-next')).toBeVisible();
+
+  // Complete the authored intro; its last line opens the party gallery automatically.
+  for (let line = 0; line < 6; line += 1) {
+    await page.locator('#opening-next').click();
+  }
+  const gallery = page.locator('#character-gallery');
+  await expect(gallery).toBeVisible({ timeout: 15000 });
+  await seriaAssetRequest;
+
+  const seria = () => page.evaluate(() => {
+    const debug = window.__gameDebug!();
+    return debug.characterAssets.find((character) => character.id === 'seria');
+  });
+  try {
+    await expect.poll(async () => (await seria())?.loading, { timeout: 15000 }).toBe(true);
+    expect((await seria())?.lifecycleState).toBe('loading');
+    expect((await seria())?.visible).toBe(true);
+
+    await page.locator('#character-gallery-close').click();
+    await expect(gallery).toBeHidden({ timeout: 30000 });
+    expect((await seria())?.visible).toBe(true);
+    expect((await seria())?.fallbackVisible).toBe(false);
+
+    releaseSeriaAsset();
+    await expect.poll(async () => {
+      const state = await seria();
+      return state?.loaded === true || state?.failed === true;
+    }, { timeout: 60000 }).toBe(true);
+    const finalSeriaState = await seria();
+    expect(finalSeriaState?.failed, 'Seria GLB should not fail after the intercepted response is released').toBe(false);
+    expect(finalSeriaState?.loaded).toBe(true);
+    expect((await seria())?.visible).toBe(true);
+    expect((await seria())?.fallbackVisible).toBe(false);
+    expect((await seria())?.lifecycleState).toBe('ready');
+  } finally {
+    releaseSeriaAsset();
+  }
+});
+
 test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);

@@ -1,5 +1,29 @@
 import * as THREE from 'three';
 
+export interface ProceduralTreeMaterials {
+  readonly bark: THREE.MeshStandardMaterial;
+  readonly barkLight: THREE.MeshStandardMaterial;
+  readonly foliage: THREE.MeshStandardMaterial;
+}
+
+/** Creates only the three materials used by one procedural tree instance. */
+export function createProceduralTreeMaterials(): ProceduralTreeMaterials {
+  return {
+    bark: new THREE.MeshStandardMaterial({ color: '#59402e', roughness: 0.96 }),
+    barkLight: new THREE.MeshStandardMaterial({ color: '#79563a', roughness: 0.92 }),
+    // Instance colors provide foliage variation; one base material is sufficient.
+    foliage: new THREE.MeshStandardMaterial({ color: '#315b43', roughness: 0.92 })
+  };
+}
+
+/** Returns whether a generated canopy contains at least one drawable instance mesh. */
+export function hasRenderableFoliageCanopy(canopy: THREE.Group): boolean {
+  return canopy.children.some((child) => {
+    const instances = child as THREE.InstancedMesh;
+    return instances.isInstancedMesh && instances.count > 0;
+  });
+}
+
 export interface FoliageCanopyOptions {
   readonly count?: number;
   readonly radius?: number;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject3DResources } from './asset-manager';
 
 export interface RoyalTownPropPlacement {
   readonly id: string;
@@ -25,7 +26,9 @@ export const ROYAL_TOWN_PROP_LAYOUT: readonly RoyalTownPropPlacement[] = [
 export function addRoyalTownStreetProps(
   town: THREE.Group,
   registerCollision: (x: number, z: number, radius: number) => void
-): void {
+): () => void {
+  const ownedRoots: THREE.Object3D[] = [];
+  let disposed = false;
   const wood = new THREE.MeshStandardMaterial({ color: '#79543a', roughness: 0.94 });
   const darkWood = new THREE.MeshStandardMaterial({ color: '#49372d', roughness: 0.96 });
   const canvas = new THREE.MeshStandardMaterial({ color: '#d0b77e', roughness: 0.98 });
@@ -40,6 +43,7 @@ export function addRoyalTownStreetProps(
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
+    if (parent === town) ownedRoots.push(mesh);
     return mesh;
   };
 
@@ -73,6 +77,7 @@ export function addRoyalTownStreetProps(
     group.name = `RoyalTownProp:${placement.id}`;
     group.position.set(placement.x, 0, placement.z);
     town.add(group);
+    ownedRoots.push(group);
     switch (placement.kind) {
       case 'barrel':
         add(group, new THREE.CylinderGeometry(0.34, 0.38, 0.82, 12), wood, 0, 0.42, 0);
@@ -127,4 +132,13 @@ export function addRoyalTownStreetProps(
     const world = town.localToWorld(new THREE.Vector3(placement.x, 0, placement.z));
     registerCollision(world.x, world.z, placement.radius);
   }
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    try {
+      disposeObject3DResources(ownedRoots);
+    } finally {
+      ownedRoots.forEach((root) => root.removeFromParent());
+    }
+  };
 }
