@@ -29,6 +29,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
     "@gltf-transform/functions": "4.2.1",
     "@playwright/test": "^1.51.0",
     "@types/node": "^22.13.4",
