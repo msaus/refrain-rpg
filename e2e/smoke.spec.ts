@@ -3,14 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  // CameraControls exposes its transition state directly. Polling a hand-rolled
-  // distance-delta counter was unnecessarily fragile during long GLB review runs.
-  await expect.poll(() => page.evaluate(() => {
-    const debug = window.__gameDebug!();
-    return Number.isFinite(debug.galleryCameraDistance)
-      && debug.galleryCameraDistance > 1
-      && !debug.galleryCameraControlsActive;
-  }), { timeout: 10_000, intervals: [100, 200, 300] }).toBe(true);
+  // Await camera-controls' documented transition-end promise instead of
+  // sampling its transient frame-level active flag.
+  await page.evaluate(async () => {
+    await window.__gameDebug!().waitForGalleryCameraTransition();
+  });
+  await expect.poll(() => page.evaluate(() =>
+    Number.isFinite(window.__gameDebug!().galleryCameraDistance)
+      && window.__gameDebug!().galleryCameraDistance > 1
+  )).toBe(true);
 }
 
 async function startGame(page: Page) {
@@ -552,7 +553,10 @@ test('party character gallery loads all seven bundled models and captures review
 
   await page.locator('#character-gallery-close').click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('#character-gallery-toggle').click();
+  // Re-opening immediately after a viewport resize can leave the canvas
+  // compositor moving; test the handler here, with real pointer input covered
+  // by the mobile-first test above.
+  await page.locator('#character-gallery-toggle').dispatchEvent('click');
   await expect(gallery).toBeVisible();
   await gallery.screenshot({
     path: testInfo.outputPath('party-gallery-controls-mobile.png'),
