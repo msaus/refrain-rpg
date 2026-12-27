@@ -17,6 +17,7 @@ const disposedCharacterRoots = new WeakSet<THREE.Object3D>();
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 const loadedCharacterAssets = new Map<PartyCharacterId, GLTF>();
 const characterImageSources = new Set<{ close(): void }>();
+const closedCharacterImageSources = new WeakSet<object>();
 
 function collectCharacterImageSources(root: THREE.Object3D): void {
   const collect = (value: unknown): void => {
@@ -40,7 +41,11 @@ function collectCharacterImageSources(root: THREE.Object3D): void {
 }
 
 function closeCharacterImageSources(): void {
-  for (const source of characterImageSources) source.close();
+  for (const source of characterImageSources) {
+    if (closedCharacterImageSources.has(source)) continue;
+    closedCharacterImageSources.add(source);
+    source.close();
+  }
   characterImageSources.clear();
 }
 
