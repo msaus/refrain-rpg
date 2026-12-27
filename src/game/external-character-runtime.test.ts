@@ -1,10 +1,39 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController, CharacterBuildScope } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController, CharacterBuildScope, disposeUncommittedCharacterModel } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 import { disposeObject3DResources } from './asset-manager';
 import { CharacterComponent } from './character-component';
+
+describe('character fallback resource ownership', () => {
+  it('disposes resources shared by sibling fallback nodes only once', () => {
+    const actor = new THREE.Group();
+    const sharedTexture = new THREE.Texture({});
+    const sharedMaterial = new THREE.ShaderMaterial({
+      uniforms: { uTexture: { value: sharedTexture } }
+    });
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.SphereGeometry(0.5);
+    actor.add(
+      new THREE.Mesh(firstGeometry, sharedMaterial),
+      new THREE.Mesh(secondGeometry, sharedMaterial)
+    );
+    const materialDispose = vi.spyOn(sharedMaterial, 'dispose');
+    const textureDispose = vi.spyOn(sharedTexture, 'dispose');
+    const firstGeometryDispose = vi.spyOn(firstGeometry, 'dispose');
+    const secondGeometryDispose = vi.spyOn(secondGeometry, 'dispose');
+
+    const component = getCharacterComponent(actor);
+    expect(component.setReady(new THREE.Group())).toBe(true);
+
+    expect(materialDispose).toHaveBeenCalledOnce();
+    expect(textureDispose).toHaveBeenCalledOnce();
+    expect(firstGeometryDispose).toHaveBeenCalledOnce();
+    expect(secondGeometryDispose).toHaveBeenCalledOnce();
+    disposeCharacter(actor);
+  });
+});
 
 describe('character animation clip mapping', () => {
   it.each([
@@ -20,6 +49,29 @@ describe('character animation clip mapping', () => {
 
   it('ignores clips that are not a supported character motion', () => {
     expect(classifyCharacterMotion('LookAround')).toBeNull();
+  });
+});
+
+describe('animation controller construction cleanup', () => {
+  it('stops and uncaches its mixer when action creation fails', () => {
+    const root = new THREE.Group();
+    const clip = new THREE.AnimationClip('Idle', 1, []);
+    const clipAction = vi.spyOn(THREE.AnimationMixer.prototype, 'clipAction')
+      .mockImplementation(() => { throw new Error('clip action failure'); });
+    const stop = vi.spyOn(THREE.AnimationMixer.prototype, 'stopAllAction');
+    const uncache = vi.spyOn(THREE.AnimationMixer.prototype, 'uncacheRoot');
+
+    try {
+      expect(() => new CharacterAnimationController(root, [clip])).toThrow('clip action failure');
+
+      expect(clipAction).toHaveBeenCalledOnce();
+      expect(stop).toHaveBeenCalledOnce();
+      expect(uncache).toHaveBeenCalledOnce();
+    } finally {
+      clipAction.mockRestore();
+      stop.mockRestore();
+      uncache.mockRestore();
+    }
   });
 });
 
@@ -159,7 +211,7 @@ describe('animation owner cleanup failures', () => {
 });
 
 describe('character Line and Points resource ownership', () => {
-  it('clones and disposes Line and Points resources without touching their source templates', () => {
+  it('clones Line and Points resources and releases each source and instance owner', () => {
     const lifecycle = new SceneLifecycle();
     configureCharacterSceneLifecycle(lifecycle);
     const source = new THREE.Group();
@@ -204,8 +256,8 @@ describe('character Line and Points resource ownership', () => {
     expect(clonedPointsGeometryDispose).toHaveBeenCalledOnce();
     expect(clonedPointsMaterialDispose).toHaveBeenCalledOnce();
     expect(clonedTextureDispose).toHaveBeenCalledOnce();
-    expect(sourceGeometryDispose).not.toHaveBeenCalled();
-    expect(sourceMaterialDispose).not.toHaveBeenCalled();
+    expect(sourceGeometryDispose).toHaveBeenCalledOnce();
+    expect(sourceMaterialDispose).toHaveBeenCalledOnce();
     expect(sourcePointsGeometryDispose).toHaveBeenCalledOnce();
     expect(sourcePointsMaterialDispose).toHaveBeenCalledOnce();
     expect(sourceTextureDispose).toHaveBeenCalledOnce();
@@ -722,7 +774,63 @@ describe('staged character build cleanup', () => {
   });
 });
 
+describe('uncommitted character model cleanup', () => {
+  it('stops a staged mixer before disposing its uncommitted model resources', () => {
+    const model = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    model.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+    const mixer = new THREE.AnimationMixer(model);
+    const clip = new THREE.AnimationClip('Idle', 1, []);
+    mixer.clipAction(clip).play();
+    const stop = vi.spyOn(mixer, 'stopAllAction');
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+
+    disposeUncommittedCharacterModel(model, mixer);
+
+    expect(stop).toHaveBeenCalledOnce();
+    expect(mixer.existingAction(clip, model)).toBeNull();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(model.parent).toBeNull();
+  });
+
+  it('still releases the model when stopping its staged mixer throws', () => {
+    const model = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    model.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+    const mixer = new THREE.AnimationMixer(model);
+    const stop = vi.spyOn(mixer, 'stopAllAction').mockImplementation(() => {
+      throw new Error('stop failure');
+    });
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+
+    expect(() => disposeUncommittedCharacterModel(model, mixer)).toThrow('stop failure');
+
+    expect(stop).toHaveBeenCalledOnce();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(model.parent).toBeNull();
+  });
+});
+
 describe('shared image source teardown ordering', () => {
+  it('collects ImageBitmap sources nested in shader material uniforms', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const image = { close: vi.fn() };
+    const texture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const material = new THREE.ShaderMaterial({
+      uniforms: { uTexture: { value: texture } }
+    });
+    const source = new THREE.Group();
+    source.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material));
+
+    disposeCharacterSourceAsset(source);
+    expect(image.close).not.toHaveBeenCalled();
+
+    lifecycle.dispose();
+
+    expect(image.close).toHaveBeenCalledOnce();
+  });
+
   it('keeps shared ImageBitmap sources alive until every character component is disposed', () => {
     const lifecycle = new SceneLifecycle();
     configureCharacterSceneLifecycle(lifecycle);

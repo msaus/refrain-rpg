@@ -50,11 +50,11 @@ function collectCharacterImageSources(root: THREE.Object3D): void {
     const line = object as THREE.Line;
     const points = object as THREE.Points;
     if (!mesh.isMesh && !line.isLine && !points.isPoints) return;
+    const textures = new Set<THREE.Texture>();
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      for (const value of Object.values(material)) {
-        if (value instanceof THREE.Texture) collect(value.image);
-      }
+      collectCharacterTextures(material, textures, new WeakSet<object>());
     }
+    textures.forEach((texture) => collect(texture.image));
   });
 }
 
@@ -277,41 +277,38 @@ function makeInPlace(clip: THREE.AnimationClip): THREE.AnimationClip {
   return copy;
 }
 
-function disposeMaterial(material: THREE.Material, textures: Set<THREE.Texture>) {
-  for (const value of Object.values(material)) {
-    if (value instanceof THREE.Texture) textures.add(value);
+function collectCharacterTextures(
+  value: unknown,
+  textures: Set<THREE.Texture>,
+  visited: WeakSet<object>
+): void {
+  if (!value || typeof value !== 'object') return;
+  const candidate = value as THREE.Texture;
+  if (candidate.isTexture) {
+    textures.add(candidate);
+    return;
   }
+  if (visited.has(value)) return;
+  visited.add(value);
+  const children = Array.isArray(value)
+    ? value
+    : Object.values(value as Record<string, unknown>);
+  children.forEach((child) => collectCharacterTextures(child, textures, visited));
+}
+
+function disposeMaterial(material: THREE.Material, textures: Set<THREE.Texture>): void {
+  collectCharacterTextures(material, textures, new WeakSet<object>());
   material.dispose();
 }
 
-export function disposeCharacter(root: THREE.Object3D): void {
-  if (disposedCharacterRoots.has(root)) return;
-  // Character roots are terminal after release; guard overlapping lifecycle and
-  // explicit cleanup paths from disposing the same GPU resources more than once.
-  disposedCharacterRoots.add(root);
-  let hasError = false;
-  let firstError: unknown;
-  const run = (operation: () => void) => {
-    try {
-      operation();
-    } catch (error) {
-      if (!hasError) firstError = error;
-      hasError = true;
-    }
-  };
-  const component = root.userData.characterComponent as CharacterComponent | undefined;
-  const animator = root.userData.animator as CharacterAnimationController | undefined;
-  run(() => component?.dispose());
-  run(() => animator?.dispose());
-  run(() => { delete root.userData.animator; });
-  run(() => { delete root.userData.glbModel; });
-
+/** Disposes unique GPU resources across a group of roots without detaching them. */
+export function disposeCharacterResources(roots: readonly THREE.Object3D[]): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
   const skeletons = new Set<THREE.Skeleton>();
   const instancedMeshes = new Set<THREE.InstancedMesh>();
-  root.traverse((object) => {
+  roots.forEach((root) => root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     const line = object as THREE.Line;
     const points = object as THREE.Points;
@@ -320,15 +317,35 @@ export function disposeCharacter(root: THREE.Object3D): void {
     if (mesh instanceof THREE.SkinnedMesh) skeletons.add(mesh.skeleton);
     if ((mesh as THREE.InstancedMesh).isInstancedMesh) instancedMeshes.add(mesh as THREE.InstancedMesh);
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
-  });
-  instancedMeshes.forEach((mesh) => run(() => mesh.dispose()));
-  geometries.forEach((geometry) => run(() => geometry.dispose()));
-  skeletons.forEach((skeleton) => run(() => skeleton.dispose()));
-  materials.forEach((material) => run(() => disposeMaterial(material, textures)));
-  textures.forEach((texture) => run(() => texture.dispose()));
-  run(() => root.removeFromParent());
-  run(() => characterRoots.delete(root as THREE.Group));
-  if (hasError) throw firstError;
+  }));
+  const cleanup: Array<() => void> = [
+    ...[...instancedMeshes].map((mesh) => () => mesh.dispose()),
+    ...[...geometries].map((geometry) => () => geometry.dispose()),
+    ...[...skeletons].map((skeleton) => () => skeleton.dispose()),
+    ...[...materials].map((material) => () => disposeMaterial(material, textures)),
+    // Materials populate the texture set during cleanup, so enumerate it only
+    // after every material has had its disposal attempt.
+    () => runCharacterCleanup([...textures].map((texture) => () => texture.dispose()))
+  ];
+  runCharacterCleanup(cleanup);
+}
+
+export function disposeCharacter(root: THREE.Object3D): void {
+  if (disposedCharacterRoots.has(root)) return;
+  // Character roots are terminal after release; guard overlapping lifecycle and
+  // explicit cleanup paths from disposing the same GPU resources more than once.
+  disposedCharacterRoots.add(root);
+  const component = root.userData.characterComponent as CharacterComponent | undefined;
+  const animator = root.userData.animator as CharacterAnimationController | undefined;
+  runCharacterCleanup([
+    () => component?.dispose(),
+    () => animator?.dispose(),
+    () => { delete root.userData.animator; },
+    () => { delete root.userData.glbModel; },
+    () => disposeCharacterResources([root]),
+    () => root.removeFromParent(),
+    () => characterRoots.delete(root as THREE.Group)
+  ]);
 }
 
 export class CharacterAnimationController {
@@ -341,20 +358,30 @@ export class CharacterAnimationController {
 
   constructor(readonly root: THREE.Object3D, clips: THREE.AnimationClip[], private readonly motionRoot: THREE.Object3D = root) {
     this.mixer = new THREE.AnimationMixer(root);
-    for (const sourceClip of clips) {
-      const motion = classifyCharacterMotion(sourceClip.name);
-      if (!motion || this.actions.has(motion)) continue;
-      const action = this.mixer.clipAction(makeInPlace(sourceClip));
-      this.actions.set(motion, action);
-    }
-    this.lastPosition.copy(motionRoot.position);
-    this.mixer.addEventListener('finished', (event) => {
-      if (event.action === this.active) {
-        this.oneShotActive = false;
-        this.play('idle');
+    try {
+      for (const sourceClip of clips) {
+        const motion = classifyCharacterMotion(sourceClip.name);
+        if (!motion || this.actions.has(motion)) continue;
+        const action = this.mixer.clipAction(makeInPlace(sourceClip));
+        this.actions.set(motion, action);
       }
-    });
-    this.play('idle', 0);
+      this.lastPosition.copy(motionRoot.position);
+      this.mixer.addEventListener('finished', (event) => {
+        if (event.action === this.active) {
+          this.oneShotActive = false;
+          this.play('idle');
+        }
+      });
+      this.play('idle', 0);
+    } catch (error) {
+      // A partially constructed controller must not leave mixer bindings alive.
+      try {
+        this.dispose();
+      } catch {
+        // Preserve the construction error after attempting every cleanup step.
+      }
+      throw error;
+    }
   }
 
   play(motion: CharacterMotion, fadeSeconds = 0.22): void {
@@ -405,7 +432,10 @@ export class CharacterAnimationController {
 export function getCharacterComponent(target: THREE.Group): CharacterComponent {
   const existing = target.userData.characterComponent as CharacterComponent | undefined;
   if (existing) return existing;
-  const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
+  const component = new CharacterComponent(target, {
+    disposeObject: disposeCharacter,
+    disposeFallbackNodes: disposeCharacterResources
+  });
   target.userData.characterComponent = component;
   if (characterSceneLifecycle?.isDisposed) {
     // A component created after scene teardown must be terminal immediately;
@@ -560,6 +590,17 @@ export class AnimationMixerOwner {
       () => this.onDispose?.()
     ]);
   }
+}
+
+/** Releases a model that never transferred to a CharacterComponent. */
+export function disposeUncommittedCharacterModel(
+  model: THREE.Object3D,
+  mixer?: THREE.AnimationMixer
+): void {
+  runCharacterCleanup([
+    ...(mixer ? [() => new AnimationMixerOwner(mixer, model).dispose()] : []),
+    () => disposeCharacterSourceAsset(model)
+  ]);
 }
 
 /** Owns character models and mixers until a scene component accepts them. */

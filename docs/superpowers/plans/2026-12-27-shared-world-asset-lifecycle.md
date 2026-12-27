@@ -28,6 +28,9 @@
 - SkeletonUtils.clone creates per-instance skeletons while retaining shared geometry/material references.
 - Procedural fallback and GLB canopy must not be disposed through the same ownership path.
 - Multiple props share Geometry / Material; one prop removal must not invalidate siblings.
+- Detached fallbacks remain owned until attached and replaced; sibling fallback roots sharing GPU resources are released as one batch.
+- Character model construction, animation mixer setup, and late forest-wolf loads release staged resources when construction fails or completes after teardown.
+- Partial AssetManager material cloning and nested ShaderMaterial textures/images are released without disposing template-owned textures.
 
 ---
 
@@ -168,6 +171,7 @@
 - [ ] Run `npm run validate:gltf`.
 - [ ] Run `npm run build`.
 - [ ] Run `npm run test:e2e` in Chromium desktop and WebKit mobile CI.
-- [ ] Review the full diff for ownership symmetry, async races, visual/collision changes and unused abstractions.
-- [ ] Fix Critical/Important review findings with failing regression tests first.
+- [x] Perform a Superpowers-guided self-review of the full changed code paths; an independent review-agent tool is unavailable in this session.
+- [x] Fix the valid findings with regression coverage: detached/batched fallback release, shared fallback resources, staged character and forest model/mixer cleanup, partial animation-controller and material-clone construction, and nested texture/image ownership.
+- [ ] Repeat the full diff review after CI and confirm zero unresolved valid findings.
 - [ ] Update Issue #124 checkboxes and PR #123 description with exact verification evidence. Keep the PR draft until every required CI job is green and the review is clean.

@@ -227,19 +227,35 @@ export class AssetManager {
     if (this.disposed) throw new Error('AssetManager has been disposed');
 
     const instance = this.cloneScene(template.scene);
-    const materials = options.cloneMaterials
-      ? this.cloneInstanceMaterials(instance)
-      : new Set<THREE.Material>();
+    const materials = new Set<THREE.Material>();
     const skeletons = new Set<THREE.Skeleton>();
     const instancedMeshes = new Set<THREE.InstancedMesh>();
-    instance.traverse((object) => {
-      const skinned = object as THREE.SkinnedMesh;
-      if (skinned.isSkinnedMesh) skeletons.add(skinned.skeleton);
-      const instanced = object as THREE.InstancedMesh;
-      if (instanced.isInstancedMesh) instancedMeshes.add(instanced);
-    });
-    this.instances.set(instance, { materials, skeletons, instancedMeshes, animations: template.animations });
-    return instance;
+    try {
+      instance.traverse((object) => {
+        const skinned = object as THREE.SkinnedMesh;
+        if (skinned.isSkinnedMesh) skeletons.add(skinned.skeleton);
+        const instanced = object as THREE.InstancedMesh;
+        if (instanced.isInstancedMesh) instancedMeshes.add(instanced);
+      });
+      if (options.cloneMaterials) this.cloneInstanceMaterials(instance, materials);
+      this.instances.set(instance, { materials, skeletons, instancedMeshes, animations: template.animations });
+      return instance;
+    } catch (error) {
+      try {
+        runDisposals([
+          () => instance.removeFromParent(),
+          ...[...instancedMeshes].map((mesh) => () => mesh.dispose()),
+          ...[...materials].map((material) => () => material.dispose()),
+          ...[...skeletons].map((skeleton) => () => skeleton.dispose())
+        ]);
+      } catch (cleanupError) {
+        throw new AggregateError(
+          [error, cleanupError],
+          'Asset instance creation and partial cleanup both failed'
+        );
+      }
+      throw error;
+    }
   }
 
   /** Returns the immutable clip list associated with a live instance lease. */
@@ -282,27 +298,25 @@ export class AssetManager {
     if (hasError) throw firstError;
   }
 
-  private cloneInstanceMaterials(instance: THREE.Object3D): Set<THREE.Material> {
+  private cloneInstanceMaterials(instance: THREE.Object3D, owned: Set<THREE.Material>): void {
     const clones = new Map<THREE.Material, THREE.Material>();
-    const owned = new Set<THREE.Material>();
-    const cloneMaterial = (source: THREE.Material): THREE.Material => {
-      const cached = clones.get(source);
-      if (cached) return cached;
-      const clone = source.clone();
-      clones.set(source, clone);
-      owned.add(clone);
-      return clone;
-    };
-
     instance.traverse((object) => {
       const mesh = object as THREE.Mesh;
       const line = object as THREE.Line;
       const points = object as THREE.Points;
       if (!mesh.isMesh && !line.isLine && !points.isPoints) return;
+      const cloneMaterial = (source: THREE.Material): THREE.Material => {
+        const existing = clones.get(source);
+        if (existing) return existing;
+        const clone = source.clone();
+        clones.set(source, clone);
+        owned.add(clone);
+        // Material clones own their material state; texture maps remain shared
+        // with the template and are released by the template owner.
+        return clone;
+      };
       mesh.material = Array.isArray(mesh.material)
         ? mesh.material.map(cloneMaterial)
         : cloneMaterial(mesh.material);
     });
-    return owned;
-  }
-}
+  }}

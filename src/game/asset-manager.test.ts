@@ -91,6 +91,7 @@ describe('AssetManager', () => {
     const instanceMaterial = (instance.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
     const instanceMaterialDispose = vi.spyOn(instanceMaterial, 'dispose');
 
+    expect(instanceMaterial.map).toBe(texture);
     manager.releaseInstance(instance);
 
     expect(instanceMaterial).not.toBe(sourceMaterial);
@@ -98,6 +99,44 @@ describe('AssetManager', () => {
     expect(sourceMaterialDispose).not.toHaveBeenCalled();
     expect(textureDispose).not.toHaveBeenCalled();
     manager.dispose();
+    expect(textureDispose).toHaveBeenCalledOnce();
+  });
+
+  it('releases partial instance material clones when material cloning fails', async () => {
+    const scene = new THREE.Group();
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.SphereGeometry(0.5);
+    const firstSourceMaterial = new THREE.MeshStandardMaterial();
+    const secondSourceMaterial = new THREE.MeshStandardMaterial();
+    scene.add(
+      new THREE.Mesh(firstGeometry, firstSourceMaterial),
+      new THREE.Mesh(secondGeometry, secondSourceMaterial)
+    );
+    const firstClone = new THREE.MeshStandardMaterial();
+    const firstCloneDispose = vi.spyOn(firstClone, 'dispose');
+    const firstSourceDispose = vi.spyOn(firstSourceMaterial, 'dispose');
+    const secondSourceDispose = vi.spyOn(secondSourceMaterial, 'dispose');
+    vi.spyOn(firstSourceMaterial, 'clone').mockReturnValue(firstClone);
+    vi.spyOn(secondSourceMaterial, 'clone').mockImplementation(() => {
+      throw new Error('material clone failure');
+    });
+    const manager = new AssetManager(
+      { loadAsync: vi.fn().mockResolvedValue({ scene }) },
+      { cloneScene: (source) => source.clone(true) }
+    );
+
+    await expect(
+      manager.createInstance('/assets/trees/oak.glb', { cloneMaterials: true })
+    ).rejects.toThrow('material clone failure');
+
+    expect(firstCloneDispose).toHaveBeenCalledOnce();
+    expect(firstSourceDispose).not.toHaveBeenCalled();
+    expect(secondSourceDispose).not.toHaveBeenCalled();
+
+    manager.dispose();
+
+    expect(firstSourceDispose).toHaveBeenCalledOnce();
+    expect(secondSourceDispose).toHaveBeenCalledOnce();
   });
 
   it('retries a failed template load instead of caching the rejection', async () => {

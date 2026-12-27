@@ -21,6 +21,8 @@ export interface AssetComponentOptions {
   fallbackNodes?: readonly THREE.Object3D[];
   /** Release operation; defaults to detaching only, so GPU owners must supply their own cleanup callback. */
   disposeObject?: (object: THREE.Object3D) => void;
+  /** Release a set of fallback roots together when their resources may be shared. */
+  disposeFallbackNodes?: (nodes: readonly THREE.Object3D[]) => void;
   /** Whether a failed replacement should restore the original fallback. */
   showFallbackOnFailure?: boolean;
   /** Keep the hidden fallback attached for contexts that intentionally reuse it. */
@@ -36,6 +38,7 @@ export class AssetComponent {
   private readonly fallbackNodes: THREE.Object3D[];
   private readonly fallbackVisibility = new Map<THREE.Object3D, boolean>();
   private readonly disposeObject: (object: THREE.Object3D) => void;
+  private readonly disposeFallbackNodes: (nodes: readonly THREE.Object3D[]) => void;
   private readonly showFallbackOnFailure: boolean;
   private readonly disposeFallbackOnReady: boolean;
   private activeModel: THREE.Object3D | null = null;
@@ -47,8 +50,10 @@ export class AssetComponent {
     private readonly root: THREE.Object3D,
     options: AssetComponentOptions = {}
   ) {
-    this.fallbackNodes = [...(options.fallbackNodes ?? [...root.children])];
+    this.fallbackNodes = [...new Set(options.fallbackNodes ?? [...root.children])];
     this.disposeObject = options.disposeObject ?? ((object) => object.removeFromParent());
+    this.disposeFallbackNodes = options.disposeFallbackNodes
+      ?? ((nodes) => runAssetCleanup(nodes.map((node) => () => this.disposeObject(node))));
     this.showFallbackOnFailure = options.showFallbackOnFailure ?? true;
     this.disposeFallbackOnReady = options.disposeFallbackOnReady ?? true;
     for (const fallback of this.fallbackNodes) {
@@ -96,18 +101,24 @@ export class AssetComponent {
     this.lifecycleState = 'ready';
 
     const cleanup: Array<() => void> = [];
-    const forgottenFallbacks = this.disposeFallbackOnReady
-      ? [...this.fallbackNodes]
-      : this.fallbackNodes.filter((fallback) => fallback === model || fallback === previousModel);
+    const fallbacksToDispose = this.disposeFallbackOnReady
+      ? this.fallbackNodes.filter((fallback) =>
+          fallback !== model && fallback !== previousModel && fallback.parent !== null
+        )
+      : [];
+    const forgottenFallbacks = this.fallbackNodes.filter((fallback) =>
+      fallback === model || fallback === previousModel || fallbacksToDispose.includes(fallback)
+    );
+    fallbacksToDispose.forEach((fallback) => this.releasedModels.add(fallback));
     for (const fallback of this.fallbackNodes) {
       if (fallback === model || fallback === previousModel) continue;
       fallback.visible = false;
-      if (this.disposeFallbackOnReady && fallback.parent) {
-        cleanup.push(
-          () => fallback.removeFromParent(),
-          () => this.disposeObject(fallback)
-        );
-      }
+    }
+    cleanup.push(
+      ...fallbacksToDispose.map((fallback) => () => fallback.removeFromParent())
+    );
+    if (fallbacksToDispose.length > 0) {
+      cleanup.push(() => this.disposeFallbackNodes(fallbacksToDispose));
     }
     if (previousModel && previousModel !== model) {
       cleanup.push(

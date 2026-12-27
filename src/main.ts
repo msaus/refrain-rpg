@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -507,58 +507,63 @@ async function loadTreeEnvironmentAssets() {
   const assets = new AssetManager(loader);
   worldLifecycle.registerDisposer(() => assets.dispose());
 
-  const [foliageResult, broadleafResult] = await Promise.allSettled([
-    assets.loadAsset('/assets/environment/trees/foliage-cluster.glb'),
-    assets.loadAsset('/assets/environment/trees/broadleaf.glb')
-  ]);
-  if (worldLifecycle.isDisposed) return;
+  try {
+    const [foliageResult, broadleafResult] = await Promise.allSettled([
+      assets.loadAsset('/assets/environment/trees/foliage-cluster.glb'),
+      assets.loadAsset('/assets/environment/trees/broadleaf.glb')
+    ]);
+    if (worldLifecycle.isDisposed) return;
 
-  if (foliageResult.status === 'fulfilled') {
-    const foliageTemplate = foliageResult.value.scene;
-    treeVisuals.forEach((tree, index) => {
-      const canopy = createFoliageCanopy(foliageTemplate, {
-        count: 9,
-        radius: 0.72,
-        baseHeight: 3.05,
-        verticalSpread: 1.15,
-        scale: 0.82,
-        seed: index * 0.71
-      });
-      if (!hasRenderableFoliageCanopy(canopy)) {
-        console.warn('Foliage template contains no renderable meshes; keeping procedural leaves.');
-        return;
-      }
-      tree.foliageComponent.beginLoading();
-      if (!tree.foliageComponent.setReady(canopy, (model) => {
-        try {
-          disposeObject3DInstanceResources(model);
-        } finally {
-          model.removeFromParent();
+    if (foliageResult.status === 'fulfilled') {
+      const foliageTemplate = foliageResult.value.scene;
+      treeVisuals.forEach((tree, index) => {
+        const canopy = createFoliageCanopy(foliageTemplate, {
+          count: 9,
+          radius: 0.72,
+          baseHeight: 3.05,
+          verticalSpread: 1.15,
+          scale: 0.82,
+          seed: index * 0.71
+        });
+        if (!hasRenderableFoliageCanopy(canopy)) {
+          console.warn('Foliage template contains no renderable meshes; keeping procedural leaves.');
+          return;
         }
-      })) return;
-      tree.fallbackLeaves.removeFromParent();
-      disposeObject3DResources(tree.fallbackLeaves);
-    });
-  }
-
-  if (broadleafResult.status === 'fulfilled') {
-    const broadleafTemplate = broadleafResult.value.scene;
-    normalizeTreeModel(broadleafTemplate, 6.4);
-    // Six landmark trees use the complete authored tree; other trees retain the
-    // authored foliage canopy with their procedural trunk, roots and branches.
-    for (const [index, tree] of treeVisuals.slice(-6).entries()) {
-      const authoredTree = await assets.createInstance('/assets/environment/trees/broadleaf.glb');
-      if (worldLifecycle.isDisposed) {
-        assets.releaseInstance(authoredTree);
-        return;
-      }
-      authoredTree.rotation.y = index * 0.83;
-      tree.foliageComponent.dispose();
-      tree.treeComponent.beginLoading();
-      if (!tree.treeComponent.setReady(authoredTree, (model) => assets.releaseInstance(model))) return;
-      proceduralTreeFallbacks.delete(tree.proceduralRoot);
-      disposeObject3DResources(tree.proceduralRoot);
+        tree.foliageComponent.beginLoading();
+        if (!tree.foliageComponent.setReady(canopy, (model) => {
+          try {
+            disposeObject3DInstanceResources(model);
+          } finally {
+            model.removeFromParent();
+          }
+        })) return;
+        tree.fallbackLeaves.removeFromParent();
+        disposeObject3DResources(tree.fallbackLeaves);
+      });
     }
+
+    if (broadleafResult.status === 'fulfilled') {
+      const broadleafTemplate = broadleafResult.value.scene;
+      normalizeTreeModel(broadleafTemplate, 6.4);
+      // Six landmark trees use the complete authored tree; other trees retain the
+      // authored foliage canopy with their procedural trunk, roots and branches.
+      for (const [index, tree] of treeVisuals.slice(-6).entries()) {
+        const authoredTree = await assets.createInstance('/assets/environment/trees/broadleaf.glb');
+        if (worldLifecycle.isDisposed) {
+          assets.releaseInstance(authoredTree);
+          return;
+        }
+        authoredTree.rotation.y = index * 0.83;
+        tree.foliageComponent.dispose();
+        tree.treeComponent.beginLoading();
+        if (!tree.treeComponent.setReady(authoredTree, (model) => assets.releaseInstance(model))) return;
+        proceduralTreeFallbacks.delete(tree.proceduralRoot);
+        disposeObject3DResources(tree.proceduralRoot);
+      }
+    }
+  } finally {
+    // These temporary references include already-disposed fallback InstancedMeshes.
+    treeVisuals.length = 0;
   }
 }
 void loadTreeEnvironmentAssets().catch((error) => {
@@ -1420,8 +1425,9 @@ const loadCharacterModels = async () => {
   const sourceAssetScenes: THREE.Object3D[] = [];
   const buildScope = new CharacterBuildScope();
   const commitCharacterModel = (actor: THREE.Group, model: THREE.Object3D): boolean => {
+    const component = getCharacterComponent(actor);
     try {
-      return getCharacterComponent(actor).setReady(model);
+      return component.setReady(model);
     } finally {
       // setReady either transfers ownership or releases a late model itself.
       buildScope.commitModel(model);
@@ -1843,10 +1849,13 @@ async function loadForestWolfModel() {
   forestLifecycle.beginLoading();
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
+  let model: THREE.Object3D | null = null;
+  let mixer: THREE.AnimationMixer | null = null;
+  let modelCommitted = false;
   try {
     const gltf = await loader.loadAsync(forestWolfData.modelPath ?? '/assets/monsters/forest/forest-wolf.glb');
     if (releaseLateCharacterAssetIfDisposed(forestLifecycle, gltf.scene)) return;
-    const model = gltf.scene;
+    model = gltf.scene;
     model.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.castShadow = true;
@@ -1861,16 +1870,24 @@ async function loadForestWolfModel() {
     const center = normalizedBounds.getCenter(new THREE.Vector3());
     model.position.set(-center.x, -normalizedBounds.min.y, -center.z);
     forestWolfContainer.add(model);
-    const mixer = new THREE.AnimationMixer(model);
-    if (!forestLifecycle.setReady(forestWolfContainer)) {
-      new AnimationMixerOwner(mixer, model).dispose();
+    mixer = new THREE.AnimationMixer(model);
+    // Do not let a disposed component release the container before its mixer.
+    if (forestLifecycle.state === 'disposed' || !forestLifecycle.setReady(forestWolfContainer)) {
+      const uncommittedModel = model;
+      const uncommittedMixer = mixer;
+      model = null;
+      mixer = null;
+      disposeUncommittedCharacterModel(uncommittedModel, uncommittedMixer);
       return;
     }
-    forestWolfMixer = mixer;
+    if (!mixer) throw new Error('Forest wolf mixer was not created');
+    const committedMixer = mixer;
+    modelCommitted = true;
+    forestWolfMixer = committedMixer;
     // Register only after the visual commit succeeds; reverse-order teardown
     // stops/unbinds the mixer before the component releases model GPU resources.
-    worldLifecycle.register(new AnimationMixerOwner(mixer, model, () => {
-      if (forestWolfMixer === mixer) forestWolfMixer = null;
+    worldLifecycle.register(new AnimationMixerOwner(committedMixer, model, () => {
+      if (forestWolfMixer === committedMixer) forestWolfMixer = null;
       for (const name of Object.keys(forestWolfActions) as Array<keyof typeof forestWolfActions>) {
         delete forestWolfActions[name];
       }
@@ -1888,26 +1905,37 @@ async function loadForestWolfModel() {
       if (!path) return;
       try {
         const animationGltf = await loader.loadAsync(path);
-        if (forestLifecycle.state === 'disposed') {
+        try {
+          if (forestLifecycle.state === 'disposed') return;
+          const clip = animationGltf.animations[0];
+          if (clip) forestWolfActions[name] = committedMixer.clipAction(clip);
+        } finally {
+          // Animation clips are independent of their source scene after binding.
           disposeCharacterSourceAsset(animationGltf.scene);
-          return;
         }
-        const clip = animationGltf.animations[0];
-        if (clip) forestWolfActions[name] = mixer.clipAction(clip);
-        disposeCharacterSourceAsset(animationGltf.scene);
       } catch (error) {
         console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
       }
     }));
     if (forestLifecycle.state === 'disposed') return;
-    mixer.addEventListener('finished', (event) => {
+    committedMixer.addEventListener('finished', (event) => {
       if (event.action === forestWolfActions.alert || event.action === forestWolfActions.attack) {
         playForestWolfAnimation('idle');
       }
     });
     playForestWolfAnimation(forestBattle && battlePurpose === 'forest' ? 'alert' : 'idle');
   } catch (error) {
-    forestLifecycle.fail();
+    if (!modelCommitted && model) {
+      try {
+        disposeUncommittedCharacterModel(model, mixer ?? undefined);
+      } catch (cleanupError) {
+        console.warn('Forest wolf partial model cleanup failed.', cleanupError);
+      }
+    }
+    if (forestLifecycle.state !== 'disposed') {
+      forestLifecycle.fail();
+      syncForestEnemyVisual();
+    }
     console.warn('Forest wolf model could not be loaded; using the procedural fallback.', error);
   }
 }
@@ -2241,7 +2269,7 @@ function interact() {
     showDialogue([
       { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
       { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
-    ]); 
+    ]);
   } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
