@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { normalizeCharacterModel } from './model-bounds';
+import { closeImageSourceOnce } from './asset-manager';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -12,12 +13,13 @@ export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'vic
 
 const CHARACTER_ASSET_PATH = '/assets/characters';
 let characterSceneLifecycle: SceneLifecycle | null = null;
+let characterSceneCleanupComplete = false;
+const characterImageCleanupLifecycles = new WeakSet<SceneLifecycle>();
 const characterRoots = new Set<THREE.Group>();
 const disposedCharacterRoots = new WeakSet<THREE.Object3D>();
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 const loadedCharacterAssets = new Map<PartyCharacterId, GLTF>();
 const characterImageSources = new Set<{ close(): void }>();
-const closedCharacterImageSources = new WeakSet<object>();
 
 function runCharacterCleanup(operations: readonly (() => void)[]): void {
   let hasError = false;
@@ -60,10 +62,8 @@ function closeCharacterImageSources(): void {
   let hasError = false;
   let firstError: unknown;
   for (const source of characterImageSources) {
-    if (closedCharacterImageSources.has(source)) continue;
-    closedCharacterImageSources.add(source);
     try {
-      source.close();
+      closeImageSourceOnce(source);
     } catch (error) {
       if (!hasError) firstError = error;
       hasError = true;
@@ -73,7 +73,6 @@ function closeCharacterImageSources(): void {
   if (hasError) throw firstError;
 }
 
-/** Releases a source GLTF after its cloned instances have taken ownership of texture objects. */
 /** Releases a GLTF result that arrived after its owning character actor was disposed. */
 export function releaseLateCharacterAssetIfDisposed(
   component: CharacterComponent,
@@ -90,17 +89,30 @@ export function disposeCharacterSourceAssets(roots: readonly THREE.Object3D[]): 
   runCharacterCleanup(uniqueRoots.map((root) => () => disposeCharacterSourceAsset(root)));
 }
 
+/** Releases a source GLTF after its cloned instances have taken ownership of texture objects. */
 export function disposeCharacterSourceAsset(root: THREE.Object3D): void {
   runCharacterCleanup([
     () => collectCharacterImageSources(root),
     () => disposeCharacter(root),
-    ...(characterSceneLifecycle?.isDisposed ? [closeCharacterImageSources] : [])
+    ...(!characterSceneLifecycle || characterSceneCleanupComplete ? [closeCharacterImageSources] : [])
   ]);
+}
+
+/** Registers ImageBitmap closure as the final scene teardown operation. */
+export function registerCharacterImageSourceCleanup(lifecycle: SceneLifecycle): void {
+  if (characterImageCleanupLifecycles.has(lifecycle)) return;
+  characterImageCleanupLifecycles.add(lifecycle);
+  lifecycle.registerDisposer(() => {
+    characterSceneCleanupComplete = true;
+    closeCharacterImageSources();
+  });
 }
 
 /** Connects character visual, animation and cached source-asset owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
   characterSceneLifecycle = lifecycle;
+  characterSceneCleanupComplete = false;
+  registerCharacterImageSourceCleanup(lifecycle);
   // KTX2Loader owns a worker pool; release it after all scene assets and instances.
   lifecycle.registerDisposer(() => {
     const loaderToDispose = ktx2Loader;
@@ -124,8 +136,7 @@ export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): voi
     }
     cleanup.push(
       () => loadedCharacterAssets.clear(),
-      () => inFlight.clear(),
-      closeCharacterImageSources
+      () => inFlight.clear()
     );
     runCharacterCleanup(cleanup);
   });

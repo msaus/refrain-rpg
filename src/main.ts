@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -180,6 +180,7 @@ worldLifecycle.registerDisposer(() => {
   npcKtx2Loader = null;
   loaderToDispose?.dispose();
 });
+registerCharacterImageSourceCleanup(worldLifecycle);
 // Specific owners detach and release their resources first. This final scene pass
 // catches remaining static world meshes without revisiting detached owned roots.
 worldLifecycle.registerDisposer(() => disposeObject3DResources(scene));

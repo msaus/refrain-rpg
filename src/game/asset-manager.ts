@@ -30,6 +30,15 @@ interface AssetInstanceRecord {
   readonly animations: readonly THREE.AnimationClip[];
 }
 
+const closedImageSources = new WeakSet<object>();
+
+/** Closes a shared ImageBitmap source at most once across independent resource owners. */
+export function closeImageSourceOnce(source: { close(): void }): void {
+  if (closedImageSources.has(source)) return;
+  closedImageSources.add(source);
+  source.close();
+}
+
 function runDisposals(operations: readonly (() => void)[]): void {
   let hasError = false;
   let firstError: unknown;
@@ -138,7 +147,7 @@ export function disposeObject3DResources(
   runDisposals([
     ...[...instancedMeshes].map((mesh) => () => mesh.dispose()),
     ...[...textures].map((texture) => () => texture.dispose()),
-    ...[...imageSources].map((image) => () => image.close()),
+    ...[...imageSources].map((image) => () => closeImageSourceOnce(image)),
     ...[...materials].map((material) => () => material.dispose()),
     ...[...skeletons].map((skeleton) => () => skeleton.dispose()),
     ...[...geometries].map((geometry) => () => geometry.dispose())

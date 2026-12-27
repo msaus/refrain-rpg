@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
+import { disposeObject3DResources } from './asset-manager';
 import { CharacterComponent } from './character-component';
 
 describe('character animation clip mapping', () => {
@@ -663,5 +664,103 @@ describe('multiple character source asset cleanup', () => {
     expect(secondDispose).toHaveBeenCalledOnce();
 
     lifecycle.dispose();
+  });
+});
+
+
+describe('shared image source teardown ordering', () => {
+  it('keeps shared ImageBitmap sources alive until every character component is disposed', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const image = { close: vi.fn() };
+
+    const siblingActor = new THREE.Group();
+    const siblingComponent = new CharacterComponent(siblingActor, {
+      disposeObject: (object) => {
+        expect(image.close).not.toHaveBeenCalled();
+        disposeCharacter(object);
+      }
+    });
+    const siblingTexture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const siblingMaterial = new THREE.MeshBasicMaterial({ map: siblingTexture });
+    const siblingModel = new THREE.Group();
+    siblingModel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), siblingMaterial));
+    siblingComponent.setReady(siblingModel);
+
+    const forestActor = new THREE.Group();
+    const forestComponent = new CharacterComponent(forestActor, { disposeObject: disposeCharacterSourceAsset });
+    const forestTexture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const forestMaterial = new THREE.MeshBasicMaterial({ map: forestTexture });
+    const forestModel = new THREE.Group();
+    forestModel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), forestMaterial));
+    forestComponent.setReady(forestModel);
+
+    lifecycle.register(siblingComponent);
+    lifecycle.register(forestComponent);
+    lifecycle.dispose();
+
+    expect(image.close).toHaveBeenCalledOnce();
+    expect(siblingModel.parent).toBeNull();
+    expect(forestModel.parent).toBeNull();
+  });
+});
+
+describe('character root fallback image teardown ordering', () => {
+  it('disposes remaining actor fallback textures before closing shared source images', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const image = { close: vi.fn() };
+
+    const source = new THREE.Group();
+    const sourceTexture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const sourceMaterial = new THREE.MeshBasicMaterial({ map: sourceTexture });
+    source.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sourceMaterial));
+    disposeCharacterSourceAsset(source);
+
+    const actor = new THREE.Group();
+    const fallbackTexture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const fallbackMaterial = new THREE.MeshBasicMaterial({ map: fallbackTexture });
+    const fallback = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fallbackMaterial);
+    actor.add(fallback);
+    const fallbackTextureDispose = vi.spyOn(fallbackTexture, 'dispose');
+    fallbackTexture.addEventListener('dispose', () => {
+      expect(image.close).not.toHaveBeenCalled();
+    });
+    getCharacterComponent(actor);
+
+    lifecycle.dispose();
+
+    expect(fallbackTextureDispose).toHaveBeenCalledOnce();
+    expect(image.close).toHaveBeenCalledOnce();
+    expect(actor.parent).toBeNull();
+  });
+});
+
+describe('world-wide image source teardown ordering', () => {
+  it('closes shared character images only after the final world resource pass', () => {
+    const lifecycle = new SceneLifecycle();
+    const scene = new THREE.Scene();
+    registerCharacterImageSourceCleanup(lifecycle);
+    lifecycle.registerDisposer(() => disposeObject3DResources(scene));
+    configureCharacterSceneLifecycle(lifecycle);
+
+    const image = { close: vi.fn() };
+    const source = new THREE.Group();
+    const sourceTexture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const sourceMaterial = new THREE.MeshBasicMaterial({ map: sourceTexture });
+    source.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sourceMaterial));
+    disposeCharacterSourceAsset(source);
+
+    const worldTexture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const worldMaterial = new THREE.MeshBasicMaterial({ map: worldTexture });
+    const worldMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), worldMaterial);
+    worldTexture.addEventListener('dispose', () => {
+      expect(image.close).not.toHaveBeenCalled();
+    });
+    scene.add(worldMesh);
+
+    lifecycle.dispose();
+
+    expect(image.close).toHaveBeenCalledOnce();
   });
 });
