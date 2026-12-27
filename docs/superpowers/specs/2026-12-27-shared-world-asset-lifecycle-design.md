@@ -58,7 +58,7 @@ Domain Entity、Aggregate、Repository、Domain Eventを全て先行導入し、
 
 ### 所有者
 
-1. **Asset template owner**: GLTF payload（sceneとanimation clips）をURL単位で共有し、templateのGeometry / Material / Textureを保持する。
+1. **Asset template owner**: GLTF payload（sceneとanimation clips）をURL単位で共有し、templateのGeometry / Material / Textureと、Textureが所有するImageBitmap等のclose可能な画像ソースを保持する。
 2. **Instance lease**: SkeletonUtils.cloneで作ったObject3D instanceと、そのcloneで独立生成されたSkeleton、Material、InstancedMeshのinstance buffer等を記録する。leaseのreleaseはそのinstance固有資源だけを解放し、共有template資源には触れない。
 3. **Visual Component**: 表示root、fallback、active instance、状態遷移を管理する。Domain Entityではない。dispose時はactive instanceのrelease callbackを一度だけ実行する。
 4. **Scene Resource Scope**: procedural Geometry / Material / Texture、AssetManager、Visual Component等を登録し、終了時にComponent/instanceを先に無効化し、共有資源を後から解放する。
@@ -122,7 +122,7 @@ Scene終了時の順序:
 - AssetComponentのdispose/replacementはactive instance releaseを高々一度だけ実行する。
 - 同じURLの同時ロードは一回で、失敗後の再試行が可能。
 - 同じtemplateから作った複数instanceは、片方のrelease後も他方が描画可能。
-- instance releaseはinstance固有Skeleton/Material/InstancedMesh bufferだけを解放し、共有template Geometry/Material/Textureを解放しない。
+- instance releaseはinstance固有Skeleton/Material/InstancedMesh bufferだけを解放し、共有template Geometry/Material/Texture/ImageBitmapを解放しない。
 - AssetManager disposeはtemplate資源を一度だけ解放し、遅延ロード結果を接続しない。
 - Tree fallback交換で共有GLB資源をdisposeせず、GLB失敗時はprocedural fallbackが残る。
 - Props/建物の共有Geometry/Materialを所有者単位で一度だけ解放できる。
