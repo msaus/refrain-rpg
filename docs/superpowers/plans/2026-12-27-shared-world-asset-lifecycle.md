@@ -127,7 +127,25 @@
 - [ ] Register cleanup with the world SceneLifecycle; do not alter placement or collision.
 - [ ] Run focused and full unit tests plus Chromium/WebKit E2E.
 
-### Task 6: Domain boundary guard and architecture documentation
+### Task 6: Register character and animation owners with the scene scope
+
+**Files:**
+- Modify: `src/game/external-character-runtime.ts`
+- Modify: `src/main.ts`
+- Test: `src/game/scene-lifecycle.test.ts`
+
+**Interfaces:**
+- Configure the active SceneLifecycle before any character loads.
+- Register each CharacterComponent and its CharacterAnimationController with the scene scope.
+- Reverse registration order ensures animation stops before its model instance is released.
+- Existing explicit `disposeCharacter` calls remain safe and idempotent.
+
+- [ ] Add a focused lifecycle test proving an animation owner is disposed before its character visual component.
+- [ ] Register CharacterComponent at creation and CharacterAnimationController after validated construction.
+- [ ] Verify late character loads after scene disposal cannot attach a model or retain a running mixer.
+- [ ] Run character lifecycle unit tests and the existing Chromium / WebKit character E2E suite.
+
+### Task 7: Domain boundary guard and architecture documentation
 
 **Files:**
 - Create only if a real Domain module is introduced: `src/game/domain/**`
@@ -139,7 +157,7 @@
 - [ ] Document that Domain/Bounded Context decisions are based on gameplay rules, not visual asset categories.
 - [ ] Run typecheck and all unit tests.
 
-### Task 7: Full verification and review
+### Task 8: Full verification and review
 
 **Files:** all files changed above.
 
