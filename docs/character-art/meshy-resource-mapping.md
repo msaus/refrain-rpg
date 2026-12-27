@@ -120,28 +120,28 @@ Queried from Meshy on 2026-12-27 using the account's model-task list, newest fir
 
 | Meshy task ID | Task type | Status | Rig type | Prompt / description returned | Mapping |
 |---|---|---|---|---|---|
-| `01a2b325-13bc-76df-9971-18a67d626b8d` | model | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b325-13bc-76df-9971-18a67d626b8d` | model | SUCCEEDED | — | Unassigned; model preview shown, role not confirmed | Needs assignment / inspect |
 | `01a2b2e1-1cbd-7662-8ebd-f145d9814da8` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
-| `01a2b2df-ec48-7519-b6fb-5761e9d895c4` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
-| `01a2b2de-5704-715a-b0ae-b6c0987bab3d` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b2df-ec48-7519-b6fb-5761e9d895c4` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
+| `01a2b2de-5704-715a-b0ae-b6c0987bab3d` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
 | `01a2b20b-b60d-72df-8098-edce81beb632` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2b20b-adcc-7540-ae62-add37ba7ed77` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2b20b-a58e-7411-a97f-ab7ce9691b58` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2b20b-9b51-76c2-a379-46620f8f7cec` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2b20b-9426-7431-983c-54b0fba21f3f` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
-| `01a2b20a-3ec1-7665-bb90-84f283ca3ba5` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
-| `01a2b20a-33bf-76ae-a95e-0d880af9c62f` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
-| `01a2b20a-27c9-7589-9111-eb84de6c22b5` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
-| `01a2b20a-1b48-7488-a5e0-58385a53eb71` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
-| `01a2b20a-0ea7-70f0-90f5-7df1a1187709` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b20a-3ec1-7665-bb90-84f283ca3ba5` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
+| `01a2b20a-33bf-76ae-a95e-0d880af9c62f` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
+| `01a2b20a-27c9-7589-9111-eb84de6c22b5` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
+| `01a2b20a-1b48-7488-a5e0-58385a53eb71` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
+| `01a2b20a-0ea7-70f0-90f5-7df1a1187709` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
 | `01a2b206-60ac-7075-a60f-3fdb4f9cd1e2` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
-| `01a2b205-1b16-7479-bcc0-0b8a1446a355` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
-| `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
-| `01a2b1f2-4349-73f3-b1a9-c30747bd7450` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
-| `01a2b1f2-3bec-705c-bbec-545ea733b6d1` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
-| `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
-| `01a2b1f1-d53f-7597-a701-24b61c67040c` | rigging | SUCCEEDED | quadruped | — | Needs assignment / inspect |
-| `01a2b1f0-c7d5-7208-b316-0257a232bf1f` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b205-1b16-7479-bcc0-0b8a1446a355` | image-to-3d | SUCCEEDED | — | Creature candidate; possible Horned Boar lineage by task chronology, source-image link not verified | Needs assignment / inspect |
+| `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Dead | Needs assignment / inspect |
+| `01a2b1f2-4349-73f3-b1a9-c30747bd7450` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Jump Start | Needs assignment / inspect |
+| `01a2b1f2-3bec-705c-bbec-545ea733b6d1` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Alert | Needs assignment / inspect |
+| `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Idle | Needs assignment / inspect |
+| `01a2b1f1-d53f-7597-a701-24b61c67040c` | rigging | SUCCEEDED | quadruped | Forest Wolf quadruped rig | Needs assignment / inspect |
+| `01a2b1f0-c7d5-7208-b316-0257a232bf1f` | image-to-3d | SUCCEEDED | — | Forest Wolf creature model; linked by adjacent task chronology to Forest Wolf concept image, visual/source match pending | Needs assignment / inspect |
 | `01a2b137-7246-7440-b633-8959ccfbcdc6` | text-to-3d-refine | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Needs assignment / inspect |
 | `01a2b137-1a13-717c-a044-1b0bf4c4dc66` | text-to-3d-preview | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Needs assignment / inspect |
 | `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | text-to-3d-refine | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Needs assignment / inspect |
@@ -223,3 +223,23 @@ Queried from Meshy on 2026-12-27 (all returned image tasks, newest first). These
 | `01a2b1f0-8214-745f-bf1e-ae7ff7cc3594` | text-to-image | SUCCEEDED | 2026-12-26T10:41:00.697Z | Create a single original 3D game monster concept render for a polished Japanese fantasy JRPG called Refrain. Subject: a Forest Wolf, a medium-sized quadruped enemy from an ancient enchanted forest. Distinctive silhouette: lean athletic wolf body, oversized paw |
 
 Add future generated reference images here as well, and link each image task to the model task that consumes it when that relationship is confirmed.
+
+
+## 9. Environment and creature resource lineage
+
+The following assignments are based on exact Meshy task prompts, returned rig/animation metadata, and the task sequence. Where the image-to-model source link is not exposed by the API, it is explicitly marked as provisional rather than asserted as fact.
+
+| Resource | Reference / source task | Model or rig task | Animation tasks | Status / use |
+|---|---|---|---|---|
+| Broadleaf tree | Preview `01a2b131-80c7-76b2-b978-d05f464a9c57`; refine `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | Refined tree task | — | Environment asset candidate; not yet imported into runtime |
+| Foliage cluster | Preview `01a2b137-1a13-717c-a044-1b0bf4c4dc66`; refine `01a2b137-7246-7440-b633-8959ccfbcdc6` | Refined foliage task | — | Reusable environment-detail candidate; not yet imported |
+| Forest Wolf | Concept image `01a2b1f0-8214-745f-bf1e-ae7ff7cc3594` | Image-to-3D `01a2b1f0-c7d5-7208-b316-0257a232bf1f`; quadruped rig `01a2b1f1-d53f-7597-a701-24b61c67040c` | Idle `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19`; Alert `01a2b1f2-3bec-705c-bbec-545ea733b6d1`; Jump Start `01a2b1f2-4349-73f3-b1a9-c30747bd7450`; Dead `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | Strongly linked by task sequence and quadruped metadata; runtime integration and visual review pending |
+| Horned Boar | Concept image `01a2b1f4-11a4-7519-9670-967979b7a7c4` | Candidate image-to-3D `01a2b205-1b16-7479-bcc0-0b8a1446a355` | — | Likely candidate by task chronology only; source-image lineage and visual match not verified |
+| Mossjaw | Concept image `01a2b1f4-cb0d-7249-a506-7d3e21755f90` | No confirmed model task | — | Concept only; do not assume a matching model exists |
+
+### Additional lineage notes
+
+- The five `01a2b20a-*` image-to-3D tasks and the later `01a2b2de-*`, `01a2b2df-*`, and `01a2b325-*` tasks remain unassigned. Their task metadata does not expose a reliable prompt or source-image identity; do not map them to a party character based on dimensions or timestamps alone.
+- The Wolf animation exports are quadruped tasks and are not interchangeable with the biped party animation clips.
+- Tree and foliage prompts are for environment assets, not character assets. Their success does not establish scene integration or performance suitability on iPhone.
+- Next integration gate: inspect the downloaded GLBs, verify skeleton/mesh/material structure and scale, then add only assets that match an existing scene or enemy requirement. No new generation is justified while these candidates remain unreviewed.
