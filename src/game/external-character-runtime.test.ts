@@ -326,6 +326,24 @@ describe('rigged accessory instance ownership', () => {
 
 
 describe('character source template lifetime', () => {
+  it('continues closing later image sources when one source close throws', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const firstImage = { close: vi.fn(() => { throw new Error('image close failure'); }) };
+    const secondImage = { close: vi.fn() };
+    const root = new THREE.Group();
+    for (const image of [firstImage, secondImage]) {
+      const texture = new THREE.Texture(image as unknown as HTMLImageElement);
+      const material = new THREE.MeshBasicMaterial({ map: texture });
+      root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material));
+    }
+
+    disposeCharacterSourceAsset(root);
+
+    expect(() => lifecycle.dispose()).toThrow('image close failure');
+    expect(firstImage.close).toHaveBeenCalledOnce();
+    expect(secondImage.close).toHaveBeenCalledOnce();
+  });
   it('defers closing shared image sources until the character scene is disposed', () => {
     const lifecycle = new SceneLifecycle();
     configureCharacterSceneLifecycle(lifecycle);
