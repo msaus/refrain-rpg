@@ -5,11 +5,18 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import { CharacterComponent } from './character-component';
+import type { SceneLifecycle } from './scene-lifecycle';
 
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
 
 const CHARACTER_ASSET_PATH = '/assets/characters';
+let characterSceneLifecycle: SceneLifecycle | null = null;
+
+/** Connects character visual and animation owners to the active world scene scope. */
+export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
+  characterSceneLifecycle = lifecycle;
+}
 // Character GLBs are bundled with Vite's public assets and served by the same
 // Cloudflare Workers static-assets deployment as the game. No external bucket is used.
 // The generated manifest exposes only verified party GLBs; no external model host is used.
@@ -223,6 +230,7 @@ export function getCharacterComponent(target: THREE.Group): CharacterComponent {
   if (existing) return existing;
   const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
   target.userData.characterComponent = component;
+  characterSceneLifecycle?.register(component);
   return component;
 }
 
@@ -282,6 +290,7 @@ export async function loadCharacterIntoGroup(
     throw error;
   }
   model.userData.animator = animator;
+  characterSceneLifecycle?.register(animator);
   if (!lifecycle.setReady(model)) return animator;
   target.userData.animator = animator;
   target.userData.glbModel = model;
