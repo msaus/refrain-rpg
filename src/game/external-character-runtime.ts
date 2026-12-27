@@ -59,6 +59,11 @@ export function disposeCharacterSourceAsset(root: THREE.Object3D): void {
 /** Connects character visual, animation and cached source-asset owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
   characterSceneLifecycle = lifecycle;
+  // KTX2Loader owns a worker pool; release it after all scene assets and instances.
+  lifecycle.registerDisposer(() => {
+    ktx2Loader?.dispose();
+    ktx2Loader = null;
+  });
   lifecycle.registerDisposer(() => {
     for (const root of [...characterRoots]) disposeCharacter(root);
     characterRoots.clear();
