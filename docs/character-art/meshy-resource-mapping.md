@@ -237,6 +237,21 @@ The following assignments are based on exact Meshy task prompts, returned rig/an
 | Horned Boar | Concept image `01a2b1f4-11a4-7519-9670-967979b7a7c4` | Candidate image-to-3D `01a2b205-1b16-7479-bcc0-0b8a1446a355` | — | Likely candidate by task chronology only; source-image lineage and visual match not verified |
 | Mossjaw | Concept image `01a2b1f4-cb0d-7249-a506-7d3e21755f90` | No confirmed model task | — | Concept only; do not assume a matching model exists |
 
+
+
+### Meshy-reported technical metadata (2026-12-27)
+
+Dimensions below are copied from Meshy's task metadata in X/Y/Z order. The API response did not specify a unit, so these values are **not** labelled as metres and must not be used as final in-game scale without measuring the downloaded GLB.
+
+| Asset task | Reported size X/Y/Z (unit unspecified) | Model type / topology | Texture / rig capability | Integration note |
+|---|---:|---|---|---|
+| Forest Wolf image-to-3D `01a2b1f0-c7d5-7208-b316-0257a232bf1f` | 0.295898 / 0.687500 / 0.950196 | smart-topology / triangle | textured; riggable | Quadruped rig task exists; inspect actual GLB and animation bindings before runtime use |
+| Horned Boar candidate `01a2b205-1b16-7479-bcc0-0b8a1446a355` | 0.891114 / 0.951172 / 0.187988 | smart-topology / triangle | textured; riggable | Image-to-3D task has an uploaded source image, but exact concept-image task linkage is still unverified |
+| Broadleaf Tree refine `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | 0.614746 / 0.999512 / 0.604004 | smart-topology / quad | textured; riggable flag returned | Static environment candidate; no rig is needed unless the game specifically animates it |
+| Foliage Cluster refine `01a2b137-7246-7440-b633-8959ccfbcdc6` | 0.340332 / 0.999512 / 0.251464 | smart-topology / quad | textured; riggable flag returned | Candidate for instancing; measure GLB face count, material count and draw-call strategy before use |
+
+The Meshy model viewer was opened for these five model/rig tasks so their previews are available in the conversation UI. This does not count as assistant visual acceptance: detailed comparison against the design references and in-game appearance remains pending. No model was downloaded or generated during this metadata pass.
+
 ### Additional lineage notes
 
 - The five `01a2b20a-*` image-to-3D tasks and the later `01a2b2de-*`, `01a2b2df-*`, and `01a2b325-*` tasks remain unassigned. Their task metadata does not expose a reliable prompt or source-image identity; do not map them to a party character based on dimensions or timestamps alone.
