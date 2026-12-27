@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject3DResources } from './asset-manager';
 
 export interface RoyalTownPropPlacement {
   readonly id: string;
@@ -25,7 +26,9 @@ export const ROYAL_TOWN_PROP_LAYOUT: readonly RoyalTownPropPlacement[] = [
 export function addRoyalTownStreetProps(
   town: THREE.Group,
   registerCollision: (x: number, z: number, radius: number) => void
-): void {
+): () => void {
+  const originalChildren = new Set(town.children);
+  let disposed = false;
   const wood = new THREE.MeshStandardMaterial({ color: '#79543a', roughness: 0.94 });
   const darkWood = new THREE.MeshStandardMaterial({ color: '#49372d', roughness: 0.96 });
   const canvas = new THREE.MeshStandardMaterial({ color: '#d0b77e', roughness: 0.98 });
@@ -127,4 +130,11 @@ export function addRoyalTownStreetProps(
     const world = town.localToWorld(new THREE.Vector3(placement.x, 0, placement.z));
     registerCollision(world.x, world.z, placement.radius);
   }
+  const ownedRoots = town.children.filter((child) => !originalChildren.has(child));
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    disposeObject3DResources(ownedRoots);
+    ownedRoots.forEach((root) => root.removeFromParent());
+  };
 }
