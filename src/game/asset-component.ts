@@ -96,6 +96,9 @@ export class AssetComponent {
     this.lifecycleState = 'ready';
 
     const cleanup: Array<() => void> = [];
+    const forgottenFallbacks = this.disposeFallbackOnReady
+      ? [...this.fallbackNodes]
+      : this.fallbackNodes.filter((fallback) => fallback === model || fallback === previousModel);
     for (const fallback of this.fallbackNodes) {
       if (fallback === model || fallback === previousModel) continue;
       fallback.visible = false;
@@ -112,6 +115,15 @@ export class AssetComponent {
         () => this.releaseModelOnce(previousModel, previousRelease ?? this.disposeObject)
       );
     }
+    // A promoted fallback is now the active model, and replaced fallbacks are
+    // no longer reusable. Drop their CPU-side references even if disposal fails.
+    cleanup.push(() => {
+      for (const fallback of forgottenFallbacks) {
+        const index = this.fallbackNodes.indexOf(fallback);
+        if (index >= 0) this.fallbackNodes.splice(index, 1);
+        this.fallbackVisibility.delete(fallback);
+      }
+    });
     runAssetCleanup(cleanup);
     return true;
   }

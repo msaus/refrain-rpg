@@ -561,3 +561,48 @@ export class AnimationMixerOwner {
     ]);
   }
 }
+
+/** Owns character models and mixers until a scene component accepts them. */
+export class CharacterBuildScope {
+  private readonly models = new Set<THREE.Object3D>();
+  private readonly mixers = new Map<THREE.AnimationMixer, THREE.Object3D>();
+  private disposed = false;
+
+  trackModel<T extends THREE.Object3D>(model: T): T {
+    if (this.disposed) {
+      disposeCharacter(model);
+      return model;
+    }
+    this.models.add(model);
+    return model;
+  }
+
+  commitModel(model: THREE.Object3D): void {
+    this.models.delete(model);
+  }
+
+  trackMixer(mixer: THREE.AnimationMixer, root: THREE.Object3D): void {
+    if (this.disposed) {
+      new AnimationMixerOwner(mixer, root).dispose();
+      return;
+    }
+    this.mixers.set(mixer, root);
+  }
+
+  commitMixer(mixer: THREE.AnimationMixer): void {
+    this.mixers.delete(mixer);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    const mixers = [...this.mixers.entries()];
+    const models = [...this.models];
+    this.mixers.clear();
+    this.models.clear();
+    runCharacterCleanup([
+      ...mixers.map(([mixer, root]) => () => new AnimationMixerOwner(mixer, root).dispose()),
+      ...models.map((model) => () => disposeCharacter(model))
+    ]);
+  }
+}

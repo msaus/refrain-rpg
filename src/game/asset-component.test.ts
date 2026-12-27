@@ -118,6 +118,30 @@ describe('AssetComponent', () => {
     expect(disposeFallback).toHaveBeenCalledWith(fallback);
   });
 
+  it('releases fallback references after a replacement is committed', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const dispose = vi.fn((object: THREE.Object3D) => object.removeFromParent());
+    const component = new AssetComponent(root, { disposeObject: dispose });
+    const internals = component as unknown as {
+      fallbackNodes: THREE.Object3D[];
+      fallbackVisibility: Map<THREE.Object3D, boolean>;
+    };
+    const model = new THREE.Group();
+
+    component.beginLoading();
+    expect(component.setReady(model)).toBe(true);
+
+    expect(internals.fallbackNodes).toHaveLength(0);
+    expect(internals.fallbackVisibility.size).toBe(0);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenNthCalledWith(1, fallback);
+    component.dispose();
+    expect(dispose).toHaveBeenCalledTimes(2);
+    expect(dispose).toHaveBeenNthCalledWith(2, model);
+  });
+
   it('retains a hidden fallback when configured to reuse it', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();

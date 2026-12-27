@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -483,8 +483,7 @@ function addTree(x: number, z: number, scale = 1) {
   roots.receiveShadow = branches.receiveShadow = leaves.receiveShadow = true;
 
   const foliageComponent = worldLifecycle.register(new EnvironmentComponent(foliageRoot, {
-    fallbackNodes: [leaves],
-    disposeFallbackOnReady: false
+    fallbackNodes: [leaves]
   }));
   const treeComponent = worldLifecycle.register(new EnvironmentComponent(group, {
     fallbackNodes: [proceduralRoot]
@@ -1337,9 +1336,10 @@ const buildDressedCharacter = (
   outfitSource: THREE.Object3D,
   outfitPrefix: 'Peasant' | 'Ranger',
   bodyScale: readonly [number, number, number],
-  name: string
+  name: string,
+  buildScope: CharacterBuildScope
 ) => {
-  const character = cloneCharacterScene(outfitSource);
+  const character = buildScope.trackModel(cloneCharacterScene(outfitSource));
   character.name = name;
   let bodySkeleton: THREE.Skeleton | undefined;
   let bodyBindMatrix = new THREE.Matrix4();
@@ -1357,7 +1357,7 @@ const buildDressedCharacter = (
   if (!bodySkeleton) throw new Error(`No skinned body found for ${name}`);
   // The head and outfit packs share the same 65-bone Quaternius humanoid rig.
   // Rebind the head, eyes and brows to the outfit skeleton to make one animated character.
-  const head = cloneCharacterScene(headSource);
+  const head = buildScope.trackModel(cloneCharacterScene(headSource));
   // Collect before reparenting: Object3D.traverse iterates the live children array,
   // so moving children during traversal can invalidate its index in WebKit.
   const headMeshes: THREE.SkinnedMesh[] = [];
@@ -1418,6 +1418,15 @@ const attachRiggedAccessories = (
 const loadCharacterModels = async () => {
   const npcActors = [...villagers.map(({ group }) => group), elder, king];
   const sourceAssetScenes: THREE.Object3D[] = [];
+  const buildScope = new CharacterBuildScope();
+  const commitCharacterModel = (actor: THREE.Group, model: THREE.Object3D): boolean => {
+    try {
+      return getCharacterComponent(actor).setReady(model);
+    } finally {
+      // setReady either transfers ownership or releases a late model itself.
+      buildScope.commitModel(model);
+    }
+  };
   let sourceCleanupStarted = false;
   npcActors.forEach((actor) => getCharacterComponent(actor).beginLoading());
   try {
@@ -1469,14 +1478,14 @@ const loadCharacterModels = async () => {
     if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
     // Named story NPCs use the same authored rigged assets, not generated meshes.
-    const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
+    const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder', buildScope);
     normalizeCharacterModel(elderModel, 1.78);
     // The village elder keeps a weathered, recognisable face: side-parted hair
     // and a beard are reused from the existing rigged Quaternius accessory pack.
     attachRiggedAccessories(elderModel, maleHair.scene, ['Hair_Man_SidePart', 'Beard_Stubble'], '#88705b');
-    getCharacterComponent(elder).setReady(elderModel);
+    commitCharacterModel(elder, elderModel);
 
-    const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing');
+    const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing', buildScope);
     normalizeCharacterModel(kingModel, 1.98);
     // Keep the royal silhouette distinct from the elder without generating a
     // second humanoid: reuse the rigged circlet and add a small gold crown crest.
@@ -1495,7 +1504,7 @@ const loadCharacterModels = async () => {
     }
     addMesh(new THREE.OctahedronGeometry(0.075), crownGem, 0, 0.015, 0.2, royalCrown);
     kingModel.add(royalCrown);
-    getCharacterComponent(king).setReady(kingModel);
+    commitCharacterModel(king, kingModel);
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
@@ -1505,7 +1514,7 @@ const loadCharacterModels = async () => {
       // the preserved base GLB plus its matching animation exports; the other
       // seven residents retain their distinct Quaternius outfits and props.
       if (index === 0 && leonVillagerBase && leonIdleAsset && leonWalkAsset && leonRunAsset) {
-        const resident = cloneCharacterScene(leonVillagerBase.scene);
+        const resident = buildScope.trackModel(cloneCharacterScene(leonVillagerBase.scene));
         resident.name = 'LeonVillagerBase';
         resident.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
@@ -1522,6 +1531,7 @@ const loadCharacterModels = async () => {
           throw new Error('Leon villager animation exports are incomplete');
         }
         const mixer = new THREE.AnimationMixer(resident);
+        buildScope.trackMixer(mixer, resident);
         const idleAction = mixer.clipAction(idleClip);
         const walkAction = mixer.clipAction(walkClip);
         const runAction = mixer.clipAction(runClip);
@@ -1556,9 +1566,11 @@ const loadCharacterModels = async () => {
           material('#c79b52', 0.34, 0.72),
           0, 1.7 / merchantModelScale, 0, resident
         );
-        if (getCharacterComponent(person.group).setReady(resident)) {
+        if (commitCharacterModel(person.group, resident)) {
           registerResidentAnimator(residentAnimator, mixer, resident);
+          buildScope.commitMixer(mixer);
         } else {
+          buildScope.commitMixer(mixer);
           new AnimationMixerOwner(mixer, resident).dispose();
         }
         person.idleArms = [];
@@ -1575,7 +1587,8 @@ const loadCharacterModels = async () => {
         outfitSource,
         outfitPrefix,
         appearance.bodyScale,
-        `QuaterniusResident${index + 1}`
+        `QuaterniusResident${index + 1}`,
+        buildScope
       );
       resident.scale.multiplyScalar(appearance.scale);
       normalizeCharacterModel(resident, appearance.targetHeight);
@@ -1600,6 +1613,7 @@ const loadCharacterModels = async () => {
       let residentAnimator: ResidentAnimator | undefined;
       if (idleClip) {
         residentMixer = new THREE.AnimationMixer(resident);
+        buildScope.trackMixer(residentMixer, resident);
         const idleAction = residentMixer.clipAction(idleClip);
         const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
         const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
@@ -1665,9 +1679,13 @@ const loadCharacterModels = async () => {
           break;
         }
       }
-      if (getCharacterComponent(person.group).setReady(resident)) {
-        if (residentAnimator && residentMixer) registerResidentAnimator(residentAnimator, residentMixer, resident);
+      if (commitCharacterModel(person.group, resident)) {
+        if (residentAnimator && residentMixer) {
+          registerResidentAnimator(residentAnimator, residentMixer, resident);
+          buildScope.commitMixer(residentMixer);
+        }
       } else if (residentMixer) {
+        buildScope.commitMixer(residentMixer);
         new AnimationMixerOwner(residentMixer, resident).dispose();
       }
       person.idleArms = [];
@@ -1685,7 +1703,13 @@ const loadCharacterModels = async () => {
     // originals on success, failure, and late completion after page teardown.
     sourceCleanupStarted = true;
     const sources = sourceAssetScenes.splice(0);
-    disposeCharacterSourceAssets(sources);
+    try {
+      // Uncommitted models and mixers are construction-owned; release mixers
+      // first so they cannot retain bindings to models being disposed.
+      buildScope.dispose();
+    } finally {
+      disposeCharacterSourceAssets(sources);
+    }
   }
 };
 type ResidentAnimator = {
