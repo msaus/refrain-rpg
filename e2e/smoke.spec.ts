@@ -14,6 +14,20 @@ async function waitForGalleryCameraToSettle(page: Page) {
   )).toBe(true);
 }
 
+async function captureCanvasScreenshot(page: Page, path: string) {
+  const bounds = await page.locator('canvas').boundingBox();
+  if (!bounds) throw new Error('WebGL canvas is not visible');
+  // Element screenshots wait for layout stability, which never occurs while
+  // the WebGL canvas is continuously rendered. A clipped page screenshot
+  // captures the same canvas pixels without that element-stability wait.
+  await page.screenshot({
+    path,
+    clip: bounds,
+    animations: 'disabled',
+    timeout: 30_000
+  });
+}
+
 async function startGame(page: Page) {
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
@@ -539,16 +553,10 @@ test('party character gallery loads all seven bundled models and captures review
     )).toBe(true);
     await page.locator('#character-gallery-view-front').click();
     await waitForGalleryCameraToSettle(page);
-    await page.locator('canvas').screenshot({
-      path: testInfo.outputPath(`character-audit-${id}-front.png`),
-      timeout: 30_000
-    });
+    await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-front.png`));
     await page.locator('#character-gallery-view-back').click();
     await waitForGalleryCameraToSettle(page);
-    await page.locator('canvas').screenshot({
-      path: testInfo.outputPath(`character-audit-${id}-back.png`),
-      timeout: 30_000
-    });
+    await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-back.png`));
   }
 
   await page.locator('#character-gallery-close').click();
