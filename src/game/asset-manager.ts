@@ -57,13 +57,18 @@ function collectTextures(
 }
 
 /** Disposes each GPU-backed resource once, even when multiple meshes share it. */
-export function disposeObject3DResources(root: THREE.Object3D): void {
+export function disposeObject3DResources(
+  rootOrRoots: THREE.Object3D | readonly THREE.Object3D[]
+): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
   const skeletons = new Set<THREE.Skeleton>();
+  const roots: readonly THREE.Object3D[] = Array.isArray(rootOrRoots)
+    ? rootOrRoots
+    : [rootOrRoots as THREE.Object3D];
 
-  root.traverse((object) => {
+  roots.forEach((root) => root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
     geometries.add(mesh.geometry);
@@ -71,7 +76,7 @@ export function disposeObject3DResources(root: THREE.Object3D): void {
     meshMaterials.forEach((material) => materials.add(material));
     const skinned = object as THREE.SkinnedMesh;
     if (skinned.isSkinnedMesh) skeletons.add(skinned.skeleton);
-  });
+  }));
 
   const visited = new WeakSet<object>();
   materials.forEach((material) => collectTextures(material, textures, visited));
