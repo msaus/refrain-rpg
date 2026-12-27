@@ -62,7 +62,8 @@ Domain Entity、Aggregate、Repository、Domain Eventを全て先行導入し、
 2. **Instance lease**: SkeletonUtils.cloneで作ったObject3D instanceと、そのcloneで独立生成されたSkeletonやMaterial等を記録する。leaseのreleaseはそのinstance固有資源だけを解放し、共有template資源には触れない。
 3. **Visual Component**: 表示root、fallback、active instance、状態遷移を管理する。Domain Entityではない。dispose時はactive instanceのrelease callbackを一度だけ実行する。
 4. **Scene Resource Scope**: procedural Geometry / Material / Texture、AssetManager、Visual Component等を登録し、終了時にComponent/instanceを先に無効化し、共有資源を後から解放する。
-5. **Character animation owner**: AnimationMixer / AnimationActionの停止・uncacheを担当する。キャラクターの既存専用loaderとanimation semanticsは、回帰テストを通して段階的に統合する。
+5. **用途別Componentを作る基準**: 非同期のモデル差し替え・fallback・独立した表示状態を実際に持つ対象に限る。現状の静的な建物・propsはscene-owned resource disposerで十分であり、振る舞いのないBuildingComponent / PropComponentの薄いwrapperは維持しない。
+6. **Character animation owner**: AnimationMixer / AnimationActionの停止・uncacheを担当する。キャラクターの既存専用loaderとanimation semanticsは、回帰テストを通して段階的に統合する。
 
 ### 禁止事項
 
