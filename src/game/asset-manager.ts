@@ -100,7 +100,7 @@ export function disposeObject3DInstanceResources(root: THREE.Object3D): void {
     const instanced = object as THREE.InstancedMesh;
     if (instanced.isInstancedMesh) instancedMeshes.add(instanced);
   });
-  instancedMeshes.forEach((mesh) => mesh.dispose());
+  runDisposals([...instancedMeshes].map((mesh) => () => mesh.dispose()));
 }
 
 /** Disposes each GPU-backed resource once, even when multiple meshes share it. */
