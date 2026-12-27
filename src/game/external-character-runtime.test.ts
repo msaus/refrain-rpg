@@ -159,6 +159,8 @@ describe('animation owner cleanup failures', () => {
 
 describe('character Line and Points resource ownership', () => {
   it('clones and disposes Line and Points resources without touching their source templates', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
     const source = new THREE.Group();
     const lineGeometry = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 1, 1)
@@ -168,7 +170,8 @@ describe('character Line and Points resource ownership', () => {
     const pointsGeometry = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 1, 1)
     ]);
-    const texture = new THREE.Texture();
+    const image = { close: vi.fn() };
+    const texture = new THREE.Texture(image as unknown as HTMLImageElement);
     const pointsMaterial = new THREE.PointsMaterial({ map: texture });
     source.add(new THREE.Points(pointsGeometry, pointsMaterial));
     const sourceGeometryDispose = vi.spyOn(lineGeometry, 'dispose');
@@ -181,9 +184,9 @@ describe('character Line and Points resource ownership', () => {
     const clonedLine = clone.children[0] as THREE.Line;
     const clonedPoints = clone.children[1] as THREE.Points;
     const clonedLineGeometryDispose = vi.spyOn(clonedLine.geometry, 'dispose');
-    const clonedLineMaterialDispose = vi.spyOn(clonedLine.material, 'dispose');
+    const clonedLineMaterialDispose = vi.spyOn(clonedLine.material as THREE.LineBasicMaterial, 'dispose');
     const clonedPointsGeometryDispose = vi.spyOn(clonedPoints.geometry, 'dispose');
-    const clonedPointsMaterialDispose = vi.spyOn(clonedPoints.material, 'dispose');
+    const clonedPointsMaterialDispose = vi.spyOn(clonedPoints.material as THREE.PointsMaterial, 'dispose');
     const clonedTextureDispose = vi.spyOn((clonedPoints.material as THREE.PointsMaterial).map!, 'dispose');
 
     expect(clonedLine.geometry).not.toBe(lineGeometry);
@@ -192,6 +195,7 @@ describe('character Line and Points resource ownership', () => {
     expect(clonedPoints.material).not.toBe(pointsMaterial);
     expect((clonedPoints.material as THREE.PointsMaterial).map).not.toBe(texture);
 
+    disposeCharacterSourceAsset(source);
     disposeCharacter(clone);
 
     expect(clonedLineGeometryDispose).toHaveBeenCalledOnce();
@@ -201,9 +205,13 @@ describe('character Line and Points resource ownership', () => {
     expect(clonedTextureDispose).toHaveBeenCalledOnce();
     expect(sourceGeometryDispose).not.toHaveBeenCalled();
     expect(sourceMaterialDispose).not.toHaveBeenCalled();
-    expect(sourcePointsGeometryDispose).not.toHaveBeenCalled();
-    expect(sourcePointsMaterialDispose).not.toHaveBeenCalled();
-    expect(sourceTextureDispose).not.toHaveBeenCalled();
+    expect(sourcePointsGeometryDispose).toHaveBeenCalledOnce();
+    expect(sourcePointsMaterialDispose).toHaveBeenCalledOnce();
+    expect(sourceTextureDispose).toHaveBeenCalledOnce();
+    expect(image.close).not.toHaveBeenCalled();
+
+    lifecycle.dispose();
+    expect(image.close).toHaveBeenCalledOnce();
   });
 });
 
