@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
 import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
+import { CharacterComponent } from './character-component';
 
 describe('character animation clip mapping', () => {
   it.each([
