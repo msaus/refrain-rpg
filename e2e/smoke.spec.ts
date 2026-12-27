@@ -558,8 +558,9 @@ test('party character gallery loads all seven bundled models and captures review
     clientHeight: element.clientHeight
   }));
   expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight);
-  await panel.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-  await expect(page.locator('#character-gallery-select-zelevan')).toBeInViewport();
+  const lastCharacter = page.locator('#character-gallery-select-zelevan');
+  await lastCharacter.scrollIntoViewIfNeeded();
+  await expect(lastCharacter).toBeInViewport();
   await expect(page.locator('#character-gallery-close')).toBeInViewport();
 });
 
@@ -594,8 +595,9 @@ test('character gallery view presets and humanoid animation previews remain acti
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   const originalGameplayPlacements = await page.evaluate(() =>
-    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootY, rootZ, rotationY, visible }) =>
-      ({ id, rootX, rootY, rootZ, rotationY, visible })
+    // rootY is animated (idle breathing/bobbing), so only compare stable placement fields.
+    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootZ, rotationY, visible }) =>
+      ({ id, rootX, rootZ, rotationY, visible })
     )
   );
   await page.locator('#character-gallery-toggle').click();
@@ -637,8 +639,8 @@ test('character gallery view presets and humanoid animation previews remain acti
   await page.locator('#character-gallery-close').click();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(false);
   const restoredGameplayPlacements = await page.evaluate(() =>
-    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootY, rootZ, rotationY, visible }) =>
-      ({ id, rootX, rootY, rootZ, rotationY, visible })
+    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootZ, rotationY, visible }) =>
+      ({ id, rootX, rootZ, rotationY, visible })
     )
   );
   expect(restoredGameplayPlacements).toEqual(originalGameplayPlacements);
