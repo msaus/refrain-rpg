@@ -100,8 +100,11 @@ export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): voi
     loaderToDispose?.dispose();
   });
   lifecycle.registerDisposer(() => {
-    for (const root of [...characterRoots]) disposeCharacter(root);
-    characterRoots.clear();
+    const roots = [...characterRoots];
+    runCharacterCleanup([
+      ...roots.map((root) => () => disposeCharacter(root)),
+      () => characterRoots.clear()
+    ]);
   });
   lifecycle.registerDisposer(() => {
     const cleanup: Array<() => void> = [];
