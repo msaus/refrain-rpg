@@ -1830,26 +1830,20 @@ async function loadForestWolfModel() {
     model.position.set(-center.x, -normalizedBounds.min.y, -center.z);
     forestWolfContainer.add(model);
     const mixer = new THREE.AnimationMixer(model);
-    // Register the animation owner after its visual component so reverse-order
-    // teardown stops/unbinds the mixer before the component releases model GPU resources.
-    worldLifecycle.register({
-      dispose: () => {
-        mixer.stopAllAction();
-        mixer.uncacheRoot(model);
-        if (forestWolfMixer === mixer) {
-          forestWolfMixer = null;
-        }
-        for (const name of Object.keys(forestWolfActions) as Array<keyof typeof forestWolfActions>) {
-          delete forestWolfActions[name];
-        }
-      }
-    });
     if (!forestLifecycle.setReady(forestWolfContainer)) {
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       return;
     }
     forestWolfMixer = mixer;
+    // Register only after the visual commit succeeds; reverse-order teardown
+    // stops/unbinds the mixer before the component releases model GPU resources.
+    worldLifecycle.register(new AnimationMixerOwner(mixer, model, () => {
+      if (forestWolfMixer === mixer) forestWolfMixer = null;
+      for (const name of Object.keys(forestWolfActions) as Array<keyof typeof forestWolfActions>) {
+        delete forestWolfActions[name];
+      }
+    }));
     forestWolfModelLoaded = true;
     syncForestEnemyVisual();
 
