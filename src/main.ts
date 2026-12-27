@@ -14,6 +14,9 @@ import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { CharacterComponent } from './game/character-component';
+import { AssetManager, disposeObject3DResources } from './game/asset-manager';
+import { EnvironmentComponent } from './game/environment-component';
+import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, type EnemyIntent } from './game/battle-ai';
@@ -162,6 +165,10 @@ renderer.toneMappingExposure = 1.12;
 app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
+const worldLifecycle = new SceneLifecycle();
+window.addEventListener('pagehide', (event) => {
+  if (!event.persisted) worldLifecycle.dispose();
+}, { once: true });
 scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
@@ -381,21 +388,36 @@ flatRoad.receiveShadow = true;
 
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 const houses: THREE.Group[] = [];
-const treeGroups: THREE.Group[] = [];
+type TreeVisual = {
+  readonly group: THREE.Group;
+  readonly proceduralRoot: THREE.Group;
+  readonly foliageComponent: EnvironmentComponent;
+  readonly treeComponent: EnvironmentComponent;
+  readonly fallbackLeaves: THREE.InstancedMesh;
+};
+const treeVisuals: TreeVisual[] = [];
+const proceduralTreeFallbacks = new Set<THREE.Object3D>();
+worldLifecycle.registerDisposer(() => {
+  disposeObject3DResources([...proceduralTreeFallbacks]);
+  proceduralTreeFallbacks.clear();
+});
 function addTree(x: number, z: number, scale = 1) {
   collisionCircles.push({ x, z, radius: 0.9 * scale });
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
   scene.add(group);
-  treeGroups.push(group);
+  const proceduralRoot = new THREE.Group();
+  const foliageRoot = new THREE.Group();
+  group.add(proceduralRoot);
+  proceduralRoot.add(foliageRoot);
 
   const bark = new THREE.MeshStandardMaterial({ color: '#59402e', roughness: 0.96 });
   const barkLight = new THREE.MeshStandardMaterial({ color: '#79563a', roughness: 0.92 });
   const leafMaterials = ['#315b43', '#3e704e', '#4c8057', '#5b8b5c'].map(
     color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
   );
-  const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, group);
+  const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, proceduralRoot);
   trunk.rotation.z = 0.035;
   // Instanced roots, branches and foliage keep the forest affordable on iPhone.
   const rootGeometry = new THREE.CylinderGeometry(0.035, 0.16, 1.05, 7);
@@ -435,10 +457,20 @@ function addTree(x: number, z: number, scale = 1) {
     leaves.setMatrixAt(i, dummy.matrix);
     leaves.setColorAt(i, new THREE.Color(['#315b43', '#3e704e', '#4c8057', '#5b8b5c'][i % 4]));
   }
-  group.add(roots, branches, leaves);
-  group.userData.fallbackLeaves = leaves;
+  proceduralRoot.add(roots, branches);
+  foliageRoot.add(leaves);
   roots.castShadow = branches.castShadow = leaves.castShadow = true;
   roots.receiveShadow = branches.receiveShadow = leaves.receiveShadow = true;
+
+  const foliageComponent = worldLifecycle.register(new EnvironmentComponent(foliageRoot, {
+    fallbackNodes: [leaves],
+    disposeFallbackOnReady: false
+  }));
+  const treeComponent = worldLifecycle.register(new EnvironmentComponent(group, {
+    fallbackNodes: [proceduralRoot]
+  }));
+  proceduralTreeFallbacks.add(proceduralRoot);
+  treeVisuals.push({ group, proceduralRoot, foliageComponent, treeComponent, fallbackLeaves: leaves });
 }
 for (let i = 0; i < 42; i += 1) {
   const angle = i * 2.399;
@@ -448,30 +480,23 @@ for (let i = 0; i < 42; i += 1) {
 
 [[-16, -15], [15, -13], [-18, 5], [18, 7], [-13, 18], [13, 19]].forEach(([x, z]) => addTree(x, z, 1.18));
 
-// Upgrade the procedural fallback with the authored Meshy assets when present.
-// Missing files leave the existing low-cost trees intact, so startup never depends on them.
+// Optional authored tree models replace procedural fallbacks without taking
+// ownership of the shared GLB template resources used by other tree instances.
 async function loadTreeEnvironmentAssets() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const load = (path: string) => loader.loadAsync(path).then((gltf) => gltf.scene);
+  const assets = new AssetManager(loader);
+  worldLifecycle.registerDisposer(() => assets.dispose());
+
   const [foliageResult, broadleafResult] = await Promise.allSettled([
-    load('/assets/environment/trees/foliage-cluster.glb'),
-    load('/assets/environment/trees/broadleaf.glb')
+    assets.loadAsset('/assets/environment/trees/foliage-cluster.glb'),
+    assets.loadAsset('/assets/environment/trees/broadleaf.glb')
   ]);
 
   if (foliageResult.status === 'fulfilled') {
-    const foliageTemplate = foliageResult.value;
-    treeGroups.forEach((group, index) => {
-      const fallbackLeaves = group.userData.fallbackLeaves as THREE.Object3D | undefined;
-      if (!fallbackLeaves) return;
-      group.remove(fallbackLeaves);
-      fallbackLeaves.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((entry) => entry.dispose());
-        }
-      });
+    const foliageTemplate = foliageResult.value.scene;
+    treeVisuals.forEach((tree, index) => {
+      tree.foliageComponent.beginLoading();
       const canopy = createFoliageCanopy(foliageTemplate, {
         count: 9,
         radius: 0.72,
@@ -480,28 +505,26 @@ async function loadTreeEnvironmentAssets() {
         scale: 0.82,
         seed: index * 0.71
       });
-      group.add(canopy);
-      group.userData.fallbackLeaves = undefined;
+      tree.foliageComponent.setReady(canopy, (model) => model.removeFromParent());
+      tree.fallbackLeaves.removeFromParent();
+      disposeObject3DResources(tree.fallbackLeaves);
     });
   }
 
   if (broadleafResult.status === 'fulfilled') {
-    const broadleafTemplate = broadleafResult.value;
+    const broadleafTemplate = broadleafResult.value.scene;
     normalizeTreeModel(broadleafTemplate, 6.4);
-    // Six landmark trees use the complete authored tree; the rest retain instanced foliage.
-    treeGroups.slice(-6).forEach((group, index) => {
-      const authoredTree = broadleafTemplate.clone(true);
+    // Six landmark trees use the complete authored tree; other trees retain the
+    // authored foliage canopy with their procedural trunk, roots and branches.
+    for (const [index, tree] of treeVisuals.slice(-6).entries()) {
+      const authoredTree = await assets.createInstance('/assets/environment/trees/broadleaf.glb');
       authoredTree.rotation.y = index * 0.83;
-      group.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((entry) => entry.dispose());
-        }
-      });
-      group.clear();
-      group.add(authoredTree);
-    });
+      tree.foliageComponent.dispose();
+      tree.treeComponent.beginLoading();
+      tree.treeComponent.setReady(authoredTree, (model) => assets.releaseInstance(model));
+      proceduralTreeFallbacks.delete(tree.proceduralRoot);
+      disposeObject3DResources(tree.proceduralRoot);
+    }
   }
 }
 void loadTreeEnvironmentAssets().catch((error) => {
