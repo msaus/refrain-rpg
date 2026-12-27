@@ -1388,10 +1388,20 @@ const loadCharacterModels = async () => {
   const sourceAssetScenes: THREE.Object3D[] = [];
   npcActors.forEach((actor) => getCharacterComponent(actor).beginLoading());
   try {
+    // Wait for every parallel request so successful source scenes are still
+    // tracked and released when a sibling request fails.
+    const loadTrackedAssets = async (paths: readonly string[]) => {
+      const results = await Promise.allSettled(paths.map((path) => characterLoader.loadAsync(path)));
+      const fulfilled = results.filter((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof characterLoader.loadAsync>>> => result.status === 'fulfilled');
+      sourceAssetScenes.push(...fulfilled.map((result) => result.value.scene));
+      const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+      if (failure) throw failure.reason;
+      return fulfilled.map((result) => result.value);
+    };
     // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
-      return Promise.all([
+      return loadTrackedAssets([
         characterLoader.loadAsync(npcAsset('villager-male')),
         characterLoader.loadAsync(npcAsset('villager-female')),
         characterLoader.loadAsync(npcAsset('man-ranger')),
@@ -1401,11 +1411,10 @@ const loadCharacterModels = async () => {
         characterLoader.loadAsync(npcAsset('hair-male')),
         characterLoader.loadAsync(npcAsset('hair-female')),
         characterLoader.loadAsync(npcAsset('headgear-male')),
-        characterLoader.loadAsync(npcAsset('animation-source'))
+        npcAsset('animation-source')
       ]);
     };
     const loadedAssets = await loadNpcAssets();
-    sourceAssetScenes.push(...loadedAssets.map((asset) => asset.scene));
     if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
@@ -1413,17 +1422,16 @@ const loadCharacterModels = async () => {
     ] = loadedAssets;
     // The original Quaternius residents remain the fallback if the optional
     // Leon source-rig preview cannot be fetched on a constrained mobile device.
-    const leonAssets = await Promise.all([
-      characterLoader.loadAsync('/assets/characters/leon-villager.glb'),
-      characterLoader.loadAsync('/assets/characters/source/leon/idle.glb'),
-      characterLoader.loadAsync('/assets/characters/source/leon/walk.glb'),
-      characterLoader.loadAsync('/assets/characters/source/leon/run.glb')
+    const leonAssets = await loadTrackedAssets([
+      '/assets/characters/leon-villager.glb',
+      '/assets/characters/source/leon/idle.glb',
+      '/assets/characters/source/leon/walk.glb',
+      '/assets/characters/source/leon/run.glb'
     ]).catch((error: unknown) => {
       console.warn('Leon resident preview unavailable; keeping the Quaternius resident.', error);
       return null;
     });
     const [leonVillagerBase, leonIdleAsset, leonWalkAsset, leonRunAsset] = leonAssets ?? [];
-    if (leonAssets) sourceAssetScenes.push(...leonAssets.map((asset) => asset.scene));
     // If Safari left the page while assets were in flight, do not create new rigs or mixers.
     if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
