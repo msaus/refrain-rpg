@@ -13,6 +13,7 @@ import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/characte
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
+import { CharacterComponent } from './game/character-component';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, type EnemyIntent } from './game/battle-ai';
@@ -1663,6 +1664,12 @@ const forestBeastFallback = new THREE.Group();
 forestBeast.add(forestBeastFallback);
 const forestWolfContainer = new THREE.Group();
 forestBeast.add(forestWolfContainer);
+const forestLifecycle = new CharacterComponent(forestBeast, {
+  fallbackNodes: [forestBeastFallback],
+  disposeObject: disposeCharacter,
+  disposeFallbackOnReady: false
+});
+forestBeast.userData.characterComponent = forestLifecycle;
 let forestWolfMixer: THREE.AnimationMixer | null = null;
 let forestWolfLoadPromise: Promise<void> | null = null;
 let forestWolfModelLoaded = false;
@@ -1683,6 +1690,7 @@ function playForestWolfAnimation(name: 'idle' | 'alert' | 'attack' | 'death') {
   action.fadeIn(0.12).play();
 }
 async function loadForestWolfModel() {
+  forestLifecycle.beginLoading();
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   try {
@@ -1703,6 +1711,11 @@ async function loadForestWolfModel() {
     model.position.set(-center.x, -normalizedBounds.min.y, -center.z);
     forestWolfContainer.add(model);
     const mixer = new THREE.AnimationMixer(model);
+    if (!forestLifecycle.setReady(forestWolfContainer)) {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+      return;
+    }
     forestWolfMixer = mixer;
     forestWolfModelLoaded = true;
     syncForestEnemyVisual();
@@ -1731,6 +1744,7 @@ async function loadForestWolfModel() {
     });
     playForestWolfAnimation(forestBattle && battlePurpose === 'forest' ? 'alert' : 'idle');
   } catch (error) {
+    forestLifecycle.fail();
     console.warn('Forest wolf model could not be loaded; using the procedural fallback.', error);
   }
 }
