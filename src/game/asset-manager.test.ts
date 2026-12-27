@@ -147,4 +147,61 @@ describe('AssetManager', () => {
     expect(materialDispose).toHaveBeenCalledOnce();
     await expect(manager.loadTemplate('/assets/trees/oak.glb')).rejects.toThrow('AssetManager has been disposed');
   });
+  it('retains GLTF animation clips for each cloned instance', async () => {
+    const { scene } = createScene();
+    const clip = new THREE.AnimationClip('Idle', 1, []);
+    const manager = new AssetManager(
+      { loadAsync: vi.fn().mockResolvedValue({ scene, animations: [clip] }) },
+      { cloneScene: (source) => source.clone(true) }
+    );
+
+    const instance = await manager.createInstance('/assets/characters/leon.glb');
+
+    expect(manager.getAnimations(instance)).toEqual([clip]);
+    expect(await manager.loadAsset('/assets/characters/leon.glb')).toMatchObject({
+      scene,
+      animations: [clip]
+    });
+    manager.dispose();
+  });
+
+  it('releases only the cloned skeleton when an instance lease ends', async () => {
+    const scene = new THREE.Group();
+    const mesh = new THREE.SkinnedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial()
+    );
+    const bone = new THREE.Bone();
+    mesh.add(bone);
+    mesh.bind(new THREE.Skeleton([bone]));
+    scene.add(mesh);
+    const templateSkeleton = mesh.skeleton;
+    const templateDispose = vi.spyOn(templateSkeleton, 'dispose');
+    const manager = new AssetManager({ loadAsync: vi.fn().mockResolvedValue({ scene }) });
+
+    const first = await manager.createInstance('/assets/characters/leon.glb');
+    const second = await manager.createInstance('/assets/characters/leon.glb');
+    const firstMesh = first.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh;
+    const secondMesh = second.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh;
+    const firstSkeleton = firstMesh.skeleton;
+    const secondSkeleton = secondMesh.skeleton;
+    const firstDispose = vi.spyOn(firstSkeleton, 'dispose');
+    const secondDispose = vi.spyOn(secondSkeleton, 'dispose');
+
+    expect(firstSkeleton).not.toBe(templateSkeleton);
+    expect(secondSkeleton).not.toBe(templateSkeleton);
+    expect(firstSkeleton).not.toBe(secondSkeleton);
+
+    manager.releaseInstance(first);
+
+    expect(firstDispose).toHaveBeenCalledOnce();
+    expect(secondDispose).not.toHaveBeenCalled();
+    expect(templateDispose).not.toHaveBeenCalled();
+
+    manager.dispose();
+
+    expect(secondDispose).toHaveBeenCalledOnce();
+    expect(templateDispose).toHaveBeenCalledOnce();
+  });
+
 });
