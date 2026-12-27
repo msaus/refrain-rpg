@@ -211,7 +211,7 @@ export async function loadCharacterIntoGroup(
     model.scale.setScalar(1);
     normalizeCharacterModel(model, TARGET_HEIGHT[id]);
     if (id === 'leon' && !attachLeonSignatureEquipment(model)) {
-      throw new Error('leon.glb is missing the Mixamo right shoulder or right hand bone');
+      throw new Error(`leon.glb is missing the Mixamo right shoulder or right hand bone: ${JSON.stringify(model.userData.leonRigDiagnostics ?? {})}`);
     }
   } catch (error) {
     disposeCharacter(model);
