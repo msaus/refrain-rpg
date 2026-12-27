@@ -106,6 +106,15 @@ export class AssetComponent {
     if (this.lifecycleState === 'disposed') return;
     this.lifecycleState = 'disposed';
     this.fallbackNodes.forEach((fallback) => { fallback.visible = false; });
-    if (this.activeModel) this.activeModel.visible = false;
+
+    const activeModel = this.activeModel;
+    const releaseActiveModel = this.releaseActiveModel;
+    this.activeModel = null;
+    this.releaseActiveModel = null;
+    if (activeModel) {
+      activeModel.visible = false;
+      activeModel.removeFromParent();
+      releaseActiveModel?.(activeModel);
+    }
   }
 }
