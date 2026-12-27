@@ -30,6 +30,48 @@ export function configureCharacterAssetLoaders(renderer: THREE.WebGLRenderer): v
     .detectSupport(renderer);
   loader.setKTX2Loader(ktx2Loader);
 }
+
+/**
+ * Creates an independently disposable instance from a cached GLTF scene.
+ * SkeletonUtils.clone() intentionally shares geometry and materials; clone
+ * those resources (and their textures) so disposing one actor cannot invalidate
+ * the cached source or another actor created from the same GLTF.
+ */
+export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
+  const instance = cloneSkinnedModel(source);
+  const textures = new Map<THREE.Texture, THREE.Texture>();
+
+  const cloneTexture = (texture: THREE.Texture): THREE.Texture => {
+    const cached = textures.get(texture);
+    if (cached) return cached;
+    const cloned = texture.clone();
+    textures.set(texture, cloned);
+    return cloned;
+  };
+
+  instance.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry = mesh.geometry.clone();
+
+    const cloneMaterial = (sourceMaterial: THREE.Material): THREE.Material => {
+      const material = sourceMaterial.clone();
+      for (const [key, value] of Object.entries(material)) {
+        if (value instanceof THREE.Texture) {
+          (material as unknown as Record<string, unknown>)[key] = cloneTexture(value);
+        }
+      }
+      return material;
+    };
+
+    mesh.material = Array.isArray(mesh.material)
+      ? mesh.material.map(cloneMaterial)
+      : cloneMaterial(mesh.material);
+  });
+
+  return instance;
+}
+
 const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
 
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
@@ -180,7 +222,7 @@ export async function loadCharacterIntoGroup(
   target: THREE.Group
 ): Promise<CharacterAnimationController> {
   const gltf = await loadGLTF(id);
-  const model = cloneSkinnedModel(gltf.scene);
+  const model = cloneCharacterScene(gltf.scene);
   model.name = `${id}_glb`;
   let hasSkinnedMesh = false;
   model.traverse((object) => {
