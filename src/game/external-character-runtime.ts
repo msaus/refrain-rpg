@@ -236,8 +236,14 @@ export function getCharacterComponent(target: THREE.Group): CharacterComponent {
   if (existing) return existing;
   const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
   target.userData.characterComponent = component;
-  characterRoots.add(target);
-  characterSceneLifecycle?.register(component);
+  if (characterSceneLifecycle?.isDisposed) {
+    disposeCharacter(target);
+    return component;
+  }
+  if (characterSceneLifecycle) {
+    characterRoots.add(target);
+    characterSceneLifecycle.register(component);
+  }
   return component;
 }
 
