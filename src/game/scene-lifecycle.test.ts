@@ -129,7 +129,7 @@ describe('SceneLifecycle failure handling', () => {
     lifecycle.registerDisposer(() => { events.push('resource:first'); throw new Error('resource failure'); });
     lifecycle.registerDisposer(() => { events.push('resource:second'); });
 
-    expect(() => lifecycle.dispose()).toThrow('resource failure');
+    expect(() => lifecycle.dispose()).toThrow('first failure');
     expect(events).toEqual(['second', 'first', 'resource:second', 'resource:first']);
     expect(second.dispose).toHaveBeenCalledOnce();
     expect(first.dispose).toHaveBeenCalledOnce();
