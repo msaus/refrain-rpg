@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, selectLocomotionMotion } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion } from './external-character-runtime';
+import { SceneLifecycle } from './scene-lifecycle';
 
 describe('character animation clip mapping', () => {
   it.each([
@@ -152,5 +153,26 @@ describe('cached GLTF instance resource ownership', () => {
     expect(sourceGeometryDisposed).toBe(false);
     expect(sourceMaterialDisposed).toBe(false);
     expect(sourceTextureDisposed).toBe(false);
+  });
+});
+
+
+describe('character lifecycle after scene teardown', () => {
+  it('creates an already-disposed component so late assets cannot reconnect to a dead actor', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    lifecycle.dispose();
+
+    const actor = new THREE.Group();
+    const fallback = new THREE.Group();
+    actor.add(fallback);
+
+    const component = getCharacterComponent(actor);
+    const lateModel = new THREE.Group();
+
+    expect(component.state).toBe('disposed');
+    expect(component.setReady(lateModel)).toBe(false);
+    expect(lateModel.parent).toBeNull();
+    expect(fallback.visible).toBe(false);
   });
 });
