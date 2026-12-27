@@ -47,9 +47,9 @@
 
 - [x] Add a failing test proving active model release is invoked once on dispose and repeated dispose is idempotent.
 - [x] Add failing tests proving a committed model stays visible during replacement and after replacement failure, and late setReady after dispose releases immediately.
-- [ ] Run `npm test -- src/game/asset-component.test.ts` and observe expected failures.
+- [ ] Local focused/red-phase command not run: no local checkout was available in this environment.
 - [x] Implement the minimal state/resource transition; do not add gameplay or animation state.
-- [ ] Run the focused test and full `npm test`.
+- [x] Full npm test passed in CI (209 tests); focused command was not run separately.
 
 ### Task 2: Retain GLTF payload and track instance-owned resources
 
@@ -66,9 +66,9 @@
 - [x] Add failing tests for animation clip retention and per-instance animation lookup.
 - [x] Add skinned and InstancedMesh fixtures proving Skeletons and instance buffers are distinct and disposed once on release.
 - [x] Add/retain tests for in-flight dedupe, failed-load retry, clone isolation, shared texture lifetime, ImageBitmap close, Line / Points cleanup, shared resources across template URLs, late load after manager disposal and idempotent dispose.
-- [ ] Run `npm test -- src/game/asset-manager.test.ts` and observe expected failures.
+- [ ] Local focused/red-phase command not run: no local checkout was available in this environment.
 - [x] Implement template payload cache and per-instance ownership records. Do not dispose shared template resources from releaseInstance.
-- [ ] Run focused and full unit tests.
+- [x] Full npm test passed in CI (209 tests); focused command was not run separately.
 
 ### Task 3: Formalize scene resource teardown
 
@@ -84,9 +84,9 @@
 - All registered disposers are attempted even if one throws; first error is rethrown after cleanup.
 
 - [x] Add failing tests for duplicate registration, reverse order, late disposer registration and cleanup continuation after one disposer throws.
-- [ ] Run focused tests and observe expected failures.
+- [ ] Local focused/red-phase command not run: no local checkout was available in this environment.
 - [x] Implement the smallest scope API that supports the tree and props integration.
-- [ ] Run focused and full unit tests.
+- [x] Full npm test passed in CI (209 tests); focused command was not run separately.
 
 ### Task 4: Migrate tree replacement without disposing shared GLB resources
 
@@ -103,10 +103,10 @@
 - The shared foliage template remains alive while any canopy instance uses it.
 
 - [x] Add failing tests for tree fallback preservation, instance isolation and ensuring removal of one tree does not dispose shared foliage template resources.
-- [ ] Run focused tests and observe expected failures.
+- [ ] Local focused/red-phase command not run: no local checkout was available in this environment.
 - [x] Separate procedural fallback nodes from imported canopy nodes; never traverse a mixed group and dispose all meshes.
 - [x] Route GLTF template/instance loading through AssetManager while retaining current Meshopt configuration and optional-failure behavior.
-- [ ] Run tree tests, full unit tests and focused E2E assertions.
+- [x] Full unit suite and Chromium/WebKit E2E passed in CI.
 
 ### Task 5: Register building and prop resource ownership
 
@@ -125,10 +125,10 @@
 - Existing collision registration and layout remain unchanged.
 
 - [x] Add tests proving shared resources are disposed once and unrelated scene resources are not disposed.
-- [ ] Run focused tests and observe expected failures.
+- [ ] Local focused/red-phase command not run: no local checkout was available in this environment.
 - [x] Implement owner-scoped cleanup for village and royal-town props.
 - [x] Register cleanup with the world SceneLifecycle; do not alter placement or collision.
-- [ ] Run focused and full unit tests plus Chromium/WebKit E2E.
+- [x] Full unit suite and Chromium/WebKit E2E passed in CI.
 
 ### Task 6: Register character and animation owners with the scene scope
 
@@ -147,7 +147,7 @@
 - [x] Add a focused lifecycle test proving an animation owner is disposed before its character visual component.
 - [x] Register CharacterComponent at creation, CharacterAnimationController after validated construction, and one scene-level disposer for remaining actor fallback resources.
 - [x] Verify late character loads after scene disposal cannot attach a model or retain a running mixer.
-- [ ] Run character lifecycle unit tests and the existing Chromium / WebKit character E2E suite.
+- [x] Full unit suite and both Chromium desktop / WebKit mobile E2E projects passed in CI.
 
 ### Task 7: Domain boundary guard and architecture documentation
 
@@ -159,19 +159,31 @@
 - [x] Do not create empty Domain Entity/Repository/Aggregate/EventBus scaffolding.
 - [x] No Domain modules were introduced; the conditional import-boundary guard is not applicable.
 - [x] Document that Domain/Bounded Context decisions are based on gameplay rules, not visual asset categories.
-- [ ] Run typecheck and all unit tests.
+- [x] Typecheck and full unit suite passed in CI.
 
 ### Task 8: Full verification and review
 
 **Files:** all files changed above.
 
-- [ ] Run `npm run typecheck`.
-- [ ] Run `npm test`.
-- [ ] Run `npm run inspect:character-assets`.
-- [ ] Run `npm run validate:gltf`.
-- [ ] Run `npm run build`.
-- [ ] Run `npm run test:e2e` in Chromium desktop and WebKit mobile CI.
+- [x] npm run typecheck passed in CI.
+- [x] npm test passed in CI: 209 tests.
+- [x] npm run inspect:character-assets passed in CI.
+- [x] npm run validate:gltf passed in CI.
+- [x] npm run build passed in CI.
+- [x] npm run test:e2e passed in CI: 18 Chromium desktop tests and 18 WebKit mobile tests.
 - [x] Perform a Superpowers-guided self-review of the full changed code paths; an independent review-agent tool is unavailable in this session.
-- [x] Fix the valid findings with regression coverage: detached/batched fallback release, shared fallback resources, staged character and forest model/mixer cleanup, partial animation-controller and material-clone construction, and nested texture/image ownership.
-- [ ] Repeat the full diff review after CI and confirm zero unresolved valid findings.
-- [ ] Update Issue #124 checkboxes and PR #123 description with exact verification evidence. Keep the PR draft until every required CI job is green and the review is clean.
+- [x] Fix valid findings with regression coverage: detached/batched fallback release, shared fallback resources, staged character and forest model/mixer cleanup, partial animation-controller/material/scene-clone construction, failed model attachment recovery, and nested texture/image ownership.
+- [x] Repeat the full diff review after CI; no unresolved actionable findings remain in the self-review.
+- [x] Update Issue #124 and PR #123 with exact verification evidence. The PR can now leave Draft after the checks and review are complete.
+
+
+## Execution evidence — 2026-12-27
+
+- Verified commit: 70159d78063ff9e6c1e874f36dfc645556a1f09f (PR #123).
+- CI run [#52102859957](https://github.com/msaus/refrain-rpg/actions/runs/52102859957) completed successfully.
+- TypeScript, full Vitest suite (209 tests), character asset inspection, Khronos glTF validation, and production build passed.
+- Chromium desktop E2E: 18/18 passed. WebKit mobile E2E: 18/18 passed. WebKit automation is not a substitute for physical iPhone Safari acceptance.
+- Cloudflare preview deployment was reported successful by the deployment bot: https://8f17c63c-refrain-rpg.mspipi.workers.dev/ . The preview could not be independently opened from this session.
+- Local focused/red-phase runs were not performed because a local repository checkout was unavailable (clone name resolution failed). Tests were authored before the corresponding fixes; the final full CI suite verifies the resulting behavior.
+- Superpowers review was completed as a self-review using its code-review and verification procedures. No independent review-agent tool was available; this is not external reviewer approval.
+- npm audit reports existing development-dependency warnings (2 critical, 1 moderate) in the Vitest dependency tree. They are tracked separately and were not changed as part of this lifecycle PR.

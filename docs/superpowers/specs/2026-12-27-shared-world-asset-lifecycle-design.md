@@ -129,3 +129,9 @@ Scene終了時の順序:
 - 既存の外観、位置、Transform、衝突、キャラクターアニメーションを維持する。
 - TypeScript、全Vitest、GLB検証、Production build、Chromium E2E、WebKit mobile E2Eが成功する。
 - CI成功後に差分レビューを実施し、重大な所有権・非同期競合の指摘が残らない。
+
+
+## 例外時の追加所有権保証
+
+- キャラクターSceneの複製はtransactionalに扱う。後続MeshのGeometry / Material / Texture cloneが失敗した場合、複製開始時に追跡したinstance-owned Geometry / Material / Texture / Skeleton / InstancedMesh bufferだけを解放し、source templateの資源は解放しない。
+- Visual rootへの候補instance追加が失敗した場合、候補instanceのdetach/releaseを一度だけ試行し、ComponentをFailedへ遷移させる。既存active modelがある場合は維持し、初回ロードの場合はfallbackを再表示する。
