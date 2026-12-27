@@ -166,10 +166,14 @@ app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
+// Register the renderer first so it is disposed last, after every scene resource owner.
 worldLifecycle.registerDisposer(() => {
   renderer.setAnimationLoop(null);
   renderer.dispose();
 });
+// Specific owners detach and release their resources first. This final scene pass
+// catches remaining static world meshes without revisiting detached owned roots.
+worldLifecycle.registerDisposer(() => disposeObject3DResources(scene));
 configureCharacterSceneLifecycle(worldLifecycle);
 window.addEventListener('pagehide', (event) => {
   if (!event.persisted) worldLifecycle.dispose();
@@ -402,7 +406,9 @@ type TreeVisual = {
 const treeVisuals: TreeVisual[] = [];
 const proceduralTreeFallbacks = new Set<THREE.Object3D>();
 worldLifecycle.registerDisposer(() => {
-  disposeObject3DResources([...proceduralTreeFallbacks]);
+  const roots = [...proceduralTreeFallbacks];
+  disposeObject3DResources(roots);
+  roots.forEach((root) => root.removeFromParent());
   proceduralTreeFallbacks.clear();
 });
 function addTree(x: number, z: number, scale = 1) {
@@ -1770,6 +1776,7 @@ let forestWolfModelLoaded = false;
 const forestWolfActions: Partial<Record<'idle' | 'alert' | 'attack' | 'death', THREE.AnimationAction>> = {};
 worldLifecycle.registerDisposer(() => {
   disposeObject3DResources(forestBeastFallback);
+  forestBeastFallback.removeFromParent();
 });
 function syncForestEnemyVisual() {
   const useWolf = battlePurpose === 'forest' && forestWolfModelLoaded;
