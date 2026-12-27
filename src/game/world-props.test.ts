@@ -75,6 +75,24 @@ describe('royal town prop resource ownership', () => {
     expect(existingMaterialDispose).not.toHaveBeenCalled();
   });
 
+  it('leaves unrelated children added after the prop builder untouched', () => {
+    const town = new THREE.Group();
+    const disposer = addRoyalTownStreetProps(town, vi.fn());
+    const unrelated = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    unrelated.add(new THREE.Mesh(geometry, material));
+    town.add(unrelated);
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    disposer();
+
+    expect(unrelated.parent).toBe(town);
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
+  });
+
   it('preserves pre-existing town children while releasing only generated props', () => {
     const town = new THREE.Group();
     const existing = new THREE.Group();
