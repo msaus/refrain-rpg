@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { inspect } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -13,7 +13,7 @@ const REQUIRED_ANIMATIONS = ['Idle', 'Walk', 'Run', 'Attack', 'Damage', 'Victory
 export async function inspectPartyCharacterAssets() {
   await MeshoptDecoder.ready;
   const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
+    .registerExtensions([...ALL_EXTENSIONS, EXTMeshoptCompression])
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const reports = [];
 
