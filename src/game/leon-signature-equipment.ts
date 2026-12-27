@@ -79,6 +79,7 @@ export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
 
   const pauldron = new THREE.Group();
   pauldron.name = 'Leon_RightShoulderPauldron';
+  pauldron.userData.excludeFromCharacterBounds = true;
   // The shell is curved and layered, not a box blockout.
   const shell = new THREE.Mesh(
     new THREE.SphereGeometry(0.235, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
@@ -117,6 +118,7 @@ export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
 
   const sword = new THREE.Group();
   sword.name = 'Leon_CyanEnergySword';
+  sword.userData.excludeFromCharacterBounds = true;
   const bladeShape = new THREE.Shape();
   bladeShape.moveTo(-0.045, 0.04);
   bladeShape.lineTo(-0.052, 0.52);
