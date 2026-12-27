@@ -24,7 +24,7 @@ import { resolvePartyBattleTurn } from './game/battle-system';
 import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
-import { createFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
+import { createFoliageCanopy, createProceduralTreeMaterials, normalizeTreeModel } from './game/tree-asset-runtime';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -435,11 +435,7 @@ function addTree(x: number, z: number, scale = 1) {
   group.add(proceduralRoot);
   proceduralRoot.add(foliageRoot);
 
-  const bark = new THREE.MeshStandardMaterial({ color: '#59402e', roughness: 0.96 });
-  const barkLight = new THREE.MeshStandardMaterial({ color: '#79563a', roughness: 0.92 });
-  const leafMaterials = ['#315b43', '#3e704e', '#4c8057', '#5b8b5c'].map(
-    color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
-  );
+  const { bark, barkLight, foliage: leafMaterial } = createProceduralTreeMaterials();
   const trunk = addMesh(new THREE.CylinderGeometry(0.22, 0.38, 3.25, 12, 4), bark, 0, 1.62, 0, proceduralRoot);
   trunk.rotation.z = 0.035;
   // Instanced roots, branches and foliage keep the forest affordable on iPhone.
@@ -448,7 +444,7 @@ function addTree(x: number, z: number, scale = 1) {
   const branchGeometry = new THREE.CylinderGeometry(0.035, 0.13, 1, 8);
   const branches = new THREE.InstancedMesh(branchGeometry, barkLight, 8);
   const leafGeometry = new THREE.SphereGeometry(0.78, 14, 12);
-  const leaves = new THREE.InstancedMesh(leafGeometry, leafMaterials[0], 13);
+  const leaves = new THREE.InstancedMesh(leafGeometry, leafMaterial, 13);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 5; i += 1) {
     const angle = i * Math.PI * 2 / 5;

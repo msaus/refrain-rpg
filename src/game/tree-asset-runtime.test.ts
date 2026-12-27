@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createFoliageCanopy, normalizeTreeModel } from './tree-asset-runtime';
+import { createFoliageCanopy, createProceduralTreeMaterials, normalizeTreeModel } from './tree-asset-runtime';
 
 describe('environment tree asset runtime', () => {
+  it('allocates only the bark, branch and single instance-colored foliage materials', () => {
+    const materials = createProceduralTreeMaterials();
+
+    expect(new Set(Object.values(materials)).size).toBe(3);
+    expect(materials.foliage.color.getHex()).toBe(new THREE.Color('#315b43').getHex());
+
+    Object.values(materials).forEach((material) => material.dispose());
+  });
+
+
   it('normalizes a loaded tree to the requested height and ground pivot', () => {
     const root = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.BoxGeometry(1, 4, 1), new THREE.MeshBasicMaterial());
