@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterScene, disposeCharacter, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacter, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -1370,16 +1370,14 @@ const attachRiggedAccessories = (
   accessories.traverse((object) => {
     if (object instanceof THREE.SkinnedMesh && selected.has(object.name)) selectedMeshes.push(object);
   });
+  const accessoryTextures = new Map<THREE.Texture, THREE.Texture>();
   for (const object of selectedMeshes) {
-    object.geometry = object.geometry.clone();
+    cloneCharacterMeshResources(object, accessoryTextures);
     object.bind(skeleton!, bindMatrix);
-    object.material = Array.isArray(object.material)
-      ? object.material.map((entry) => {
-          const copy = entry.clone();
-          if (copy instanceof THREE.MeshStandardMaterial) copy.color.multiply(new THREE.Color(tint));
-          return copy;
-        })
-      : object.material.clone();
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach((entry) => {
+      if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(new THREE.Color(tint));
+    });
     object.castShadow = true;
     object.receiveShadow = true;
     character.add(object);
