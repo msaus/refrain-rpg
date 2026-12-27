@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, disposeCharacter, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, disposeCharacter, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -1308,7 +1308,7 @@ const buildDressedCharacter = (
   bodyScale: readonly [number, number, number],
   name: string
 ) => {
-  const character = cloneSkinnedModel(outfitSource);
+  const character = cloneCharacterScene(outfitSource);
   character.name = name;
   let bodySkeleton: THREE.Skeleton | undefined;
   let bodyBindMatrix = new THREE.Matrix4();
@@ -1326,7 +1326,7 @@ const buildDressedCharacter = (
   if (!bodySkeleton) throw new Error(`No skinned body found for ${name}`);
   // The head and outfit packs share the same 65-bone Quaternius humanoid rig.
   // Rebind the head, eyes and brows to the outfit skeleton to make one animated character.
-  const head = cloneSkinnedModel(headSource);
+  const head = cloneCharacterScene(headSource);
   // Collect before reparenting: Object3D.traverse iterates the live children array,
   // so moving children during traversal can invalidate its index in WebKit.
   const headMeshes: THREE.SkinnedMesh[] = [];
@@ -1343,9 +1343,6 @@ const buildDressedCharacter = (
   character.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.frustumCulled = true;
-      object.material = Array.isArray(object.material)
-        ? object.material.map((entry) => entry.clone())
-        : object.material.clone();
     }
   });
   return character;
@@ -1374,6 +1371,7 @@ const attachRiggedAccessories = (
     if (object instanceof THREE.SkinnedMesh && selected.has(object.name)) selectedMeshes.push(object);
   });
   for (const object of selectedMeshes) {
+    object.geometry = object.geometry.clone();
     object.bind(skeleton!, bindMatrix);
     object.material = Array.isArray(object.material)
       ? object.material.map((entry) => {
@@ -1468,7 +1466,7 @@ const loadCharacterModels = async () => {
       // the preserved base GLB plus its matching animation exports; the other
       // seven residents retain their distinct Quaternius outfits and props.
       if (index === 0 && leonVillagerBase && leonIdleAsset && leonWalkAsset && leonRunAsset) {
-        const resident = cloneSkinnedModel(leonVillagerBase.scene);
+        const resident = cloneCharacterScene(leonVillagerBase.scene);
         resident.name = 'LeonVillagerBase';
         resident.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
@@ -1492,7 +1490,7 @@ const loadCharacterModels = async () => {
         const walkAction = mixer.clipAction(walkClip);
         const runAction = mixer.clipAction(runClip);
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
-        residentAnimators.push({
+        const residentAnimator: ResidentAnimator = {
           id: 'leon-villager',
           mixer,
           idle: idleAction,
@@ -1500,7 +1498,12 @@ const loadCharacterModels = async () => {
           run: runAction,
           active: idleAction,
           lastPosition: person.group.position.clone()
-        });
+        };
+        residentAnimators.push(residentAnimator);
+        worldLifecycle.register(new AnimationMixerOwner(mixer, resident, () => {
+          const index = residentAnimators.indexOf(residentAnimator);
+          if (index >= 0) residentAnimators.splice(index, 1);
+        }));
 
         // Keep the merchant's silhouette cue while validating the Leon rig.
         const satchel = addMesh(
@@ -1559,14 +1562,19 @@ const loadCharacterModels = async () => {
         const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
         const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
-        residentAnimators.push({
+        const residentAnimator: ResidentAnimator = {
           mixer: residentMixer,
           idle: idleAction,
           walk: walkAction,
           run: runAction,
           active: idleAction,
           lastPosition: person.group.position.clone()
-        });
+        };
+        residentAnimators.push(residentAnimator);
+        worldLifecycle.register(new AnimationMixerOwner(residentMixer, resident, () => {
+          const index = residentAnimators.indexOf(residentAnimator);
+          if (index >= 0) residentAnimators.splice(index, 1);
+        }));
       }
 
       // Profession silhouettes: readable props layered over real cloth and armour meshes.
