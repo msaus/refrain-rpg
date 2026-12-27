@@ -525,6 +525,27 @@ describe('character source template lifetime', () => {
     expect(firstImage.close).toHaveBeenCalledOnce();
     expect(secondImage.close).toHaveBeenCalledOnce();
   });
+
+  it('collects closeable image sources from Points primitives before template teardown', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const image = { close: vi.fn() };
+    const texture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const material = new THREE.PointsMaterial({ map: texture });
+    const root = new THREE.Group();
+    root.add(new THREE.Points(new THREE.BufferGeometry(), material));
+    const textureDispose = vi.spyOn(texture, 'dispose');
+
+    disposeCharacterSourceAsset(root);
+
+    expect(textureDispose).toHaveBeenCalledOnce();
+    expect(image.close).not.toHaveBeenCalled();
+
+    lifecycle.dispose();
+
+    expect(image.close).toHaveBeenCalledOnce();
+  });
+
   it('defers closing shared image sources until the character scene is disposed', () => {
     const lifecycle = new SceneLifecycle();
     configureCharacterSceneLifecycle(lifecycle);
