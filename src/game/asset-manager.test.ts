@@ -378,6 +378,27 @@ describe('tree asset lifecycle integration', () => {
     expect(materialDispose).toHaveBeenCalledOnce();
   });
 
+  it('preserves procedural tree fallback resources when authored loading fails', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const geometry = new THREE.ConeGeometry(0.5, 2, 8);
+    const material = new THREE.MeshStandardMaterial();
+    fallback.add(new THREE.Mesh(geometry, material));
+    root.add(fallback);
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const component = new EnvironmentComponent(root, { fallbackNodes: [fallback] });
+
+    component.beginLoading();
+    component.fail();
+
+    expect(component.state).toBe('failed');
+    expect(fallback.visible).toBe(true);
+    expect(fallback.parent).toBe(root);
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
+  });
+
   it('normalizes authored trees to the requested height and ground pivot', () => {
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(
