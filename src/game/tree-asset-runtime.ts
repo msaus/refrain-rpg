@@ -16,6 +16,14 @@ export function createProceduralTreeMaterials(): ProceduralTreeMaterials {
   };
 }
 
+/** Returns whether a generated canopy contains at least one drawable instance mesh. */
+export function hasRenderableFoliageCanopy(canopy: THREE.Group): boolean {
+  return canopy.children.some((child) => {
+    const instances = child as THREE.InstancedMesh;
+    return instances.isInstancedMesh && instances.count > 0;
+  });
+}
+
 export interface FoliageCanopyOptions {
   readonly count?: number;
   readonly radius?: number;

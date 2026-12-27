@@ -24,7 +24,7 @@ import { resolvePartyBattleTurn } from './game/battle-system';
 import { getMonster } from './game/monster-data';
 import { addVillageProps } from './game/village-props';
 import { addRoyalTownStreetProps } from './game/royal-town-props';
-import { createFoliageCanopy, createProceduralTreeMaterials, normalizeTreeModel } from './game/tree-asset-runtime';
+import { createFoliageCanopy, createProceduralTreeMaterials, hasRenderableFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -524,6 +524,10 @@ async function loadTreeEnvironmentAssets() {
         scale: 0.82,
         seed: index * 0.71
       });
+      if (!hasRenderableFoliageCanopy(canopy)) {
+        console.warn('Foliage template contains no renderable meshes; keeping procedural leaves.');
+        return;
+      }
       tree.foliageComponent.beginLoading();
       if (!tree.foliageComponent.setReady(canopy, (model) => {
         try {
@@ -1704,7 +1708,9 @@ function registerResidentAnimator(
     if (index >= 0) residentAnimators.splice(index, 1);
   }));
 }
-void loadCharacterModels();
+void loadCharacterModels().catch((error: unknown) => {
+  console.error('NPC source asset cleanup failed.', error);
+});
 
 // A small flock of birds circles above the rooftops to make the village feel alive.
 const birds: THREE.Group[] = [];

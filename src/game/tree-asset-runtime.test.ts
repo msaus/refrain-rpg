@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createFoliageCanopy, createProceduralTreeMaterials, normalizeTreeModel } from './tree-asset-runtime';
+import { createFoliageCanopy, createProceduralTreeMaterials, hasRenderableFoliageCanopy, normalizeTreeModel } from './tree-asset-runtime';
 
 describe('environment tree asset runtime', () => {
   it('allocates only the bark, branch and single instance-colored foliage materials', () => {
@@ -44,6 +44,14 @@ describe('environment tree asset runtime', () => {
   });
 
   it('returns an empty canopy when the template has no meshes', () => {
-    expect(createFoliageCanopy(new THREE.Group()).children).toHaveLength(0);
+    const canopy = createFoliageCanopy(new THREE.Group());
+    expect(canopy.children).toHaveLength(0);
+    expect(hasRenderableFoliageCanopy(canopy)).toBe(false);
+  });
+
+  it('recognizes a canopy with drawable instanced foliage', () => {
+    const template = new THREE.Group();
+    template.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+    expect(hasRenderableFoliageCanopy(createFoliageCanopy(template, { count: 2 }))).toBe(true);
   });
 });
