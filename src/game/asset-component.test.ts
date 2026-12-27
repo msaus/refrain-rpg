@@ -69,6 +69,21 @@ describe('AssetComponent', () => {
     expect(component.state).toBe('disposed');
   });
 
+  it('can commit an existing fallback node without disposing or hiding it', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const dispose = vi.fn();
+    const component = new AssetComponent(root, { disposeObject: dispose });
+
+    expect(component.setReady(fallback)).toBe(true);
+
+    expect(fallback.parent).toBe(root);
+    expect(fallback.visible).toBe(true);
+    expect(component.state).toBe('ready');
+    expect(dispose).not.toHaveBeenCalled();
+  });
+
   it('retains a hidden fallback when configured to reuse it', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();
