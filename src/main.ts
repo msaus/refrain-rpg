@@ -389,7 +389,6 @@ flatRoad.receiveShadow = true;
 const collisionCircles: Array<{ x: number; z: number; radius: number }> = [];
 const houses: THREE.Group[] = [];
 type TreeVisual = {
-  readonly group: THREE.Group;
   readonly proceduralRoot: THREE.Group;
   readonly foliageComponent: EnvironmentComponent;
   readonly treeComponent: EnvironmentComponent;
@@ -470,7 +469,7 @@ function addTree(x: number, z: number, scale = 1) {
     fallbackNodes: [proceduralRoot]
   }));
   proceduralTreeFallbacks.add(proceduralRoot);
-  treeVisuals.push({ group, proceduralRoot, foliageComponent, treeComponent, fallbackLeaves: leaves });
+  treeVisuals.push({ proceduralRoot, foliageComponent, treeComponent, fallbackLeaves: leaves });
 }
 for (let i = 0; i < 42; i += 1) {
   const angle = i * 2.399;
