@@ -220,4 +220,21 @@ describe('AssetManager', () => {
     expect(materialDispose).toHaveBeenCalledOnce();
   });
 
+  it('disposes resources shared by different template URLs only once', async () => {
+    const { scene, geometry, material } = createScene();
+    const loader = { loadAsync: vi.fn().mockResolvedValue({ scene }) };
+    const manager = new AssetManager(loader);
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    await Promise.all([
+      manager.loadTemplate('/assets/world/tree-a.glb'),
+      manager.loadTemplate('/assets/world/tree-b.glb')
+    ]);
+    manager.dispose();
+
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
 });
