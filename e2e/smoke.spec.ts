@@ -337,6 +337,9 @@ test('closing the character gallery never reveals Seria fallback while her GLB i
   });
 
   await startGame(page);
+  const initialSeriaVisibility = await page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((character) => character.id === 'seria')?.visible ?? false
+  );
   await page.locator('#character-gallery-toggle').click();
   const gallery = page.locator('#character-gallery');
   await expect(gallery).toBeVisible();
@@ -355,7 +358,9 @@ test('closing the character gallery never reveals Seria fallback while her GLB i
 
     await page.locator('#character-gallery-close').click();
     await expect(gallery).toBeHidden({ timeout: 30000 });
-    expect((await seria())?.visible).toBe(true);
+    // Closing the gallery must restore the actor's pre-gallery visibility,
+    // not force a character that was hidden in gameplay to become visible.
+    expect((await seria())?.visible).toBe(initialSeriaVisibility);
     expect((await seria())?.fallbackVisible).toBe(false);
 
     releaseSeriaAsset();
@@ -528,7 +533,7 @@ test('party character gallery loads all seven bundled models and captures review
       timeout: 30_000
     });
     await page.locator('#character-gallery-view-back').click();
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsActive)).toBe(false);
+    await waitForGalleryCameraToSettle(page);
     await page.locator('canvas').screenshot({
       path: testInfo.outputPath(`character-audit-${id}-back.png`),
       timeout: 30_000
@@ -608,7 +613,7 @@ test('character gallery view presets and humanoid animation previews remain acti
     await expect(button).toBeVisible();
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsActive)).toBe(false);
+    await waitForGalleryCameraToSettle(page);
   }
   const walk = page.locator('[data-gallery-motion="walk"]');
   await expect(walk).toBeEnabled();
