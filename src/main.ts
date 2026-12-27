@@ -1402,15 +1402,15 @@ const loadCharacterModels = async () => {
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
       return loadTrackedAssets([
-        characterLoader.loadAsync(npcAsset('villager-male')),
-        characterLoader.loadAsync(npcAsset('villager-female')),
-        characterLoader.loadAsync(npcAsset('man-ranger')),
-        characterLoader.loadAsync(npcAsset('man-peasant')),
-        characterLoader.loadAsync(npcAsset('woman-ranger')),
-        characterLoader.loadAsync(npcAsset('woman-peasant')),
-        characterLoader.loadAsync(npcAsset('hair-male')),
-        characterLoader.loadAsync(npcAsset('hair-female')),
-        characterLoader.loadAsync(npcAsset('headgear-male')),
+        npcAsset('villager-male'),
+        npcAsset('villager-female'),
+        npcAsset('man-ranger'),
+        npcAsset('man-peasant'),
+        npcAsset('woman-ranger'),
+        npcAsset('woman-peasant'),
+        npcAsset('hair-male'),
+        npcAsset('hair-female'),
+        npcAsset('headgear-male'),
         npcAsset('animation-source')
       ]);
     };
