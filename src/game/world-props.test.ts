@@ -4,6 +4,26 @@ import { addVillageProps } from './village-props';
 import { addRoyalTownStreetProps } from './royal-town-props';
 
 describe('village prop resource ownership', () => {
+  it('disposes every unique generated geometry and material once', () => {
+    const scene = new THREE.Scene();
+    const disposer = addVillageProps(scene, vi.fn());
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      geometries.add(mesh.geometry);
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+    });
+    const geometrySpies = [...geometries].map((geometry) => vi.spyOn(geometry, 'dispose'));
+    const materialSpies = [...materials].map((material) => vi.spyOn(material, 'dispose'));
+
+    disposer();
+
+    geometrySpies.forEach((spy) => expect(spy).toHaveBeenCalledOnce());
+    materialSpies.forEach((spy) => expect(spy).toHaveBeenCalledOnce());
+  });
+
   it('removes generated prop roots and releases their shared resources idempotently', () => {
     const scene = new THREE.Scene();
     const disposer = addVillageProps(scene, vi.fn());
@@ -25,6 +45,36 @@ describe('village prop resource ownership', () => {
 });
 
 describe('royal town prop resource ownership', () => {
+  it('disposes every generated shared resource once without touching existing town assets', () => {
+    const town = new THREE.Group();
+    const existing = new THREE.Group();
+    const existingGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const existingMaterial = new THREE.MeshStandardMaterial();
+    existing.add(new THREE.Mesh(existingGeometry, existingMaterial));
+    town.add(existing);
+    const existingGeometryDispose = vi.spyOn(existingGeometry, 'dispose');
+    const existingMaterialDispose = vi.spyOn(existingMaterial, 'dispose');
+    const disposer = addRoyalTownStreetProps(town, vi.fn());
+    const generated = town.children.filter((child) => child !== existing);
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    generated.forEach((root) => root.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      geometries.add(mesh.geometry);
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+    }));
+    const geometrySpies = [...geometries].map((geometry) => vi.spyOn(geometry, 'dispose'));
+    const materialSpies = [...materials].map((material) => vi.spyOn(material, 'dispose'));
+
+    disposer();
+
+    geometrySpies.forEach((spy) => expect(spy).toHaveBeenCalledOnce());
+    materialSpies.forEach((spy) => expect(spy).toHaveBeenCalledOnce());
+    expect(existingGeometryDispose).not.toHaveBeenCalled();
+    expect(existingMaterialDispose).not.toHaveBeenCalled();
+  });
+
   it('preserves pre-existing town children while releasing only generated props', () => {
     const town = new THREE.Group();
     const existing = new THREE.Group();
