@@ -196,6 +196,35 @@ describe('AssetComponent', () => {
     expect(component.state).toBe('failed');
   });
 
+  it('preserves the active instance release callback when the same model is recommitted', () => {
+    const root = new THREE.Group();
+    const model = new THREE.Group();
+    const release = vi.fn();
+    const component = new AssetComponent(root);
+
+    component.setReady(model, release);
+    component.beginLoading();
+    component.setReady(model);
+    component.dispose();
+
+    expect(release).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledWith(model);
+  });
+
+  it('releases the same late model only once when completion is delivered repeatedly', () => {
+    const root = new THREE.Group();
+    const model = new THREE.Group();
+    const release = vi.fn();
+    const component = new AssetComponent(root);
+
+    component.dispose();
+    expect(component.setReady(model, release)).toBe(false);
+    expect(component.setReady(model, release)).toBe(false);
+
+    expect(release).toHaveBeenCalledOnce();
+    expect(model.parent).toBeNull();
+  });
+
 
 
 });
