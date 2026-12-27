@@ -2,7 +2,15 @@ import * as THREE from 'three';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 
 export interface AssetLoader {
-  loadAsync(url: string): Promise<{ scene: THREE.Object3D }>;
+  loadAsync(url: string): Promise<{
+    scene: THREE.Object3D;
+    animations?: readonly THREE.AnimationClip[];
+  }>;
+}
+
+export interface AssetTemplate {
+  readonly scene: THREE.Object3D;
+  readonly animations: readonly THREE.AnimationClip[];
 }
 
 export interface AssetManagerOptions {
@@ -11,8 +19,14 @@ export interface AssetManagerOptions {
 }
 
 export interface AssetInstanceOptions {
-  /** Clone materials only when an instance needs independent material edits. Textures remain shared. */
+  /** Clone materials only when an instance needs independent material edits. Textures remain template-owned. */
   cloneMaterials?: boolean;
+}
+
+interface AssetInstanceRecord {
+  readonly materials: Set<THREE.Material>;
+  readonly skeletons: Set<THREE.Skeleton>;
+  readonly animations: readonly THREE.AnimationClip[];
 }
 
 function collectTextures(
@@ -68,15 +82,15 @@ export function disposeObject3DResources(root: THREE.Object3D): void {
 }
 
 /**
- * Caches GLTF templates by URL and creates independently owned scene instances.
- * Template Geometry / Material / Texture resources remain shared until the
- * manager is disposed; releasing an instance only releases instance-owned
- * material clones and detaches that instance.
+ * Caches complete GLTF payloads by URL and creates independently owned scene instances.
+ * Template Geometry / Material / Texture resources remain shared until manager disposal.
+ * Each SkeletonUtils clone receives its own Skeleton objects, which are released with
+ * that instance lease; shared geometry, materials and textures are never released there.
  */
 export class AssetManager {
-  private readonly templateLoads = new Map<string, Promise<THREE.Object3D>>();
-  private readonly templates = new Set<THREE.Object3D>();
-  private readonly instances = new Map<THREE.Object3D, Set<THREE.Material>>();
+  private readonly templateLoads = new Map<string, Promise<AssetTemplate>>();
+  private readonly templates = new Set<AssetTemplate>();
+  private readonly instances = new Map<THREE.Object3D, AssetInstanceRecord>();
   private readonly cloneScene: (template: THREE.Object3D) => THREE.Object3D;
   private disposed = false;
 
@@ -87,29 +101,37 @@ export class AssetManager {
     this.cloneScene = options.cloneScene ?? ((template) => cloneSkinnedModel(template));
   }
 
-  loadTemplate(url: string): Promise<THREE.Object3D> {
+  loadAsset(url: string): Promise<AssetTemplate> {
     if (this.disposed) {
       return Promise.reject(new Error('AssetManager has been disposed'));
     }
     const cached = this.templateLoads.get(url);
     if (cached) return cached;
 
-    let loadPromise: Promise<{ scene: THREE.Object3D }>;
+    let loadPromise: Promise<{
+      scene: THREE.Object3D;
+      animations?: readonly THREE.AnimationClip[];
+    }>;
     try {
+      // Start synchronously so same-tick requests share the promise below.
       loadPromise = this.loader.loadAsync(url);
     } catch (error) {
       return Promise.reject(error);
     }
 
-    let request: Promise<THREE.Object3D>;
+    let request: Promise<AssetTemplate>;
     request = Promise.resolve(loadPromise)
-      .then(({ scene }) => {
+      .then(({ scene, animations }) => {
         if (this.disposed) {
           disposeObject3DResources(scene);
           throw new Error('AssetManager has been disposed');
         }
-        this.templates.add(scene);
-        return scene;
+        const template: AssetTemplate = {
+          scene,
+          animations: animations ? [...animations] : []
+        };
+        this.templates.add(template);
+        return template;
       })
       .catch((error: unknown) => {
         if (this.templateLoads.get(url) === request) this.templateLoads.delete(url);
@@ -119,27 +141,43 @@ export class AssetManager {
     return request;
   }
 
+  /** Compatibility helper for consumers that only need the shared scene template. */
+  async loadTemplate(url: string): Promise<THREE.Object3D> {
+    return (await this.loadAsset(url)).scene;
+  }
+
   async createInstance(
     url: string,
     options: AssetInstanceOptions = {}
   ): Promise<THREE.Object3D> {
-    const template = await this.loadTemplate(url);
+    const template = await this.loadAsset(url);
     if (this.disposed) throw new Error('AssetManager has been disposed');
 
-    const instance = this.cloneScene(template);
-    const ownedMaterials = options.cloneMaterials
+    const instance = this.cloneScene(template.scene);
+    const materials = options.cloneMaterials
       ? this.cloneInstanceMaterials(instance)
       : new Set<THREE.Material>();
-    this.instances.set(instance, ownedMaterials);
+    const skeletons = new Set<THREE.Skeleton>();
+    instance.traverse((object) => {
+      const skinned = object as THREE.SkinnedMesh;
+      if (skinned.isSkinnedMesh) skeletons.add(skinned.skeleton);
+    });
+    this.instances.set(instance, { materials, skeletons, animations: template.animations });
     return instance;
   }
 
+  /** Returns the immutable clip list associated with a live instance lease. */
+  getAnimations(instance: THREE.Object3D): readonly THREE.AnimationClip[] {
+    return this.instances.get(instance)?.animations ?? [];
+  }
+
   releaseInstance(instance: THREE.Object3D): void {
-    const ownedMaterials = this.instances.get(instance);
-    if (!ownedMaterials) return;
+    const record = this.instances.get(instance);
+    if (!record) return;
     this.instances.delete(instance);
     instance.removeFromParent();
-    ownedMaterials.forEach((material) => material.dispose());
+    record.materials.forEach((material) => material.dispose());
+    record.skeletons.forEach((skeleton) => skeleton.dispose());
   }
 
   dispose(): void {
@@ -149,7 +187,7 @@ export class AssetManager {
     for (const instance of [...this.instances.keys()]) {
       this.releaseInstance(instance);
     }
-    this.templates.forEach((template) => disposeObject3DResources(template));
+    this.templates.forEach((template) => disposeObject3DResources(template.scene));
     this.templates.clear();
     this.templateLoads.clear();
   }
