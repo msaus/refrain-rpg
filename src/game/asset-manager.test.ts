@@ -280,4 +280,20 @@ describe('AssetManager', () => {
     expect(templateInstanceDispose).toHaveBeenCalledOnce();
   });
 
+  it('closes owned ImageBitmap sources once after disposing their textures', () => {
+    const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
+    const texture = new THREE.Texture(bitmap);
+    const firstMaterial = new THREE.MeshStandardMaterial({ map: texture });
+    const secondMaterial = new THREE.MeshStandardMaterial({ map: texture });
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), firstMaterial));
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), secondMaterial));
+    const textureDispose = vi.spyOn(texture, 'dispose');
+
+    disposeObject3DResources(root);
+
+    expect(textureDispose).toHaveBeenCalledOnce();
+    expect(bitmap.close).toHaveBeenCalledOnce();
+  });
+
 });
