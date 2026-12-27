@@ -178,6 +178,38 @@ describe('cached GLTF instance resource ownership', () => {
 });
 
 
+describe('character root scene ownership', () => {
+  it('releases the active model and remaining fallback resources exactly once at scene teardown', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const actor = new THREE.Group();
+    const fallbackGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const fallbackMaterial = new THREE.MeshBasicMaterial();
+    const fallback = new THREE.Mesh(fallbackGeometry, fallbackMaterial);
+    actor.add(fallback);
+    const component = getCharacterComponent(actor);
+    const model = new THREE.Group();
+    const modelGeometry = new THREE.BoxGeometry(1, 2, 1);
+    const modelMaterial = new THREE.MeshBasicMaterial();
+    model.add(new THREE.Mesh(modelGeometry, modelMaterial));
+    const fallbackGeometryDispose = vi.spyOn(fallbackGeometry, 'dispose');
+    const fallbackMaterialDispose = vi.spyOn(fallbackMaterial, 'dispose');
+    const modelGeometryDispose = vi.spyOn(modelGeometry, 'dispose');
+    const modelMaterialDispose = vi.spyOn(modelMaterial, 'dispose');
+
+    expect(component.setReady(model)).toBe(true);
+    lifecycle.dispose();
+    lifecycle.dispose();
+
+    expect(actor.parent).toBeNull();
+    expect(model.parent).toBeNull();
+    expect(fallbackGeometryDispose).toHaveBeenCalledOnce();
+    expect(fallbackMaterialDispose).toHaveBeenCalledOnce();
+    expect(modelGeometryDispose).toHaveBeenCalledOnce();
+    expect(modelMaterialDispose).toHaveBeenCalledOnce();
+  });
+});
+
 describe('character lifecycle after scene teardown', () => {
   it('creates an already-disposed component so late assets cannot reconnect to a dead actor', () => {
     const lifecycle = new SceneLifecycle();
