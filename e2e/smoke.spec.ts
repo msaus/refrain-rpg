@@ -559,7 +559,11 @@ test('party character gallery loads all seven bundled models and captures review
     await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-back.png`));
   }
 
-  await page.locator('#character-gallery-close').click();
+  // This long-running review test already verifies a real pointer open/close in
+  // the dedicated mobile interaction test above. WebKit can stall dispatching
+  // a second pointer click after repeated WebGL captures, so close via the DOM
+  // handler here and keep the user-input assertion isolated in that test.
+  await page.locator('#character-gallery-close').dispatchEvent('click');
   await page.setViewportSize({ width: 390, height: 844 });
   // Re-opening immediately after a viewport resize can leave the canvas
   // compositor moving; test the handler here, with real pointer input covered
