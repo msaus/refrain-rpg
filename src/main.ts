@@ -1386,18 +1386,19 @@ const attachRiggedAccessories = (
 const loadCharacterModels = async () => {
   const npcActors = [...villagers.map(({ group }) => group), elder, king];
   const sourceAssetScenes: THREE.Object3D[] = [];
+  let sourceCleanupStarted = false;
   npcActors.forEach((actor) => getCharacterComponent(actor).beginLoading());
   try {
-    // Wait for every parallel request so successful source scenes are still
-    // tracked and released when a sibling request fails.
-    const loadTrackedAssets = async (paths: readonly string[]) => {
-      const results = await Promise.allSettled(paths.map((path) => characterLoader.loadAsync(path)));
-      const fulfilled = results.filter((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof characterLoader.loadAsync>>> => result.status === 'fulfilled');
-      sourceAssetScenes.push(...fulfilled.map((result) => result.value.scene));
-      const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
-      if (failure) throw failure.reason;
-      return fulfilled.map((result) => result.value);
+    // Track each successful source scene immediately. If a sibling request
+    // fails, late completions dispose themselves after the finally cleanup.
+    const loadTrackedAsset = async (path: string) => {
+      const asset = await characterLoader.loadAsync(path);
+      if (sourceCleanupStarted) disposeCharacter(asset.scene);
+      else sourceAssetScenes.push(asset.scene);
+      return asset;
     };
+    const loadTrackedAssets = (paths: readonly string[]) =>
+      Promise.all(paths.map(loadTrackedAsset));
     // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
       const npcAsset = (name: string) => `/assets/characters/${name}.glb`;
@@ -1652,7 +1653,9 @@ const loadCharacterModels = async () => {
     // These GLTF scenes are source templates only; every resident owns cloned
     // geometry/material/texture resources after construction, so release the
     // originals on success, failure, and late completion after page teardown.
+    sourceCleanupStarted = true;
     for (const source of new Set(sourceAssetScenes)) disposeCharacter(source);
+    sourceAssetScenes.length = 0;
   }
 };
 type ResidentAnimator = {
