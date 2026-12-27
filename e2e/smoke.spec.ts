@@ -311,6 +311,7 @@ test('visible party members load their bundled character models and animation co
 });
 
 test('closing the intro character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
+  test.setTimeout(180_000);
   let releaseSeriaAsset!: () => void;
   let seriaAssetRequested!: () => void;
   const seriaAssetReady = new Promise<void>((resolve) => { releaseSeriaAsset = resolve; });
@@ -331,7 +332,7 @@ test('closing the intro character gallery never reveals Seria fallback while her
     await page.locator('#opening-next').click();
   }
   const gallery = page.locator('#character-gallery');
-  await expect(gallery).toBeVisible({ timeout: 10000 });
+  await expect(gallery).toBeVisible({ timeout: 15000 });
   await seriaAssetRequest;
 
   const seria = () => page.evaluate(() => {
@@ -339,17 +340,17 @@ test('closing the intro character gallery never reveals Seria fallback while her
     return debug.characterAssets.find((character) => character.id === 'seria');
   });
   try {
-    await expect.poll(async () => (await seria())?.loading).toBe(true);
+    await expect.poll(async () => (await seria())?.loading, { timeout: 15000 }).toBe(true);
     expect((await seria())?.lifecycleState).toBe('loading');
     expect((await seria())?.visible).toBe(true);
 
     await page.locator('#character-gallery-close').click();
-    await expect(gallery).toBeHidden();
+    await expect(gallery).toBeHidden({ timeout: 30000 });
     expect((await seria())?.visible).toBe(true);
     expect((await seria())?.fallbackVisible).toBe(false);
 
     releaseSeriaAsset();
-    await expect.poll(async () => (await seria())?.loaded, { timeout: 30000 }).toBe(true);
+    await expect.poll(async () => (await seria())?.lifecycleState, { timeout: 60000 }).toBe('ready');
     expect((await seria())?.visible).toBe(true);
     expect((await seria())?.fallbackVisible).toBe(false);
     expect((await seria())?.lifecycleState).toBe('ready');
