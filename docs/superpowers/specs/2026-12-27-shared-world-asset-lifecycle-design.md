@@ -68,7 +68,7 @@ Domain Entity、Aggregate、Repository、Domain Eventを全て先行導入し、
 ### 禁止事項
 
 - Object3DをDomain Entityとして扱わない。
-- 共有Geometry / Material / Textureを個別instanceのreleaseでdisposeしない。InstancedMesh本体のinstance bufferは個別instanceの所有資源としてdisposeする。
+- 共有Geometry / Material / Textureを個別instanceのreleaseでdisposeしない。InstancedMesh本体のinstance bufferは個別instanceの所有資源としてdisposeする。GLTFのLine / Points primitiveもGeometry / Materialの所有権管理対象に含める。
 - 共有リソースを参照するMeshを含むGroupを、所有権を確認せずtraverseしてdisposeしない。
 - `group.clear()` や `removeFromParent()` をGPUリソースの解放と見なさない。
 - 一つのComponentのdisposeで別Componentの共有資源を解放しない。
