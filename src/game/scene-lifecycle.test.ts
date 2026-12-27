@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AssetComponent } from './asset-component';
 import { EnvironmentComponent } from './environment-component';
+import { CharacterComponent } from './character-component';
+import { CharacterAnimationController } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 
 describe('environment visual lifecycle', () => {
@@ -13,6 +15,25 @@ describe('environment visual lifecycle', () => {
     expect(environment.state).toBe('loading');
     environment.fail();
     expect(environment.state).toBe('failed');
+  });
+});
+
+describe('character scene ownership', () => {
+  it('stops animation owners before releasing the character visual component', () => {
+    const root = new THREE.Group();
+    const component = new CharacterComponent(root);
+    const animator = new CharacterAnimationController(root, []);
+    const componentDispose = vi.spyOn(component, 'dispose');
+    const animatorDispose = vi.spyOn(animator, 'dispose');
+    const lifecycle = new SceneLifecycle();
+
+    lifecycle.register(component);
+    lifecycle.register(animator);
+    lifecycle.dispose();
+
+    expect(animatorDispose).toHaveBeenCalledOnce();
+    expect(componentDispose).toHaveBeenCalledOnce();
+    expect(animatorDispose).toHaveBeenCalledBefore(componentDispose);
   });
 });
 
