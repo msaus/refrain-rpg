@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacter, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacter, disposeCharacterSourceAsset, AnimationMixerOwner, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -1406,7 +1406,7 @@ const loadCharacterModels = async () => {
     // fails, late completions dispose themselves after the finally cleanup.
     const loadTrackedAsset = async (path: string) => {
       const asset = await characterLoader.loadAsync(path);
-      if (sourceCleanupStarted) disposeCharacter(asset.scene);
+      if (sourceCleanupStarted) disposeCharacterSourceAsset(asset.scene);
       else sourceAssetScenes.push(asset.scene);
       return asset;
     };
@@ -1667,7 +1667,7 @@ const loadCharacterModels = async () => {
     // geometry/material/texture resources after construction, so release the
     // originals on success, failure, and late completion after page teardown.
     sourceCleanupStarted = true;
-    for (const source of new Set(sourceAssetScenes)) disposeCharacter(source);
+    for (const source of new Set(sourceAssetScenes)) disposeCharacterSourceAsset(source);
     sourceAssetScenes.length = 0;
   }
 };
