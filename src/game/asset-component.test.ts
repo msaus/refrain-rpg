@@ -84,6 +84,23 @@ describe('AssetComponent', () => {
     expect(dispose).not.toHaveBeenCalled();
   });
 
+  it('keeps a promoted fallback visible while its replacement is loading or fails', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const component = new AssetComponent(root);
+
+    component.setReady(fallback);
+    component.beginLoading();
+    expect(fallback.visible).toBe(true);
+
+    component.fail();
+
+    expect(fallback.visible).toBe(true);
+    expect(fallback.parent).toBe(root);
+    expect(component.state).toBe('failed');
+  });
+
   it('releases a promoted fallback only through its active-model owner on replacement', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();
