@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 import { CharacterComponent } from './character-component';
 
@@ -381,5 +381,26 @@ describe('character source template lifetime', () => {
     lifecycle.dispose();
     disposeCharacterSourceAsset(root);
     expect(image.close).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe('late character source asset completion', () => {
+  it('releases a source GLTF instead of allowing it to reconnect after its actor is disposed', async () => {
+    const actor = new THREE.Group();
+    const component = new CharacterComponent(actor);
+    component.dispose();
+    const asset = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshBasicMaterial();
+    asset.add(new THREE.Mesh(geometry, material));
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    expect(releaseLateCharacterAssetIfDisposed(component, asset)).toBe(true);
+
+    expect(asset.parent).toBeNull();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
   });
 });
