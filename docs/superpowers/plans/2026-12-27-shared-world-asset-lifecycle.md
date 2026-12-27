@@ -116,6 +116,7 @@
 
 **Interfaces:**
 - Props builders return an idempotent disposer or register their owned resources with the scene scope.
+- Do not keep no-op BuildingComponent / PropComponent wrappers for static roots; introduce a typed visual component only when it owns a real replacement lifecycle.
 - Disposers collect unique Geometry / Material / Texture references and release each once.
 - Only nodes/resources created by a builder are disposed; pre-existing town/building children remain untouched.
 - Existing collision registration and layout remain unchanged.
