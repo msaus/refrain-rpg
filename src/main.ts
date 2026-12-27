@@ -169,8 +169,11 @@ let npcKtx2Loader: KTX2Loader | null = null;
 const worldLifecycle = new SceneLifecycle();
 // Register the renderer first so it is disposed last, after every scene resource owner.
 worldLifecycle.registerDisposer(() => {
-  renderer.setAnimationLoop(null);
-  renderer.dispose();
+  try {
+    renderer.setAnimationLoop(null);
+  } finally {
+    renderer.dispose();
+  }
 });
 worldLifecycle.registerDisposer(() => npcKtx2Loader?.dispose());
 // Specific owners detach and release their resources first. This final scene pass
