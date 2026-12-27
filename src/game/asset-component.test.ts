@@ -84,6 +84,23 @@ describe('AssetComponent', () => {
     expect(dispose).not.toHaveBeenCalled();
   });
 
+  it('releases a promoted fallback only through its active-model owner on replacement', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const replacement = new THREE.Group();
+    root.add(fallback);
+    const disposeFallback = vi.fn();
+    const component = new AssetComponent(root, { disposeObject: disposeFallback });
+
+    component.setReady(fallback);
+    component.setReady(replacement);
+
+    expect(fallback.parent).toBeNull();
+    expect(replacement.parent).toBe(root);
+    expect(disposeFallback).toHaveBeenCalledOnce();
+    expect(disposeFallback).toHaveBeenCalledWith(fallback);
+  });
+
   it('retains a hidden fallback when configured to reuse it', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();
