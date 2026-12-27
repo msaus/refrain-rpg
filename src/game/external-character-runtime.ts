@@ -84,6 +84,12 @@ export function releaseLateCharacterAssetIfDisposed(
   return true;
 }
 
+/** Releases every source GLTF even if an individual resource disposer throws. */
+export function disposeCharacterSourceAssets(roots: readonly THREE.Object3D[]): void {
+  const uniqueRoots = [...new Set(roots)];
+  runCharacterCleanup(uniqueRoots.map((root) => () => disposeCharacterSourceAsset(root)));
+}
+
 export function disposeCharacterSourceAsset(root: THREE.Object3D): void {
   runCharacterCleanup([
     () => collectCharacterImageSources(root),

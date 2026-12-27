@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 import { CharacterComponent } from './character-component';
 
@@ -642,5 +642,26 @@ describe('character source asset visual owner cleanup', () => {
 
     expect(image.close).toHaveBeenCalledOnce();
     expect(model.parent).toBeNull();
+  });
+});
+
+
+describe('multiple character source asset cleanup', () => {
+  it('continues releasing later source GLTFs when one source disposer throws', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const first = new THREE.Group();
+    const second = new THREE.Group();
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.BoxGeometry(1, 1, 1);
+    first.add(new THREE.Mesh(firstGeometry, new THREE.MeshBasicMaterial()));
+    second.add(new THREE.Mesh(secondGeometry, new THREE.MeshBasicMaterial()));
+    const secondDispose = vi.spyOn(secondGeometry, 'dispose');
+    firstGeometry.addEventListener('dispose', () => { throw new Error('first source cleanup failure'); });
+
+    expect(() => disposeCharacterSourceAssets([first, second])).toThrow('first source cleanup failure');
+    expect(secondDispose).toHaveBeenCalledOnce();
+
+    lifecycle.dispose();
   });
 });
