@@ -5,6 +5,14 @@ import * as THREE from 'three';
  * mesh. These are equipment attachments only; the skinned character remains
  * the source of the body, face, clothing and all animation.
  */
+function matchesMixamoJoint(actualName: string, expectedName: 'RightShoulder' | 'RightHand'): boolean {
+  // GLTFLoader sanitizes node names for Three.js binding safety, removing
+  // punctuation such as the colon in "mixamorig:RightHand".
+  const normalized = actualName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return normalized === `mixamorig${expectedName.toLowerCase()}`
+    || normalized === expectedName.toLowerCase();
+}
+
 export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
   // Resolve the authored joint nodes by their stable glTF names. Do not
   // require isBone/instanceof here: exporters and loader versions can represent
@@ -19,16 +27,16 @@ export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
     const mesh = object as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh) return;
     for (const bone of mesh.skeleton.bones) {
-      if (bone.name === 'mixamorig:RightShoulder') rightShoulder ??= bone;
-      if (bone.name === 'mixamorig:RightHand') rightHand ??= bone;
+      if (matchesMixamoJoint(bone.name, 'RightShoulder')) rightShoulder ??= bone;
+      if (matchesMixamoJoint(bone.name, 'RightHand')) rightHand ??= bone;
     }
   });
   // Keep a scene-graph fallback for valid rigs whose joints are not bound to
   // the first skinned mesh or whose exporter stores the joints separately.
   if (!rightShoulder || !rightHand) {
     model.traverse((object) => {
-      if (object.name === 'mixamorig:RightShoulder') rightShoulder ??= object;
-      if (object.name === 'mixamorig:RightHand') rightHand ??= object;
+      if (matchesMixamoJoint(object.name, 'RightShoulder')) rightShoulder ??= object;
+      if (matchesMixamoJoint(object.name, 'RightHand')) rightHand ??= object;
     });
   }
   if (!rightShoulder || !rightHand) {
