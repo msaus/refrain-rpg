@@ -30,6 +30,28 @@ interface AssetInstanceRecord {
   readonly animations: readonly THREE.AnimationClip[];
 }
 
+function collectCloseableImageSources(
+  value: unknown,
+  images: Set<{ close(): void }>,
+  visited: WeakSet<object>
+): void {
+  if (!value || typeof value !== 'object') return;
+  const closeable = value as { close?: unknown };
+  if (typeof closeable.close === 'function') {
+    images.add(value as { close(): void });
+    return;
+  }
+  if (visited.has(value)) return;
+  visited.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((entry) => collectCloseableImageSources(entry, images, visited));
+    return;
+  }
+  if (value instanceof Map) {
+    value.forEach((entry) => collectCloseableImageSources(entry, images, visited));
+  }
+}
+
 function collectTextures(
   value: unknown,
   textures: Set<THREE.Texture>,
@@ -94,8 +116,12 @@ export function disposeObject3DResources(
 
   const visited = new WeakSet<object>();
   materials.forEach((material) => collectTextures(material, textures, visited));
+  const imageSources = new Set<{ close(): void }>();
+  const visitedImages = new WeakSet<object>();
+  textures.forEach((texture) => collectCloseableImageSources(texture.image, imageSources, visitedImages));
   instancedMeshes.forEach((mesh) => mesh.dispose());
   textures.forEach((texture) => texture.dispose());
+  imageSources.forEach((image) => image.close());
   materials.forEach((material) => material.dispose());
   skeletons.forEach((skeleton) => skeleton.dispose());
   geometries.forEach((geometry) => geometry.dispose());
