@@ -81,6 +81,8 @@ jobs:
         run: npm test
       - name: Inspect party character GLBs (read-only)
         run: npm run inspect:character-assets
+      - name: Khronos glTF 2.0 conformance validation
+        run: npm run validate:gltf
       - name: Production build
         run: npm run build
 
