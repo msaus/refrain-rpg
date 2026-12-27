@@ -58,11 +58,11 @@
 - `AssetLoader.loadAsync(url)` returns `{ scene: THREE.Object3D; animations?: readonly THREE.AnimationClip[] }`.
 - Add `loadAsset(url)` returning a cached payload; keep `loadTemplate(url)` as a scene-only compatibility helper.
 - Keep `createInstance(url, options?)` returning Object3D and add `getAnimations(instance)`.
-- Instance records own cloned Skeletons and optional cloned Materials; shared template Geometry / Material / Texture remain template-owned.
+- Instance records own cloned Skeletons, InstancedMesh buffers and optional cloned Materials; shared template Geometry / Material / Texture remain template-owned.
 
 - [ ] Add failing tests for animation clip retention and per-instance animation lookup.
-- [ ] Add a skinned fixture and failing tests proving Skeletons are distinct and each cloned Skeleton is disposed once on release.
-- [ ] Add/retain tests for in-flight dedupe, failed-load retry, clone isolation, shared texture lifetime, late load after manager disposal and idempotent dispose.
+- [ ] Add skinned and InstancedMesh fixtures proving Skeletons and instance buffers are distinct and disposed once on release.
+- [ ] Add/retain tests for in-flight dedupe, failed-load retry, clone isolation, shared texture lifetime, shared resources across template URLs, late load after manager disposal and idempotent dispose.
 - [ ] Run `npm test -- src/game/asset-manager.test.ts` and observe expected failures.
 - [ ] Implement template payload cache and per-instance ownership records. Do not dispose shared template resources from releaseInstance.
 - [ ] Run focused and full unit tests.
