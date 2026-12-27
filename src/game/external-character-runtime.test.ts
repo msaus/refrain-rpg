@@ -376,6 +376,72 @@ describe('rigged accessory instance ownership', () => {
 });
 
 
+
+describe('character renderable resource ownership', () => {
+  it('clones and releases Line and Points resources without touching source assets', () => {
+    const source = new THREE.Group();
+    const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(1, 1, 1)
+    ]);
+    const lineMaterial = new THREE.LineBasicMaterial();
+    const pointsGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0)]);
+    const sourceTexture = new THREE.Texture();
+    const pointsMaterial = new THREE.PointsMaterial({ map: sourceTexture });
+    source.add(new THREE.Line(lineGeometry, lineMaterial));
+    source.add(new THREE.Points(pointsGeometry, pointsMaterial));
+
+    const instance = cloneCharacterScene(source);
+    const instanceLine = instance.children[0] as THREE.Line;
+    const instancePoints = instance.children[1] as THREE.Points;
+    const instancePointsMaterial = instancePoints.material as THREE.PointsMaterial;
+    const lineGeometryDispose = vi.spyOn(instanceLine.geometry, 'dispose');
+    const lineMaterialDispose = vi.spyOn(instanceLine.material as THREE.Material, 'dispose');
+    const pointsGeometryDispose = vi.spyOn(instancePoints.geometry, 'dispose');
+    const pointsMaterialDispose = vi.spyOn(instancePointsMaterial, 'dispose');
+    const sourceGeometryDispose = vi.spyOn(lineGeometry, 'dispose');
+    const sourceTextureDispose = vi.spyOn(sourceTexture, 'dispose');
+
+    expect(instanceLine.geometry).not.toBe(lineGeometry);
+    expect(instanceLine.material).not.toBe(lineMaterial);
+    expect(instancePoints.geometry).not.toBe(pointsGeometry);
+    expect(instancePointsMaterial).not.toBe(pointsMaterial);
+    expect(instancePointsMaterial.map).not.toBe(sourceTexture);
+
+    disposeCharacter(instance);
+
+    expect(lineGeometryDispose).toHaveBeenCalledOnce();
+    expect(lineMaterialDispose).toHaveBeenCalledOnce();
+    expect(pointsGeometryDispose).toHaveBeenCalledOnce();
+    expect(pointsMaterialDispose).toHaveBeenCalledOnce();
+    expect(sourceGeometryDispose).not.toHaveBeenCalled();
+    expect(sourceTextureDispose).not.toHaveBeenCalled();
+  });
+
+  it('releases cloned InstancedMesh buffers as well as its instance-owned resources', () => {
+    const source = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    source.add(new THREE.InstancedMesh(geometry, material, 3));
+
+    const instance = cloneCharacterScene(source);
+    const instanceMesh = instance.children[0] as THREE.InstancedMesh;
+    const instanceDispose = vi.spyOn(instanceMesh, 'dispose');
+    const geometryDispose = vi.spyOn(instanceMesh.geometry, 'dispose');
+    const materialDispose = vi.spyOn(instanceMesh.material as THREE.Material, 'dispose');
+    const sourceGeometryDispose = vi.spyOn(geometry, 'dispose');
+    const sourceMaterialDispose = vi.spyOn(material, 'dispose');
+
+    disposeCharacter(instance);
+
+    expect(instanceDispose).toHaveBeenCalledOnce();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+    expect(sourceGeometryDispose).not.toHaveBeenCalled();
+    expect(sourceMaterialDispose).not.toHaveBeenCalled();
+  });
+});
+
 describe('character source template lifetime', () => {
   it('continues closing later image sources when one source close throws', () => {
     const lifecycle = new SceneLifecycle();
