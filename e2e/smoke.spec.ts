@@ -310,32 +310,50 @@ test('visible party members load their bundled character models and animation co
   expect(failures).toEqual([]);
 });
 
-test('female village residents do not reveal placeholder models while bundled assets load', async ({ page }) => {
-  let releaseFemaleAsset!: () => void;
-  let femaleAssetRequested!: () => void;
-  const femaleAssetReady = new Promise<void>((resolve) => { releaseFemaleAsset = resolve; });
-  const femaleAssetRequest = new Promise<void>((resolve) => { femaleAssetRequested = resolve; });
-  await page.route('**/assets/characters/villager-female.glb', async (route) => {
-    femaleAssetRequested();
+test('closing the intro character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
+  let releaseSeriaAsset!: () => void;
+  let seriaAssetRequested!: () => void;
+  const seriaAssetReady = new Promise<void>((resolve) => { releaseSeriaAsset = resolve; });
+  const seriaAssetRequest = new Promise<void>((resolve) => { seriaAssetRequested = resolve; });
+  await page.route('**/assets/characters/seria.glb', async (route) => {
+    seriaAssetRequested();
     const response = await route.fetch();
-    await femaleAssetReady;
+    await seriaAssetReady;
     await route.fulfill({ response });
   });
 
-  await startGame(page);
-  await femaleAssetRequest;
-  const herbalist = () => page.evaluate(() => {
-    const debug = window.__gameDebug!(true) as unknown as {
-      characterPlacements: Array<{ id: string; visible: boolean; loaded: boolean }>;
-    };
-    return debug.characterPlacements.find((entry) => entry.id === 'villager:herbalist');
-  });
-  await expect.poll(async () => (await herbalist())?.loaded).toBe(false);
-  expect((await herbalist())?.visible).toBe(false);
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
+  await expect(page.locator('#opening-next')).toBeVisible();
 
-  releaseFemaleAsset();
-  await expect.poll(async () => (await herbalist())?.loaded, { timeout: 30000 }).toBe(true);
-  expect((await herbalist())?.visible).toBe(true);
+  // Complete the authored intro; its last line opens the party gallery automatically.
+  for (let line = 0; line < 6; line += 1) {
+    await page.locator('#opening-next').click();
+  }
+  const gallery = page.locator('#character-gallery');
+  await expect(gallery).toBeVisible({ timeout: 10000 });
+  await seriaAssetRequest;
+
+  const seria = () => page.evaluate(() => {
+    const debug = window.__gameDebug!();
+    return debug.characterAssets.find((character) => character.id === 'seria');
+  });
+  try {
+    await expect.poll(async () => (await seria())?.loading).toBe(true);
+    expect((await seria())?.visible).toBe(true);
+
+    await page.locator('#character-gallery-close').click();
+    await expect(gallery).toBeHidden();
+    expect((await seria())?.visible).toBe(true);
+    expect((await seria())?.fallbackVisible).toBe(false);
+
+    releaseSeriaAsset();
+    await expect.poll(async () => (await seria())?.loaded, { timeout: 30000 }).toBe(true);
+    expect((await seria())?.visible).toBe(true);
+    expect((await seria())?.fallbackVisible).toBe(false);
+  } finally {
+    releaseSeriaAsset();
+  }
 });
 
 test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
