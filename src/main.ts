@@ -1777,7 +1777,7 @@ const forestWolfContainer = new THREE.Group();
 forestBeast.add(forestWolfContainer);
 const forestLifecycle = new CharacterComponent(forestBeast, {
   fallbackNodes: [forestBeastFallback],
-  disposeObject: disposeCharacter,
+  disposeObject: disposeCharacterSourceAsset,
   disposeFallbackOnReady: false
 });
 forestBeast.userData.characterComponent = forestLifecycle;
@@ -1858,12 +1858,12 @@ async function loadForestWolfModel() {
       try {
         const animationGltf = await loader.loadAsync(path);
         if (forestLifecycle.state === 'disposed') {
-          disposeCharacter(animationGltf.scene);
+          disposeCharacterSourceAsset(animationGltf.scene);
           return;
         }
         const clip = animationGltf.animations[0];
         if (clip) forestWolfActions[name] = mixer.clipAction(clip);
-        disposeCharacter(animationGltf.scene);
+        disposeCharacterSourceAsset(animationGltf.scene);
       } catch (error) {
         console.warn(`Forest wolf ${name} animation could not be loaded.`, error);
       }

@@ -621,3 +621,26 @@ describe('character root scene cleanup failure handling', () => {
     expect(secondGeometryDispose).toHaveBeenCalledOnce();
   });
 });
+
+
+describe('character source asset visual owner cleanup', () => {
+  it('closes source image bitmaps when the forest character component releases its loaded model', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const actor = new THREE.Group();
+    const component = new CharacterComponent(actor, { disposeObject: disposeCharacterSourceAsset });
+    const image = { close: vi.fn() };
+    const texture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshBasicMaterial({ map: texture });
+    const model = new THREE.Group();
+    model.add(new THREE.Mesh(geometry, material));
+
+    expect(component.setReady(model)).toBe(true);
+    lifecycle.register(component);
+    lifecycle.dispose();
+
+    expect(image.close).toHaveBeenCalledOnce();
+    expect(model.parent).toBeNull();
+  });
+});
