@@ -1,94 +1,130 @@
-# 共通ワールドアセット・ライフサイクル設計
+# 共通ワールドアセット・ライフサイクル設計（改訂版）
 
 日付: 2026-12-27
 対象: `refrain-rpg`
+Issue: #124
+関連PR: #122, #123
 
 ## 目的
 
-キャラクターだけでなく、建物・樹木・地形周辺の環境物・街の小物も、読み込み、表示切替、失敗時のフォールバック、破棄を同じ規則で扱う。ロード経路ごとの独自フラグや `group.clear()` による場当たり的な差し替えを減らし、iPhone Safariでのメモリ破棄と再利用を安全にする。
+キャラクター、建物、樹木、環境物、小物の表示を安全に切り替え、同一GLB由来の複数インスタンスが互いのGPUリソースを破壊しないようにする。マップ・時代の切り替えやページ終了時には、個別インスタンスを先に無効化し、その後で共有リソースを一度だけ解放する。
 
-## 現状
+同時に、ゲーム上の状態・ルールとThree.jsの表示・リソース所有権を分離する。ただしDDDの形式を先行導入せず、ゲームルールが実際に必要とする範囲に限定する。
 
-- `CharacterComponent` が仲間・村人・NPC・森の敵の表示ライフサイクルを管理している。
-- `loadTreeEnvironmentAssets` は手続き型樹木をfallbackとして作成後、GLBのfoliage cluster / broadleafへ差し替える。現在は子ノードの手動disposeと `group.clear()` が混在している。
-- 村の4棟の建物は `addHouse` で手続き型Groupとして構築されている。
-- 村と王都の小物は `village-props.ts` / `royal-town-props.ts` で配置ごとのGroupを作るが、生成後の所有権・破棄責任は明示されていない。
-- Three.js 0.160.0、GLTFLoader、SkeletonUtilsを既に使用しており、新規依存は不要。
+## 現状と確認済みの課題
 
-## DDDの適用方針
+- `CharacterComponent` は共通の表示ライフサイクルを継承するが、Character runtimeは専用GLTF loader、AnimationMixer、Geometry/Material/Texture cloneを独自に管理している。
+- `AssetComponent.dispose()` はactive modelを非表示にするだけで、登録されたrelease callbackを呼び出さない。
+- `AssetManager` はGLTFのsceneだけをキャッシュし、animation clipsを公開しない。SkeletonUtils.cloneで複製したSkeletonの寿命もinstance leaseに含まれていない。
+- `createFoliageCanopy` はGLB templateのGeometry/Materialを複数のInstancedMeshで共有する。後続のlandmark tree差し替えでGroup全体をtraverseして破棄すると、共有template資源まで破棄する危険がある。
+- `modular-parts.ts` と村・王都のprops生成は、複数のMesh間でGeometry/Materialを共有する。Groupをremove/clearするだけではGPU資源は解放されない。
+- #123で追加された共通Component/Manager/SceneLifecycleは、現時点で `src/main.ts` の樹木・建物・props実行経路に接続されていない。
+- 現行のWorld / Visual Asset / Scene Runtimeという分類は、DDDのBounded Contextと技術的なレイヤーを混同している。
 
-DDDはドメインの複雑さを整理するために必要な範囲だけ採用する。クラス数や抽象化を増やすこと自体を目的にしない。
+## アプローチの比較
 
-### Bounded Context / 責務境界
+### A. ゲーム全体を先に完全なDDDへ再編する — 不採用
 
-- **World（ゲームドメイン）**: Actor、Building、Prop、Environmentなど、ゲーム内で意味を持つ対象の識別・位置・状態・相互作用を扱う。戦闘、会話、扉の開閉、宝箱の取得などのルールはこの境界に置く。
-- **Visual Asset（表示・アセット）**: Three.js Object3D、GLB/VRM、fallback、AnimationMixerとの接続、読み込み状態、GPUリソース所有権を扱う。AssetComponent / AssetManagerはこの境界に属する。
-- **Scene Runtime（実行時の調整）**: 現在のマップ・時代のScene Sessionを開始・終了し、World対象とVisual Assetの対応付け、ロード、破棄順序を調整する。SceneLifecycleはこの境界の調整役とする。
+Domain Entity、Aggregate、Repository、Domain Eventを全て先行導入し、戦闘・マップ・アセットを一斉に移動する。現状のゲームルールの複雑さに対して過剰であり、表示・配置・戦闘など無関係な挙動まで変更するリスクが高い。
 
-### DDDパターンの使い分け
+### B. 技術レイヤーとドメインルールを分離し、DDDは必要な箇所だけ導入する — 採用
 
-- **Entity**: ゲーム進行中に同一性を保つActor、Building、Propなどに適用する。Three.jsのMeshやGroupそのものをDomain Entityとして扱わない。
-- **Value Object**: 必要になった箇所だけAssetId、AssetUrl、SceneId、WorldPositionなどを導入し、不正な値や座標系の混同を防ぐ。単なる文字列ラッパーを一律に作らない。
-- **Aggregate**: 宝箱の取得状態、扉と鍵、Actorの装備など、整合性を一貫して守る必要が出たゲームルールに限定する。全アセットを巨大なAggregateにまとめない。
-- **Repository / Domain Service**: ゲームセーブやドメイン状態の永続化・検索が必要な場合に導入する。GLBのキャッシュはドメインRepositoryではなくAssetManagerというInfrastructure Serviceとして扱う。
-- **Domain Event**: DoorOpened、ChestClaimed、ActorDefeatedなど、別のドメイン処理が反応する必要がある場合に限る。単なるモデル読み込み完了をDomain Eventにしない。
+まずゲーム状態と表示・アセットの依存方向を明確にし、GPUリソース所有権を実装・テストで保証する。Entity等は、宝箱の取得や扉と鍵の整合性など、実際のルールに同一性や不変条件が必要になったときだけ導入する。現在のThree.js構成と既存アセットを維持しながら段階移行できる。
 
-### 依存ルール
+### C. DDDには触れず、アセット管理だけを局所修正する — 不採用
 
-- WorldのルールはThree.js、GLTFLoader、AssetManagerに直接依存しない。
-- Visual AssetはWorldの内部ルールを判断せず、表示・ロード・解放だけを担当する。
-- Scene Runtime / Application層がWorld対象とVisual Assetを結び付ける。
-- ドメイン状態（扉が開いている、宝箱取得済み、建物破壊済み）と表示状態（GLB loading / ready / failed / disposed）を混同しない。
-- 現在の実装移行では既存のゲームロジックを大規模に再設計せず、まず境界を明確にし、機能変更時に必要な箇所から段階的に導入する。
+直近のリーク・二重解放リスクは抑えられるが、ゲーム状態をObject3Dへ保存する実装や、今後の機能追加時の依存逆転を防ぐ指針が不足する。
 
-## 採用方式
+## アーキテクチャ
 
-**共通の `AssetComponent` をライフサイクルの唯一の所有者とし、用途別コンポーネントは薄い型付きレイヤーにする。**
+ここではDomainは問題領域、Application / Presentation / Infrastructureは技術的な責務レイヤーとして扱う。これらを同列のBounded Contextとは呼ばない。
 
-- `AssetComponent`: root、fallback、active model、Loading / Ready / Failed / Disposed、非同期完了後の遅延接続拒否、モデル解放を管理する。
-- `CharacterComponent`: 既存APIを保つ互換レイヤー。移動・アニメーション・戦闘ロジックは持たない。
-- `BuildingComponent`: 家・城・遺跡・店舗などの建物Groupを所有する。
-- `EnvironmentComponent`: 樹木・草・岩・地形装飾など環境Groupを所有する。
-- `PropComponent`: 家具・宝箱・街灯・市場什器などの小物Groupを所有する。
-- `AssetManager`: URL単位でGLTF読み込みPromiseとテンプレートを共有し、同じURLの重複ダウンロードを防ぐ。インスタンスはSkeletonUtils.cloneで作成する。
-- `SceneLifecycle`: シーン単位のComponentとAssetManagerを登録し、マップ・時代の終了時にインスタンスを先に解放してからテンプレート資源を解放する。
+- **Domain**: ゲーム上の同一性、状態、不変条件、ルール。Three.js、GLTFLoader、DOM、AssetManagerをimportしない。
+- **Application / Runtime**: ユースケース、ゲーム進行、マップ・時代の開始終了、Domainと表示の調整。ドメイン状態をObject3D.userDataだけに保持しない。
+- **Presentation**: Three.js Object3D、キャラクター表示、AnimationMixer、建物・環境・propsの表示、fallbackと視覚状態。
+- **Infrastructure**: GLBロード・キャッシュ、GPUリソースの所有と解放、セーブデータI/O等の外部技術。
 
-### リソース所有権
+戦闘・クエスト・インベントリ等を独立したBounded Contextへ分けるのは、独自の用語・ルール・変更理由が育ち、境界を分ける利点が出た時点とする。
 
-- GLTFテンプレートのGeometry / Material / TextureはAssetManagerが所有し、シーン終了まで保持する。
-- インスタンスはテンプレートのGeometryとMaterialを共有する。個別の色変更などが必要なインスタンスだけMaterialをcloneし、共有TextureはAssetManagerが所有する。
-- Componentの破棄はインスタンスをSceneから切り離し、インスタンス固有Materialのみ解放する。共有Geometry / Material / Textureは解放しない。
-- SceneLifecycleは全Componentの破棄完了後にAssetManagerを破棄し、共有資源を一度だけ解放する。
-- 同じGLBを複数のActorや木が使っても、一つのComponentを破棄しただけで他のインスタンスが壊れてはならない。
+### DDDの採用基準
 
-### 状態契約
+- **Entity**: 固有IDと継続するゲーム状態を持つActor、取得状態を持つ宝箱、開閉ルールを持つ扉等に限定する。単なる建物・街灯・木・MeshはEntityではない。
+- **Value Object**: AssetId、SceneId、WorldPosition等について、値の検証や単位・座標系の混同防止が必要になった場合に導入する。文字列のラッパーを一律に作らない。
+- **Aggregate**: 報酬二重取得防止、鍵と扉の整合性など、原子的に守る不変条件が存在する場合に導入する。表示モデルやScene全体をAggregateにしない。
+- **Repository**: Domain状態の永続化・再構築のために必要な場合に導入する。GLBキャッシュはInfrastructureのAssetManagerでありDomain Repositoryではない。
+- **Domain Event**: 複数の独立したドメイン処理が同じ事実に反応する必要がある場合に導入する。単なるGLBロード完了はDomain Eventではない。
 
-- Loading: fallbackを非表示にし、古いモデルを一時表示しない。親rootのTransformとゲーム上のvisibleは変更しない。
-- Ready: 検証済みinstanceだけをrootへ追加し、fallbackを同一処理内で非表示にする。
-- Failed: 設定で許可されたfallbackのみ表示する。
-- Disposed: 後からロードが完了しても接続せず、生成済みinstanceを解放する。以降の状態変更を拒否する。
+## 表示・リソース所有権契約
 
-## 適用範囲と段階
+### 所有者
 
-1. 共通基盤を実装し、既存CharacterComponentのAPIと挙動を維持する。
-2. 樹木GLB差し替えをEnvironmentComponentへ移し、手動clear/disposeをなくす。
-3. 既存の建物Groupと村・王都の小物GroupをBuildingComponent / PropComponentで登録し、SceneLifecycleで所有権を一元化する。
-4. GLTFテンプレート共有をAssetManagerへ集約する。既存GLBを再生成・再圧縮しない。
+1. **Asset template owner**: GLTF payload（sceneとanimation clips）をURL単位で共有し、templateのGeometry / Material / Textureを保持する。
+2. **Instance lease**: SkeletonUtils.cloneで作ったObject3D instanceと、そのcloneで独立生成されたSkeletonやMaterial等を記録する。leaseのreleaseはそのinstance固有資源だけを解放し、共有template資源には触れない。
+3. **Visual Component**: 表示root、fallback、active instance、状態遷移を管理する。Domain Entityではない。dispose時はactive instanceのrelease callbackを一度だけ実行する。
+4. **Scene Resource Scope**: procedural Geometry / Material / Texture、AssetManager、Visual Component等を登録し、終了時にComponent/instanceを先に無効化し、共有資源を後から解放する。
+5. **Character animation owner**: AnimationMixer / AnimationActionの停止・uncacheを担当する。キャラクターの既存専用loaderとanimation semanticsは、回帰テストを通して段階的に統合する。
+
+### 禁止事項
+
+- Object3DをDomain Entityとして扱わない。
+- 共有Geometry / Material / Textureを個別instanceのreleaseでdisposeしない。
+- 共有リソースを参照するMeshを含むGroupを、所有権を確認せずtraverseしてdisposeしない。
+- `group.clear()` や `removeFromParent()` をGPUリソースの解放と見なさない。
+- 一つのComponentのdisposeで別Componentの共有資源を解放しない。
+- Scene終了後に完了した非同期ロード結果をSceneへ接続しない。
+- AssetManagerにDomainルールやゲーム進行を持たせない。
+
+### GLTF payload / instance契約
+
+- Loaderは少なくとも `scene` と `animations` を保持する。
+- 同一URLの同時ロードは1回にdeduplicateし、失敗したPromiseはcacheから除去して再試行できる。
+- instanceはSkeletonUtils.cloneで作り、instance固有Skeletonをleaseで解放する。
+- Materialをcloneする場合はcloneしたMaterialのみinstance所有とする。Textureを共有するならtemplate ownerが解放する。
+- TemplateのGeometry / Material / Texture / SkeletonはAssetManagerの終了時に一度だけ解放する。
+- Manager終了後のload/createInstanceは拒否し、遅れて返ったpayloadは接続せず解放する。
+
+## ライフサイクル
+
+- **Loading**: fallbackを隠す。親rootのTransformとゲーム上のvisibleを変更しない。
+- **Ready**: 検証済みinstanceをrootへ接続し、fallbackを同一処理内で隠す。置換した旧instanceのreleaseを一度だけ行う。
+- **Failed**: 設定されたfallbackを表示する。既存instanceの所有権は明示的に保持または解放し、暗黙に漏らさない。
+- **Disposed**: active instanceをdetachしrelease callbackを一度だけ実行する。以後の遷移を拒否し、遅延ロード結果はreleaseする。
+
+Scene終了時の順序:
+1. Scene scopeをDisposedにし、新規登録・ロード完了の接続を拒否する。
+2. Visual ComponentとAnimation ownerを逆順で無効化し、個別instanceを解放する。
+3. procedural resource ownerとAssetManagerを解放する。
+4. すべての解放処理を試行し、例外があっても後続resource cleanupを継続する。
+
+## 適用範囲
+
+1. AssetComponentのactive instance releaseとfallback所有権を明確化する。
+2. AssetManagerでGLTF payload、animation clips、instance lease、Skeleton/Material ownershipを管理する。
+3. SceneLifecycleをScene Resource Scopeとして利用し、disposer順と遅延登録をテストする。
+4. 樹木のprocedural fallbackとGLB template/instanceを分離し、共有template資源を個別treeの差し替えでdisposeしない。
+5. 村・王都のpropsと建物のprocedural resource cleanupを所有者単位で登録する。
+6. Character専用animation runtimeは維持し、共通基盤への移行は同等のアニメーション・表示テストを用意できる範囲に限定する。
 
 ## 非目標
 
-- キャラクター・建物・小物の造形、配置、色、アニメーション、ゲーム進行の変更。
-- 現時点でのLOD距離・品質段階の導入。実機計測前に推測でLODを追加しない。
-- 全ての手続き型GeometryをGLBへ置換すること。
-- React Three Fiberへの移行、新規依存追加、Meshy等による重複アセット生成。
-- 実機iPhone Safari確認をCI WebKitテストで代替したと主張すること。
+- 全ての建物・props・木をDomain Entity化すること。
+- 空のEntity / Aggregate / Repository / EventBus等を先行量産すること。
+- React Three Fiberへの移行、新規依存追加。
+- 既存GLB/VRM、Meshy出力、アニメーションクリップの再生成・再圧縮。
+- 見た目、配置、Transform、当たり判定、移動、戦闘、アニメーションの意図しない変更。
+- 実機iPhone Safari確認をPlaywright WebKitで代替したと主張すること。
+- 実測前の推測によるLOD導入。
 
-## 成功条件
+## 受け入れ条件
 
-- すべての用途別Componentが同じ状態遷移とDisposed後の非同期ガードを使う。
-- 同じURLを同時に要求してもGLTFロードは一度だけで、独立したScene Objectインスタンスが返る。
-- 一つのインスタンスを解放しても同じテンプレート由来の他インスタンスは表示・描画できる。
-- シーン終了時にインスタンス固有資源と共有資源が各一度だけ解放される。
-- 樹木GLBの読み込み失敗時は既存手続き型樹木が維持される。
-- 既存の4棟、街の小物、樹木の見た目・配置・当たり判定を変更しない。
-- TypeScript、Vitest、GLB検証、Production build、Chromium / WebKit E2Eが成功する。
+- Domainコードが存在する場合、Three.js / GLTFLoader / DOMをimportしない。
+- AssetComponentのdispose/replacementはactive instance releaseを高々一度だけ実行する。
+- 同じURLの同時ロードは一回で、失敗後の再試行が可能。
+- 同じtemplateから作った複数instanceは、片方のrelease後も他方が描画可能。
+- instance releaseはinstance固有Skeleton/Materialだけを解放し、共有template Geometry/Material/Textureを解放しない。
+- AssetManager disposeはtemplate資源を一度だけ解放し、遅延ロード結果を接続しない。
+- Tree fallback交換で共有GLB資源をdisposeせず、GLB失敗時はprocedural fallbackが残る。
+- Props/建物の共有Geometry/Materialを所有者単位で一度だけ解放できる。
+- 既存の外観、位置、Transform、衝突、キャラクターアニメーションを維持する。
+- TypeScript、全Vitest、GLB検証、Production build、Chromium E2E、WebKit mobile E2Eが成功する。
+- CI成功後に差分レビューを実施し、重大な所有権・非同期競合の指摘が残らない。
