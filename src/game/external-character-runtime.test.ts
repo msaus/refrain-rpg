@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, selectLocomotionMotion } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, selectLocomotionMotion } from './external-character-runtime';
 
 describe('character animation clip mapping', () => {
   it.each([
@@ -119,5 +119,38 @@ describe('shared character model normalization', () => {
     expect(() => normalizeCharacterModel(valid, 0)).toThrow(/positive finite number/);
     expect(() => normalizeCharacterModel(valid, Number.NaN)).toThrow(/positive finite number/);
     expect(() => normalizeCharacterModel(new THREE.Group(), 1.7)).toThrow(/empty or invalid geometry bounds/);
+  });
+});
+
+
+describe('cached GLTF instance resource ownership', () => {
+  it('clones geometry, materials and textures so disposing one character does not dispose the cached source', () => {
+    const source = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const texture = new THREE.Texture();
+    const material = new THREE.MeshBasicMaterial({ map: texture });
+    const mesh = new THREE.Mesh(geometry, material);
+    source.add(mesh);
+
+    const instance = cloneCharacterScene(source);
+    const instanceMesh = instance.children[0] as THREE.Mesh;
+    const instanceMaterial = instanceMesh.material as THREE.MeshBasicMaterial;
+
+    expect(instanceMesh.geometry).not.toBe(geometry);
+    expect(instanceMaterial).not.toBe(material);
+    expect(instanceMaterial.map).not.toBe(texture);
+
+    let sourceGeometryDisposed = false;
+    let sourceMaterialDisposed = false;
+    let sourceTextureDisposed = false;
+    geometry.addEventListener('dispose', () => { sourceGeometryDisposed = true; });
+    material.addEventListener('dispose', () => { sourceMaterialDisposed = true; });
+    texture.addEventListener('dispose', () => { sourceTextureDisposed = true; });
+
+    disposeCharacter(instance);
+
+    expect(sourceGeometryDisposed).toBe(false);
+    expect(sourceMaterialDisposed).toBe(false);
+    expect(sourceTextureDisposed).toBe(false);
   });
 });
