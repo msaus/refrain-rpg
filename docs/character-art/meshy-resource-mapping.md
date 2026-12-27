@@ -136,41 +136,41 @@ Queried from Meshy on 2026-12-27 using the account's model-task list, newest fir
 | `01a2b20a-0ea7-70f0-90f5-7df1a1187709` | image-to-3d | SUCCEEDED | — | Unassigned image-to-3D candidate; source image/model role not confirmed | Needs assignment / inspect |
 | `01a2b206-60ac-7075-a60f-3fdb4f9cd1e2` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2b205-1b16-7479-bcc0-0b8a1446a355` | image-to-3d | SUCCEEDED | — | Creature candidate; possible Horned Boar lineage by task chronology, source-image link not verified | Needs assignment / inspect |
-| `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Dead | Needs assignment / inspect |
-| `01a2b1f2-4349-73f3-b1a9-c30747bd7450` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Jump Start | Needs assignment / inspect |
-| `01a2b1f2-3bec-705c-bbec-545ea733b6d1` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Alert | Needs assignment / inspect |
-| `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Idle | Needs assignment / inspect |
-| `01a2b1f1-d53f-7597-a701-24b61c67040c` | rigging | SUCCEEDED | quadruped | Forest Wolf quadruped rig | Needs assignment / inspect |
-| `01a2b1f0-c7d5-7208-b316-0257a232bf1f` | image-to-3d | SUCCEEDED | — | Forest Wolf creature model; linked by adjacent task chronology to Forest Wolf concept image, visual/source match pending | Needs assignment / inspect |
-| `01a2b137-7246-7440-b633-8959ccfbcdc6` | text-to-3d-refine | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Needs assignment / inspect |
-| `01a2b137-1a13-717c-a044-1b0bf4c4dc66` | text-to-3d-preview | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Needs assignment / inspect |
-| `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | text-to-3d-refine | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Needs assignment / inspect |
-| `01a2b131-80c7-76b2-b978-d05f464a9c57` | text-to-3d-preview | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Needs assignment / inspect |
-| `01a2ad3e-671b-7291-ace8-fe9fad5f8835` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3e-4562-70df-829c-029b98694cdd` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3e-3ea6-7344-a90c-93a885a3ef7d` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3e-035c-7467-ab9b-d4a0d4195453` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-fca8-703c-821b-aac207106d02` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-bb72-77de-be91-382020ee2dc2` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-aca3-778d-a823-60c70f363e4c` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-a63b-7175-8ecc-fd860c18c0d5` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-a0db-773c-842d-fea94ade19ac` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-9b19-7500-9303-b8187ee39553` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-9539-7673-b044-18e785986611` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-8e5b-7129-ab68-abf3362110e0` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-4f4c-752a-9a8f-24f40d7f0663` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-49d7-716b-83b4-9d061fa69c20` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-4402-72a1-80f6-2abab0976d1f` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-3e75-7572-878e-c57fa4dd0919` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-33b1-7441-af3b-f9c8ff81457f` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-2df2-77a5-82bc-6c48b59a14c1` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-293e-7727-88fb-651a85bc5702` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-2251-74d3-bd44-04ae1355d03a` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-120b-7745-94ef-935df4f1ac02` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-0b6a-740d-b191-602b42c117ba` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad3d-0505-76d7-bc1a-b41aceeef068` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Dead | Forest Wolf Dead animation; mapped in section 9
+| `01a2b1f2-4349-73f3-b1a9-c30747bd7450` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Jump Start | Forest Wolf Jump Start animation; mapped in section 9
+| `01a2b1f2-3bec-705c-bbec-545ea733b6d1` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Alert | Forest Wolf Alert animation; mapped in section 9
+| `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19` | animation | SUCCEEDED | quadruped | Forest Wolf animation: Idle | Forest Wolf Idle animation; mapped in section 9
+| `01a2b1f1-d53f-7597-a701-24b61c67040c` | rigging | SUCCEEDED | quadruped | Forest Wolf quadruped rig | Forest Wolf quadruped rig; mapped in section 9
+| `01a2b1f0-c7d5-7208-b316-0257a232bf1f` | image-to-3d | SUCCEEDED | — | Forest Wolf creature model; linked by adjacent task chronology to Forest Wolf concept image, visual/source match pending | Forest Wolf creature model; source image lineage strongly indicated by task sequence, visual/source match pending
+| `01a2b137-7246-7440-b633-8959ccfbcdc6` | text-to-3d-refine | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Foliage cluster refine; mapped in section 9
+| `01a2b137-1a13-717c-a044-1b0bf4c4dc66` | text-to-3d-preview | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Foliage cluster preview; mapped in section 9
+| `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | text-to-3d-refine | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Broadleaf tree refine; mapped in section 9
+| `01a2b131-80c7-76b2-b978-d05f464a9c57` | text-to-3d-preview | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Broadleaf tree preview; mapped in section 9
+| `01a2ad3e-671b-7291-ace8-fe9fad5f8835` | animation | SUCCEEDED | biped | — | Zelevan animation task; mapped in section 2
+| `01a2ad3e-4562-70df-829c-029b98694cdd` | animation | SUCCEEDED | biped | — | Zelevan animation task; mapped in section 2
+| `01a2ad3e-3ea6-7344-a90c-93a885a3ef7d` | animation | SUCCEEDED | biped | — | Zelevan animation task; mapped in section 2
+| `01a2ad3e-035c-7467-ab9b-d4a0d4195453` | animation | SUCCEEDED | biped | — | Zelevan animation task; mapped in section 2
+| `01a2ad3d-fca8-703c-821b-aac207106d02` | animation | SUCCEEDED | biped | — | Zelevan animation task; mapped in section 2
+| `01a2ad3d-bb72-77de-be91-382020ee2dc2` | animation | SUCCEEDED | biped | — | Asha animation task; mapped in section 2
+| `01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0` | animation | SUCCEEDED | biped | — | Asha animation task; mapped in section 2
+| `01a2ad3d-aca3-778d-a823-60c70f363e4c` | animation | SUCCEEDED | biped | — | Asha animation task; mapped in section 2
+| `01a2ad3d-a63b-7175-8ecc-fd860c18c0d5` | animation | SUCCEEDED | biped | — | Asha animation task; mapped in section 2
+| `01a2ad3d-a0db-773c-842d-fea94ade19ac` | animation | SUCCEEDED | biped | — | Asha animation task; mapped in section 2
+| `01a2ad3d-9b19-7500-9303-b8187ee39553` | animation | SUCCEEDED | biped | — | Gran animation task; mapped in section 2
+| `01a2ad3d-9539-7673-b044-18e785986611` | animation | SUCCEEDED | biped | — | Gran animation task; mapped in section 2
+| `01a2ad3d-8e5b-7129-ab68-abf3362110e0` | animation | SUCCEEDED | biped | — | Gran animation task; mapped in section 2
+| `01a2ad3d-4f4c-752a-9a8f-24f40d7f0663` | animation | SUCCEEDED | biped | — | Gran animation task; mapped in section 2
+| `01a2ad3d-49d7-716b-83b4-9d061fa69c20` | animation | SUCCEEDED | biped | — | Gran animation task; mapped in section 2
+| `01a2ad3d-4402-72a1-80f6-2abab0976d1f` | animation | SUCCEEDED | biped | — | Rize animation task; mapped in section 2
+| `01a2ad3d-3e75-7572-878e-c57fa4dd0919` | animation | SUCCEEDED | biped | — | Rize animation task; mapped in section 2
+| `01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c` | animation | SUCCEEDED | biped | — | Rize animation task; mapped in section 2
+| `01a2ad3d-33b1-7441-af3b-f9c8ff81457f` | animation | SUCCEEDED | biped | — | Rize animation task; mapped in section 2
+| `01a2ad3d-2df2-77a5-82bc-6c48b59a14c1` | animation | SUCCEEDED | biped | — | Rize animation task; mapped in section 2
+| `01a2ad3d-293e-7727-88fb-651a85bc5702` | animation | SUCCEEDED | biped | — | Seria animation task; mapped in section 2
+| `01a2ad3d-2251-74d3-bd44-04ae1355d03a` | animation | SUCCEEDED | biped | — | Seria animation task; mapped in section 2
+| `01a2ad3d-120b-7745-94ef-935df4f1ac02` | animation | SUCCEEDED | biped | — | Seria animation task; mapped in section 2
+| `01a2ad3d-0b6a-740d-b191-602b42c117ba` | animation | SUCCEEDED | biped | — | Seria animation task; mapped in section 2
+| `01a2ad3d-0505-76d7-bc1a-b41aceeef068` | animation | SUCCEEDED | biped | — | Seria animation task; mapped in section 2
 | `01a2ad3c-be26-74a8-997d-d02ee75aff5b` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2ad3c-b6b1-72e9-9116-44580f3ddafd` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2ad3c-af07-773b-84b8-e6d9a9634299` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
@@ -188,11 +188,11 @@ Queried from Meshy on 2026-12-27 using the account's model-task list, newest fir
 | `01a2ad3a-96a7-7315-b8c7-47b0e744979a` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG knight Gran, full-body broad heavily built middle-aged man, close-cropped dark hair and short beard, weathered blue-gray plate armor, large tower shield and greatsword  | Needs assignment / inspect |
 | `01a2ad3a-87c8-77e2-87a2-3b1717c584d6` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG inventor Rize, full-body petite young adult woman, vivid cyan bob haircut, one oversized brass monocular goggle over one eye, expressive face, purple cropped mechanic j | Needs assignment / inspect |
 | `01a2ad3a-741a-76e2-91af-2fdfdffbe7e7` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG healer Seria, full-body slender young adult woman, long ash-rose hair in two distinct front braids, gentle intelligent face, teal healer tunic with split flowing mantle | Needs assignment / inspect |
-| `01a2ad39-a9bf-71c4-91e4-1d1280da9050` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad39-a47f-73dc-a9de-5412877bf706` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad39-9f07-727b-96d4-249eaf6d2c0f` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad39-9957-72d7-bc0c-a91f4a02bb8e` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
-| `01a2ad39-9339-7455-b61c-9ed6dacf1dbe` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad39-a9bf-71c4-91e4-1d1280da9050` | animation | SUCCEEDED | biped | — | Leon animation task; mapped in section 2
+| `01a2ad39-a47f-73dc-a9de-5412877bf706` | animation | SUCCEEDED | biped | — | Leon animation task; mapped in section 2
+| `01a2ad39-9f07-727b-96d4-249eaf6d2c0f` | animation | SUCCEEDED | biped | — | Leon animation task; mapped in section 2
+| `01a2ad39-9957-72d7-bc0c-a91f4a02bb8e` | animation | SUCCEEDED | biped | — | Leon animation task; mapped in section 2
+| `01a2ad39-9339-7455-b61c-9ed6dacf1dbe` | animation | SUCCEEDED | biped | — | Leon animation task; mapped in section 2
 | `01a2ad38-621b-7798-a1c8-5b00a8bb4aa4` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
 | `01a2ad37-c058-773f-afd5-b9ca2444c779` | text-to-3d-refine | SUCCEEDED | — | Original stylized Japanese fantasy JRPG hero Leon: full-body athletic young adult male swordfighter, swept layered black hair, calm confident face. Distinctive asymmetric RIGHT shoulder paul | Needs assignment / inspect |
 | `01a2ad37-2812-7110-83ec-827db19a9938` | text-to-3d-preview | SUCCEEDED | — | Original stylized Japanese fantasy JRPG hero Leon: full-body athletic young adult male swordfighter, swept layered black hair, calm confident face. Distinctive asymmetric RIGHT shoulder paul | Needs assignment / inspect |
@@ -231,8 +231,8 @@ The following assignments are based on exact Meshy task prompts, returned rig/an
 
 | Resource | Reference / source task | Model or rig task | Animation tasks | Status / use |
 |---|---|---|---|---|
-| Broadleaf tree | Preview `01a2b131-80c7-76b2-b978-d05f464a9c57`; refine `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | Refined tree task | — | Environment asset candidate; not yet imported into runtime |
-| Foliage cluster | Preview `01a2b137-1a13-717c-a044-1b0bf4c4dc66`; refine `01a2b137-7246-7440-b633-8959ccfbcdc6` | Refined foliage task | — | Reusable environment-detail candidate; not yet imported |
+| Broadleaf tree | Preview `01a2b131-80c7-76b2-b978-d05f464a9c57`; refine `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | Refined tree task | — | Broadleaf tree preview; mapped in section 9
+| Foliage cluster | Preview `01a2b137-1a13-717c-a044-1b0bf4c4dc66`; refine `01a2b137-7246-7440-b633-8959ccfbcdc6` | Refined foliage task | — | Foliage cluster preview; mapped in section 9
 | Forest Wolf | Concept image `01a2b1f0-8214-745f-bf1e-ae7ff7cc3594` | Image-to-3D `01a2b1f0-c7d5-7208-b316-0257a232bf1f`; quadruped rig `01a2b1f1-d53f-7597-a701-24b61c67040c` | Idle `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19`; Alert `01a2b1f2-3bec-705c-bbec-545ea733b6d1`; Jump Start `01a2b1f2-4349-73f3-b1a9-c30747bd7450`; Dead `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | Strongly linked by task sequence and quadruped metadata; runtime integration and visual review pending |
 | Horned Boar | Concept image `01a2b1f4-11a4-7519-9670-967979b7a7c4` | Candidate image-to-3D `01a2b205-1b16-7479-bcc0-0b8a1446a355` | — | Likely candidate by task chronology only; source-image lineage and visual match not verified |
 | Mossjaw | Concept image `01a2b1f4-cb0d-7249-a506-7d3e21755f90` | No confirmed model task | — | Concept only; do not assume a matching model exists |
