@@ -1300,7 +1300,6 @@ characterLoader.setKTX2Loader(
     .setWorkerLimit(2)
     .detectSupport(renderer)
 );
-const characterModelCache: { male?: THREE.Group; female?: THREE.Group } = {};
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
@@ -1386,6 +1385,7 @@ const attachRiggedAccessories = (
 
 const loadCharacterModels = async () => {
   const npcActors = [...villagers.map(({ group }) => group), elder, king];
+  const sourceAssetScenes: THREE.Object3D[] = [];
   npcActors.forEach((actor) => getCharacterComponent(actor).beginLoading());
   try {
     // All NPC assets are bundled and served from the same Worker origin.
@@ -1405,6 +1405,8 @@ const loadCharacterModels = async () => {
       ]);
     };
     const loadedAssets = await loadNpcAssets();
+    sourceAssetScenes.push(...loadedAssets.map((asset) => asset.scene));
+    if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const [
       maleHead, femaleHead, maleRanger, malePeasant, femaleRanger, femalePeasant,
       maleHair, femaleHair, headgear, animationAsset
@@ -1421,12 +1423,10 @@ const loadCharacterModels = async () => {
       return null;
     });
     const [leonVillagerBase, leonIdleAsset, leonWalkAsset, leonRunAsset] = leonAssets ?? [];
+    if (leonAssets) sourceAssetScenes.push(...leonAssets.map((asset) => asset.scene));
     // If Safari left the page while assets were in flight, do not create new rigs or mixers.
     if (npcActors.some((actor) => getCharacterComponent(actor).state === 'disposed')) return;
     const idleClip = animationAsset.animations.find((clip) => /idle/i.test(clip.name));
-    characterModelCache.male = maleHead.scene;
-    characterModelCache.female = femaleHead.scene;
-
     // Named story NPCs use the same authored rigged assets, not generated meshes.
     const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
     normalizeCharacterModel(elderModel, 1.78);
@@ -1631,6 +1631,11 @@ const loadCharacterModels = async () => {
     });
     console.error('External NPC GLB assets could not be loaded. Local resident models remain active.', error);
     showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
+  } finally {
+    // These GLTF scenes are source templates only; every resident owns cloned
+    // geometry/material/texture resources after construction, so release the
+    // originals on success, failure, and late completion after page teardown.
+    for (const source of new Set(sourceAssetScenes)) disposeCharacter(source);
   }
 };
 type ResidentAnimator = {
