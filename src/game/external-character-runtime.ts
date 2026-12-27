@@ -366,3 +366,23 @@ export async function loadStaticCharacterIntoGroup(
   target.userData.glbModel = model;
   return model;
 }
+
+
+/** Scene-owned cleanup for mixers that are not wrapped by CharacterAnimationController. */
+export class AnimationMixerOwner {
+  private disposed = false;
+
+  constructor(
+    private readonly mixer: THREE.AnimationMixer,
+    private readonly root: THREE.Object3D,
+    private readonly onDispose?: () => void
+  ) {}
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    this.onDispose?.();
+  }
+}
