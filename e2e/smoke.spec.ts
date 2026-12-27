@@ -488,6 +488,16 @@ test('character gallery zoom-in changes the actual camera distance', async ({ pa
 
 
 
+test('character gallery opens with a real pointer tap at mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect(page.locator('#character-gallery-close')).toBeInViewport();
+  await page.locator('#character-gallery-close').click();
+  await expect(page.locator('#character-gallery')).toBeHidden();
+});
+
 test('party character gallery loads all seven bundled models and captures review frames', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
