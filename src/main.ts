@@ -492,6 +492,7 @@ async function loadTreeEnvironmentAssets() {
     assets.loadAsset('/assets/environment/trees/foliage-cluster.glb'),
     assets.loadAsset('/assets/environment/trees/broadleaf.glb')
   ]);
+  if (worldLifecycle.isDisposed) return;
 
   if (foliageResult.status === 'fulfilled') {
     const foliageTemplate = foliageResult.value.scene;
@@ -505,7 +506,7 @@ async function loadTreeEnvironmentAssets() {
         scale: 0.82,
         seed: index * 0.71
       });
-      tree.foliageComponent.setReady(canopy, (model) => model.removeFromParent());
+      if (!tree.foliageComponent.setReady(canopy, (model) => model.removeFromParent())) return;
       tree.fallbackLeaves.removeFromParent();
       disposeObject3DResources(tree.fallbackLeaves);
     });
@@ -518,10 +519,14 @@ async function loadTreeEnvironmentAssets() {
     // authored foliage canopy with their procedural trunk, roots and branches.
     for (const [index, tree] of treeVisuals.slice(-6).entries()) {
       const authoredTree = await assets.createInstance('/assets/environment/trees/broadleaf.glb');
+      if (worldLifecycle.isDisposed) {
+        assets.releaseInstance(authoredTree);
+        return;
+      }
       authoredTree.rotation.y = index * 0.83;
       tree.foliageComponent.dispose();
       tree.treeComponent.beginLoading();
-      tree.treeComponent.setReady(authoredTree, (model) => assets.releaseInstance(model));
+      if (!tree.treeComponent.setReady(authoredTree, (model) => assets.releaseInstance(model))) return;
       proceduralTreeFallbacks.delete(tree.proceduralRoot);
       disposeObject3DResources(tree.proceduralRoot);
     }
