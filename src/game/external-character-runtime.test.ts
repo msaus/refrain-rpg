@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 import { CharacterComponent } from './character-component';
 
@@ -289,5 +289,27 @@ describe('rigged accessory instance ownership', () => {
     expect(sourceGeometryDispose).not.toHaveBeenCalled();
     expect(sourceMaterialDispose).not.toHaveBeenCalled();
     expect(sourceTextureDispose).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('character source template lifetime', () => {
+  it('defers closing shared image sources until the character scene is disposed', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const image = { close: vi.fn() };
+    const texture = new THREE.Texture(image as unknown as HTMLImageElement);
+    const material = new THREE.MeshBasicMaterial({ map: texture });
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material));
+    const textureDispose = vi.spyOn(texture, 'dispose');
+
+    disposeCharacterSourceAsset(root);
+
+    expect(textureDispose).toHaveBeenCalledOnce();
+    expect(image.close).not.toHaveBeenCalled();
+
+    lifecycle.dispose();
+    expect(image.close).toHaveBeenCalledOnce();
   });
 });
