@@ -9,7 +9,18 @@ export type CharacterComponentOptions = AssetComponentOptions;
  * Movement, animation, combat and actor visibility remain in their existing systems.
  */
 export class CharacterComponent extends AssetComponent {
-  constructor(root: THREE.Group, options: CharacterComponentOptions = {}) {
-    super(root, options);
+  constructor(private readonly characterRoot: THREE.Group, options: CharacterComponentOptions = {}) {
+    super(characterRoot, options);
+  }
+
+  override dispose(): void {
+    try {
+      super.dispose();
+    } finally {
+      // The animation owner is disposed separately by the scene scope; do not
+      // retain stale references to a model that the visual component released.
+      delete this.characterRoot.userData.animator;
+      delete this.characterRoot.userData.glbModel;
+    }
   }
 }
