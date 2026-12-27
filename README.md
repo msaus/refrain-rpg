@@ -86,3 +86,14 @@ npm run inspect:character-assets
 glTF Transformでシーン、メッシュ、マテリアル、テクスチャ、アニメーションクリップを読み取り、6体の人型キャラクターに必要な6種類のモーションがあること、Gearが静的モデルであることを検査します。このコマンドはGLBを書き換えません。
 
 Playwright E2Eには `@axe-core/playwright` によるギャラリーのアクセシビリティ検査を含みます。Three.jsの描画コール・三角形数・ジオメトリ数・テクスチャ数は `window.__gameDebug().rendererInfo` で確認できます。これらは性能診断値であり、実機での見た目の承認を代替しません。
+
+
+### Khronos公式glTF Validator
+
+7体のキャラクターGLBをglTF 2.0仕様に照らして検査するには、次を実行します。
+
+```bash
+npm run validate:gltf
+```
+
+エラーが1件でもあればコマンドは失敗します。警告・情報・ヒントもアセット別にJSONで表示します。既存のglTF Transform検査とは別の検査であり、ファイルは読み取り専用です。
