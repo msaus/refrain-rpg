@@ -19,6 +19,14 @@
 - LODは実機計測前に追加しない。
 - CI WebKitと実機iPhone Safariの確認を混同しない。
 
+## DDD境界の実装ルール
+
+- src/game/domain/（または既存構成に沿った同等の境界）にはThree.js importを持ち込まない。
+- src/game/assets/等の表示・インフラ側にGLTFLoader、SkeletonUtils、Three.jsリソース所有権を置く。
+- Scene/Application側でDomain EntityとVisual Componentを関連付ける。ドメイン状態をObject3D.userDataだけに保存しない。
+- このPRではDDD用の空のEntity/Repository/ValueObjectクラスを先行量産しない。扉・宝箱等の具体的なゲームルールを実装するときに、必要なEntity/Aggregate/Value Objectを追加する。
+- 既存コードの移動は責務境界の明確化に必要な範囲に限定し、動作変更を混ぜない。
+
 ## Review Focus
 
 - 同じURLを同時に要求: GLTFLoaderの呼び出しが一度だけであることをテストする。
