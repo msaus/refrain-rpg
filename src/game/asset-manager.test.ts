@@ -115,6 +115,43 @@ describe('AssetManager', () => {
     manager.dispose();
   });
 
+  it('continues releasing other instances and templates when an instance disposer throws', async () => {
+    const scene = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    scene.add(new THREE.InstancedMesh(geometry, material, 2));
+    const manager = new AssetManager({ loadAsync: vi.fn().mockResolvedValue({ scene }) });
+    const first = await manager.createInstance('/assets/world/instances.glb');
+    const second = await manager.createInstance('/assets/world/instances.glb');
+    const firstMesh = first.getObjectByProperty('isInstancedMesh', true) as THREE.InstancedMesh;
+    const secondMesh = second.getObjectByProperty('isInstancedMesh', true) as THREE.InstancedMesh;
+    const secondDispose = vi.spyOn(secondMesh, 'dispose');
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    firstMesh.addEventListener('dispose', () => { throw new Error('instance buffer failure'); });
+
+    expect(() => manager.dispose()).toThrow('instance buffer failure');
+    expect(secondDispose).toHaveBeenCalledOnce();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
+  it('continues disposing other resources when one GPU resource listener throws', () => {
+    const root = new THREE.Group();
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    root.add(new THREE.Mesh(firstGeometry, material));
+    root.add(new THREE.Mesh(secondGeometry, material));
+    const secondGeometryDispose = vi.spyOn(secondGeometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    firstGeometry.addEventListener('dispose', () => { throw new Error('geometry dispose failure'); });
+
+    expect(() => disposeObject3DResources(root)).toThrow('geometry dispose failure');
+    expect(secondGeometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
   it('disposes a template that finishes loading after the manager was disposed', async () => {
     const loaded = deferred<{ scene: THREE.Object3D }>();
     const { scene, geometry, material } = createScene();
