@@ -565,6 +565,7 @@ test('character gallery selects Leon as the single-character inspection target',
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
   await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().gallerySceneIsolated)).toBe(true);
   // Keep the selection test lightweight: selection must work while assets load,
   // and loading every GLB here adds no coverage to the selection contract.
   const ids = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];

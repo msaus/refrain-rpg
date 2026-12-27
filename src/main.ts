@@ -35,7 +35,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; gallerySceneIsolated: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -106,6 +106,9 @@ window.__gameDebug = (includeBounds = false) => {
     galleryCameraControlsEnabled: galleryCameraControls.enabled,
     galleryCameraDistance: galleryCameraControls.distance,
     galleryCameraControlsActive: galleryCameraControls.active,
+    gallerySceneIsolated: characterGalleryOpen && scene.children.every((object) =>
+      !object.visible || object === ground || object instanceof THREE.Light || partyActorsForDebug.has(object as THREE.Group)
+    ),
     rendererInfo: {
       render: {
         calls: renderer.info.render.calls,
@@ -1206,6 +1209,7 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
   ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
+const partyActorsForDebug = new Set(partyAssetActors.map(([, actor]) => actor));
 // Register every actor up front so even party members whose GLBs remain lazy-loaded
 // have their procedural fallback resources released by the scene lifecycle.
 partyAssetActors.forEach(([, actor]) => getCharacterComponent(actor));
@@ -1256,6 +1260,7 @@ const gallerySavedTransforms = new Map<THREE.Group, {
   position: THREE.Vector3; rotation: THREE.Euler; visible: boolean;
 }>();
 const gallerySavedMotions = new Map<THREE.Group, CharacterMotion>();
+const gallerySavedWorldVisibility = new Map<THREE.Object3D, boolean>();
 const galleryPanel = $('character-gallery');
 const galleryActor = (id: PartyCharacterId) => partyAssetActors.find(([candidate]) => candidate === id)?.[1];
 function updateGalleryStatus() {
@@ -1335,6 +1340,13 @@ function openCharacterGallery() {
   if (characterGalleryOpen) return;
   releaseAllControls();
   gallerySavedTransforms.clear();
+  gallerySavedWorldVisibility.clear();
+  const partyActors = new Set(partyAssetActors.map(([, actor]) => actor));
+  scene.children.forEach((object) => {
+    if (partyActors.has(object as THREE.Group)) return;
+    gallerySavedWorldVisibility.set(object, object.visible);
+    if (object !== ground && !(object instanceof THREE.Light)) object.visible = false;
+  });
   partyAssetActors.forEach(([, actor]) => {
     gallerySavedTransforms.set(actor, {
       position: actor.position.clone(),
@@ -1363,6 +1375,8 @@ function closeCharacterGallery() {
     actor.visible = saved.visible;
   });
   gallerySavedTransforms.clear();
+  gallerySavedWorldVisibility.forEach((visible, object) => { object.visible = visible; });
+  gallerySavedWorldVisibility.clear();
   partyAssetActors.forEach(([, actor]) => {
     const animator = actor.userData.animator as CharacterAnimationController | undefined;
     if (!animator) return;
