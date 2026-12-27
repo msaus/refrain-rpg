@@ -179,7 +179,7 @@ describe('cached GLTF instance resource ownership', () => {
 
 
 describe('character root scene ownership', () => {
-  it('releases the active model and remaining fallback resources exactly once at scene teardown', () => {
+  it('releases the committed model once and preserves idempotent fallback cleanup', () => {
     const lifecycle = new SceneLifecycle();
     configureCharacterSceneLifecycle(lifecycle);
     const actor = new THREE.Group();
