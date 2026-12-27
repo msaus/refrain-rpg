@@ -19,7 +19,7 @@ export interface AssetComponentOptions {
  * outside this class. Shared GLTF templates remain owned by AssetManager.
  */
 export class AssetComponent {
-  private readonly fallbackNodes: readonly THREE.Object3D[];
+  private readonly fallbackNodes: THREE.Object3D[];
   private readonly fallbackVisibility = new Map<THREE.Object3D, boolean>();
   private readonly disposeObject: (object: THREE.Object3D) => void;
   private readonly showFallbackOnFailure: boolean;
@@ -33,7 +33,7 @@ export class AssetComponent {
     private readonly root: THREE.Object3D,
     options: AssetComponentOptions = {}
   ) {
-    this.fallbackNodes = options.fallbackNodes ?? [...root.children];
+    this.fallbackNodes = [...(options.fallbackNodes ?? [...root.children])];
     this.disposeObject = options.disposeObject ?? ((object) => object.removeFromParent());
     this.showFallbackOnFailure = options.showFallbackOnFailure ?? true;
     this.disposeFallbackOnReady = options.disposeFallbackOnReady ?? true;
@@ -132,5 +132,7 @@ export class AssetComponent {
       activeModel.removeFromParent();
       this.releaseModelOnce(activeModel, releaseActiveModel ?? this.disposeObject);
     }
+    this.fallbackNodes.length = 0;
+    this.fallbackVisibility.clear();
   }
 }
