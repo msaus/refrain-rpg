@@ -280,6 +280,8 @@ export function disposeCharacter(root: THREE.Object3D): void {
   run(() => (root.userData.characterComponent as CharacterComponent | undefined)?.dispose());
   const animator = root.userData.animator as CharacterAnimationController | undefined;
   run(() => animator?.dispose());
+  run(() => { delete root.userData.animator; });
+  run(() => { delete root.userData.glbModel; });
 
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
