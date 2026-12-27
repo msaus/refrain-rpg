@@ -52,7 +52,7 @@ export class AssetComponent {
   beginLoading(): void {
     if (this.lifecycleState === 'disposed') return;
     this.lifecycleState = 'loading';
-    this.fallbackNodes.forEach((fallback) => { fallback.visible = false; });
+    this.fallbackNodes.forEach((fallback) => { if (fallback !== this.activeModel) fallback.visible = false; });
     // Keep a previously committed model visible until its replacement is ready.
   }
 
