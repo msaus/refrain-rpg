@@ -296,4 +296,25 @@ describe('AssetManager', () => {
     expect(bitmap.close).toHaveBeenCalledOnce();
   });
 
+  it('disposes geometry and materials for GLTF line and point primitives', () => {
+    const lineGeometry = new THREE.BufferGeometry();
+    const lineMaterial = new THREE.LineBasicMaterial();
+    const pointsGeometry = new THREE.BufferGeometry();
+    const pointsMaterial = new THREE.PointsMaterial();
+    const root = new THREE.Group();
+    root.add(new THREE.Line(lineGeometry, lineMaterial));
+    root.add(new THREE.Points(pointsGeometry, pointsMaterial));
+    const lineGeometryDispose = vi.spyOn(lineGeometry, 'dispose');
+    const lineMaterialDispose = vi.spyOn(lineMaterial, 'dispose');
+    const pointsGeometryDispose = vi.spyOn(pointsGeometry, 'dispose');
+    const pointsMaterialDispose = vi.spyOn(pointsMaterial, 'dispose');
+
+    disposeObject3DResources(root);
+
+    expect(lineGeometryDispose).toHaveBeenCalledOnce();
+    expect(lineMaterialDispose).toHaveBeenCalledOnce();
+    expect(pointsGeometryDispose).toHaveBeenCalledOnce();
+    expect(pointsMaterialDispose).toHaveBeenCalledOnce();
+  });
+
 });
