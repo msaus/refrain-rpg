@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import CameraControls from 'camera-controls';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -30,7 +31,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }> } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -98,6 +99,19 @@ window.__gameDebug = (includeBounds = false) => {
     lastDelta: debugLastDelta,
     movementStatus: debugMovementStatus,
     runtimeReady: debugRuntimeReady,
+    galleryCameraControlsEnabled: galleryCameraControls.enabled,
+    rendererInfo: {
+      render: {
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        points: renderer.info.render.points,
+        lines: renderer.info.render.lines
+      },
+      memory: {
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures
+      }
+    },
     forestWolfModelLoaded,
     forestWolfModelVisible: forestWolfContainer.visible,
     forestWolfAnimationsLoaded: Object.keys(forestWolfActions).length,
@@ -148,6 +162,20 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#a9cbd2');
 scene.fog = new THREE.FogExp2('#a9cbd2', 0.011);
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+CameraControls.install({ THREE });
+const galleryCameraControls = new CameraControls(camera, renderer.domElement);
+galleryCameraControls.enabled = false;
+galleryCameraControls.minDistance = 8;
+galleryCameraControls.maxDistance = 48;
+galleryCameraControls.minPolarAngle = 0.15;
+galleryCameraControls.maxPolarAngle = 1.48;
+galleryCameraControls.mouseButtons.left = CameraControls.ACTION.ROTATE;
+galleryCameraControls.mouseButtons.middle = CameraControls.ACTION.NONE;
+galleryCameraControls.mouseButtons.right = CameraControls.ACTION.NONE;
+galleryCameraControls.mouseButtons.wheel = CameraControls.ACTION.ZOOM;
+galleryCameraControls.touches.one = CameraControls.ACTION.TOUCH_ROTATE;
+galleryCameraControls.touches.two = CameraControls.ACTION.TOUCH_ZOOM;
+galleryCameraControls.touches.three = CameraControls.ACTION.NONE;
 let cameraZoom = 1;
 const MIN_CAMERA_ZOOM = 0.35;
 const MAX_CAMERA_ZOOM = 2.5;
@@ -1162,9 +1190,12 @@ function openCharacterGallery() {
   });
   characterGalleryOpen = true;
   galleryPanel.hidden = false;
+  galleryCameraControls.enabled = true;
+  galleryCameraControls.setLookAt(0, compact ? 11.5 : 8.5, compact ? 28 : 24, 0, 1.15, 0, true);
 }
 function closeCharacterGallery() {
   if (!characterGalleryOpen) return;
+  galleryCameraControls.enabled = false;
   gallerySavedTransforms.forEach((saved, actor) => {
     actor.position.copy(saved.position);
     actor.rotation.copy(saved.rotation);
@@ -2413,10 +2444,7 @@ function animate() {
     house.visible = house !== activeHouse;
   });
   if (characterGalleryOpen) {
-    const compact = window.innerWidth <= 760;
-    const galleryCamera = new THREE.Vector3(0, compact ? 11.5 : 8.5, compact ? 28 : 24).multiplyScalar(cameraZoom);
-    camera.position.lerp(galleryCamera, 1 - Math.pow(0.0008, delta));
-    camera.lookAt(0, 1.15, 0);
+    galleryCameraControls.update(delta);
   } else {
     const cameraOffset = activeInterior
       ? new THREE.Vector3(0, 7.2, 6.0).multiplyScalar(cameraZoom)
