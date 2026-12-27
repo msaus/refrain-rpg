@@ -94,9 +94,15 @@ export class AssetManager {
     const cached = this.templateLoads.get(url);
     if (cached) return cached;
 
+    let loadPromise: Promise<{ scene: THREE.Object3D }>;
+    try {
+      loadPromise = this.loader.loadAsync(url);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+
     let request: Promise<THREE.Object3D>;
-    request = Promise.resolve()
-      .then(() => this.loader.loadAsync(url))
+    request = Promise.resolve(loadPromise)
       .then(({ scene }) => {
         if (this.disposed) {
           disposeObject3DResources(scene);
