@@ -514,7 +514,10 @@ test('character gallery opens with a real pointer tap at mobile viewport', async
 });
 
 test('party character gallery loads all seven bundled models and captures review frames', async ({ page }, testInfo) => {
-  test.setTimeout(180_000);
+  // Fourteen WebGL screenshots are intentionally captured for visual review.
+  // Keep responsive-layout assertions in a separate, fast test so they do not
+  // consume the evidence-capture test's timeout budget.
+  test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
@@ -559,30 +562,25 @@ test('party character gallery loads all seven bundled models and captures review
     await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-back.png`));
   }
 
-  // This long-running review test already verifies a real pointer open/close in
-  // the dedicated mobile interaction test above. WebKit can stall dispatching
-  // a second pointer click after repeated WebGL captures, so close via the DOM
-  // handler here and keep the user-input assertion isolated in that test.
+  // Dedicated mobile tests cover pointer interaction and responsive scrolling.
+  // Keep this test focused on collecting the seven-model visual evidence.
   await page.locator('#character-gallery-close').dispatchEvent('click');
-  await page.setViewportSize({ width: 390, height: 844 });
-  // Re-opening immediately after a viewport resize can leave the canvas
-  // compositor moving; test the handler here, with real pointer input covered
-  // by the mobile-first test above.
-  await page.locator('#character-gallery-toggle').dispatchEvent('click');
-  await expect(gallery).toBeVisible();
-  await gallery.screenshot({
-    path: testInfo.outputPath('party-gallery-controls-mobile.png'),
-    animations: 'disabled',
-    timeout: 30_000
-  });
+});
 
+test('character gallery controls remain reachable in a short mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 560 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  const gallery = page.locator('#character-gallery');
+  await expect(gallery).toBeVisible();
+
   const panel = page.locator('.character-gallery-panel');
   const scrollMetrics = await panel.evaluate((element) => ({
     scrollHeight: element.scrollHeight,
     clientHeight: element.clientHeight
   }));
   expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight);
+
   const lastCharacter = page.locator('#character-gallery-select-zelevan');
   await lastCharacter.scrollIntoViewIfNeeded();
   await expect(lastCharacter).toBeInViewport();
