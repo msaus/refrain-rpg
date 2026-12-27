@@ -410,9 +410,12 @@ const treeVisuals: TreeVisual[] = [];
 const proceduralTreeFallbacks = new Set<THREE.Object3D>();
 worldLifecycle.registerDisposer(() => {
   const roots = [...proceduralTreeFallbacks];
-  disposeObject3DResources(roots);
-  roots.forEach((root) => root.removeFromParent());
-  proceduralTreeFallbacks.clear();
+  try {
+    disposeObject3DResources(roots);
+  } finally {
+    roots.forEach((root) => root.removeFromParent());
+    proceduralTreeFallbacks.clear();
+  }
 });
 function addTree(x: number, z: number, scale = 1) {
   collisionCircles.push({ x, z, radius: 0.9 * scale });
@@ -520,8 +523,11 @@ async function loadTreeEnvironmentAssets() {
       });
       tree.foliageComponent.beginLoading();
       if (!tree.foliageComponent.setReady(canopy, (model) => {
-        disposeObject3DInstanceResources(model);
-        model.removeFromParent();
+        try {
+          disposeObject3DInstanceResources(model);
+        } finally {
+          model.removeFromParent();
+        }
       })) return;
       tree.fallbackLeaves.removeFromParent();
       disposeObject3DResources(tree.fallbackLeaves);
@@ -699,8 +705,11 @@ registerInterior(-11, 9, 0.1);
 registerInterior(12, 10, -0.2);
 worldLifecycle.registerDisposer(() => {
   const ownedRoots: THREE.Object3D[] = [...houses, ...houseInteriors.map((interior) => interior.group)];
-  disposeObject3DResources(ownedRoots);
-  ownedRoots.forEach((root) => root.removeFromParent());
+  try {
+    disposeObject3DResources(ownedRoots);
+  } finally {
+    ownedRoots.forEach((root) => root.removeFromParent());
+  }
 });
 worldLifecycle.registerDisposer(
   addVillageProps(scene, (x, z, radius) => collisionCircles.push({ x, z, radius }))
@@ -1777,8 +1786,11 @@ let forestWolfLoadPromise: Promise<void> | null = null;
 let forestWolfModelLoaded = false;
 const forestWolfActions: Partial<Record<'idle' | 'alert' | 'attack' | 'death', THREE.AnimationAction>> = {};
 worldLifecycle.registerDisposer(() => {
-  disposeObject3DResources(forestBeastFallback);
-  forestBeastFallback.removeFromParent();
+  try {
+    disposeObject3DResources(forestBeastFallback);
+  } finally {
+    forestBeastFallback.removeFromParent();
+  }
 });
 function syncForestEnemyVisual() {
   const useWolf = battlePurpose === 'forest' && forestWolfModelLoaded;
