@@ -19,6 +19,20 @@ const loadedCharacterAssets = new Map<PartyCharacterId, GLTF>();
 const characterImageSources = new Set<{ close(): void }>();
 const closedCharacterImageSources = new WeakSet<object>();
 
+function runCharacterCleanup(operations: readonly (() => void)[]): void {
+  let hasError = false;
+  let firstError: unknown;
+  for (const operation of operations) {
+    try {
+      operation();
+    } catch (error) {
+      if (!hasError) firstError = error;
+      hasError = true;
+    }
+  }
+  if (hasError) throw firstError;
+}
+
 function collectCharacterImageSources(root: THREE.Object3D): void {
   const collect = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
@@ -59,9 +73,11 @@ function closeCharacterImageSources(): void {
 
 /** Releases a source GLTF after its cloned instances have taken ownership of texture objects. */
 export function disposeCharacterSourceAsset(root: THREE.Object3D): void {
-  collectCharacterImageSources(root);
-  disposeCharacter(root);
-  if (characterSceneLifecycle?.isDisposed) closeCharacterImageSources();
+  runCharacterCleanup([
+    () => collectCharacterImageSources(root),
+    () => disposeCharacter(root),
+    ...(characterSceneLifecycle?.isDisposed ? [closeCharacterImageSources] : [])
+  ]);
 }
 
 /** Connects character visual, animation and cached source-asset owners to the active world scene scope. */
@@ -77,13 +93,19 @@ export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): voi
     characterRoots.clear();
   });
   lifecycle.registerDisposer(() => {
+    const cleanup: Array<() => void> = [];
     for (const gltf of loadedCharacterAssets.values()) {
-      collectCharacterImageSources(gltf.scene);
-      disposeCharacter(gltf.scene);
+      cleanup.push(
+        () => collectCharacterImageSources(gltf.scene),
+        () => disposeCharacter(gltf.scene)
+      );
     }
-    loadedCharacterAssets.clear();
-    inFlight.clear();
-    closeCharacterImageSources();
+    cleanup.push(
+      () => loadedCharacterAssets.clear(),
+      () => inFlight.clear(),
+      closeCharacterImageSources
+    );
+    runCharacterCleanup(cleanup);
   });
 }
 // Character GLBs are bundled with Vite's public assets and served by the same
@@ -228,9 +250,20 @@ export function disposeCharacter(root: THREE.Object3D): void {
   // Character roots are terminal after release; guard overlapping lifecycle and
   // explicit cleanup paths from disposing the same GPU resources more than once.
   disposedCharacterRoots.add(root);
-  (root.userData.characterComponent as CharacterComponent | undefined)?.dispose();
+  let hasError = false;
+  let firstError: unknown;
+  const run = (operation: () => void) => {
+    try {
+      operation();
+    } catch (error) {
+      if (!hasError) firstError = error;
+      hasError = true;
+    }
+  };
+  run(() => (root.userData.characterComponent as CharacterComponent | undefined)?.dispose());
   const animator = root.userData.animator as CharacterAnimationController | undefined;
-  animator?.dispose();
+  run(() => animator?.dispose());
+
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
@@ -242,12 +275,13 @@ export function disposeCharacter(root: THREE.Object3D): void {
     if (mesh instanceof THREE.SkinnedMesh) skeletons.add(mesh.skeleton);
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
   });
-  geometries.forEach((geometry) => geometry.dispose());
-  skeletons.forEach((skeleton) => skeleton.dispose());
-  materials.forEach((material) => disposeMaterial(material, textures));
-  textures.forEach((texture) => texture.dispose());
-  root.removeFromParent();
-  characterRoots.delete(root as THREE.Group);
+  geometries.forEach((geometry) => run(() => geometry.dispose()));
+  skeletons.forEach((skeleton) => run(() => skeleton.dispose()));
+  materials.forEach((material) => run(() => disposeMaterial(material, textures)));
+  textures.forEach((texture) => run(() => texture.dispose()));
+  run(() => root.removeFromParent());
+  run(() => characterRoots.delete(root as THREE.Group));
+  if (hasError) throw firstError;
 }
 
 export class CharacterAnimationController {
