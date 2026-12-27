@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 import { CharacterComponent } from './character-component';
 
@@ -227,5 +227,37 @@ describe('independent character instance geometry ownership', () => {
     expect(secondDispose).not.toHaveBeenCalled();
     expect((second.children[0] as THREE.Mesh).geometry).toBe(secondGeometry);
     disposeCharacter(second);
+  });
+});
+
+
+describe('rigged accessory instance ownership', () => {
+  it('clones selected accessory geometry, materials and textures before individual disposal', () => {
+    const sourceTexture = new THREE.Texture();
+    const sourceGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const sourceMaterial = new THREE.MeshBasicMaterial({ map: sourceTexture });
+    const sourceMesh = new THREE.SkinnedMesh(sourceGeometry, sourceMaterial);
+    const bone = new THREE.Bone();
+    sourceMesh.add(bone);
+    sourceMesh.bind(new THREE.Skeleton([bone]));
+    const instanceMesh = sourceMesh.clone();
+    const textureCache = new Map<THREE.Texture, THREE.Texture>();
+    const sourceGeometryDispose = vi.spyOn(sourceGeometry, 'dispose');
+    const sourceMaterialDispose = vi.spyOn(sourceMaterial, 'dispose');
+    const sourceTextureDispose = vi.spyOn(sourceTexture, 'dispose');
+
+    cloneCharacterMeshResources(instanceMesh, textureCache);
+
+    const instanceMaterial = instanceMesh.material as THREE.MeshBasicMaterial;
+    const instanceTexture = instanceMaterial.map!;
+    expect(instanceMesh.geometry).not.toBe(sourceGeometry);
+    expect(instanceMaterial).not.toBe(sourceMaterial);
+    expect(instanceTexture).not.toBe(sourceTexture);
+
+    disposeCharacter(instanceMesh);
+
+    expect(sourceGeometryDispose).not.toHaveBeenCalled();
+    expect(sourceMaterialDispose).not.toHaveBeenCalled();
+    expect(sourceTextureDispose).not.toHaveBeenCalled();
   });
 });
