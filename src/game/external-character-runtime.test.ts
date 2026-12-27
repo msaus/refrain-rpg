@@ -1037,3 +1037,24 @@ describe('character animation preview lock', () => {
     animator.dispose();
   });
 });
+
+
+describe('character animation preview lock restoration', () => {
+  it('unlocks gameplay locomotion when restoring the already-active preview motion', () => {
+    const root = new THREE.Group();
+    const clips = [
+      new THREE.AnimationClip('Idle', 1, []),
+      new THREE.AnimationClip('Walk', 1, []),
+      new THREE.AnimationClip('Run', 1, [])
+    ];
+    const animator = new CharacterAnimationController(root, clips);
+
+    animator.play('walk', 0, true);
+    animator.play('walk', 0, false);
+    root.position.x = 10;
+    animator.update(1);
+
+    expect(animator.getActiveMotion()).toBe('run');
+    animator.dispose();
+  });
+});

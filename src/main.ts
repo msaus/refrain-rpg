@@ -1363,9 +1363,12 @@ function closeCharacterGallery() {
     actor.visible = saved.visible;
   });
   gallerySavedTransforms.clear();
-  gallerySavedMotions.forEach((motion, actor) => {
+  partyAssetActors.forEach(([, actor]) => {
     const animator = actor.userData.animator as CharacterAnimationController | undefined;
-    animator?.play(motion, 0.12, false);
+    if (!animator) return;
+    // Actors loaded after the gallery opened have no saved motion, but may have
+    // entered preview-locked Idle. Always release the preview lock on close.
+    animator.play(gallerySavedMotions.get(actor) ?? 'idle', 0.12, false);
   });
   gallerySavedMotions.clear();
   characterGalleryOpen = false;
