@@ -340,6 +340,7 @@ test('closing the intro character gallery never reveals Seria fallback while her
   });
   try {
     await expect.poll(async () => (await seria())?.loading).toBe(true);
+    expect((await seria())?.lifecycleState).toBe('loading');
     expect((await seria())?.visible).toBe(true);
 
     await page.locator('#character-gallery-close').click();
@@ -351,6 +352,7 @@ test('closing the intro character gallery never reveals Seria fallback while her
     await expect.poll(async () => (await seria())?.loaded, { timeout: 30000 }).toBe(true);
     expect((await seria())?.visible).toBe(true);
     expect((await seria())?.fallbackVisible).toBe(false);
+    expect((await seria())?.lifecycleState).toBe('ready');
   } finally {
     releaseSeriaAsset();
   }

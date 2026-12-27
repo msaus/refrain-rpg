@@ -297,6 +297,7 @@ export function loadPartyCharacters(
       if (id === 'gear') await loadStaticCharacterIntoGroup(id, group);
       else await loadCharacterIntoGroup(id, group);
     } catch (error) {
+      getCharacterComponent(group).fail();
       onFailure(id, error);
     }
   })).then(() => undefined);

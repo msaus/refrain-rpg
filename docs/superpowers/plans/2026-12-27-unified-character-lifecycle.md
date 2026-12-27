@@ -38,18 +38,18 @@
 - Consumes: 現行 `window.__gameDebug`、イントロ画面と `#character-gallery-close`。
 - Produces: Seriaの `loading` / `loaded` / 親Actorの `visible` / fallback表示状態を検証する再現テスト。
 
-- [ ] **Step 1: 薬草師テストをSeriaギャラリー遅延テストへ置換**
+- [x] **Step 1: 薬草師テストをSeriaギャラリー遅延テストへ置換**
   - `seria.glb` の応答をPlaywright routeで保留する。
   - イントロ全6行を進め、自動で開く仲間ギャラリーを待つ。
   - GLBが保留中であることを確認してギャラリーを閉じる。
   - 閉じた後もSeriaのActorが可視状態を保ち、fallbackが非表示であることを検証する。
   - 応答を解放し、ロード後にGLBがReadyとなりfallbackが非表示のままであることを検証する。
 
-- [ ] **Step 2: CIで現行実装の失敗を確認**
+- [x] **Step 2: CIで現行実装の失敗を確認**
   - Run: GitHub Actions CI（WebKit mobile E2E、Chromium desktop E2E）。
   - Expected: 新しいfallback表示アサーションが現行実装で失敗する。失敗がテスト不備や環境エラーでないことを確認する。
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
   - Message: `test: reproduce party gallery character fallback race`
 
 ### Task 2: 共通CharacterComponentと仲間ローダーの統合
@@ -64,28 +64,28 @@
 - Produces: `CharacterComponent(root, options)`、`beginLoading()`、`setReady(model)`、`fail()`、`dispose()`、`state`、`fallbackVisible`。
 - `external-character-runtime.ts` は既存の `disposeCharacter` をfallback / late model disposerとして渡す。
 
-- [ ] **Step 1: CharacterComponentを実装**
+- [x] **Step 1: CharacterComponentを実装**
   - fallbackノードを初期化時に捕捉する。
   - `beginLoading` でfallbackを非表示にする。
   - `setReady` で、未破棄の場合のみモデルを親Groupに登録し、fallbackを解放する。破棄済みなら到着モデルを即時解放しfalseを返す。
   - `fail` でfallbackを明示設定に従って再表示する。
   - `dispose` は以降のsetReadyを拒否する。
 
-- [ ] **Step 2: Party humanoid / Gearローダーを統合**
+- [x] **Step 2: Party humanoid / Gearローダーを統合**
   - ロード開始時にActorのCharacterComponentをloadingにする。
   - GLBのmesh・rig・animation検証完了後のみsetReadyする。
   - 例外時はfailし、既存エラー経路を維持する。
   - Animator作成後にDisposedが判明した場合はAnimatorも解放する。
 
-- [ ] **Step 3: Debug diagnosticsを追加**
+- [x] **Step 3: Debug diagnosticsを追加**
   - `characterAssets` に `fallbackVisible` と `lifecycleState` を追加。
   - E2Eからロード中と成功後の状態を観測できるようにする。
 
-- [ ] **Step 4: Task 1を再実行**
+- [x] **Step 4: Task 1を再実行**
   - Run: CI WebKit mobile / Chromium desktop E2E。
   - Expected: Seria fallback競合テストが成功する。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - Message: `feat: add shared character visual lifecycle`
 
 ### Task 3: 村人・長老・王・森の敵へ展開
@@ -99,22 +99,22 @@
 - Consumes: Task 2の `CharacterComponent`。
 - Produces: 村人・Story NPC・森の敵が同じLifecycle state contractを使う実装。
 
-- [ ] **Step 1: 村人とStory NPCの生成時にComponentを紐付け**
+- [x] **Step 1: 村人とStory NPCの生成時にComponentを紐付け**
   - 仮モデルを作成した段階でComponentを保持し、GLBロード直前にLoadingへ遷移する。
 
-- [ ] **Step 2: 村人・長老・王のモデル差し替えをsetReadyへ変更**
+- [x] **Step 2: 村人・長老・王のモデル差し替えをsetReadyへ変更**
   - `group.clear()` で表示状態を直接操作せず、既存のモデル構築・アクセサリー・props・アニメーション設定後に一括コミットする。
   - ロード例外時は各ComponentをFailedへ遷移させる。
 
-- [ ] **Step 3: 森の敵のfallback/model切替をComponentへ統合**
+- [x] **Step 3: 森の敵のfallback/model切替をComponentへ統合**
   - 森の敵GLBのロード開始でLoading、モデル装着後Ready、失敗時Failedへ遷移する。
   - 森の敵固有のアニメーションMixerとbattle-purposeによる表示切替は維持する。
 
-- [ ] **Step 4: 破棄経路を統合**
+- [x] **Step 4: 破棄経路を統合**
   - pagehide時に各Componentを先にDisposedへ遷移させ、その後既存のリソース解放を行う。
   - 遅延ロード完了がDisposed Actorへモデルを再接続しないことを確認する。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - Message: `refactor: unify npc and enemy character lifecycle`
 
 ### Task 4: 全体検証と仕上げ
