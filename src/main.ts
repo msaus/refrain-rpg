@@ -1719,7 +1719,6 @@ const forestLifecycle = new CharacterComponent(forestBeast, {
 forestBeast.userData.characterComponent = forestLifecycle;
 worldLifecycle.register(forestLifecycle);
 let forestWolfMixer: THREE.AnimationMixer | null = null;
-let forestWolfModel: THREE.Object3D | null = null;
 let forestWolfLoadPromise: Promise<void> | null = null;
 let forestWolfModelLoaded = false;
 const forestWolfActions: Partial<Record<'idle' | 'alert' | 'attack' | 'death', THREE.AnimationAction>> = {};
@@ -1771,7 +1770,6 @@ async function loadForestWolfModel() {
         mixer.uncacheRoot(model);
         if (forestWolfMixer === mixer) {
           forestWolfMixer = null;
-          forestWolfModel = null;
         }
         for (const name of Object.keys(forestWolfActions) as Array<keyof typeof forestWolfActions>) {
           delete forestWolfActions[name];
@@ -1784,7 +1782,6 @@ async function loadForestWolfModel() {
       return;
     }
     forestWolfMixer = mixer;
-    forestWolfModel = model;
     forestWolfModelLoaded = true;
     syncForestEnemyVisual();
 
