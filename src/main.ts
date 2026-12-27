@@ -8,7 +8,7 @@ import './style.css';
 import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId } from './game/character-designs';
 import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, failCharacterLoading, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, disposeCharacter, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
@@ -1348,6 +1348,8 @@ const attachRiggedAccessories = (
 };
 
 const loadCharacterModels = async () => {
+  const npcActors = [...villagers.map(({ group }) => group), elder, king];
+  npcActors.forEach((actor) => getCharacterComponent(actor).beginLoading());
   try {
     // All NPC assets are bundled and served from the same Worker origin.
     const loadNpcAssets = () => {
@@ -1387,18 +1389,15 @@ const loadCharacterModels = async () => {
     characterModelCache.female = femaleHead.scene;
 
     // Named story NPCs use the same authored rigged assets, not generated meshes.
-    elder.clear();
     const elderModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.02, 1.08, 1.02], 'VillageElder');
     normalizeCharacterModel(elderModel, 1.78);
-    elder.add(elderModel);
     // The village elder keeps a weathered, recognisable face: side-parted hair
     // and a beard are reused from the existing rigged Quaternius accessory pack.
     attachRiggedAccessories(elderModel, maleHair.scene, ['Hair_Man_SidePart', 'Beard_Stubble'], '#88705b');
+    getCharacterComponent(elder).setReady(elderModel);
 
-    king.clear();
     const kingModel = buildDressedCharacter(maleHead.scene, malePeasant.scene, 'Peasant', [1.12, 1.14, 1.12], 'RoyalKing');
     normalizeCharacterModel(kingModel, 1.98);
-    king.add(kingModel);
     // Keep the royal silhouette distinct from the elder without generating a
     // second humanoid: reuse the rigged circlet and add a small gold crown crest.
     attachRiggedAccessories(kingModel, headgear.scene, ['Circlet'], '#d7b65f');
@@ -1415,7 +1414,8 @@ const loadCharacterModels = async () => {
       spike.rotation.z = -Math.cos(angle) * 0.16;
     }
     addMesh(new THREE.OctahedronGeometry(0.075), crownGem, 0, 0.015, 0.2, royalCrown);
-    king.add(royalCrown);
+    kingModel.add(royalCrown);
+    getCharacterComponent(king).setReady(kingModel);
 
     villagers.forEach((person, index) => {
       const appearance = VILLAGER_APPEARANCES[index];
@@ -1437,12 +1437,6 @@ const loadCharacterModels = async () => {
             : object.material.clone();
         });
         normalizeCharacterModel(resident, appearance.targetHeight);
-
-        person.group.traverse((object) => {
-          if (object instanceof THREE.Mesh) object.geometry.dispose();
-        });
-        person.group.clear();
-        person.group.add(resident);
 
         const idleClip = leonIdleAsset.animations[0];
         const walkClip = leonWalkAsset.animations[0];
@@ -1469,10 +1463,11 @@ const loadCharacterModels = async () => {
         const satchel = addMesh(
           new THREE.BoxGeometry(0.28, 0.34, 0.15),
           material('#65432f', 0.78, 0.04),
-          -0.38, 0.86, -0.12, person.group
+          -0.38, 0.86, -0.12, resident
         );
         satchel.rotation.z = -0.2;
-        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, person.group);
+        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, resident);
+        getCharacterComponent(person.group).setReady(resident);
         person.idleArms = [];
         person.idleLegs = [];
         return;
@@ -1499,11 +1494,6 @@ const loadCharacterModels = async () => {
           if (entry instanceof THREE.MeshStandardMaterial) entry.color.multiply(outfitTint);
         });
       });
-      person.group.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
-      person.group.clear();
-      person.group.add(resident);
       attachRiggedAccessories(
         resident,
         appearance.isFemale ? femaleHair.scene : maleHair.scene,
@@ -1580,10 +1570,14 @@ const loadCharacterModels = async () => {
           break;
         }
       }
+      getCharacterComponent(person.group).setReady(resident);
       person.idleArms = [];
       person.idleLegs = [];
     });
   } catch (error) {
+    npcActors.forEach((actor) => {
+      if (getCharacterComponent(actor).state === 'loading') failCharacterLoading(actor);
+    });
     console.error('External NPC GLB assets could not be loaded. Local resident models remain active.', error);
     showMessage('村人の外部モデルを読み込めませんでした。ローカルモデルで続行します。');
   }
