@@ -17,7 +17,7 @@ describe('CharacterComponent', () => {
 
     expect(root.userData.glbModel).toBeUndefined();
     expect(root.userData.animator).toBeUndefined();
-    expect(animator.dispose).toHaveBeenCalledOnce();
+    expect(animator.dispose).not.toHaveBeenCalled();
   });
 
   it('hides the captured fallback while a replacement is loading without changing actor visibility or transform', () => {
