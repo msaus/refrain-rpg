@@ -130,4 +130,21 @@ describe('AssetComponent', () => {
     expect(component.state).toBe('disposed');
   });
 
+  it('keeps the current model visible while a replacement loads and when it fails', () => {
+    const root = new THREE.Group();
+    const currentModel = new THREE.Group();
+    const component = new AssetComponent(root);
+
+    component.setReady(currentModel);
+    component.beginLoading();
+
+    expect(currentModel.visible).toBe(true);
+
+    component.fail();
+
+    expect(currentModel.parent).toBe(root);
+    expect(currentModel.visible).toBe(true);
+    expect(component.state).toBe('failed');
+  });
+
 });
