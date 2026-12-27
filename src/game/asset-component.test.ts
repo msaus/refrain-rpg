@@ -114,4 +114,20 @@ describe('AssetComponent', () => {
     expect(component.fallbackVisible).toBe(false);
     expect(component.state).toBe('disposed');
   });
+  it('releases the active instance exactly once when disposed', () => {
+    const root = new THREE.Group();
+    const model = new THREE.Group();
+    const release = vi.fn((object: THREE.Object3D) => object.removeFromParent());
+    const component = new AssetComponent(root);
+
+    component.setReady(model, release);
+    component.dispose();
+    component.dispose();
+
+    expect(model.parent).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledWith(model);
+    expect(component.state).toBe('disposed');
+  });
+
 });
