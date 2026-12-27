@@ -3,6 +3,23 @@ import * as THREE from 'three';
 import { CharacterComponent } from './character-component';
 
 describe('CharacterComponent', () => {
+  it('clears actor references to its active model and animator on dispose', () => {
+    const root = new THREE.Group();
+    const model = new THREE.Group();
+    const animator = { dispose: vi.fn() };
+    root.add(model);
+    root.userData.glbModel = model;
+    root.userData.animator = animator;
+    const component = new CharacterComponent(root);
+
+    component.setReady(model, (active) => active.removeFromParent());
+    component.dispose();
+
+    expect(root.userData.glbModel).toBeUndefined();
+    expect(root.userData.animator).toBeUndefined();
+    expect(animator.dispose).toHaveBeenCalledOnce();
+  });
+
   it('hides the captured fallback while a replacement is loading without changing actor visibility or transform', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();
