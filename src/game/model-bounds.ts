@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 function isUnderVisibleHierarchy(object: THREE.Object3D, root: THREE.Object3D): boolean {
+  if (object.userData.excludeFromCharacterBounds === true) return false;
   let ancestor = object.parent;
   while (ancestor && ancestor !== root) {
-    if (!ancestor.visible) return false;
+    if (!ancestor.visible || ancestor.userData.excludeFromCharacterBounds === true) return false;
     ancestor = ancestor.parent;
   }
   return true;
