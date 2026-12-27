@@ -14,13 +14,51 @@ const CHARACTER_ASSET_PATH = '/assets/characters';
 let characterSceneLifecycle: SceneLifecycle | null = null;
 const characterRoots = new Set<THREE.Group>();
 const disposedCharacterRoots = new WeakSet<THREE.Object3D>();
+const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
+const loadedCharacterAssets = new Map<PartyCharacterId, GLTF>();
+const characterImageSources = new Set<{ close(): void }>();
 
-/** Connects character visual and animation owners to the active world scene scope. */
+function collectCharacterImageSources(root: THREE.Object3D): void {
+  const collect = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return;
+    const candidate = value as { close?: unknown };
+    if (typeof candidate.close === 'function') {
+      characterImageSources.add(value as { close(): void });
+      return;
+    }
+    if (Array.isArray(value)) value.forEach(collect);
+  };
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      for (const value of Object.values(material)) {
+        if (value instanceof THREE.Texture) collect(value.image);
+      }
+    }
+  });
+}
+
+function closeCharacterImageSources(): void {
+  for (const source of characterImageSources) source.close();
+  characterImageSources.clear();
+}
+
+/** Connects character visual, animation and cached source-asset owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
   characterSceneLifecycle = lifecycle;
   lifecycle.registerDisposer(() => {
     for (const root of [...characterRoots]) disposeCharacter(root);
     characterRoots.clear();
+  });
+  lifecycle.registerDisposer(() => {
+    for (const gltf of loadedCharacterAssets.values()) {
+      collectCharacterImageSources(gltf.scene);
+      disposeCharacter(gltf.scene);
+    }
+    loadedCharacterAssets.clear();
+    inFlight.clear();
+    closeCharacterImageSources();
   });
 }
 // Character GLBs are bundled with Vite's public assets and served by the same
@@ -97,13 +135,23 @@ export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
   return instance;
 }
 
-const inFlight = new Map<PartyCharacterId, Promise<GLTF>>();
-
 function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   if (!CHARACTER_ASSETS_CONFIGURED) return Promise.reject(new Error('Bundled character assets are disabled'));
+  if (characterSceneLifecycle?.isDisposed) {
+    return Promise.reject(new Error('Character scene has been disposed'));
+  }
   const cached = inFlight.get(id);
   if (cached) return cached;
-  const request = loader.loadAsync(`${CHARACTER_ASSET_PATH}/${id}.glb`);
+  const request = loader.loadAsync(`${CHARACTER_ASSET_PATH}/${id}.glb`).then((gltf) => {
+    if (characterSceneLifecycle?.isDisposed) {
+      collectCharacterImageSources(gltf.scene);
+      disposeCharacter(gltf.scene);
+      closeCharacterImageSources();
+      throw new Error('Character scene has been disposed');
+    }
+    loadedCharacterAssets.set(id, gltf);
+    return gltf;
+  });
   inFlight.set(id, request);
   request.catch(() => inFlight.delete(id));
   return request;
