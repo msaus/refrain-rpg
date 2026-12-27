@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
+import { CharacterComponent } from './character-component';
 
 export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
@@ -127,6 +128,7 @@ function disposeMaterial(material: THREE.Material, textures: Set<THREE.Texture>)
 }
 
 export function disposeCharacter(root: THREE.Object3D): void {
+  (root.userData.characterComponent as CharacterComponent | undefined)?.dispose();
   const animator = root.userData.animator as CharacterAnimationController | undefined;
   animator?.dispose();
   const geometries = new Set<THREE.BufferGeometry>();
@@ -215,11 +217,26 @@ export class CharacterAnimationController {
   }
 }
 
+/** Get the visual lifecycle owner for an actor, preserving existing fallback children. */
+export function getCharacterComponent(target: THREE.Group): CharacterComponent {
+  const existing = target.userData.characterComponent as CharacterComponent | undefined;
+  if (existing) return existing;
+  const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
+  target.userData.characterComponent = component;
+  return component;
+}
+
+export function failCharacterLoading(target: THREE.Group): void {
+  getCharacterComponent(target).fail();
+}
+
 /** Loads one bundled, rigged GLB into an existing gameplay transform. */
 export async function loadCharacterIntoGroup(
   id: PartyCharacterId,
   target: THREE.Group
 ): Promise<CharacterAnimationController> {
+  const lifecycle = getCharacterComponent(target);
+  lifecycle.beginLoading();
   const gltf = await loadGLTF(id);
   const model = cloneCharacterScene(gltf.scene);
   model.name = `${id}_glb`;
@@ -264,10 +281,8 @@ export async function loadCharacterIntoGroup(
     disposeCharacter(model);
     throw error;
   }
-  target.add(model);
-  for (const child of target.children) {
-    if (child !== model) child.visible = false;
-  }
+  model.userData.animator = animator;
+  if (!lifecycle.setReady(model)) return animator;
   target.userData.animator = animator;
   target.userData.glbModel = model;
   return animator;
@@ -293,6 +308,8 @@ export async function loadStaticCharacterIntoGroup(
   id: 'gear',
   target: THREE.Group
 ): Promise<THREE.Object3D> {
+  const lifecycle = getCharacterComponent(target);
+  lifecycle.beginLoading();
   const gltf = await loadGLTF(id);
   const model = cloneCharacterScene(gltf.scene);
   model.name = `${id}_glb`;
@@ -319,10 +336,7 @@ export async function loadStaticCharacterIntoGroup(
     throw error;
   }
 
-  target.add(model);
-  for (const child of target.children) {
-    if (child !== model) child.visible = false;
-  }
+  if (!lifecycle.setReady(model)) return model;
   target.userData.glbModel = model;
   return model;
 }
