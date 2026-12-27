@@ -84,4 +84,20 @@ describe('CharacterComponent', () => {
     expect(component.fallbackVisible).toBe(false);
     expect(component.state).toBe('disposed');
   });
+  it('can retain a hidden fallback for a context that may reuse it later', () => {
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    const model = new THREE.Group();
+    root.add(fallback);
+    const component = new CharacterComponent(root, { disposeFallbackOnReady: false });
+
+    component.beginLoading();
+    expect(component.setReady(model)).toBe(true);
+
+    expect(fallback.parent).toBe(root);
+    expect(fallback.visible).toBe(false);
+    expect(model.parent).toBe(root);
+    expect(component.state).toBe('ready');
+  });
+
 });
