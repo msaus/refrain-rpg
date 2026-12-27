@@ -676,7 +676,14 @@ registerInterior(-10, -2, -0.12);
 registerInterior(10, -5, 0.18);
 registerInterior(-11, 9, 0.1);
 registerInterior(12, 10, -0.2);
-addVillageProps(scene, (x, z, radius) => collisionCircles.push({ x, z, radius }));
+worldLifecycle.registerDisposer(() => {
+  const ownedRoots: THREE.Object3D[] = [...houses, ...houseInteriors.map((interior) => interior.group)];
+  disposeObject3DResources(ownedRoots);
+  ownedRoots.forEach((root) => root.removeFromParent());
+});
+worldLifecycle.registerDisposer(
+  addVillageProps(scene, (x, z, radius) => collisionCircles.push({ x, z, radius }))
+);
 let activeInterior: HouseInterior | null = null;
 function updateInterior() {
   if (activeInterior) {
@@ -1143,7 +1150,9 @@ for (const x of [-5.2, -2.4, 2.3, 4.9]) {
   addBox(x, 1.95, -0.15, 0.16, 1.35, 0.16, '#624b3b', royalTown);
 }
 addBox(0, 2.62, -0.15, 10.5, 0.16, 0.18, '#624b3b', royalTown);
-addRoyalTownStreetProps(royalTown, (x, z, radius) => collisionCircles.push({ x, z, radius }));
+worldLifecycle.registerDisposer(
+  addRoyalTownStreetProps(royalTown, (x, z, radius) => collisionCircles.push({ x, z, radius }))
+);
 const gran = createPartyModel('gran');
 gran.position.set(18, getTerrainHeightAt(18, -12.2), -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
