@@ -45,7 +45,9 @@ function collectCharacterImageSources(root: THREE.Object3D): void {
   };
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    const line = object as THREE.Line;
+    const points = object as THREE.Points;
+    if (!mesh.isMesh && !line.isLine && !points.isPoints) return;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       for (const value of Object.values(material)) {
         if (value instanceof THREE.Texture) collect(value.image);
