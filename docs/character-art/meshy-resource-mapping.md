@@ -204,3 +204,22 @@ Queried from Meshy on 2026-12-27 using the account's model-task list, newest fir
 | `01a2ad32-ec5f-7330-8b8d-1aa2c7ee31b7` | model | SUCCEEDED | — | Vintage Leather Backpack with Roll-Up Mat | Already mapped above / manifest |
 
 **Important:** This is an account-level inventory, not a claim that all 82 tasks belong in the game. Tasks not linked to a selected runtime source or existing import-manifest entry remain unassigned until their model is inspected and matched to a need. Update this snapshot after any new Meshy generation, rigging, animation, refine, or import task.
+
+
+## 8. Full Meshy image-task snapshot (9 tasks)
+
+Queried from Meshy on 2026-12-27 (all returned image tasks, newest first). These are reference/concept images, not runtime model files. Their prompt text records intended image content, not visual approval or proof that a downstream model used the image.
+
+| Meshy task ID | Task type | Status | Created (UTC) | Prompt / description returned |
+|---|---|---|---|---|
+| `01a2b209-843f-7276-847e-46f05b4fb36b` | text-to-image | SUCCEEDED | 2026-12-26T11:08:21.091Z | Refine this exact existing fantasy JRPG time mage Zelevan character design. Preserve his very tall extremely slender adult male proportions, pale icy blue-white long hair tied back with one long fringe partly covering one side of his face, asymmetric deep viol |
+| `01a2b209-7502-747f-b695-812d5d27c92f` | text-to-image | SUCCEEDED | 2026-12-26T11:08:16.373Z | Refine this exact existing fantasy JRPG hunter Asha character design. Preserve her compact athletic muscular young adult woman proportions, low forward-leaning stance, auburn high ponytail with a narrow braid at the forehead, one-shoulder fur mantle, rust-red  |
+| `01a2b209-675e-7349-85be-3f06c823dce0` | text-to-image | SUCCEEDED | 2026-12-26T11:08:12.403Z | Refine this exact existing fantasy JRPG knight Gran character design. Preserve his broad heavily built middle-aged body, low center of gravity, close-cropped dark hair, short neat beard, weathered blue-gray plate armor, large angular shoulder plates, thick gau |
+| `01a2b209-560f-770f-b1b1-d7eefcdea30d` | text-to-image | SUCCEEDED | 2026-12-26T11:08:08.652Z | Refine this exact existing fantasy JRPG inventor Rize character design. Preserve her petite compact forward-leaning proportions, vivid cyan-white short bob with one longer flipped side lock, expressive face, ONE oversized brass monocular goggle over one eye, p |
+| `01a2b209-44fe-7031-bfea-98057a078681` | text-to-image | SUCCEEDED | 2026-12-26T11:08:04.280Z | Refine this exact existing fantasy JRPG healer Seria character design. Preserve her identity, slender slightly tall proportions, long ash-rose hair with TWO distinct front braids and split back hair, gentle intelligent face, teal high-waist healer tunic, pale  |
+| `01a2b204-0cf5-7305-b235-0968b48b9dbf` | text-to-image | SUCCEEDED | 2026-12-26T11:02:22.480Z | Create a subtle design refinement of this exact existing JRPG hero, not a redesign. Preserve the same young adult male identity, swept layered black hairstyle, calm confident expression, athletic proportions, neutral full-body T-pose, deep navy future-tech fan |
+| `01a2b1f4-cb0d-7249-a506-7d3e21755f90` | text-to-image | SUCCEEDED | 2026-12-26T10:45:41.185Z | Create an original 3D-ready creature concept for the Japanese fantasy RPG Refrain. The creature is an early-game forest enemy named Mossjaw, a mischievous stump-backed boar spirit. Design principles: bold instantly readable silhouette; simple memorable geometr |
+| `01a2b1f4-11a4-7519-9670-967979b7a7c4` | text-to-image | SUCCEEDED | 2026-12-26T10:44:53.665Z | Create a single original 3D game monster concept render for the same polished Japanese fantasy JRPG Refrain, matching the hand-crafted low-poly anime-inspired game art direction of a forest fantasy RPG. Subject: a Horned Boar, a stocky heavy quadruped enemy fr |
+| `01a2b1f0-8214-745f-bf1e-ae7ff7cc3594` | text-to-image | SUCCEEDED | 2026-12-26T10:41:00.697Z | Create a single original 3D game monster concept render for a polished Japanese fantasy JRPG called Refrain. Subject: a Forest Wolf, a medium-sized quadruped enemy from an ancient enchanted forest. Distinctive silhouette: lean athletic wolf body, oversized paw |
+
+Add future generated reference images here as well, and link each image task to the model task that consumes it when that relationship is confirmed.
