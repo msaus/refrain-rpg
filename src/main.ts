@@ -14,7 +14,7 @@ import { getFollowerTarget } from './game/companion-follow';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { VILLAGER_APPEARANCES } from './game/villager-appearances';
 import { CharacterComponent } from './game/character-component';
-import { AssetManager, disposeObject3DResources } from './game/asset-manager';
+import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
 import { EnvironmentComponent } from './game/environment-component';
 import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
@@ -505,7 +505,10 @@ async function loadTreeEnvironmentAssets() {
         seed: index * 0.71
       });
       tree.foliageComponent.beginLoading();
-      if (!tree.foliageComponent.setReady(canopy, (model) => model.removeFromParent())) return;
+      if (!tree.foliageComponent.setReady(canopy, (model) => {
+        disposeObject3DInstanceResources(model);
+        model.removeFromParent();
+      })) return;
       tree.fallbackLeaves.removeFromParent();
       disposeObject3DResources(tree.fallbackLeaves);
     });
