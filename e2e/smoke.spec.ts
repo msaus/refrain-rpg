@@ -1,6 +1,19 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+
+async function waitForGalleryCameraToSettle(page: Page) {
+  let previousDistance = -1;
+  let stableSamples = 0;
+  await expect.poll(async () => {
+    const distance = await page.evaluate(() => window.__gameDebug!().galleryCameraDistance);
+    if (distance > 1 && Math.abs(distance - previousDistance) < 0.02) stableSamples += 1;
+    else stableSamples = 0;
+    previousDistance = distance;
+    return stableSamples >= 3;
+  }, { timeout: 15_000, intervals: [100, 150, 200] }).toBe(true);
+}
+
 async function startGame(page: Page) {
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
@@ -310,7 +323,7 @@ test('visible party members load their bundled character models and animation co
   expect(failures).toEqual([]);
 });
 
-test('closing the intro character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
+test('closing the character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
   test.setTimeout(180_000);
   let releaseSeriaAsset!: () => void;
   let seriaAssetRequested!: () => void;
@@ -323,16 +336,12 @@ test('closing the intro character gallery never reveals Seria fallback while her
     await route.fulfill({ response });
   });
 
-  await page.goto('/');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
-  await expect(page.locator('#opening-next')).toBeVisible();
-
-  // Complete the authored intro; its last line opens the party gallery automatically.
-  for (let line = 0; line < 6; line += 1) {
-    await page.locator('#opening-next').click();
-  }
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
   const gallery = page.locator('#character-gallery');
-  await expect(gallery).toBeVisible({ timeout: 15000 });
+  await expect(gallery).toBeVisible();
+  // The audit gallery loads models lazily when a character is selected.
+  await page.locator('#character-gallery-select-seria').click();
   await seriaAssetRequest;
 
   const seria = () => page.evaluate(() => {
@@ -459,12 +468,14 @@ test('character gallery zoom-in changes the actual camera distance', async ({ pa
   await expect(page.locator('#character-gallery')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(true);
 
+  await waitForGalleryCameraToSettle(page);
   const distanceBefore = await page.evaluate(() => window.__gameDebug!().galleryCameraDistance);
   await page.locator('#zoom-in').click();
   await expect(page.locator('#zoom-level')).toHaveText('88%');
+  await waitForGalleryCameraToSettle(page);
   await expect.poll(
     () => page.evaluate(() => window.__gameDebug!().galleryCameraDistance),
-    { timeout: 5_000 }
+    { timeout: 10_000 }
   ).toBeLessThan(distanceBefore - 0.1);
 
   await page.locator('#character-gallery-close').click();
@@ -511,7 +522,7 @@ test('party character gallery loads all seven bundled models and captures review
       window.__gameDebug!().characterAssets.some((asset) => asset.id === characterId && asset.loaded && !asset.failed), id
     )).toBe(true);
     await page.locator('#character-gallery-view-front').click();
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsActive)).toBe(false);
+    await waitForGalleryCameraToSettle(page);
     await page.locator('canvas').screenshot({
       path: testInfo.outputPath(`character-audit-${id}-front.png`),
       timeout: 30_000
