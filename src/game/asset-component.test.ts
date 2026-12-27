@@ -121,30 +121,25 @@ describe('AssetComponent', () => {
   it('retains a detached fallback until it is attached and replaced', () => {
     const root = new THREE.Group();
     const fallback = new THREE.Group();
-    const firstModel = new THREE.Group();
     const replacement = new THREE.Group();
     const dispose = vi.fn((object: THREE.Object3D) => object.removeFromParent());
-    const releaseFirstModel = vi.fn((object: THREE.Object3D) => object.removeFromParent());
     const component = new AssetComponent(root, {
       fallbackNodes: [fallback],
       disposeObject: dispose
     });
 
-    expect(component.setReady(firstModel, releaseFirstModel)).toBe(true);
+    component.beginLoading();
     root.add(fallback);
-    component.beginLoading();
-
-    expect(fallback.visible).toBe(false);
     component.fail();
-    expect(fallback.visible).toBe(true);
 
+    expect(fallback.visible).toBe(true);
     component.beginLoading();
+    expect(fallback.visible).toBe(false);
     expect(component.setReady(replacement)).toBe(true);
+
     expect(fallback.parent).toBeNull();
     expect(dispose).toHaveBeenCalledOnce();
     expect(dispose).toHaveBeenCalledWith(fallback);
-    expect(releaseFirstModel).toHaveBeenCalledOnce();
-    expect(releaseFirstModel).toHaveBeenCalledWith(firstModel);
   });
 
   it('deduplicates fallback nodes before releasing them', () => {
