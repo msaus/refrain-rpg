@@ -134,7 +134,10 @@ export function addVillageProps(
   return () => {
     if (disposed) return;
     disposed = true;
-    disposeObject3DResources(ownedGroups);
-    ownedGroups.forEach((group) => group.removeFromParent());
+    try {
+      disposeObject3DResources(ownedGroups);
+    } finally {
+      ownedGroups.forEach((group) => group.removeFromParent());
+    }
   };
 }
