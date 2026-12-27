@@ -95,8 +95,9 @@ export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): voi
   characterSceneLifecycle = lifecycle;
   // KTX2Loader owns a worker pool; release it after all scene assets and instances.
   lifecycle.registerDisposer(() => {
-    ktx2Loader?.dispose();
+    const loaderToDispose = ktx2Loader;
     ktx2Loader = null;
+    loaderToDispose?.dispose();
   });
   lifecycle.registerDisposer(() => {
     for (const root of [...characterRoots]) disposeCharacter(root);
