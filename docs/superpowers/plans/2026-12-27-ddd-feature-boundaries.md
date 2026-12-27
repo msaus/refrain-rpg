@@ -1,79 +1,127 @@
-# DDD / Feature-Boundary Migration Plan
+# Feature-Oriented Architecture Migration Plan
 
 Date: 2026-12-27
-Status: Proposed; implementation not started
+Status: Proposed; implementation gated on PR #114 merging into main.
 Design: `docs/superpowers/specs/2026-12-27-ddd-feature-boundaries-design.md`
 
-## Guardrails
-- Use a dedicated architecture branch, separate from the active character-gallery PR.
-- Read repository instructions and current import graph before each migration slice.
-- Use TDD for behavioral/boundary changes: write a test, observe intended failure, implement minimally, verify.
-- Pure moves retain tests but still require typecheck, unit tests, and build.
-- Do not change gameplay, assets, asset URLs, rendering, or Cloudflare configuration.
-- Do not move all files in one big-bang change.
-- Review each slice; batch commits after its review is clean.
+## Global guardrails
 
-## Phase 0 — Baseline and map
-1. Inventory `src/game` modules, imports/exports, tests, and responsibilities.
-2. Inspect `main.ts`; classify composition, presentation, application orchestration, domain, and infrastructure.
-3. Produce a current dependency graph and ownership map for every file.
-4. Record baseline `npm run typecheck`, `npm test`, `npm run build`, and relevant E2E results.
-5. Record pre-existing failures separately.
-Review focus: dynamic imports, cycles, generated asset manifests, public debug hooks, and tests tied to internal paths.
+- Do not start application-code migration until PR #114 is confirmed merged into `main`.
+- Keep this work on a dedicated architecture branch, separate from PR #114 and any character/asset feature work.
+- Follow Issue #124: do not equate technical folders with DDD Bounded Contexts; do not invent Entities, Repositories, Aggregates, Events, or layers without demonstrated need.
+- Read repository instructions and current source before each migration slice.
+- TDD for new boundary behavior and automated dependency rules. For pure file moves, preserve tests and verify import graph plus full typecheck/unit/build.
+- Preserve gameplay, character appearance/assets/animations, model normalization/grounding, world placements, asset paths, save behavior, Cloudflare Workers static delivery, debug hooks, and E2E selectors.
+- No R2 migration, asset regeneration, framework/ECS rewrite, or dependencies solely for folder symmetry.
+- Keep CSS/Tailwind adoption separate from game runtime moves. Tailwind v4 is conditional on confirming Safari 16.4+ as the supported minimum; otherwise evaluate v3.4.
+- Do not push intermediate changes before a cohesive slice has passed review. Batch reviewed commits.
 
-## Phase 1 — Establish boundaries
-1. Add architecture documentation and dependency policy.
-2. Identify pure domain modules and add import-boundary tests/checks using existing tooling where practical.
-3. Introduce ports/types only where an actual dependency crosses a context boundary.
-4. Avoid new dependencies unless necessary.
-Tests: boundary tests reject Three.js/DOM/infrastructure imports from domain; existing unit tests remain intact.
+## Phase 0 — Start gate and baseline
 
-## Phase 2 — Pure contexts
-1. Move dialogue rules/tests to `contexts/dialogue/domain`.
-2. Move pure battle calculations/data (ATB, battle system, AI, monster data) to `contexts/battle/domain`.
-3. Add application layers only where actual use cases exist.
-4. Update imports; use temporary compatibility exports only when required.
-Tests: dialogue, battle, monster, state tests; typecheck; full unit suite.
+1. Confirm PR #114 is merged into `main`; record merge commit.
+2. Create/switch to the dedicated architecture branch based on the updated `main`.
+3. Read `AGENTS.md`, `CLAUDE.md`, repository rules, and current project scripts.
+4. Inventory every `src/game` module, tests, importers/importees, dynamic imports, generated files, and external contracts.
+5. Classify each module by responsibility: game rules/state, use-case coordination, DOM/UI, Three.js presentation/runtime, external asset/persistence I/O, or mixed.
+6. Build a dependency graph and ownership map, especially for GLTF templates/instances, animation mixers, scene-owned resources, and async loading.
+7. Record baseline `npm run typecheck`, `npm test`, `npm run build`, asset validators, and relevant E2E. Separate pre-existing failures.
+8. Confirm the supported minimum iOS/Safari version from repository/product requirements before choosing Tailwind major version.
 
-## Phase 3 — Character and party
-1. Separate character identity/design data and pure motion/placement rules from Three.js runtime.
-2. Put GLTF loading, cloning, normalization adapters, animation mixer ownership, and resource disposal in character infrastructure.
-3. Put party membership/following rules in party domain/application; rendering adapters remain separate.
-4. Preserve canonical Leon, all seven existing assets, animation names, normalization, and fallback behavior.
-Tests: character component/runtime, motion, bounds, party model, companion-follow, asset lifecycle; character asset inspection; glTF validation; gallery E2E.
+Deliverable: source responsibility map and dependency graph; no production code moved yet.
 
-## Phase 4 — World and scene
-1. Separate world/terrain/prop definitions and pure placement rules from Three.js scene construction.
-2. Move scene lifecycle, environment rendering, tree/model runtime, and disposal into infrastructure.
-3. Keep generated asset manifests at one documented source of truth.
-4. Preserve static paths and same-origin Cloudflare Workers delivery.
-Tests: world/village/town props, tree runtime, scene lifecycle; asset inspection; build; relevant E2E.
+## Phase 1 — Architecture boundaries and checks
 
-## Phase 5 — Thin composition root
-1. Extract app bootstrap and dependency composition from `main.ts`.
-2. Move DOM event binding and UI panel ownership to presentation.
-3. Move cross-context workflows into application coordinators using explicit interfaces.
-4. Leave `main.ts` as a small entry point invoking bootstrap.
-Tests: boot smoke, interaction E2E, full typecheck/unit/build, Chromium and WebKit E2E.
+1. Agree the concrete folder destinations from the measured graph; treat the design tree as illustrative.
+2. Define small public module entry points only where cross-feature consumers need them.
+3. Add automated dependency checks using existing tooling where practical:
+   - pure domain modules cannot import Three.js, DOM, GLTF loaders, or infrastructure;
+   - no forbidden deep imports across feature boundaries;
+   - no new circular dependencies.
+4. Add no placeholder layers or abstractions.
+5. Document ownership rules for shared assets and scene resources.
 
-## Phase 6 — Review and cleanup
-1. Search forbidden imports and cross-context deep imports.
-2. Search cycles and dead compatibility exports.
-3. Verify all design acceptance criteria.
-4. Request independent code review; independently validate findings and fix valid issues.
-5. Re-run required checks on final commit.
-6. Commit/push reviewed batches; merge only with green required CI and mergeable PR.
+Tests: boundary checks fail for a deliberately forbidden dependency (RED), then pass after the rule is correctly scoped (GREEN); existing suite remains green.
+
+## Phase 2 — Lowest-risk pure rules
+
+Subject to Phase 0 graph, migrate cohesive pure logic and its tests:
+1. Dialogue progression/session rules.
+2. Battle calculations, ATB, enemy intent/AI, and monster data.
+3. Game state/serialization only after determining whether it belongs to a distinct game-state feature or app-level state.
+4. Keep a feature-local structure if a separate layer provides no value.
+
+Tests: dialogue, battle, ATB, monster, state/serialization; typecheck; full unit suite.
+
+## Phase 3 — Character and party boundaries
+
+1. Separate character identity/design metadata and genuinely pure rules from Three.js runtime.
+2. Keep character rendering adapters close to character when they are feature-specific; move only truly shared Three.js/GLTF infrastructure to shared technical folders.
+3. Preserve the existing character asset loader, clone, normalization, animation mixer, fallback, and disposal ownership contracts; do not create a second asset manager or duplicate runtime.
+4. Separate party membership/follow behavior only where it is actual game logic; keep visual actor composition out of Domain.
+5. Preserve canonical Leon and all seven current character assets, animation names, proportions, grounding, and gallery/debug behavior.
+
+Tests: character component/runtime, motion, bounds, party models, companion follow, asset lifecycle, character asset inspection, glTF validation, gallery E2E.
+
+## Phase 4 — World and scene boundaries
+
+1. Classify world/terrain/prop modules as data/definitions, pure placement rules, scene presentation, or technical asset runtime.
+2. Keep decorative meshes and prefabs as presentation assets, not Domain Entities.
+3. Keep Three.js scene lifecycle and GPU resource ownership with their actual technical owner.
+4. Preserve world placements, collisions, lighting, materials, asset manifests, and same-origin Workers static delivery.
+
+Tests: world/village/town props, tree runtime, scene lifecycle, asset validators, build, relevant E2E.
+
+## Phase 5 — UI and composition extraction
+
+1. Separate DOM panel ownership, UI state presentation, and input binding from game rules.
+2. Extract bootstrap and concrete dependency wiring into `app/bootstrap` and `app/composition` only as needed.
+3. Move cross-feature workflows into application coordinators only when a real use case spans features.
+4. Reduce `main.ts` to an entry point invoking bootstrap; do not force an arbitrary line-count target.
+5. Keep public debug hooks and test selectors stable or migrate them with explicit tests.
+
+Tests: boot smoke, interaction E2E, typecheck, unit suite, build, Chromium and WebKit E2E.
+
+## Phase 6 — CSS and Tailwind (separate slice)
+
+1. Confirm Safari/iOS support baseline and select Tailwind v4 + official Vite plugin for Safari 16.4+, or evaluate v3.4 if older Safari is required.
+2. Add Tailwind without changing current UI appearance; define only existing design tokens.
+3. Convert one low-risk UI surface (e.g. status/HUD layout) and compare before/after screenshots.
+4. Keep complex gradients, pseudo-elements, keyframes, canvas layering, touch-specific rules, and game effects in regular CSS where clearer.
+5. Measure production CSS output and verify iPhone viewport/safe-area behavior.
+6. Expand only after visual and E2E verification.
+
+This phase may be deferred if Tailwind does not materially improve maintainability relative to its added toolchain.
+
+## Phase 7 — Review, verification, and delivery
+
+1. Search all forbidden imports, deep imports, cycles, dead exports, and unused abstractions.
+2. Verify all design acceptance criteria and compare visual/runtime contracts against baseline.
+3. Perform a separate whole-branch Superpowers code review. Independently validate each finding against source, tests, and design.
+4. Fix valid Critical/Important findings test-first; re-run the affected and full required suites.
+5. Record Minor findings without silently expanding scope.
+6. Run fresh typecheck, unit, asset validators, production build, relevant Chromium/WebKit E2E, and required CI.
+7. Commit and push only after a cohesive reviewed batch is clean. Merge only when required CI is green and PR is mergeable.
 
 ## Review focus
-- Domain purity: no Three.js, DOM, GLTF loader, or browser runtime imports.
-- Context isolation: no reaching into another context's internal folders.
-- Character lifecycle: no duplicate loaders/disposers or grounding/normalization regressions.
-- Generated files: generation/validation still target authoritative assets.
-- Browser compatibility: iPhone Safari/WebKit behavior and performance unchanged.
-- Runtime contracts: debug hooks and E2E selectors remain stable or are migrated with tests.
 
-## Execution order
-Dialogue and pure battle are expected to be lowest risk, subject to the Phase 0 import graph. Character and world runtime follow. `main.ts` extraction is last because it coordinates many systems.
+- Is each folder a real ownership boundary, or just a cosmetic grouping?
+- Are Bounded Contexts supported by distinct domain language and rules?
+- Were unnecessary Entities/Repositories/Aggregates/Events/ports avoided?
+- Are domain rules independent of Three.js, DOM, loaders, and browser APIs?
+- Are GLB template, instance, Skeleton, animation, Geometry, Material, Texture, and scene lifetimes still correct?
+- Can async loads completing after scene teardown leak or reattach resources?
+- Are character appearance, canonical Leon, animations, grounding, fallback, and iPhone Safari behavior unchanged?
+- Are world assets still served from the repository/Workers static assets without R2?
+- Are debug hooks, save behavior, and E2E selectors preserved?
+- Does Tailwind match the supported Safari baseline and improve UI maintainability without a visual regression?
 
 ## Definition of done
-All design acceptance criteria met, no valid review findings remain, fresh local verification and required CI pass. This structural migration should not alter visuals; any unavoidable visual difference requires separate user preview acceptance.
+
+- Source responsibility map and dependency rules are documented.
+- No artificial DDD structures or new dependency cycles are introduced.
+- Automated boundary checks enforce the intended dependency direction.
+- `main.ts` delegates startup/composition and no longer owns unrelated feature implementation.
+- Existing game behavior, visual presentation, character and asset lifecycle contracts, save/debug/E2E/Cloudflare behavior remain intact.
+- Any Tailwind adoption is incremental and proven safe on the supported browser baseline; otherwise it remains deferred with rationale.
+- Required local verification and CI pass; no valid unresolved Critical/Important review findings remain.
+- The final report distinguishes local tests, CI, preview deployment, and real-device iPhone verification accurately.
