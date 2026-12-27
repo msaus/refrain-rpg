@@ -86,9 +86,9 @@ Domain Entity、Aggregate、Repository、Domain Eventを全て先行導入し、
 
 ## ライフサイクル
 
-- **Loading**: fallbackを隠す。親rootのTransformとゲーム上のvisibleを変更しない。
+- **Loading**: fallbackを隠す。既にReadyになったactive modelがある場合は、置換が成功するまで表示を維持する。親rootのTransformとゲーム上のvisibleは変更しない。
 - **Ready**: 検証済みinstanceをrootへ接続し、fallbackを同一処理内で隠す。置換した旧instanceのreleaseを一度だけ行う。
-- **Failed**: 設定されたfallbackを表示する。既存instanceの所有権は明示的に保持または解放し、暗黙に漏らさない。
+- **Failed**: active modelがある場合はそれを維持する。active modelがない初回ロード失敗の場合のみ、設定されたfallbackを表示する。
 - **Disposed**: active instanceをdetachしrelease callbackを一度だけ実行する。以後の遷移を拒否し、遅延ロード結果はreleaseする。
 
 Scene終了時の順序:
