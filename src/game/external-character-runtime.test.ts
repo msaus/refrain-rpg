@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
 import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
@@ -185,10 +185,15 @@ describe('resident animation mixer lifecycle', () => {
     const mixer = new THREE.AnimationMixer(root);
     const action = mixer.clipAction(clip);
     action.play();
-    const onDispose = vi.fn();
-    const owner = new AnimationMixerOwner(mixer, root, onDispose);
+    const events: string[] = [];
+    const component = new CharacterComponent(root);
+    const componentDispose = vi.spyOn(component, 'dispose').mockImplementation(() => {
+      events.push('component');
+    });
+    const owner = new AnimationMixerOwner(mixer, root, () => events.push('mixer'));
     const lifecycle = new SceneLifecycle();
 
+    lifecycle.register(component);
     lifecycle.register(owner);
     expect(mixer.existingAction(clip, root)).toBe(action);
 
@@ -196,7 +201,8 @@ describe('resident animation mixer lifecycle', () => {
     lifecycle.dispose();
 
     expect(mixer.existingAction(clip, root)).toBeUndefined();
-    expect(onDispose).toHaveBeenCalledOnce();
+    expect(events).toEqual(['mixer', 'component']);
+    expect(componentDispose).toHaveBeenCalledOnce();
   });
 });
 
