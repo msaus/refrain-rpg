@@ -12,10 +12,25 @@ export function attachLeonSignatureEquipment(model: THREE.Object3D): boolean {
   // bindings. Object3D.add keeps the equipment attached to the animated node.
   let rightShoulder: THREE.Object3D | undefined;
   let rightHand: THREE.Object3D | undefined;
+  // Resolve joints from the actual skin bindings first. Some GLTF exports
+  // retain joint nodes in Skeleton.bones without exposing them as descendants
+  // of the cloned scene root.
   model.traverse((object) => {
-    if (object.name === 'mixamorig:RightShoulder') rightShoulder = object;
-    if (object.name === 'mixamorig:RightHand') rightHand = object;
+    const mesh = object as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    for (const bone of mesh.skeleton.bones) {
+      if (bone.name === 'mixamorig:RightShoulder') rightShoulder ??= bone;
+      if (bone.name === 'mixamorig:RightHand') rightHand ??= bone;
+    }
   });
+  // Keep a scene-graph fallback for valid rigs whose joints are not bound to
+  // the first skinned mesh or whose exporter stores the joints separately.
+  if (!rightShoulder || !rightHand) {
+    model.traverse((object) => {
+      if (object.name === 'mixamorig:RightShoulder') rightShoulder ??= object;
+      if (object.name === 'mixamorig:RightHand') rightHand ??= object;
+    });
+  }
   if (!rightShoulder || !rightHand) return false;
 
   const steel = new THREE.MeshStandardMaterial({
