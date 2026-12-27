@@ -44,6 +44,13 @@ function closeCharacterImageSources(): void {
   characterImageSources.clear();
 }
 
+/** Releases a source GLTF after its cloned instances have taken ownership of texture objects. */
+export function disposeCharacterSourceAsset(root: THREE.Object3D): void {
+  collectCharacterImageSources(root);
+  disposeCharacter(root);
+  if (characterSceneLifecycle?.isDisposed) closeCharacterImageSources();
+}
+
 /** Connects character visual, animation and cached source-asset owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
   characterSceneLifecycle = lifecycle;
@@ -144,9 +151,7 @@ function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   if (cached) return cached;
   const request = loader.loadAsync(`${CHARACTER_ASSET_PATH}/${id}.glb`).then((gltf) => {
     if (characterSceneLifecycle?.isDisposed) {
-      collectCharacterImageSources(gltf.scene);
-      disposeCharacter(gltf.scene);
-      closeCharacterImageSources();
+      disposeCharacterSourceAsset(gltf.scene);
       throw new Error('Character scene has been disposed');
     }
     loadedCharacterAssets.set(id, gltf);
