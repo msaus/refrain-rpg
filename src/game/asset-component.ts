@@ -53,7 +53,7 @@ export class AssetComponent {
     if (this.lifecycleState === 'disposed') return;
     this.lifecycleState = 'loading';
     this.fallbackNodes.forEach((fallback) => { fallback.visible = false; });
-    if (this.activeModel) this.activeModel.visible = false;
+    // Keep a previously committed model visible until its replacement is ready.
   }
 
   setReady(
@@ -91,7 +91,8 @@ export class AssetComponent {
   fail(): void {
     if (this.lifecycleState === 'disposed') return;
     this.lifecycleState = 'failed';
-    if (this.activeModel) this.activeModel.visible = false;
+    // A failed refresh must not blank a model that was already committed.
+    if (this.activeModel) return;
     if (this.showFallbackOnFailure) {
       this.fallbackNodes.forEach((fallback) => {
         if (fallback.parent === this.root) {
