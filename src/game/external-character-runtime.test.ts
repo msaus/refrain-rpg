@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './model-bounds';
-import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion } from './external-character-runtime';
+import { classifyCharacterMotion, cloneCharacterScene, disposeCharacter, getCharacterComponent, configureCharacterSceneLifecycle, selectLocomotionMotion, AnimationMixerOwner } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 
 describe('character animation clip mapping', () => {
@@ -179,8 +179,7 @@ describe('character lifecycle after scene teardown', () => {
 
 
 describe('resident animation mixer lifecycle', () => {
-  it('stops and uncaches a resident mixer before its visual component is released', async () => {
-    const { AnimationMixerOwner } = await import('./external-character-runtime');
+  it('stops and uncaches a resident mixer before its visual component is released', () => {
     const root = new THREE.Group();
     const clip = new THREE.AnimationClip('Idle', 1, []);
     const mixer = new THREE.AnimationMixer(root);
@@ -198,5 +197,28 @@ describe('resident animation mixer lifecycle', () => {
 
     expect(mixer.existingAction(clip, root)).toBeUndefined();
     expect(onDispose).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe('independent character instance geometry ownership', () => {
+  it('keeps a sibling instance geometry alive when another character is disposed', () => {
+    const source = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshBasicMaterial();
+    source.add(new THREE.Mesh(geometry, material));
+
+    const first = cloneCharacterScene(source);
+    const second = cloneCharacterScene(source);
+    const firstGeometry = (first.children[0] as THREE.Mesh).geometry;
+    const secondGeometry = (second.children[0] as THREE.Mesh).geometry;
+    const secondDispose = vi.spyOn(secondGeometry, 'dispose');
+
+    expect(firstGeometry).not.toBe(secondGeometry);
+    disposeCharacter(first);
+
+    expect(secondDispose).not.toHaveBeenCalled();
+    expect((second.children[0] as THREE.Mesh).geometry).toBe(secondGeometry);
+    disposeCharacter(second);
   });
 });
