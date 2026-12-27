@@ -206,6 +206,28 @@ describe('AssetManager', () => {
     expect(templateDispose).toHaveBeenCalledOnce();
   });
 
+  it('disposes resources shared by templates from different URLs only once', async () => {
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    const firstScene = new THREE.Group();
+    const secondScene = new THREE.Group();
+    firstScene.add(new THREE.Mesh(geometry, material));
+    secondScene.add(new THREE.Mesh(geometry, material));
+    const loader = {
+      loadAsync: vi.fn(async (url: string) => ({ scene: url.endsWith('first.glb') ? firstScene : secondScene }))
+    };
+    const manager = new AssetManager(loader);
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    await manager.loadAsset('/assets/first.glb');
+    await manager.loadAsset('/assets/second.glb');
+    manager.dispose();
+
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
   it('disposes shared resources across multiple owned roots only once', () => {
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const material = new THREE.MeshStandardMaterial();
