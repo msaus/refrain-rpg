@@ -20,20 +20,24 @@
     "compress:character": "node scripts/compress-character.mjs",
     "generate:character-manifest": "node scripts/generate-character-assets-manifest.mjs",
     "validate:character-assets:strict": "REQUIRE_ALL_CHARACTER_ASSETS=true node scripts/validate-character-assets.mjs",
-    "validate:precommit": "npm run typecheck && npm test && npm run build"
+    "validate:precommit": "npm run typecheck && npm test && npm run inspect:character-assets && npm run build",
+    "inspect:character-assets": "node scripts/inspect-character-assets.mjs"
   },
   "dependencies": {
+    "camera-controls": "3.1.2",
     "three": "0.160.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
+    "@gltf-transform/functions": "4.2.1",
     "@playwright/test": "^1.51.0",
+    "@types/node": "^22.13.4",
     "@types/three": "^0.160.0",
     "typescript": "~5.7.2",
     "vite": "^6.1.0",
-    "vitest": "^3.0.5",
-    "@types/node": "^22.13.4",
-    "@gltf-transform/core": "4.2.1",
-    "@gltf-transform/functions": "4.2.1"
+    "vitest": "^3.0.5"
   },
   "packageManager": "npm@10.9.2"
 }

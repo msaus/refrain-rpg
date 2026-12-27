@@ -79,6 +79,8 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+      - name: Inspect party character GLBs (read-only)
+        run: npm run inspect:character-assets
       - name: Production build
         run: npm run build
 

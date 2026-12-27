@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 async function startGame(page: Page) {
   await page.goto('/');
@@ -328,4 +329,61 @@ test('mobile camera zoom controls remain visible and functional', async ({ page 
 
   await zoomOut.click();
   await expect(readout).toHaveText('100%');
+});
+
+
+test('gallery camera controls are enabled only while the gallery is open', async ({ page }) => {
+  await startGame(page);
+  const debug = () => page.evaluate(() =>
+    window.__gameDebug!() as unknown as Record<string, unknown>
+  );
+  expect((await debug())['galleryCameraControlsEnabled']).toBe(false);
+
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect.poll(async () => (await debug())['galleryCameraControlsEnabled']).toBe(true);
+
+  await page.locator('#character-gallery-close').click();
+  await expect(page.locator('#character-gallery')).toBeHidden();
+  await expect.poll(async () => (await debug())['galleryCameraControlsEnabled']).toBe(false);
+});
+
+test('renderer performance diagnostics expose finite non-negative counters', async ({ page }) => {
+  await startGame(page);
+  await expect.poll(() => page.evaluate(() => {
+    const debug = window.__gameDebug!() as unknown as Record<string, any>;
+    const info = debug['rendererInfo'] as {
+      render?: { calls?: number; triangles?: number; points?: number; lines?: number };
+      memory?: { geometries?: number; textures?: number };
+    } | undefined;
+    if (!info?.render || !info.memory) return false;
+    const values = [
+      info.render.calls, info.render.triangles, info.render.points, info.render.lines,
+      info.memory.geometries, info.memory.textures
+    ];
+    return values.every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
+  }), { timeout: 10000 }).toBe(true);
+});
+
+test('character gallery accessibility has no critical or serious violations', async ({ page }) => {
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .include('#character-gallery')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const severe = results.violations.filter((violation) =>
+    violation.impact === 'critical' || violation.impact === 'serious'
+  );
+  const minor = results.violations.filter((violation) =>
+    violation.impact !== 'critical' && violation.impact !== 'serious'
+  );
+  for (const violation of minor) {
+    console.warn(`axe-core ${violation.impact}: ${violation.id} — ${violation.help}`);
+  }
+  expect(severe, JSON.stringify(severe.map(({ id, help, nodes }) => ({
+    id, help, targets: nodes.map((node) => node.target)
+  })), null, 2)).toEqual([]);
 });
