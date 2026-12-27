@@ -310,6 +310,34 @@ test('visible party members load their bundled character models and animation co
   expect(failures).toEqual([]);
 });
 
+test('female village residents do not reveal placeholder models while bundled assets load', async ({ page }) => {
+  let releaseFemaleAsset!: () => void;
+  let femaleAssetRequested!: () => void;
+  const femaleAssetReady = new Promise<void>((resolve) => { releaseFemaleAsset = resolve; });
+  const femaleAssetRequest = new Promise<void>((resolve) => { femaleAssetRequested = resolve; });
+  await page.route('**/assets/characters/villager-female.glb', async (route) => {
+    femaleAssetRequested();
+    const response = await route.fetch();
+    await femaleAssetReady;
+    await route.fulfill({ response });
+  });
+
+  await startGame(page);
+  await femaleAssetRequest;
+  const herbalist = () => page.evaluate(() => {
+    const debug = window.__gameDebug!(true) as unknown as {
+      characterPlacements: Array<{ id: string; visible: boolean; loaded: boolean }>;
+    };
+    return debug.characterPlacements.find((entry) => entry.id === 'villager:herbalist');
+  });
+  await expect.poll(async () => (await herbalist())?.loaded).toBe(false);
+  expect((await herbalist())?.visible).toBe(false);
+
+  releaseFemaleAsset();
+  await expect.poll(async () => (await herbalist())?.loaded, { timeout: 30000 }).toBe(true);
+  expect((await herbalist())?.visible).toBe(true);
+});
+
 test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);
