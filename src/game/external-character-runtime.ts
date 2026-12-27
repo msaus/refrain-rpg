@@ -16,6 +16,10 @@ let characterSceneLifecycle: SceneLifecycle | null = null;
 /** Connects character visual and animation owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
   characterSceneLifecycle = lifecycle;
+  lifecycle.registerDisposer(() => {
+    for (const root of [...characterRoots]) disposeCharacter(root);
+    characterRoots.clear();
+  });
 }
 // Character GLBs are bundled with Vite's public assets and served by the same
 // Cloudflare Workers static-assets deployment as the game. No external bucket is used.
@@ -154,6 +158,7 @@ export function disposeCharacter(root: THREE.Object3D): void {
   materials.forEach((material) => disposeMaterial(material, textures));
   textures.forEach((texture) => texture.dispose());
   root.removeFromParent();
+  characterRoots.delete(root as THREE.Group);
 }
 
 export class CharacterAnimationController {
@@ -230,8 +235,8 @@ export function getCharacterComponent(target: THREE.Group): CharacterComponent {
   if (existing) return existing;
   const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
   target.userData.characterComponent = component;
+  characterRoots.add(target);
   characterSceneLifecycle?.register(component);
-  characterSceneLifecycle?.registerDisposer(() => disposeCharacter(target));
   return component;
 }
 
