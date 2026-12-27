@@ -228,7 +228,10 @@ export class CharacterAnimationController {
 export function getCharacterComponent(target: THREE.Group): CharacterComponent {
   const existing = target.userData.characterComponent as CharacterComponent | undefined;
   if (existing) return existing;
-  const component = new CharacterComponent(target, { disposeObject: disposeCharacter });
+  const component = new CharacterComponent(target, {
+    disposeObject: disposeCharacter,
+    disposeFallbackOnDispose: true
+  });
   target.userData.characterComponent = component;
   characterSceneLifecycle?.register(component);
   return component;
