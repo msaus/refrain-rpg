@@ -12,6 +12,7 @@ export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'vic
 
 const CHARACTER_ASSET_PATH = '/assets/characters';
 let characterSceneLifecycle: SceneLifecycle | null = null;
+const characterRoots = new Set<THREE.Group>();
 
 /** Connects character visual and animation owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
