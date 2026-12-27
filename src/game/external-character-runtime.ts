@@ -355,10 +355,12 @@ export class CharacterAnimationController {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.root);
-    this.actions.clear();
-    this.active = null;
+    runCharacterCleanup([
+      () => this.mixer.stopAllAction(),
+      () => this.mixer.uncacheRoot(this.root),
+      () => this.actions.clear(),
+      () => { this.active = null; }
+    ]);
   }
 }
 
@@ -513,8 +515,10 @@ export class AnimationMixerOwner {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.root);
-    this.onDispose?.();
+    runCharacterCleanup([
+      () => this.mixer.stopAllAction(),
+      () => this.mixer.uncacheRoot(this.root),
+      () => this.onDispose?.()
+    ]);
   }
 }
