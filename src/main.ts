@@ -2773,6 +2773,13 @@ function animate() {
     house.visible = house !== activeHouse;
   });
   if (characterGalleryOpen) {
+    // Runtime systems above may update visibility (for example, house shells).
+    // Re-apply the gallery's scene isolation immediately before rendering so
+    // world objects cannot reappear while the single-character review is open.
+    scene.children.forEach((object) => {
+      if (object === ground || object instanceof THREE.Light || partyActorsForDebug.has(object as THREE.Group)) return;
+      object.visible = false;
+    });
     galleryCameraControls.update(delta);
   } else {
     const cameraOffset = activeInterior

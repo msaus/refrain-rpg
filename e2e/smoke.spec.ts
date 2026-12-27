@@ -3,15 +3,14 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  let previousDistance = -1;
-  let stableSamples = 0;
-  await expect.poll(async () => {
-    const distance = await page.evaluate(() => window.__gameDebug!().galleryCameraDistance);
-    if (distance > 1 && Math.abs(distance - previousDistance) < 0.02) stableSamples += 1;
-    else stableSamples = 0;
-    previousDistance = distance;
-    return stableSamples >= 3;
-  }, { timeout: 15_000, intervals: [100, 150, 200] }).toBe(true);
+  // CameraControls exposes its transition state directly. Polling a hand-rolled
+  // distance-delta counter was unnecessarily fragile during long GLB review runs.
+  await expect.poll(() => page.evaluate(() => {
+    const debug = window.__gameDebug!();
+    return Number.isFinite(debug.galleryCameraDistance)
+      && debug.galleryCameraDistance > 1
+      && !debug.galleryCameraControlsActive;
+  }), { timeout: 10_000, intervals: [100, 200, 300] }).toBe(true);
 }
 
 async function startGame(page: Page) {
