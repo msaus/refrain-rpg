@@ -67,7 +67,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = await validateGltfAssets(paths);
   console.log(JSON.stringify(result, null, 2));
   if (result.failed) {
-    console.error(`Khronos glTF validation failed: ${result.summary.errors} error(s).`);
+    const failures = result.assets
+      .filter((asset) => asset.errors > 0)
+      .map((asset) => {
+        const details = asset.messages.map((message) => message.message).join('; ');
+        return `- ${asset.path}: ${details}`;
+      });
+    console.error([
+      `Khronos glTF validation failed: ${result.summary.errors} error(s).`,
+      ...failures
+    ].join('\\n'));
     process.exitCode = 1;
   } else {
     console.error(`Khronos glTF validation complete: ${result.summary.assetCount} assets, 0 errors, ${result.summary.warnings} warning(s), ${result.summary.infos} info(s).`);
