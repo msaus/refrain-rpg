@@ -146,8 +146,10 @@ export function configureCharacterAssetLoaders(renderer: THREE.WebGLRenderer): v
  * those resources (and their textures) so disposing one actor cannot invalidate
  * the cached source or another actor created from the same GLTF.
  */
+type CharacterRenderable = THREE.Mesh | THREE.Line | THREE.Points;
+
 export function cloneCharacterMeshResources(
-  mesh: THREE.Mesh,
+  mesh: CharacterRenderable,
   textures: Map<THREE.Texture, THREE.Texture> = new Map()
 ): void {
   mesh.geometry = mesh.geometry.clone();
@@ -187,7 +189,11 @@ export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
 
   instance.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) cloneCharacterMeshResources(mesh, textures);
+    const line = object as THREE.Line;
+    const points = object as THREE.Points;
+    if (mesh.isMesh || line.isLine || points.isPoints) {
+      cloneCharacterMeshResources(object as CharacterRenderable, textures);
+    }
   });
 
   return instance;
@@ -279,13 +285,18 @@ export function disposeCharacter(root: THREE.Object3D): void {
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
   const skeletons = new Set<THREE.Skeleton>();
+  const instancedMeshes = new Set<THREE.InstancedMesh>();
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    const line = object as THREE.Line;
+    const points = object as THREE.Points;
+    if (!mesh.isMesh && !line.isLine && !points.isPoints) return;
     geometries.add(mesh.geometry);
     if (mesh instanceof THREE.SkinnedMesh) skeletons.add(mesh.skeleton);
+    if ((mesh as THREE.InstancedMesh).isInstancedMesh) instancedMeshes.add(mesh as THREE.InstancedMesh);
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
   });
+  instancedMeshes.forEach((mesh) => run(() => mesh.dispose()));
   geometries.forEach((geometry) => run(() => geometry.dispose()));
   skeletons.forEach((skeleton) => run(() => skeleton.dispose()));
   materials.forEach((material) => run(() => disposeMaterial(material, textures)));
