@@ -42,10 +42,10 @@
 - Add explicit `disposeFallbackOnDispose?: boolean` only if a real owner needs it; default fallback resource ownership remains with its creator.
 - `dispose()` detaches active model and invokes its stored release callback exactly once.
 
-- [ ] Add a failing test proving active model release is invoked once on dispose and repeated dispose is idempotent.
-- [ ] Add failing tests proving a committed model stays visible during replacement and after replacement failure, and late setReady after dispose releases immediately.
+- [x] Add a failing test proving active model release is invoked once on dispose and repeated dispose is idempotent.
+- [x] Add failing tests proving a committed model stays visible during replacement and after replacement failure, and late setReady after dispose releases immediately.
 - [ ] Run `npm test -- src/game/asset-component.test.ts` and observe expected failures.
-- [ ] Implement the minimal state/resource transition; do not add gameplay or animation state.
+- [x] Implement the minimal state/resource transition; do not add gameplay or animation state.
 - [ ] Run the focused test and full `npm test`.
 
 ### Task 2: Retain GLTF payload and track instance-owned resources
@@ -60,11 +60,11 @@
 - Keep `createInstance(url, options?)` returning Object3D and add `getAnimations(instance)`.
 - Instance records own cloned Skeletons, InstancedMesh buffers and optional cloned Materials; shared template Geometry / Material / Texture / ImageBitmap remain template-owned, including resources used by Mesh / Line / Points.
 
-- [ ] Add failing tests for animation clip retention and per-instance animation lookup.
-- [ ] Add skinned and InstancedMesh fixtures proving Skeletons and instance buffers are distinct and disposed once on release.
-- [ ] Add/retain tests for in-flight dedupe, failed-load retry, clone isolation, shared texture lifetime, ImageBitmap close, Line / Points cleanup, shared resources across template URLs, late load after manager disposal and idempotent dispose.
+- [x] Add failing tests for animation clip retention and per-instance animation lookup.
+- [x] Add skinned and InstancedMesh fixtures proving Skeletons and instance buffers are distinct and disposed once on release.
+- [x] Add/retain tests for in-flight dedupe, failed-load retry, clone isolation, shared texture lifetime, ImageBitmap close, Line / Points cleanup, shared resources across template URLs, late load after manager disposal and idempotent dispose.
 - [ ] Run `npm test -- src/game/asset-manager.test.ts` and observe expected failures.
-- [ ] Implement template payload cache and per-instance ownership records. Do not dispose shared template resources from releaseInstance.
+- [x] Implement template payload cache and per-instance ownership records. Do not dispose shared template resources from releaseInstance.
 - [ ] Run focused and full unit tests.
 
 ### Task 3: Formalize scene resource teardown
@@ -80,9 +80,9 @@
 - Registration after teardown immediately releases the late resource.
 - All registered disposers are attempted even if one throws; first error is rethrown after cleanup.
 
-- [ ] Add failing tests for duplicate registration, reverse order, late disposer registration and cleanup continuation after one disposer throws.
+- [x] Add failing tests for duplicate registration, reverse order, late disposer registration and cleanup continuation after one disposer throws.
 - [ ] Run focused tests and observe expected failures.
-- [ ] Implement the smallest scope API that supports the tree and props integration.
+- [x] Implement the smallest scope API that supports the tree and props integration.
 - [ ] Run focused and full unit tests.
 
 ### Task 4: Migrate tree replacement without disposing shared GLB resources
@@ -99,10 +99,10 @@
 - Per-tree EnvironmentComponent owns the replacement transition; full broadleaf instances use AssetManager leases.
 - The shared foliage template remains alive while any canopy instance uses it.
 
-- [ ] Add failing tests for tree fallback preservation, instance isolation and ensuring removal of one tree does not dispose shared foliage template resources.
+- [x] Add failing tests for tree fallback preservation, instance isolation and ensuring removal of one tree does not dispose shared foliage template resources.
 - [ ] Run focused tests and observe expected failures.
-- [ ] Separate procedural fallback nodes from imported canopy nodes; never traverse a mixed group and dispose all meshes.
-- [ ] Route GLTF template/instance loading through AssetManager while retaining current Meshopt configuration and optional-failure behavior.
+- [x] Separate procedural fallback nodes from imported canopy nodes; never traverse a mixed group and dispose all meshes.
+- [x] Route GLTF template/instance loading through AssetManager while retaining current Meshopt configuration and optional-failure behavior.
 - [ ] Run tree tests, full unit tests and focused E2E assertions.
 
 ### Task 5: Register building and prop resource ownership
@@ -121,10 +121,10 @@
 - Only nodes/resources created by a builder are disposed; pre-existing town/building children remain untouched.
 - Existing collision registration and layout remain unchanged.
 
-- [ ] Add tests proving shared resources are disposed once and unrelated scene resources are not disposed.
+- [x] Add tests proving shared resources are disposed once and unrelated scene resources are not disposed.
 - [ ] Run focused tests and observe expected failures.
-- [ ] Implement owner-scoped cleanup for village and royal-town props.
-- [ ] Register cleanup with the world SceneLifecycle; do not alter placement or collision.
+- [x] Implement owner-scoped cleanup for village and royal-town props.
+- [x] Register cleanup with the world SceneLifecycle; do not alter placement or collision.
 - [ ] Run focused and full unit tests plus Chromium/WebKit E2E.
 
 ### Task 6: Register character and animation owners with the scene scope
@@ -141,9 +141,9 @@
 - Reverse registration order ensures animation stops before its model instance is released.
 - Existing explicit `disposeCharacter` calls remain safe and idempotent.
 
-- [ ] Add a focused lifecycle test proving an animation owner is disposed before its character visual component.
-- [ ] Register CharacterComponent at creation, CharacterAnimationController after validated construction, and one scene-level disposer for remaining actor fallback resources.
-- [ ] Verify late character loads after scene disposal cannot attach a model or retain a running mixer.
+- [x] Add a focused lifecycle test proving an animation owner is disposed before its character visual component.
+- [x] Register CharacterComponent at creation, CharacterAnimationController after validated construction, and one scene-level disposer for remaining actor fallback resources.
+- [x] Verify late character loads after scene disposal cannot attach a model or retain a running mixer.
 - [ ] Run character lifecycle unit tests and the existing Chromium / WebKit character E2E suite.
 
 ### Task 7: Domain boundary guard and architecture documentation
@@ -153,9 +153,9 @@
 - Test: an import-boundary test or existing lint/typecheck configuration.
 - Update: spec and plan.
 
-- [ ] Do not create empty Domain Entity/Repository/Aggregate/EventBus scaffolding.
-- [ ] If Domain modules are added by concrete gameplay requirements, add a test that rejects imports from `three`, GLTFLoader, DOM and renderer code.
-- [ ] Document that Domain/Bounded Context decisions are based on gameplay rules, not visual asset categories.
+- [x] Do not create empty Domain Entity/Repository/Aggregate/EventBus scaffolding.
+- [x] No Domain modules were introduced; the conditional import-boundary guard is not applicable.
+- [x] Document that Domain/Bounded Context decisions are based on gameplay rules, not visual asset categories.
 - [ ] Run typecheck and all unit tests.
 
 ### Task 8: Full verification and review
