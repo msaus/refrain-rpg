@@ -1502,14 +1502,22 @@ const loadCharacterModels = async () => {
           active: idleAction,
           lastPosition: person.group.position.clone()
         };
-        // Keep the merchant's silhouette cue while validating the Leon rig.
+        // Keep the merchant's silhouette cue at the same world size as the
+        // previous actor-root attachment, compensating for the normalized model scale.
+        const merchantModelScale = resident.scale.y;
         const satchel = addMesh(
-          new THREE.BoxGeometry(0.28, 0.34, 0.15),
+          new THREE.BoxGeometry(
+            0.28 / merchantModelScale,
+            0.34 / merchantModelScale,
+            0.15 / merchantModelScale
+          ),
           material('#65432f', 0.78, 0.04),
-          -0.38, 0.86, -0.12, resident
+          -0.38 / merchantModelScale,
+          0.86 / merchantModelScale,
+          -0.12 / merchantModelScale,
+          resident
         );
         satchel.rotation.z = -0.2;
-        const merchantModelScale = resident.scale.y;
         addMesh(
           new THREE.TorusGeometry(0.2 / merchantModelScale, 0.025 / merchantModelScale, 6, 16),
           material('#c79b52', 0.34, 0.72),
