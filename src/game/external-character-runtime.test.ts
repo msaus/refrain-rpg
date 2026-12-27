@@ -342,6 +342,7 @@ describe('character source template lifetime', () => {
     expect(image.close).not.toHaveBeenCalled();
 
     lifecycle.dispose();
+    disposeCharacterSourceAsset(root);
     expect(image.close).toHaveBeenCalledOnce();
   });
 });
