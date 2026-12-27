@@ -9,6 +9,8 @@ export interface CharacterComponentOptions {
   disposeObject?: (object: THREE.Object3D) => void;
   /** Whether a failed replacement should restore the original fallback. */
   showFallbackOnFailure?: boolean;
+  /** Keep the hidden fallback attached for contexts that intentionally reuse it. */
+  disposeFallbackOnReady?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ export class CharacterComponent {
   private readonly fallbackVisibility = new Map<THREE.Object3D, boolean>();
   private readonly disposeObject: (object: THREE.Object3D) => void;
   private readonly showFallbackOnFailure: boolean;
+  private readonly disposeFallbackOnReady: boolean;
   private activeModel: THREE.Object3D | null = null;
   private lifecycleState: CharacterLifecycleState = 'ready';
 
@@ -31,6 +34,7 @@ export class CharacterComponent {
     this.fallbackNodes = options.fallbackNodes ?? [...root.children];
     this.disposeObject = options.disposeObject ?? ((object) => object.removeFromParent());
     this.showFallbackOnFailure = options.showFallbackOnFailure ?? true;
+    this.disposeFallbackOnReady = options.disposeFallbackOnReady ?? true;
     for (const fallback of this.fallbackNodes) {
       this.fallbackVisibility.set(fallback, fallback.visible);
     }
@@ -65,7 +69,7 @@ export class CharacterComponent {
 
     for (const fallback of this.fallbackNodes) {
       fallback.visible = false;
-      if (fallback.parent) this.disposeObject(fallback);
+      if (this.disposeFallbackOnReady && fallback.parent) this.disposeObject(fallback);
     }
     if (previousModel && previousModel !== model) this.disposeObject(previousModel);
     return true;
