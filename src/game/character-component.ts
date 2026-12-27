@@ -57,6 +57,7 @@ export class CharacterComponent {
 
   setReady(model: THREE.Object3D): boolean {
     if (this.lifecycleState === 'disposed') {
+      model.removeFromParent();
       this.disposeObject(model);
       return false;
     }
@@ -69,9 +70,15 @@ export class CharacterComponent {
 
     for (const fallback of this.fallbackNodes) {
       fallback.visible = false;
-      if (this.disposeFallbackOnReady && fallback.parent) this.disposeObject(fallback);
+      if (this.disposeFallbackOnReady && fallback.parent) {
+        fallback.removeFromParent();
+        this.disposeObject(fallback);
+      }
     }
-    if (previousModel && previousModel !== model) this.disposeObject(previousModel);
+    if (previousModel && previousModel !== model) {
+      previousModel.removeFromParent();
+      this.disposeObject(previousModel);
+    }
     return true;
   }
 
