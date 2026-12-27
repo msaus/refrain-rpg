@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './asset-manager';
+import { createFoliageCanopy, normalizeTreeModel } from './tree-asset-runtime';
+import { EnvironmentComponent } from './environment-component';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -317,4 +319,78 @@ describe('AssetManager', () => {
     expect(pointsMaterialDispose).toHaveBeenCalledOnce();
   });
 
+});
+
+
+describe('tree asset lifecycle integration', () => {
+  it('keeps shared foliage template resources alive when a canopy instance is released', () => {
+    const template = new THREE.Group();
+    const geometry = new THREE.IcosahedronGeometry(1, 1);
+    const material = new THREE.MeshStandardMaterial({ color: '#47734c' });
+    template.add(new THREE.Mesh(geometry, material));
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+
+    const canopy = createFoliageCanopy(template, { count: 4 });
+    const instances = canopy.children[0] as THREE.InstancedMesh;
+    const instanceDispose = vi.spyOn(instances, 'dispose');
+
+    expect(instances.geometry).toBe(geometry);
+    expect(instances.material).toBe(material);
+    expect(instances.count).toBe(4);
+
+    disposeObject3DInstanceResources(canopy);
+
+    expect(instanceDispose).toHaveBeenCalledOnce();
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
+
+    geometry.dispose();
+    material.dispose();
+  });
+
+  it('releases a broadleaf instance before its shared template is disposed', async () => {
+    const template = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 2, 1);
+    const material = new THREE.MeshStandardMaterial();
+    template.add(new THREE.Mesh(geometry, material));
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const manager = new AssetManager({ loadAsync: vi.fn().mockResolvedValue({ scene: template }) });
+    const root = new THREE.Group();
+    const fallback = new THREE.Group();
+    root.add(fallback);
+    const component = new EnvironmentComponent(root, { fallbackNodes: [fallback] });
+    component.beginLoading();
+    const instance = await manager.createInstance('/assets/environment/trees/broadleaf.glb');
+    const release = vi.fn((model: THREE.Object3D) => manager.releaseInstance(model));
+
+    expect(component.setReady(instance, release)).toBe(true);
+    expect(fallback.parent).toBeNull();
+    component.dispose();
+
+    expect(release).toHaveBeenCalledOnce();
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
+
+    manager.dispose();
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
+  it('normalizes authored trees to the requested height and ground pivot', () => {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 4, 1),
+      new THREE.MeshBasicMaterial()
+    );
+    trunk.position.y = 2;
+    tree.add(trunk);
+
+    normalizeTreeModel(tree, 6);
+
+    const bounds = new THREE.Box3().setFromObject(tree);
+    expect(bounds.getSize(new THREE.Vector3()).y).toBeCloseTo(6);
+    expect(bounds.min.y).toBeCloseTo(0);
+  });
 });
