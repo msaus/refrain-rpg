@@ -43,7 +43,7 @@
 - `dispose()` detaches active model and invokes its stored release callback exactly once.
 
 - [ ] Add a failing test proving active model release is invoked once on dispose and repeated dispose is idempotent.
-- [ ] Add a failing test proving replacing a model releases the previous instance once and late setReady after dispose releases immediately.
+- [ ] Add failing tests proving a committed model stays visible during replacement and after replacement failure, and late setReady after dispose releases immediately.
 - [ ] Run `npm test -- src/game/asset-component.test.ts` and observe expected failures.
 - [ ] Implement the minimal state/resource transition; do not add gameplay or animation state.
 - [ ] Run the focused test and full `npm test`.
