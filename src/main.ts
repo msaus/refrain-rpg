@@ -30,7 +30,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }> } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }> } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -106,7 +106,8 @@ window.__gameDebug = (includeBounds = false) => {
       visible: actor.visible,
       loading: partyAssetLoading.has(actor),
       loaded: Boolean(actor.userData.animator || actor.userData.glbModel),
-      failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel
+      failed: partyAssetAttempted.has(actor) && !partyAssetLoading.has(actor) && !actor.userData.animator && !actor.userData.glbModel,
+      error: typeof actor.userData.assetLoadError === 'string' ? actor.userData.assetLoadError : null
     })),
     residentAnimationModes: residentAnimators.map(({ active }) => active.getClip().name),
     leonResidentLoaded: Boolean(leonResident?.getObjectByName('LeonVillagerBase')),
@@ -1119,6 +1120,7 @@ function ensurePartyAsset(actor: THREE.Group): Promise<void> {
     ? loadStaticCharacterIntoGroup(id, actor)
     : loadCharacterIntoGroup(id, actor);
   const request = load.catch((error: unknown) => {
+    actor.userData.assetLoadError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     console.error(`Failed to load external character asset: ${id}`, error);
     if (!partyAssetFailureMessageShown) {
       partyAssetFailureMessageShown = true;

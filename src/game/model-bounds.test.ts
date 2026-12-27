@@ -28,6 +28,18 @@ describe('getStaticModelBounds', () => {
     expect(bounds.max.y).toBeCloseTo(5);
   });
 
+  it('excludes decorative equipment from character body bounds', () => {
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial()));
+    const equipment = new THREE.Group();
+    equipment.userData.excludeFromCharacterBounds = true;
+    equipment.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 0.2), new THREE.MeshBasicMaterial()));
+    root.add(equipment);
+
+    const bounds = getStaticModelBounds(root);
+    expect(bounds.getSize(new THREE.Vector3()).y).toBeCloseTo(2);
+  });
+
   it('returns an empty box when no renderable geometry exists', () => {
     const bounds = getStaticModelBounds(new THREE.Group());
     expect(bounds.isEmpty()).toBe(true);
