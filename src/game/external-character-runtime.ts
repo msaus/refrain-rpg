@@ -49,9 +49,11 @@ export function configureCharacterAssetLoaders(renderer: THREE.WebGLRenderer): v
  * those resources (and their textures) so disposing one actor cannot invalidate
  * the cached source or another actor created from the same GLTF.
  */
-export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
-  const instance = cloneSkinnedModel(source);
-  const textures = new Map<THREE.Texture, THREE.Texture>();
+export function cloneCharacterMeshResources(
+  mesh: THREE.Mesh,
+  textures: Map<THREE.Texture, THREE.Texture> = new Map()
+): void {
+  mesh.geometry = mesh.geometry.clone();
 
   const cloneTexture = (texture: THREE.Texture): THREE.Texture => {
     const cached = textures.get(texture);
@@ -61,24 +63,34 @@ export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
     return cloned;
   };
 
+  const cloneMaterial = (sourceMaterial: THREE.Material): THREE.Material => {
+    const material = sourceMaterial.clone();
+    for (const [key, value] of Object.entries(material)) {
+      if (value instanceof THREE.Texture) {
+        (material as unknown as Record<string, unknown>)[key] = cloneTexture(value);
+      }
+    }
+    return material;
+  };
+
+  mesh.material = Array.isArray(mesh.material)
+    ? mesh.material.map(cloneMaterial)
+    : cloneMaterial(mesh.material);
+}
+
+/**
+ * Creates a fully independent character instance from a cached GLTF scene.
+ * SkeletonUtils.clone() intentionally shares geometry and materials; clone
+ * those resources (and their textures) so disposing one actor cannot invalidate
+ * the cached source or another actor created from the same GLTF.
+ */
+export function cloneCharacterScene(source: THREE.Object3D): THREE.Object3D {
+  const instance = cloneSkinnedModel(source);
+  const textures = new Map<THREE.Texture, THREE.Texture>();
+
   instance.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry = mesh.geometry.clone();
-
-    const cloneMaterial = (sourceMaterial: THREE.Material): THREE.Material => {
-      const material = sourceMaterial.clone();
-      for (const [key, value] of Object.entries(material)) {
-        if (value instanceof THREE.Texture) {
-          (material as unknown as Record<string, unknown>)[key] = cloneTexture(value);
-        }
-      }
-      return material;
-    };
-
-    mesh.material = Array.isArray(mesh.material)
-      ? mesh.material.map(cloneMaterial)
-      : cloneMaterial(mesh.material);
+    if (mesh.isMesh) cloneCharacterMeshResources(mesh, textures);
   });
 
   return instance;
