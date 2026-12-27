@@ -1469,7 +1469,12 @@ const loadCharacterModels = async () => {
           -0.38, 0.86, -0.12, resident
         );
         satchel.rotation.z = -0.2;
-        addMesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), material('#c79b52', 0.34, 0.72), 0, 1.7, 0, resident);
+        const merchantModelScale = resident.scale.y;
+        addMesh(
+          new THREE.TorusGeometry(0.2 / merchantModelScale, 0.025 / merchantModelScale, 6, 16),
+          material('#c79b52', 0.34, 0.72),
+          0, 1.7 / merchantModelScale, 0, resident
+        );
         getCharacterComponent(person.group).setReady(resident);
         person.idleArms = [];
         person.idleLegs = [];
