@@ -256,7 +256,9 @@ describe('AssetManager', () => {
     const scene = new THREE.Group();
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const material = new THREE.MeshStandardMaterial();
-    scene.add(new THREE.InstancedMesh(geometry, material, 3));
+    const templateMesh = new THREE.InstancedMesh(geometry, material, 3);
+    scene.add(templateMesh);
+    const templateInstanceDispose = vi.spyOn(templateMesh, 'dispose');
     const geometryDispose = vi.spyOn(geometry, 'dispose');
     const materialDispose = vi.spyOn(material, 'dispose');
     const manager = new AssetManager({ loadAsync: vi.fn().mockResolvedValue({ scene }) });
@@ -275,6 +277,7 @@ describe('AssetManager', () => {
 
     expect(geometryDispose).toHaveBeenCalledOnce();
     expect(materialDispose).toHaveBeenCalledOnce();
+    expect(templateInstanceDispose).toHaveBeenCalledOnce();
   });
 
 });
