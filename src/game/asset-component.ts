@@ -5,7 +5,7 @@ export type AssetLifecycleState = 'ready' | 'loading' | 'failed' | 'disposed';
 export interface AssetComponentOptions {
   /** Existing procedural or placeholder children to hide while a replacement loads. */
   fallbackNodes?: readonly THREE.Object3D[];
-  /** Release operation for locally owned models and fallbacks. */
+  /** Release operation; defaults to detaching only, so GPU owners must supply their own cleanup callback. */
   disposeObject?: (object: THREE.Object3D) => void;
   /** Whether a failed replacement should restore the original fallback. */
   showFallbackOnFailure?: boolean;
