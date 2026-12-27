@@ -69,4 +69,14 @@ describe('SceneLifecycle', () => {
     expect(component.dispose).toHaveBeenCalledOnce();
     expect(release).toHaveBeenCalledOnce();
   });
+  it('registers non-visual disposable resources such as animation owners', () => {
+    const animationOwner = { dispose: vi.fn() };
+    const lifecycle = new SceneLifecycle();
+
+    lifecycle.register(animationOwner);
+    lifecycle.dispose();
+
+    expect(animationOwner.dispose).toHaveBeenCalledOnce();
+  });
+
 });
