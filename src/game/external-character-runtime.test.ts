@@ -125,6 +125,38 @@ describe('shared character model normalization', () => {
 });
 
 
+describe('animation owner cleanup failures', () => {
+  it('uncaches the mixer and runs owner cleanup when stopping actions throws', () => {
+    const root = new THREE.Group();
+    const mixer = new THREE.AnimationMixer(root);
+    const stop = vi.spyOn(mixer, 'stopAllAction').mockImplementation(() => { throw new Error('stop failure'); });
+    const uncache = vi.spyOn(mixer, 'uncacheRoot');
+    const onDispose = vi.fn();
+    const owner = new AnimationMixerOwner(mixer, root, onDispose);
+
+    expect(() => owner.dispose()).toThrow('stop failure');
+    expect(stop).toHaveBeenCalledOnce();
+    expect(uncache).toHaveBeenCalledOnce();
+    expect(onDispose).toHaveBeenCalledOnce();
+    owner.dispose();
+    expect(onDispose).toHaveBeenCalledOnce();
+  });
+
+  it('uncaches a character animation controller when stopping actions throws', () => {
+    const root = new THREE.Group();
+    const controller = new CharacterAnimationController(root, []);
+    const mixer = (controller as unknown as { mixer: THREE.AnimationMixer }).mixer;
+    const stop = vi.spyOn(mixer, 'stopAllAction').mockImplementation(() => { throw new Error('controller stop failure'); });
+    const uncache = vi.spyOn(mixer, 'uncacheRoot');
+
+    expect(() => controller.dispose()).toThrow('controller stop failure');
+    expect(stop).toHaveBeenCalledOnce();
+    expect(uncache).toHaveBeenCalledOnce();
+    controller.dispose();
+    expect(uncache).toHaveBeenCalledOnce();
+  });
+});
+
 describe('character disposal idempotency', () => {
   it('continues releasing remaining character resources when one dispose listener throws', () => {
     const root = new THREE.Group();
