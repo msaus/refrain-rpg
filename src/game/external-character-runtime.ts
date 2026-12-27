@@ -13,6 +13,7 @@ export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'vic
 const CHARACTER_ASSET_PATH = '/assets/characters';
 let characterSceneLifecycle: SceneLifecycle | null = null;
 const characterRoots = new Set<THREE.Group>();
+const disposedCharacterRoots = new WeakSet<THREE.Object3D>();
 
 /** Connects character visual and animation owners to the active world scene scope. */
 export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): void {
@@ -152,6 +153,10 @@ function disposeMaterial(material: THREE.Material, textures: Set<THREE.Texture>)
 }
 
 export function disposeCharacter(root: THREE.Object3D): void {
+  if (disposedCharacterRoots.has(root)) return;
+  // Character roots are terminal after release; guard overlapping lifecycle and
+  // explicit cleanup paths from disposing the same GPU resources more than once.
+  disposedCharacterRoots.add(root);
   (root.userData.characterComponent as CharacterComponent | undefined)?.dispose();
   const animator = root.userData.animator as CharacterAnimationController | undefined;
   animator?.dispose();
