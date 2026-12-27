@@ -26,6 +26,7 @@ export interface AssetInstanceOptions {
 interface AssetInstanceRecord {
   readonly materials: Set<THREE.Material>;
   readonly skeletons: Set<THREE.Skeleton>;
+  readonly instancedMeshes: Set<THREE.InstancedMesh>;
   readonly animations: readonly THREE.AnimationClip[];
 }
 
@@ -56,6 +57,16 @@ function collectTextures(
   }
 }
 
+/** Releases only per-object GPU buffers owned by InstancedMesh nodes. */
+export function disposeObject3DInstanceResources(root: THREE.Object3D): void {
+  const instancedMeshes = new Set<THREE.InstancedMesh>();
+  root.traverse((object) => {
+    const instanced = object as THREE.InstancedMesh;
+    if (instanced.isInstancedMesh) instancedMeshes.add(instanced);
+  });
+  instancedMeshes.forEach((mesh) => mesh.dispose());
+}
+
 /** Disposes each GPU-backed resource once, even when multiple meshes share it. */
 export function disposeObject3DResources(
   rootOrRoots: THREE.Object3D | readonly THREE.Object3D[]
@@ -64,6 +75,7 @@ export function disposeObject3DResources(
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
   const skeletons = new Set<THREE.Skeleton>();
+  const instancedMeshes = new Set<THREE.InstancedMesh>();
   const roots: readonly THREE.Object3D[] = Array.isArray(rootOrRoots)
     ? rootOrRoots
     : [rootOrRoots as THREE.Object3D];
@@ -76,10 +88,13 @@ export function disposeObject3DResources(
     meshMaterials.forEach((material) => materials.add(material));
     const skinned = object as THREE.SkinnedMesh;
     if (skinned.isSkinnedMesh) skeletons.add(skinned.skeleton);
+    const instanced = object as THREE.InstancedMesh;
+    if (instanced.isInstancedMesh) instancedMeshes.add(instanced);
   }));
 
   const visited = new WeakSet<object>();
   materials.forEach((material) => collectTextures(material, textures, visited));
+  instancedMeshes.forEach((mesh) => mesh.dispose());
   textures.forEach((texture) => texture.dispose());
   materials.forEach((material) => material.dispose());
   skeletons.forEach((skeleton) => skeleton.dispose());
@@ -163,11 +178,14 @@ export class AssetManager {
       ? this.cloneInstanceMaterials(instance)
       : new Set<THREE.Material>();
     const skeletons = new Set<THREE.Skeleton>();
+    const instancedMeshes = new Set<THREE.InstancedMesh>();
     instance.traverse((object) => {
       const skinned = object as THREE.SkinnedMesh;
       if (skinned.isSkinnedMesh) skeletons.add(skinned.skeleton);
+      const instanced = object as THREE.InstancedMesh;
+      if (instanced.isInstancedMesh) instancedMeshes.add(instanced);
     });
-    this.instances.set(instance, { materials, skeletons, animations: template.animations });
+    this.instances.set(instance, { materials, skeletons, instancedMeshes, animations: template.animations });
     return instance;
   }
 
@@ -181,6 +199,7 @@ export class AssetManager {
     if (!record) return;
     this.instances.delete(instance);
     instance.removeFromParent();
+    record.instancedMeshes.forEach((mesh) => mesh.dispose());
     record.materials.forEach((material) => material.dispose());
     record.skeletons.forEach((skeleton) => skeleton.dispose());
   }
