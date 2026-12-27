@@ -167,6 +167,7 @@ app.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
 configureCharacterSceneLifecycle(worldLifecycle);
+worldLifecycle.registerDisposer(() => renderer.dispose());
 window.addEventListener('pagehide', (event) => {
   if (!event.persisted) worldLifecycle.dispose();
 });
@@ -1169,6 +1170,9 @@ const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> 
   ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
+// Register every actor up front so even party members whose GLBs remain lazy-loaded
+// have their procedural fallback resources released by the scene lifecycle.
+partyAssetActors.forEach(([, actor]) => getCharacterComponent(actor));
 const partyAssetLoading = new Set<THREE.Group>();
 const partyAssetLoads = new Map<THREE.Group, Promise<void>>();
 const partyAssetAttempted = new Set<THREE.Group>();
@@ -2681,21 +2685,4 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   renderer.setAnimationLoop(animate);
   showMessage('3D描画を再開しました。');
 });
-window.addEventListener('pagehide', (event) => {
-  if (event.persisted) return; // Keep the page intact when Safari enters the back-forward cache.
-  renderer.setAnimationLoop(null);
-  residentAnimators.forEach(({ mixer }) => {
-    mixer.stopAllAction();
-    mixer.uncacheRoot(mixer.getRoot());
-  });
-  for (const [, actor] of partyAssetActors) disposeCharacter(actor);
-  if (forestWolfMixer) {
-    forestWolfMixer.stopAllAction();
-    forestWolfMixer.uncacheRoot(forestWolfMixer.getRoot());
-  }
-  disposeCharacter(forestWolfContainer);
-  for (const person of villagers) disposeCharacter(person.group);
-  disposeCharacter(elder);
-  disposeCharacter(king);
-  renderer.dispose();
-});
+// The earlier pagehide listener disposes the complete scene scope in dependency order.
