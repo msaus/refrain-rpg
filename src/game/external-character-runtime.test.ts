@@ -125,6 +125,26 @@ describe('shared character model normalization', () => {
 });
 
 
+describe('character disposal idempotency', () => {
+  it('disposes geometry, material and texture only once for repeated cleanup calls', () => {
+    const root = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const texture = new THREE.Texture();
+    const material = new THREE.MeshBasicMaterial({ map: texture });
+    root.add(new THREE.Mesh(geometry, material));
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const textureDispose = vi.spyOn(texture, 'dispose');
+
+    disposeCharacter(root);
+    disposeCharacter(root);
+
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+    expect(textureDispose).toHaveBeenCalledOnce();
+  });
+});
+
 describe('cached GLTF instance resource ownership', () => {
   it('clones geometry, materials and textures so disposing one character does not dispose the cached source', () => {
     const source = new THREE.Group();
