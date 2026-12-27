@@ -2,6 +2,7 @@
 
 Date: 2026-12-27
 Status: Proposed; implementation gated on PR #114 merging into main.
+Tracking issue: #125 — https://github.com/msaus/refrain-rpg/issues/125
 Design: `docs/superpowers/specs/2026-12-27-ddd-feature-boundaries-design.md`
 
 ## Global guardrails
