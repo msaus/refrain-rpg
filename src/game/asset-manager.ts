@@ -129,9 +129,9 @@ export function disposeObject3DResources(
 
 /**
  * Caches complete GLTF payloads by URL and creates independently owned scene instances.
- * Template Geometry / Material / Texture resources remain shared until manager disposal.
- * Each SkeletonUtils clone receives its own Skeleton objects, which are released with
- * that instance lease; shared geometry, materials and textures are never released there.
+ * Template Geometry / Material / Texture / image sources remain template-owned until
+ * manager disposal. Each instance lease releases its own Skeletons, InstancedMesh buffers
+ * and optional Material clones without touching shared template resources.
  */
 export class AssetManager {
   private readonly templateLoads = new Map<string, Promise<AssetTemplate>>();
