@@ -357,6 +357,18 @@ describe('AssetManager', () => {
     expect(bitmap.close).toHaveBeenCalledOnce();
   });
 
+  it('continues disposing instance buffers when one InstancedMesh listener throws', () => {
+    const root = new THREE.Group();
+    const first = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 1);
+    const second = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 1);
+    root.add(first, second);
+    const secondDispose = vi.spyOn(second, 'dispose');
+    first.addEventListener('dispose', () => { throw new Error('instance disposal failure'); });
+
+    expect(() => disposeObject3DInstanceResources(root)).toThrow('instance disposal failure');
+    expect(secondDispose).toHaveBeenCalledOnce();
+  });
+
   it('disposes geometry and materials for GLTF line and point primitives', () => {
     const lineGeometry = new THREE.BufferGeometry();
     const lineMaterial = new THREE.LineBasicMaterial();
