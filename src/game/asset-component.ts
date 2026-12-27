@@ -9,8 +9,6 @@ export interface AssetComponentOptions {
   disposeObject?: (object: THREE.Object3D) => void;
   /** Whether a failed replacement should restore the original fallback. */
   showFallbackOnFailure?: boolean;
-  /** Release fallback nodes on dispose when this component owns their resources. */
-  disposeFallbackOnDispose?: boolean;
   /** Keep the hidden fallback attached for contexts that intentionally reuse it. */
   disposeFallbackOnReady?: boolean;
 }
@@ -26,7 +24,6 @@ export class AssetComponent {
   private readonly disposeObject: (object: THREE.Object3D) => void;
   private readonly showFallbackOnFailure: boolean;
   private readonly disposeFallbackOnReady: boolean;
-  private readonly disposeFallbackOnDispose: boolean;
   private activeModel: THREE.Object3D | null = null;
   private releaseActiveModel: ((object: THREE.Object3D) => void) | null = null;
   private lifecycleState: AssetLifecycleState = 'ready';
@@ -39,7 +36,6 @@ export class AssetComponent {
     this.disposeObject = options.disposeObject ?? ((object) => object.removeFromParent());
     this.showFallbackOnFailure = options.showFallbackOnFailure ?? true;
     this.disposeFallbackOnReady = options.disposeFallbackOnReady ?? true;
-    this.disposeFallbackOnDispose = options.disposeFallbackOnDispose ?? false;
     for (const fallback of this.fallbackNodes) {
       this.fallbackVisibility.set(fallback, fallback.visible);
     }
@@ -120,13 +116,6 @@ export class AssetComponent {
       activeModel.visible = false;
       activeModel.removeFromParent();
       releaseActiveModel?.(activeModel);
-    }
-    if (this.disposeFallbackOnDispose) {
-      for (const fallback of this.fallbackNodes) {
-        if (!fallback.parent) continue;
-        fallback.removeFromParent();
-        this.disposeObject(fallback);
-      }
     }
   }
 }
