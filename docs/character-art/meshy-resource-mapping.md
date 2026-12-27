@@ -1,0 +1,114 @@
+# Meshy resource mapping
+
+Last reconciled: 2026-12-27
+Repository: `msaus/refrain-rpg`
+
+This is the human-readable inventory for Meshy-generated resources used or considered by `refrain-rpg`. The import manifest remains the machine-readable authority for source files imported into the repository. This document adds provenance, role, status, and reuse guidance; it must not silently override the manifest or runtime manifest.
+
+## Status vocabulary
+
+- **Runtime / provisional**: included in the current runtime asset set, but visual acceptance is not complete.
+- **Source / selected**: source file selected by the import pipeline for the runtime asset.
+- **Legacy / preserve**: older source retained for comparison or NPC reuse; do not overwrite.
+- **Candidate / unassigned**: successful Meshy resource with no approved in-game assignment yet.
+- **Not verified**: task exists in the inventory but its current Meshy status or visual contents have not been rechecked.
+- **Visual acceptance pending**: technical task success is not design approval.
+
+## 1. Party runtime mapping
+
+| Character | Runtime GLB | Runtime classification | Selected Meshy source | Selected rig task | State |
+|---|---|---|---|---|---|
+| Leon | `public/assets/characters/leon.glb` | Rigged humanoid / protagonist | `public/assets/characters/source/leon/protagonist-rig.glb` | `01a2b2e1-1cbd-7662-8ebd-f145d9814da8` | Runtime / provisional; visual acceptance pending |
+| Seria | `public/assets/characters/seria.glb` | Rigged humanoid | `public/assets/characters/source/seria/refined-rig.glb` | `01a2b20b-9426-7431-983c-54b0fba21f3f` | Runtime / provisional; visual acceptance pending |
+| Rize | `public/assets/characters/rize.glb` | Rigged humanoid | `public/assets/characters/source/rize/refined-rig.glb` | `01a2b20b-9b51-76c2-a379-46620f8f7cec` | Runtime / provisional; visual acceptance pending |
+| Gran | `public/assets/characters/gran.glb` | Rigged humanoid | `public/assets/characters/source/gran/refined-rig.glb` | `01a2b20b-a58e-7411-a97f-ab7ce9691b58` | Runtime / provisional; visual acceptance pending |
+| Asha | `public/assets/characters/asha.glb` | Rigged humanoid | `public/assets/characters/source/asha/refined-rig.glb` | `01a2b20b-adcc-7540-ae62-add37ba7ed77` | Runtime / provisional; visual acceptance pending |
+| Zelevan | `public/assets/characters/zelevan.glb` | Rigged humanoid | `public/assets/characters/source/zelevan/refined-rig.glb` | `01a2b20b-b60d-72df-8098-edce81beb632` | Runtime / provisional; visual acceptance pending |
+| Gear | `public/assets/characters/gear.glb` | Static mechanical character | `public/assets/characters/source/gear/gear.glb` | `01a2ad3b-d4b1-723b-bd9f-a308cd267e1d` (text-to-3d-refine) | Runtime / provisional; visual acceptance pending |
+
+Runtime classification was checked against `src/game/character-assets.generated.ts`: six rigged humanoids and one static Gear asset. The runtime files above are not interchangeable with the source GLBs.
+
+## 2. Party source and animation task mapping
+
+The IDs below are taken from `config/meshy-party-assets.json` (version 4). Each character's running export is produced from the rigging task with `animation: running`; Idle, Walk, Attack, Damage, and Victory are separate animation tasks. These paths are import destinations, not a claim that each clip has already passed visual review.
+
+| Character | Source rig task | Imported source rig path | Run export | Idle | Walk | Attack | Damage | Victory |
+|---|---|---|---|---|---|---|---|---|
+| Leon (legacy villager base) | `01a2ad38-621b-7798-a1c8-5b00a8bb4aa4` | `source/leon/villager-base.glb` | same task, `running` | `01a2ad39-9339-7455-b61c-9ed6dacf1dbe` | `01a2ad39-9957-72d7-bc0c-a91f4a02bb8e` | `01a2ad39-9f07-727b-96d4-249eaf6d2c0f` | `01a2ad39-a47f-73dc-a9de-5412877bf706` | `01a2ad39-a9bf-71c4-91e4-1d1280da9050` |
+| Seria (original rig) | `01a2ad3c-a0aa-7281-8186-efbaa440034a` | `source/seria/original-rig.glb` | same task, `running` | `01a2ad3d-0505-76d7-bc1a-b41aceeef068` | `01a2ad3d-0b6a-740d-b191-602b42c117ba` | `01a2ad3d-120b-7745-94ef-935df4f1ac02` | `01a2ad3d-2251-74d3-bd44-04ae1355d03a` | `01a2ad3d-293e-7727-88fb-651a85bc5702` |
+| Rize (original rig) | `01a2ad3c-a7e6-7444-8508-d3b6411d8ef1` | `source/rize/original-rig.glb` | same task, `running` | `01a2ad3d-2df2-77a5-82bc-6c48b59a14c1` | `01a2ad3d-33b1-7441-af3b-f9c8ff81457f` | `01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c` | `01a2ad3d-3e75-7572-878e-c57fa4dd0919` | `01a2ad3d-4402-72a1-80f6-2abab0976d1f` |
+| Gran (original rig) | `01a2ad3c-af07-773b-84b8-e6d9a9634299` | `source/gran/original-rig.glb` | same task, `running` | `01a2ad3d-49d7-716b-83b4-9d061fa69c20` | `01a2ad3d-4f4c-752a-9a8f-24f40d7f0663` | `01a2ad3d-8e5b-7129-ab68-abf3362110e0` | `01a2ad3d-9539-7673-b044-18e785986611` | `01a2ad3d-9b19-7500-9303-b8187ee39553` |
+| Asha (original rig) | `01a2ad3c-b6b1-72e9-9116-44580f3ddafd` | `source/asha/original-rig.glb` | same task, `running` | `01a2ad3d-a0db-773c-842d-fea94ade19ac` | `01a2ad3d-a63b-7175-8ecc-fd860c18c0d5` | `01a2ad3d-aca3-778d-a823-60c70f363e4c` | `01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0` | `01a2ad3d-bb72-77de-be91-382020ee2dc2` |
+| Zelevan (original rig) | `01a2ad3c-be26-74a8-997d-d02ee75aff5b` | `source/zelevan/original-rig.glb` | same task, `running` | `01a2ad3d-fca8-703c-821b-aac207106d02` | `01a2ad3e-035c-7467-ab9b-d4a0d4195453` | `01a2ad3e-3ea6-7344-a90c-93a885a3ef7d` | `01a2ad3e-4562-70df-829c-029b98694cdd` | `01a2ad3e-671b-7291-ace8-fe9fad5f8835` |
+
+### Refined and protagonist rig revisions
+
+| Character | Revision | Meshy task ID | Source path | Decision |
+|---|---|---|---|---|
+| Leon | Earlier refined rig | `01a2b206-60ac-7075-a60f-3fdb4f9cd1e2` | `source/leon/refined-rig.glb` | Preserve for comparison; not the selected protagonist rig |
+| Leon | New protagonist rig | `01a2b2e1-1cbd-7662-8ebd-f145d9814da8` | `source/leon/protagonist-rig.glb` | Selected protagonist source |
+| Seria | Refined rig | `01a2b20b-9426-7431-983c-54b0fba21f3f` | `source/seria/refined-rig.glb` | Selected source |
+| Rize | Refined rig | `01a2b20b-9b51-76c2-a379-46620f8f7cec` | `source/rize/refined-rig.glb` | Selected source |
+| Gran | Refined rig | `01a2b20b-a58e-7411-a97f-ab7ce9691b58` | `source/gran/refined-rig.glb` | Selected source |
+| Asha | Refined rig | `01a2b20b-adcc-7540-ae62-add37ba7ed77` | `source/asha/refined-rig.glb` | Selected source |
+| Zelevan | Refined rig | `01a2b20b-b60d-72df-8098-edce81beb632` | `source/zelevan/refined-rig.glb` | Selected source |
+
+**Leon identity rule:** `villager-base.glb`, `refined-rig.glb`, `protagonist-rig.glb`, workflow copy `rig.glb`, optimized `leon.glb`, and `leon-villager.glb` are distinct roles/revisions. Never replace the protagonist with the villager model or overwrite historical sources without a deliberate migration.
+
+## 3. Other Meshy resources: candidate inventory
+
+These are separate successful Meshy model tasks previously surfaced in the account history. They are not currently mapped to a party runtime asset or approved NPC. Their original intended project use is **unassigned** until the model is visually inspected and matched to an NPC/prop need.
+
+| Display name / prompt returned by Meshy | Meshy task ID | Current mapping | Suggested review bucket |
+|---|---|---|---|
+| Skullcap Siren | `01a2ad32-ec5f-7332-9ceb-e61000c20b6a` | Unassigned | Character/NPC candidate; inspect before use |
+| Anxious Adventurer Panda | `01a2ad32-ec5f-732f-be65-d5a8279cd75a` | Unassigned | Character/NPC candidate; inspect before use |
+| Chibi Figure | `01a2ad32-ec5f-7333-bb97-313a9388a51f` | Unassigned | Figure/prop candidate; inspect before use |
+| Keychain | `01a2ad32-ec5f-7331-9128-8b7027d8b0be` | Unassigned | Prop candidate; inspect before use |
+| Gilded Clockwork Owl | `01a2ad32-ec5f-7334-a11b-fad12c01810e` | Unassigned | NPC/prop candidate; inspect before use |
+| Vintage Leather Backpack with Roll-Up Mat | `01a2ad32-ec5f-7330-8b8d-1aa2c7ee31b7` | Unassigned | Equipment/prop candidate; inspect before use |
+
+Meshy returned `SUCCEEDED` for these six tasks when their previews were shown on 2026-12-27. The labels above are Meshy's task prompts, not verified visual descriptions. Do not infer that the task output exactly matches the prompt or that it is suitable for this game's art direction.
+
+## 4. Asset pipeline and source of truth
+
+| Layer | Authority | Responsibility |
+|---|---|---|
+| Meshy task provenance | This mapping + Meshy task IDs | Identify the generation task and intended role |
+| Import inputs | `config/meshy-party-assets.json` | Exact task-to-source-file mapping |
+| Downloaded originals | `public/assets/characters/source/` | Preserve original GLBs and clip exports |
+| Import/combine/compress | `.github/workflows/import-party-character-assets.yml`, `scripts/combine-character-animations.mjs`, `scripts/compress-character.mjs` | Reproducible asset processing |
+| Runtime type inventory | `src/game/character-assets.generated.ts` | Rigged vs static asset classification |
+| Runtime loading | `src/game/external-character-runtime.ts` and `src/main.ts` | Loading, cloning, animation and fallback behavior |
+| Visual intent | `src/game/character-designs.ts` and `docs/character-art/` | Approved design reference |
+
+If these sources disagree, do not silently change this table to match a guess. Inspect the import workflow and source files, record the discrepancy, and update the authoritative manifest through its generator/workflow.
+
+## 5. Reuse and lifecycle rules
+
+1. Search this inventory and the repository before starting any new Meshy generation.
+2. Reuse an existing model or animation when it meets the target character/prop and visual requirements.
+3. Do not delete or overwrite old task outputs. Mark them Legacy / preserve and explain why.
+4. Do not assign an unassigned candidate based only on its prompt; inspect the actual GLB first.
+5. Keep the seven party runtime IDs stable unless a reviewed migration explicitly changes them.
+6. A successful Meshy task, successful download, valid GLB, CI pass, or browser load is not visual approval.
+7. Record the selected runtime GLB, source task, source path, animation task IDs, visual review result, and reviewer/date whenever an asset is promoted.
+8. Record new Meshy task IDs here as soon as they are created; record whether generation consumed credits and why reuse was insufficient.
+9. Do not generate replacements merely to improve naming, organization, or pipeline convenience.
+
+## 6. Visual review ledger
+
+No character or candidate resource is marked visually accepted by this inventory.
+
+| Asset | Design reference checked | GLB structure checked | In-game appearance checked | iPhone Safari checked | Decision |
+|---|---|---|---|---|---|
+| Leon | Pending | Pending | Pending | Pending | Provisional |
+| Seria | Pending | Pending | Pending | Pending | Provisional |
+| Rize | Pending | Pending | Pending | Pending | Provisional |
+| Gran | Pending | Pending | Pending | Pending | Provisional |
+| Asha | Pending | Pending | Pending | Pending | Provisional |
+| Zelevan | Pending | Pending | Pending | Pending | Provisional |
+| Gear | Pending | Pending | Pending | Pending | Provisional |
+| Six unassigned candidates | Pending | Pending | Pending | N/A | Unassigned |
+
+Update this ledger with evidence, not assumptions.
