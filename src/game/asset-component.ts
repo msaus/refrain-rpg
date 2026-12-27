@@ -75,6 +75,7 @@ export class AssetComponent {
     this.lifecycleState = 'ready';
 
     for (const fallback of this.fallbackNodes) {
+      if (fallback === model) continue;
       fallback.visible = false;
       if (this.disposeFallbackOnReady && fallback.parent) {
         fallback.removeFromParent();
