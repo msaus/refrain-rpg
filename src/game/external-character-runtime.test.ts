@@ -516,3 +516,29 @@ describe('late character source asset completion', () => {
     expect(materialDispose).toHaveBeenCalledOnce();
   });
 });
+
+
+describe('character root scene cleanup failure handling', () => {
+  it('continues releasing later actor roots when one actor resource disposer throws', () => {
+    const lifecycle = new SceneLifecycle();
+    configureCharacterSceneLifecycle(lifecycle);
+    const scene = new THREE.Group();
+    const firstActor = new THREE.Group();
+    const secondActor = new THREE.Group();
+    const firstGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const secondGeometry = new THREE.BoxGeometry(1, 1, 1);
+    firstActor.add(new THREE.Mesh(firstGeometry, new THREE.MeshBasicMaterial()));
+    secondActor.add(new THREE.Mesh(secondGeometry, new THREE.MeshBasicMaterial()));
+    scene.add(firstActor, secondActor);
+    getCharacterComponent(firstActor);
+    getCharacterComponent(secondActor);
+    const secondGeometryDispose = vi.spyOn(secondGeometry, 'dispose');
+    firstGeometry.addEventListener('dispose', () => { throw new Error('first actor resource failure'); });
+
+    expect(() => lifecycle.dispose()).toThrow('first actor resource failure');
+
+    expect(firstActor.parent).toBeNull();
+    expect(secondActor.parent).toBeNull();
+    expect(secondGeometryDispose).toHaveBeenCalledOnce();
+  });
+});
