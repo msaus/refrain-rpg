@@ -112,3 +112,95 @@ No character or candidate resource is marked visually accepted by this inventory
 | Six unassigned candidates | Pending | Pending | Pending | N/A | Unassigned |
 
 Update this ledger with evidence, not assumptions.
+
+
+## 7. Full Meshy account model-task snapshot (82 tasks)
+
+Queried from Meshy on 2026-12-27 using the account's model-task list, newest first. This snapshot includes every returned model task (82/82, page 1 of 1). It is broader than the game asset set: some tasks may be experiments, duplicates, intermediate previews, or unrelated assets. The list API does not provide a reliable human-readable title for every task; where no prompt is returned, the task ID and type are retained without guessing.
+
+| Meshy task ID | Task type | Status | Rig type | Prompt / description returned | Mapping |
+|---|---|---|---|---|---|
+| `01a2b325-13bc-76df-9971-18a67d626b8d` | model | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b2e1-1cbd-7662-8ebd-f145d9814da8` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b2df-ec48-7519-b6fb-5761e9d895c4` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b2de-5704-715a-b0ae-b6c0987bab3d` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b20b-b60d-72df-8098-edce81beb632` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b20b-adcc-7540-ae62-add37ba7ed77` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b20b-a58e-7411-a97f-ab7ce9691b58` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b20b-9b51-76c2-a379-46620f8f7cec` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b20b-9426-7431-983c-54b0fba21f3f` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b20a-3ec1-7665-bb90-84f283ca3ba5` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b20a-33bf-76ae-a95e-0d880af9c62f` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b20a-27c9-7589-9111-eb84de6c22b5` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b20a-1b48-7488-a5e0-58385a53eb71` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b20a-0ea7-70f0-90f5-7df1a1187709` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b206-60ac-7075-a60f-3fdb4f9cd1e2` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2b205-1b16-7479-bcc0-0b8a1446a355` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b1f2-49f6-70b2-8219-3f83a32c346c` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
+| `01a2b1f2-4349-73f3-b1a9-c30747bd7450` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
+| `01a2b1f2-3bec-705c-bbec-545ea733b6d1` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
+| `01a2b1f2-34c1-712c-9dbe-be0e4cd22e19` | animation | SUCCEEDED | quadruped | — | Needs assignment / inspect |
+| `01a2b1f1-d53f-7597-a701-24b61c67040c` | rigging | SUCCEEDED | quadruped | — | Needs assignment / inspect |
+| `01a2b1f0-c7d5-7208-b316-0257a232bf1f` | image-to-3d | SUCCEEDED | — | — | Needs assignment / inspect |
+| `01a2b137-7246-7440-b633-8959ccfbcdc6` | text-to-3d-refine | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Needs assignment / inspect |
+| `01a2b137-1a13-717c-a044-1b0bf4c4dc66` | text-to-3d-preview | SUCCEEDED | — | A single reusable low-poly foliage cluster for a stylized fantasy JRPG broadleaf deciduous tree. Model a short natural branching twig with several clearly separated sprays of many small oval | Needs assignment / inspect |
+| `01a2b131-d54c-730e-a8bb-3acb8a2800c8` | text-to-3d-refine | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Needs assignment / inspect |
+| `01a2b131-80c7-76b2-b978-d05f464a9c57` | text-to-3d-preview | SUCCEEDED | — | One stylized low-poly broadleaf tree for a polished fantasy JRPG village game. Elegant tapered warm-brown trunk with natural branching; irregular layered foliage clusters, varied organic rou | Needs assignment / inspect |
+| `01a2ad3e-671b-7291-ace8-fe9fad5f8835` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3e-4562-70df-829c-029b98694cdd` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3e-3ea6-7344-a90c-93a885a3ef7d` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3e-035c-7467-ab9b-d4a0d4195453` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-fca8-703c-821b-aac207106d02` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-bb72-77de-be91-382020ee2dc2` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-b4b7-7078-93b0-1b1a0ea2ead0` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-aca3-778d-a823-60c70f363e4c` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-a63b-7175-8ecc-fd860c18c0d5` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-a0db-773c-842d-fea94ade19ac` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-9b19-7500-9303-b8187ee39553` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-9539-7673-b044-18e785986611` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-8e5b-7129-ab68-abf3362110e0` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-4f4c-752a-9a8f-24f40d7f0663` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-49d7-716b-83b4-9d061fa69c20` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-4402-72a1-80f6-2abab0976d1f` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-3e75-7572-878e-c57fa4dd0919` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-38e8-7134-aaa5-6d98c5d1fb8c` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-33b1-7441-af3b-f9c8ff81457f` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-2df2-77a5-82bc-6c48b59a14c1` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-293e-7727-88fb-651a85bc5702` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-2251-74d3-bd44-04ae1355d03a` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-120b-7745-94ef-935df4f1ac02` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-0b6a-740d-b191-602b42c117ba` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3d-0505-76d7-bc1a-b41aceeef068` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad3c-be26-74a8-997d-d02ee75aff5b` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2ad3c-b6b1-72e9-9116-44580f3ddafd` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2ad3c-af07-773b-84b8-e6d9a9634299` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2ad3c-a7e6-7444-8508-d3b6411d8ef1` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2ad3c-a0aa-7281-8186-efbaa440034a` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2ad3b-d4b1-723b-bd9f-a308cd267e1d` | text-to-3d-refine | SUCCEEDED | — | Stylized non-humanoid fantasy JRPG crawler machine Gear, low horizontal asymmetrical bronze and slate chassis, exposed glowing cyan core, one long horizontal cyan sensor slit, one oversized  | Already mapped above / manifest |
+| `01a2ad3b-c5df-7599-bc11-098d6a11bdf4` | text-to-3d-refine | SUCCEEDED | — | Stylized fantasy JRPG time mage Zelevan, full-body tall slender adult man, pale icy blue-white hair, asymmetric deep violet mantle with subtle star embroidery, layered midnight robes, floati | Needs assignment / inspect |
+| `01a2ad3b-b5b3-711d-a465-b36a3ce45558` | text-to-3d-refine | SUCCEEDED | — | Stylized fantasy JRPG hunter Asha, full-body compact athletic young adult woman, auburn high ponytail, one-shoulder fur mantle, rust-red hide tunic, green trousers, leather bracers, quiver a | Needs assignment / inspect |
+| `01a2ad3b-a721-74cd-b806-90a9a4b5ed49` | text-to-3d-refine | SUCCEEDED | — | Stylized fantasy JRPG knight Gran, full-body broad heavily built middle-aged man, close-cropped dark hair and short beard, weathered blue-gray plate armor, large tower shield and greatsword  | Needs assignment / inspect |
+| `01a2ad3b-97d8-711c-bea7-e4946b438848` | text-to-3d-refine | SUCCEEDED | — | Stylized fantasy JRPG inventor Rize, full-body petite young adult woman, vivid cyan bob haircut, one oversized brass monocular goggle over one eye, expressive face, purple cropped mechanic j | Needs assignment / inspect |
+| `01a2ad3b-8975-7117-8676-7109c59f1e7a` | text-to-3d-refine | SUCCEEDED | — | Stylized fantasy JRPG healer Seria, full-body slender young adult woman, long ash-rose hair in two distinct front braids, gentle intelligent face, teal healer tunic with split flowing mantle | Needs assignment / inspect |
+| `01a2ad3a-c3eb-7140-b549-7c370464e98f` | text-to-3d-preview | SUCCEEDED | — | Stylized non-humanoid fantasy JRPG crawler machine Gear, low horizontal asymmetrical bronze and slate chassis, exposed glowing cyan core, one long horizontal cyan sensor slit, one oversized  | Needs assignment / inspect |
+| `01a2ad3a-b66f-7778-9c6c-2124b82fa23d` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG time mage Zelevan, full-body tall slender adult man, pale icy blue-white hair, asymmetric deep violet mantle with subtle star embroidery, layered midnight robes, floati | Needs assignment / inspect |
+| `01a2ad3a-a878-7635-be33-ceccfe39c296` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG hunter Asha, full-body compact athletic young adult woman, auburn high ponytail, one-shoulder fur mantle, rust-red hide tunic, green trousers, leather bracers, quiver a | Needs assignment / inspect |
+| `01a2ad3a-96a7-7315-b8c7-47b0e744979a` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG knight Gran, full-body broad heavily built middle-aged man, close-cropped dark hair and short beard, weathered blue-gray plate armor, large tower shield and greatsword  | Needs assignment / inspect |
+| `01a2ad3a-87c8-77e2-87a2-3b1717c584d6` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG inventor Rize, full-body petite young adult woman, vivid cyan bob haircut, one oversized brass monocular goggle over one eye, expressive face, purple cropped mechanic j | Needs assignment / inspect |
+| `01a2ad3a-741a-76e2-91af-2fdfdffbe7e7` | text-to-3d-preview | SUCCEEDED | — | Stylized fantasy JRPG healer Seria, full-body slender young adult woman, long ash-rose hair in two distinct front braids, gentle intelligent face, teal healer tunic with split flowing mantle | Needs assignment / inspect |
+| `01a2ad39-a9bf-71c4-91e4-1d1280da9050` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad39-a47f-73dc-a9de-5412877bf706` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad39-9f07-727b-96d4-249eaf6d2c0f` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad39-9957-72d7-bc0c-a91f4a02bb8e` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad39-9339-7455-b61c-9ed6dacf1dbe` | animation | SUCCEEDED | biped | — | Needs assignment / inspect |
+| `01a2ad38-621b-7798-a1c8-5b00a8bb4aa4` | rigging | SUCCEEDED | biped | — | Already mapped above / manifest |
+| `01a2ad37-c058-773f-afd5-b9ca2444c779` | text-to-3d-refine | SUCCEEDED | — | Original stylized Japanese fantasy JRPG hero Leon: full-body athletic young adult male swordfighter, swept layered black hair, calm confident face. Distinctive asymmetric RIGHT shoulder paul | Needs assignment / inspect |
+| `01a2ad37-2812-7110-83ec-827db19a9938` | text-to-3d-preview | SUCCEEDED | — | Original stylized Japanese fantasy JRPG hero Leon: full-body athletic young adult male swordfighter, swept layered black hair, calm confident face. Distinctive asymmetric RIGHT shoulder paul | Needs assignment / inspect |
+| `01a2ad32-ec5f-7332-9ceb-e61000c20b6a` | model | SUCCEEDED | — | Skullcap Siren | Already mapped above / manifest |
+| `01a2ad32-ec5f-732f-be65-d5a8279cd75a` | model | SUCCEEDED | — | Anxious Adventurer Panda | Already mapped above / manifest |
+| `01a2ad32-ec5f-7333-bb97-313a9388a51f` | model | SUCCEEDED | — | Chibi Figure | Already mapped above / manifest |
+| `01a2ad32-ec5f-7331-9128-8b7027d8b0be` | model | SUCCEEDED | — | Keychain | Already mapped above / manifest |
+| `01a2ad32-ec5f-7334-a11b-fad12c01810e` | model | SUCCEEDED | — | Gilded Clockwork Owl | Already mapped above / manifest |
+| `01a2ad32-ec5f-7330-8b8d-1aa2c7ee31b7` | model | SUCCEEDED | — | Vintage Leather Backpack with Roll-Up Mat | Already mapped above / manifest |
+
+**Important:** This is an account-level inventory, not a claim that all 82 tasks belong in the game. Tasks not linked to a selected runtime source or existing import-manifest entry remain unassigned until their model is inspected and matched to a need. Update this snapshot after any new Meshy generation, rigging, animation, refine, or import task.
