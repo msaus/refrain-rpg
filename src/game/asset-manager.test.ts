@@ -252,4 +252,29 @@ describe('AssetManager', () => {
     expect(materialDispose).not.toHaveBeenCalled();
   });
 
+  it('releases only cloned InstancedMesh buffers with an instance lease', async () => {
+    const scene = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial();
+    scene.add(new THREE.InstancedMesh(geometry, material, 3));
+    const geometryDispose = vi.spyOn(geometry, 'dispose');
+    const materialDispose = vi.spyOn(material, 'dispose');
+    const manager = new AssetManager({ loadAsync: vi.fn().mockResolvedValue({ scene }) });
+
+    const instance = await manager.createInstance('/assets/world/foliage.glb');
+    const clonedMesh = instance.getObjectByProperty('isInstancedMesh', true) as THREE.InstancedMesh;
+    const instanceDispose = vi.spyOn(clonedMesh, 'dispose');
+
+    manager.releaseInstance(instance);
+
+    expect(instanceDispose).toHaveBeenCalledOnce();
+    expect(geometryDispose).not.toHaveBeenCalled();
+    expect(materialDispose).not.toHaveBeenCalled();
+
+    manager.dispose();
+
+    expect(geometryDispose).toHaveBeenCalledOnce();
+    expect(materialDispose).toHaveBeenCalledOnce();
+  });
+
 });
