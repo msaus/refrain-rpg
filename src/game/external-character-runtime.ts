@@ -455,8 +455,10 @@ export async function loadCharacterIntoGroup(
     throw error;
   }
   model.userData.animator = animator;
-  characterSceneLifecycle?.register(animator);
   if (!lifecycle.setReady(model)) return animator;
+  // Register only committed animation owners; failed late commits dispose their
+  // controller with the model and do not leave a stale owner in the scene scope.
+  characterSceneLifecycle?.register(animator);
   target.userData.animator = animator;
   target.userData.glbModel = model;
   return animator;
