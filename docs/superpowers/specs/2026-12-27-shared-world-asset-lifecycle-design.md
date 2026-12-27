@@ -15,6 +15,32 @@
 - 村と王都の小物は `village-props.ts` / `royal-town-props.ts` で配置ごとのGroupを作るが、生成後の所有権・破棄責任は明示されていない。
 - Three.js 0.160.0、GLTFLoader、SkeletonUtilsを既に使用しており、新規依存は不要。
 
+## DDDの適用方針
+
+DDDはドメインの複雑さを整理するために必要な範囲だけ採用する。クラス数や抽象化を増やすこと自体を目的にしない。
+
+### Bounded Context / 責務境界
+
+- **World（ゲームドメイン）**: Actor、Building、Prop、Environmentなど、ゲーム内で意味を持つ対象の識別・位置・状態・相互作用を扱う。戦闘、会話、扉の開閉、宝箱の取得などのルールはこの境界に置く。
+- **Visual Asset（表示・アセット）**: Three.js Object3D、GLB/VRM、fallback、AnimationMixerとの接続、読み込み状態、GPUリソース所有権を扱う。AssetComponent / AssetManagerはこの境界に属する。
+- **Scene Runtime（実行時の調整）**: 現在のマップ・時代のScene Sessionを開始・終了し、World対象とVisual Assetの対応付け、ロード、破棄順序を調整する。SceneLifecycleはこの境界の調整役とする。
+
+### DDDパターンの使い分け
+
+- **Entity**: ゲーム進行中に同一性を保つActor、Building、Propなどに適用する。Three.jsのMeshやGroupそのものをDomain Entityとして扱わない。
+- **Value Object**: 必要になった箇所だけAssetId、AssetUrl、SceneId、WorldPositionなどを導入し、不正な値や座標系の混同を防ぐ。単なる文字列ラッパーを一律に作らない。
+- **Aggregate**: 宝箱の取得状態、扉と鍵、Actorの装備など、整合性を一貫して守る必要が出たゲームルールに限定する。全アセットを巨大なAggregateにまとめない。
+- **Repository / Domain Service**: ゲームセーブやドメイン状態の永続化・検索が必要な場合に導入する。GLBのキャッシュはドメインRepositoryではなくAssetManagerというInfrastructure Serviceとして扱う。
+- **Domain Event**: DoorOpened、ChestClaimed、ActorDefeatedなど、別のドメイン処理が反応する必要がある場合に限る。単なるモデル読み込み完了をDomain Eventにしない。
+
+### 依存ルール
+
+- WorldのルールはThree.js、GLTFLoader、AssetManagerに直接依存しない。
+- Visual AssetはWorldの内部ルールを判断せず、表示・ロード・解放だけを担当する。
+- Scene Runtime / Application層がWorld対象とVisual Assetを結び付ける。
+- ドメイン状態（扉が開いている、宝箱取得済み、建物破壊済み）と表示状態（GLB loading / ready / failed / disposed）を混同しない。
+- 現在の実装移行では既存のゲームロジックを大規模に再設計せず、まず境界を明確にし、機能変更時に必要な箇所から段階的に導入する。
+
 ## 採用方式
 
 **共通の `AssetComponent` をライフサイクルの唯一の所有者とし、用途別コンポーネントは薄い型付きレイヤーにする。**
