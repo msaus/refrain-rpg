@@ -272,7 +272,7 @@ describe('resident animation mixer lifecycle', () => {
     lifecycle.dispose();
     lifecycle.dispose();
 
-    expect(mixer.existingAction(clip, root)).toBeUndefined();
+    expect(mixer.existingAction(clip, root)).toBeNull();
     expect(events).toEqual(['mixer', 'component']);
     expect(componentDispose).toHaveBeenCalledOnce();
   });
