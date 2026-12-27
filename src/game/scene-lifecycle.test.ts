@@ -104,3 +104,34 @@ describe('SceneLifecycle', () => {
   });
 
 });
+
+
+describe('SceneLifecycle failure handling', () => {
+  it('disposes a duplicate registration only once', () => {
+    const resource = { dispose: vi.fn() };
+    const lifecycle = new SceneLifecycle();
+
+    lifecycle.register(resource);
+    lifecycle.register(resource);
+    lifecycle.dispose();
+
+    expect(resource.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('continues releasing later resources when an earlier disposer throws', () => {
+    const events: string[] = [];
+    const first = { dispose: vi.fn(() => { events.push('first'); throw new Error('first failure'); }) };
+    const second = { dispose: vi.fn(() => { events.push('second'); }) };
+    const lifecycle = new SceneLifecycle();
+
+    lifecycle.register(first);
+    lifecycle.register(second);
+    lifecycle.registerDisposer(() => { events.push('resource:first'); throw new Error('resource failure'); });
+    lifecycle.registerDisposer(() => { events.push('resource:second'); });
+
+    expect(() => lifecycle.dispose()).toThrow('resource failure');
+    expect(events).toEqual(['second', 'first', 'resource:second', 'resource:first']);
+    expect(second.dispose).toHaveBeenCalledOnce();
+    expect(first.dispose).toHaveBeenCalledOnce();
+  });
+});
