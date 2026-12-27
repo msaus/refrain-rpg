@@ -23,8 +23,17 @@ describe('character scene ownership', () => {
     const root = new THREE.Group();
     const component = new CharacterComponent(root);
     const animator = new CharacterAnimationController(root, []);
-    const componentDispose = vi.spyOn(component, 'dispose');
-    const animatorDispose = vi.spyOn(animator, 'dispose');
+    const events: string[] = [];
+    const originalComponentDispose = component.dispose.bind(component);
+    const originalAnimatorDispose = animator.dispose.bind(animator);
+    const componentDispose = vi.spyOn(component, 'dispose').mockImplementation(() => {
+      events.push('component');
+      originalComponentDispose();
+    });
+    const animatorDispose = vi.spyOn(animator, 'dispose').mockImplementation(() => {
+      events.push('animator');
+      originalAnimatorDispose();
+    });
     const lifecycle = new SceneLifecycle();
 
     lifecycle.register(component);
@@ -33,7 +42,7 @@ describe('character scene ownership', () => {
 
     expect(animatorDispose).toHaveBeenCalledOnce();
     expect(componentDispose).toHaveBeenCalledOnce();
-    expect(animatorDispose).toHaveBeenCalledBefore(componentDispose);
+    expect(events).toEqual(['animator', 'component']);
   });
 });
 
