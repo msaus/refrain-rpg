@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "npm run validate:character-assets && tsc -b && vite build",
+    "build": "npm run validate:character-assets && npm run validate:gltf && tsc -b && vite build",
     "typecheck": "tsc -b --pretty false --force",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
