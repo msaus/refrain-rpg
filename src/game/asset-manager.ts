@@ -30,6 +30,20 @@ interface AssetInstanceRecord {
   readonly animations: readonly THREE.AnimationClip[];
 }
 
+function runDisposals(operations: readonly (() => void)[]): void {
+  let hasError = false;
+  let firstError: unknown;
+  for (const operation of operations) {
+    try {
+      operation();
+    } catch (error) {
+      if (!hasError) firstError = error;
+      hasError = true;
+    }
+  }
+  if (hasError) throw firstError;
+}
+
 function collectCloseableImageSources(
   value: unknown,
   images: Set<{ close(): void }>,
@@ -121,12 +135,14 @@ export function disposeObject3DResources(
   const imageSources = new Set<{ close(): void }>();
   const visitedImages = new WeakSet<object>();
   textures.forEach((texture) => collectCloseableImageSources(texture.image, imageSources, visitedImages));
-  instancedMeshes.forEach((mesh) => mesh.dispose());
-  textures.forEach((texture) => texture.dispose());
-  imageSources.forEach((image) => image.close());
-  materials.forEach((material) => material.dispose());
-  skeletons.forEach((skeleton) => skeleton.dispose());
-  geometries.forEach((geometry) => geometry.dispose());
+  runDisposals([
+    ...[...instancedMeshes].map((mesh) => () => mesh.dispose()),
+    ...[...textures].map((texture) => () => texture.dispose()),
+    ...[...imageSources].map((image) => () => image.close()),
+    ...[...materials].map((material) => () => material.dispose()),
+    ...[...skeletons].map((skeleton) => () => skeleton.dispose()),
+    ...[...geometries].map((geometry) => () => geometry.dispose())
+  ]);
 }
 
 /**
@@ -226,22 +242,35 @@ export class AssetManager {
     const record = this.instances.get(instance);
     if (!record) return;
     this.instances.delete(instance);
-    instance.removeFromParent();
-    record.instancedMeshes.forEach((mesh) => mesh.dispose());
-    record.materials.forEach((material) => material.dispose());
-    record.skeletons.forEach((skeleton) => skeleton.dispose());
+    runDisposals([
+      () => instance.removeFromParent(),
+      ...[...record.instancedMeshes].map((mesh) => () => mesh.dispose()),
+      ...[...record.materials].map((material) => () => material.dispose()),
+      ...[...record.skeletons].map((skeleton) => () => skeleton.dispose())
+    ]);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
 
+    let hasError = false;
+    let firstError: unknown;
+    const run = (operation: () => void) => {
+      try {
+        operation();
+      } catch (error) {
+        if (!hasError) firstError = error;
+        hasError = true;
+      }
+    };
     for (const instance of [...this.instances.keys()]) {
-      this.releaseInstance(instance);
+      run(() => this.releaseInstance(instance));
     }
-    disposeObject3DResources([...this.templates].map((template) => template.scene));
+    run(() => disposeObject3DResources([...this.templates].map((template) => template.scene)));
     this.templates.clear();
     this.templateLoads.clear();
+    if (hasError) throw firstError;
   }
 
   private cloneInstanceMaterials(instance: THREE.Object3D): Set<THREE.Material> {
