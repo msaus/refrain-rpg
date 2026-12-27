@@ -350,7 +350,13 @@ test('closing the intro character gallery never reveals Seria fallback while her
     expect((await seria())?.fallbackVisible).toBe(false);
 
     releaseSeriaAsset();
-    await expect.poll(async () => (await seria())?.lifecycleState, { timeout: 60000 }).toBe('ready');
+    await expect.poll(async () => {
+      const state = await seria();
+      return state?.loaded === true || state?.failed === true;
+    }, { timeout: 60000 }).toBe(true);
+    const finalSeriaState = await seria();
+    expect(finalSeriaState?.failed, 'Seria GLB should not fail after the intercepted response is released').toBe(false);
+    expect(finalSeriaState?.loaded).toBe(true);
     expect((await seria())?.visible).toBe(true);
     expect((await seria())?.fallbackVisible).toBe(false);
     expect((await seria())?.lifecycleState).toBe('ready');
