@@ -25,6 +25,7 @@ import {
   normalizeTreeModel
 } from './game/world';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
+import { calculateGalleryCameraFraming } from './game/gallery-camera-framing';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderDialoguePanel } from './ui/dialogue-panel';
 
@@ -1277,6 +1278,7 @@ const gallerySavedTransforms = new Map<THREE.Group, {
 const gallerySavedMotions = new Map<THREE.Group, CharacterMotion>();
 const gallerySavedWorldVisibility = new Map<THREE.Object3D, boolean>();
 const galleryPanel = $('character-gallery');
+const galleryToolbar = galleryPanel.querySelector<HTMLElement>('.character-gallery-toolbar')!;
 const galleryActor = (id: CharacterDesignId) => partyAssetActors.find(([candidate]) => candidate === id)?.[1];
 function updateGalleryStatus() {
   const actor = galleryActor(gallerySelectedId);
@@ -1306,20 +1308,60 @@ function updateGalleryStatus() {
 function updateGalleryCamera() {
   const actor = galleryActor(gallerySelectedId);
   const bounds = actor ? getCharacterModelBounds(actor) : new THREE.Box3();
-  const size = bounds.getSize(new THREE.Vector3());
-  const height = size.y > 0 ? size.y : 2.2;
-  const center = bounds.isEmpty() ? new THREE.Vector3(0, height * 0.5, 0) : bounds.getCenter(new THREE.Vector3());
+  const center = bounds.isEmpty()
+    ? new THREE.Vector3(0, 1.1, 0)
+    : bounds.getCenter(new THREE.Vector3());
   const azimuth = galleryView === 'right' ? Math.PI / 2
     : galleryView === 'back' ? Math.PI
     : galleryView === 'left' ? -Math.PI / 2 : 0;
-  const distance = Math.max(8, height * 2.75) * cameraZoom;
+  const elevation = 0.08;
+  let distance: number;
+  let target = center.clone();
+
+  if (bounds.isEmpty()) {
+    // Keep a stable loading placeholder view until the selected model has bounds.
+    distance = Math.max(8, 2.2 * 2.75) * cameraZoom;
+  } else {
+    const canvasRect = renderer.domElement.getBoundingClientRect();
+    const toolbarRect = galleryToolbar.getBoundingClientRect();
+    const panelRect = galleryPanel.getBoundingClientRect();
+    const safeTop = Math.max(0, toolbarRect.bottom - canvasRect.top + 14);
+    const safeBottom = Math.max(0, canvasRect.bottom - panelRect.top + 14);
+    const framing = calculateGalleryCameraFraming({
+      bounds: {
+        min: { x: bounds.min.x, y: bounds.min.y, z: bounds.min.z },
+        max: { x: bounds.max.x, y: bounds.max.y, z: bounds.max.z }
+      },
+      viewport: {
+        width: canvasRect.width,
+        height: canvasRect.height,
+        safeArea: { left: 0, top: safeTop, right: 0, bottom: safeBottom }
+      },
+      verticalFovRadians: THREE.MathUtils.degToRad(camera.fov),
+      azimuthRadians: azimuth,
+      elevationRadians: elevation,
+      zoom: cameraZoom,
+      occupancy: 0.68
+    });
+    distance = framing.distance;
+    target.add(new THREE.Vector3(
+      framing.targetOffset.x,
+      framing.targetOffset.y,
+      framing.targetOffset.z
+    ));
+  }
+
+  const direction = new THREE.Vector3(
+    Math.sin(azimuth) * Math.cos(elevation),
+    Math.sin(elevation),
+    Math.cos(azimuth) * Math.cos(elevation)
+  );
+  const position = target.clone().addScaledVector(direction, distance);
   // Keep the transition promise so automated review waits for the actual
   // camera-controls completion signal instead of sampling its transient active flag.
   galleryCameraTransition = galleryCameraControls.setLookAt(
-    center.x + Math.sin(azimuth) * distance,
-    center.y + Math.max(0.65, height * 0.12) + distance * 0.08,
-    center.z + Math.cos(azimuth) * distance,
-    center.x, center.y, center.z, true
+    position.x, position.y, position.z,
+    target.x, target.y, target.z, true
   );
 }
 function selectGalleryCharacter(id: CharacterDesignId) {
@@ -2824,6 +2866,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(renderPixelRatio);
+  if (characterGalleryOpen) updateGalleryCamera();
 });
 boot.remove();
 $('hud').hidden = true;
