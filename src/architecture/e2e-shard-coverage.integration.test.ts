@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 interface CIShardManifest {
   testTitles: string[];
   browserAssignments: Array<{ title: string; chromiumShard: string; webkitShard: string }>;
+  visualReviewTitle: string;
   workflowGroups: Array<{
     project: 'chromium-desktop' | 'webkit-mobile';
     shard: number;
@@ -41,6 +42,9 @@ describe('CI shard manifest integration', () => {
       tags: [...match[3].matchAll(/['"](@(?:chromium|webkit)-\d{2})['"]/g)].map((tag) => tag[1])
     }));
     expect(taggedTests).toHaveLength(manifest.browserAssignments.length);
+    const expectedBrowserTitles = manifest.testTitles.filter((title) => title !== manifest.visualReviewTitle).sort();
+    expect(manifest.browserAssignments.map((assignment) => assignment.title).sort()).toEqual(expectedBrowserTitles);
+    expect(taggedTests.map((test) => test.title).sort()).toEqual(expectedBrowserTitles);
     for (const assignment of manifest.browserAssignments) {
       const declaration = taggedTests.find((test) => test.title === assignment.title);
       expect(declaration, assignment.title).toBeDefined();
