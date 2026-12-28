@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHARACTER_DESIGNS,
+  updateCharacterLocomotion,
   PLAYABLE_CHARACTER_ORDER,
   VILLAGER_APPEARANCES,
   type CharacterDesign,
@@ -18,6 +19,10 @@ const expectedVillagerIds = [
 ];
 
 describe('Character definition catalogue public contract', () => {
+  it('exposes the character locomotion runtime through the feature entry point', () => {
+    expect(updateCharacterLocomotion).toBeTypeOf('function');
+  });
+
   it('preserves all seven playable character IDs and their authored order', () => {
     expect(PLAYABLE_CHARACTER_ORDER).toEqual(expectedPlayableIds);
     expect(Object.keys(CHARACTER_DESIGNS)).toEqual(expectedPlayableIds);
