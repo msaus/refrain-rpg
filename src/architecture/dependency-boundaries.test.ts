@@ -371,6 +371,7 @@ describe('architecture dependency boundaries', () => {
     const characterImport = mainReferences.find((reference) => reference.specifier === './game/character');
     expect(characterImport).toBeDefined();
     expect(resolveModule(characterImport!.specifier, mainFile)).toBe(featureEntrypoints[3].entry);
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/party-models');
     expect(findFeatureDeepImports()).toEqual([]);
   });
 

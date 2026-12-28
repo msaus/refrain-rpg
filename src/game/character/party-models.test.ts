@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createPartyModel, type PartyCharacterId } from './party-models';
+import { createPartyModel, type CharacterDesignId } from './index';
 
-const partyIds: PartyCharacterId[] = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+const partyIds: CharacterDesignId[] = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
 
 describe('bespoke party character meshes', () => {
   it('creates an independent Three.js root for every party member', () => {
@@ -53,7 +53,7 @@ describe('bespoke party character meshes', () => {
 
 
   it('keeps each playable character recognisable through signature geometry', () => {
-    const signatureParts: Record<PartyCharacterId, string[]> = {
+    const signatureParts: Record<CharacterDesignId, string[]> = {
       leon: ['Leon_AsymmetricPauldron', 'Leon_SplitTabard_Left', 'Leon_SplitTabard_Right', 'Leon_CyanSword', 'Leon_DiagonalChestPlate', 'Leon_SweptFringe', 'SwordEnergyCore'],
       seria: ['BraidLink', 'Seria_ResonanceStaff'],
       rize: ['Rize_OversizedGoggle', 'Rize_ToolPack', 'Rize_HeatGauntlet'],
@@ -82,7 +82,7 @@ describe('bespoke party character meshes', () => {
   });
 
   it('uses different torso geometry for the broad, compact and tapered silhouettes', () => {
-    const torsoType = (id: PartyCharacterId) => {
+    const torsoType = (id: CharacterDesignId) => {
       const model = createPartyModel(id);
       let type = '';
       model.traverse((object) => {

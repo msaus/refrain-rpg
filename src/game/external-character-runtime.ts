@@ -7,8 +7,9 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import { CharacterComponent } from './character';
 import type { SceneLifecycle } from './scene-lifecycle';
+import type { CharacterDesignId } from './character';
 
-export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
+export type PartyCharacterId = CharacterDesignId;
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
 
 const CHARACTER_ASSET_PATH = '/assets/characters';
