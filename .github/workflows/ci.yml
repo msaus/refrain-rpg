@@ -121,18 +121,71 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - project: chromium-desktop
+            browser: chromium
+            shard: 1
+            shard_total: 1
+            grep: '@chromium-01'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 2
+            shard_total: 1
+            grep: '@chromium-02'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 3
+            shard_total: 1
+            grep: '@chromium-03'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 4
+            shard_total: 1
+            grep: '@chromium-04'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 5
+            shard_total: 1
+            grep: '@chromium-05'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 6
+            shard_total: 1
+            grep: '@chromium-06'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 7
+            shard_total: 1
+            grep: '@chromium-07'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 8
+            shard_total: 1
+            grep: '@chromium-08'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 9
+            shard_total: 1
+            grep: '@chromium-09'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 10
+            shard_total: 1
+            grep: '@chromium-10'
           - project: webkit-mobile
             browser: webkit
             shard: 1
             shard_total: 1
-          - project: chromium-desktop
-            browser: chromium
-            shard: 1
-            shard_total: 2
-          - project: chromium-desktop
-            browser: chromium
+            grep: '@webkit-01'
+          - project: webkit-mobile
+            browser: webkit
             shard: 2
-            shard_total: 2
+            shard_total: 1
+            grep: '@webkit-02'
+          - project: webkit-mobile
+            browser: webkit
+            shard: 3
+            shard_total: 1
+            grep: '@webkit-03'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -152,7 +205,7 @@ jobs:
       - name: Install browser and system dependencies
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser E2E suite
-        run: npm run test:e2e -- --project=${{ matrix.project }} --grep-invert "party character gallery loads all seven bundled models and captures review frames" --shard=${{ matrix.shard }}/${{ matrix.shard_total }}
+        run: npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}" --grep-invert "party character gallery loads all seven bundled models and captures review frames"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
