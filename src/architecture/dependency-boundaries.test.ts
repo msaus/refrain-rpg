@@ -1,0 +1,248 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
+import * as ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+import { collectModuleReferences, findDependencyCycles } from '../../scripts/architecture-boundaries';
+
+const projectRoot = process.cwd();
+const sourceRoot = resolve(projectRoot, 'src');
+const gameRoot = resolve(sourceRoot, 'game');
+const pureModulePaths = new Set([
+  'src/game/dialogue/index.ts',
+  'src/game/atb-system.ts',
+  'src/game/battle-ai.ts',
+  'src/game/battle-system.ts',
+  'src/game/monster-data.ts',
+  'src/game/state.ts',
+  'src/game/companion-follow.ts',
+  'src/game/character-designs.ts',
+  'src/game/villager-appearances.ts'
+].map((path) => resolve(projectRoot, path)));
+const featureEntrypoints = [{
+  directory: resolve(gameRoot, 'dialogue'),
+  entry: resolve(gameRoot, 'dialogue/index.ts')
+}];
+
+const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
+if (config.error) {
+  throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
+}
+const compilerOptions = ts.parseJsonConfigFileContent(config.config, ts.sys, projectRoot).options;
+
+const forbiddenPackages = new Set([
+  'camera-controls',
+  'fs',
+  'path',
+  'url',
+  'os',
+  'worker_threads',
+  'child_process',
+  'vitest',
+  'typescript',
+  '@playwright/test'
+]);
+const forbiddenGlobals = new Set([
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'setTimeout',
+  'setInterval',
+  'clearTimeout',
+  'clearInterval',
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'Worker',
+  'ImageBitmap',
+  'HTMLElement',
+  'HTMLCanvasElement',
+  'WebGLRenderer',
+  'performance',
+  'console',
+  'globalThis'
+]);
+
+function isWithin(directory: string, candidate: string): boolean {
+  const path = relative(directory, candidate);
+  return path === '' || (path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path));
+}
+
+function resolveModule(specifier: string, importer: string): string | undefined {
+  const resolved = ts.resolveModuleName(specifier, importer, compilerOptions, ts.sys).resolvedModule?.resolvedFileName;
+  return resolved ? resolve(resolved) : undefined;
+}
+
+function isForbiddenPackage(specifier: string): boolean {
+  return specifier === 'three'
+    || specifier.startsWith('three/')
+    || forbiddenPackages.has(specifier)
+    || specifier.startsWith('node:')
+    || specifier === '@pixiv/three-vrm'
+    || specifier.startsWith('@pixiv/three-vrm/')
+    || specifier.startsWith('@gltf-transform/');
+}
+
+function isPropertyName(node: ts.Identifier): boolean {
+  const parent = node.parent;
+  return (ts.isPropertyAccessExpression(parent) && parent.name === node)
+    || (ts.isPropertyAssignment(parent) && parent.name === node)
+    || (ts.isPropertyDeclaration(parent) && parent.name === node)
+    || (ts.isMethodDeclaration(parent) && parent.name === node)
+    || (ts.isPropertySignature(parent) && parent.name === node)
+    || (ts.isMethodSignature(parent) && parent.name === node);
+}
+
+function findForbiddenDependencies(sourceText: string, fileName: string): string[] {
+  const violations: string[] = [];
+  for (const reference of collectModuleReferences(sourceText, fileName)) {
+    if (isForbiddenPackage(reference.specifier)) {
+      violations.push(reference.kind + ' "' + reference.specifier + '"');
+      continue;
+    }
+    if (reference.specifier.startsWith('.')) {
+      const resolved = resolveModule(reference.specifier, fileName);
+      if (resolved && isWithin(gameRoot, resolved) && !pureModulePaths.has(resolved)) {
+        violations.push(
+          reference.kind + ' "' + reference.specifier + '" resolves to non-pure game module "' +
+          relative(projectRoot, resolved) + '"'
+        );
+      }
+    }
+  }
+
+  const sourceFile = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true);
+  const globals = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && forbiddenGlobals.has(node.text) && !isPropertyName(node)) {
+      globals.add(node.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  for (const globalName of globals) {
+    violations.push('browser/runtime global "' + globalName + '"');
+  }
+  return violations;
+}
+
+function listTypeScriptFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const absolute = resolve(directory, entry.name);
+    if (entry.isDirectory()) return listTypeScriptFiles(absolute);
+    if (!/\.tsx?$/.test(entry.name) || entry.name.endsWith('.d.ts')) return [];
+    return [absolute];
+  });
+}
+
+function buildProductionDependencyGraph(): Map<string, string[]> {
+  const files = listTypeScriptFiles(sourceRoot).filter((file) => !file.endsWith('.test.ts'));
+  const graph = new Map<string, string[]>();
+  for (const file of files) {
+    const dependencies = collectModuleReferences(readFileSync(file, 'utf8'), file)
+      .map((reference) => resolveModule(reference.specifier, file))
+      .filter((resolved): resolved is string => Boolean(resolved))
+      .filter((resolved) => isWithin(sourceRoot, resolved) && !resolved.endsWith('.test.ts') && !resolved.endsWith('.d.ts'));
+    graph.set(file, dependencies);
+  }
+  return graph;
+}
+
+function findFeatureDeepImports(): string[] {
+  const violations: string[] = [];
+  for (const file of listTypeScriptFiles(sourceRoot)) {
+    for (const feature of featureEntrypoints) {
+      if (isWithin(feature.directory, file)) continue;
+      for (const reference of collectModuleReferences(readFileSync(file, 'utf8'), file)) {
+        const resolved = resolveModule(reference.specifier, file);
+        if (!resolved || !isWithin(feature.directory, resolved)) continue;
+        const segments = reference.specifier.replace(/\\/g, '/').split('/');
+        const featureIndex = segments.lastIndexOf('dialogue');
+        const usesDeepSpecifier = featureIndex >= 0 && featureIndex < segments.length - 1;
+        if (resolved !== feature.entry || usesDeepSpecifier) {
+          violations.push(relative(projectRoot, file) + ' imports internal dialogue path "' + reference.specifier + '"');
+        }
+      }
+    }
+  }
+  return violations;
+}
+
+describe('architecture dependency boundaries', () => {
+  it('detects static, re-export, import-type, dynamic, and require dependencies', () => {
+    const source = [
+      "import type { Object3D } from 'three';",
+      "export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
+      "type Texture = import('three').Texture;",
+      "const lazy = import('camera-controls');",
+      "const legacy = require('node:fs');"
+    ].join('\n');
+    expect(collectModuleReferences(source, 'fixture.ts').map(({ specifier, kind }) => [specifier, kind])).toEqual([
+      ['three', 'import'],
+      ['three/addons/loaders/GLTFLoader.js', 'export'],
+      ['three', 'import-type'],
+      ['camera-controls', 'dynamic-import'],
+      ['node:fs', 'require']
+    ]);
+  });
+
+  it('detects dependency cycles and reports the complete cycle path', () => {
+    const graph = new Map([
+      ['a.ts', ['b.ts']],
+      ['b.ts', ['c.ts']],
+      ['c.ts', ['a.ts']]
+    ]);
+    expect(findDependencyCycles(graph)).toEqual([['a.ts', 'b.ts', 'c.ts', 'a.ts']]);
+  });
+
+  it('rejects rendering, browser, loader, and infrastructure dependencies in pure game modules', () => {
+    const fixture = [
+      "import * as THREE from 'three';",
+      "export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
+      "type Texture = import('three').Texture;",
+      "const lazy = import('camera-controls');",
+      "const legacy = require('node:fs');",
+      'window.location.href;'
+    ].join('\n');
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+      'import "three"',
+      'export "three/addons/loaders/GLTFLoader.js"',
+      'import-type "three"',
+      'dynamic-import "camera-controls"',
+      'require "node:fs"',
+      'browser/runtime global "window"'
+    ]);
+  });
+
+  it('rejects a relative dependency on a non-pure game module', () => {
+    const fixture = "import { AssetManager } from './asset-manager';";
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+      'import "./asset-manager" resolves to non-pure game module "src/game/asset-manager.ts"'
+    ]);
+  });
+
+  it('keeps current pure rules and state modules independent from rendering and infrastructure', () => {
+    const violations = [...pureModulePaths].flatMap((file) =>
+      findForbiddenDependencies(readFileSync(file, 'utf8'), file).map((violation) =>
+        relative(projectRoot, file) + ': ' + violation
+      )
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps the Dialogue feature behind its public directory entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const dialogueImport = mainReferences.find((reference) => reference.specifier === './game/dialogue');
+    expect(dialogueImport).toBeDefined();
+    expect(resolveModule(dialogueImport!.specifier, mainFile)).toBe(featureEntrypoints[0].entry);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('keeps the production source dependency graph acyclic', () => {
+    expect(findDependencyCycles(buildProductionDependencyGraph())).toEqual([]);
+  });
+});
