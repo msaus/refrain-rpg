@@ -18,7 +18,7 @@ import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResource
 import { EnvironmentComponent } from './game/environment-component';
 import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
-import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue/index';
+import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, type EnemyIntent } from './game/battle-ai';
 import { resolvePartyBattleTurn } from './game/battle-system';
 import { getMonster } from './game/monster-data';
