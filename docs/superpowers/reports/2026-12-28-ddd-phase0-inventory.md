@@ -1,0 +1,77 @@
+# DDD migration — Phase 0 source inventory
+
+Date: 2026-12-28
+Repository: `msaus/refrain-rpg`
+Baseline inspected: `main` at `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`
+Working branch: `docs/ddd-feature-boundaries`
+
+## Verified repository state
+
+- PR #114 is merged. Its merge commit is the current `main` head: `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`.
+- The architecture branch previously contained four commits after merge base `beb2e6875b4a04b73c2498c5181ec77f4176b267`, and was one commit behind `main`.
+- Comparing that branch with its merge base showed only two added files: the architecture plan and design. No application-code changes were on that branch.
+- The branch is being integrated with the current `main` while retaining its existing commit history.
+- Root `AGENTS.md` and `CLAUDE.md` were not present (GitHub returned 404). `docs/AI_OUTPUT_VERIFICATION.md` is the repository-level AI workflow rule document.
+- `package.json` uses TypeScript 5.7, Vite 6, Three.js 0.160, Vitest 3, and Playwright. The UI is plain HTML/TypeScript; React and Tailwind are not dependencies.
+- `src/main.ts` is 2,908 lines / 148,243 bytes at this baseline and imports Three.js, camera-controls, GLTF/KTX2/Meshopt/SkeletonUtils plus most game modules directly.
+- `src/game/` contains 26 production TypeScript modules and 22 colocated `.test.ts` files.
+
+## Preliminary responsibility map
+
+This is a source-level classification from file names, source headers/import declarations, tests, and current entry-point imports. It is a working map, not yet a complete runtime ownership or call-graph audit. No source file has been moved.
+
+| Current module(s) | Observed responsibility | Candidate destination / treatment |
+|---|---|---|
+| `state.ts` | Game state, player movement and serialization; no external import observed | Candidate pure game-state feature. Decide whether it remains app state or becomes a feature only after tracing consumers/save contract. |
+| `dialogue.ts` | Dialogue progression/session rules; no external import observed | Candidate `game/dialogue`; preserve current session API and tests. |
+| `atb-system.ts`, `battle-ai.ts`, `battle-system.ts`, `monster-data.ts` | ATB, enemy intent, battle-turn resolution, monster definitions. `battle-system.ts` imports `battle-ai.ts`. | Candidate `game/battle`; pure rules/data should remain independent of Three.js and DOM. |
+| `character-designs.ts`, `villager-appearances.ts` | Character/villager design metadata | Candidate character definitions/data; generated or presentation data must not be mislabeled as domain entities. |
+| `companion-follow.ts` | Companion follow-target calculation; no external import observed | Candidate pure character/party rule; verify its input/output semantics before moving. |
+| `character-motion.ts` | Character locomotion/motion helpers; imports Three.js | Character presentation/runtime unless a pure calculation can be separated with tests. |
+| `model-bounds.ts` | Character/static model bounds and normalization; imports Three.js | Three.js/model presentation adapter; preserve normalization and grounding contracts. |
+| `leon-v2-protagonist.ts`, `mechanic-protagonist.ts` | Procedural/fallback protagonist model construction; imports Three.js | Character presentation assets; keep canonical Leon identity and fallback behavior intact. |
+| `party-models.ts` | Party model creation; imports Three.js and Leon fallback | Character/party presentation composition. |
+| `character-component.ts`, `environment-component.ts` | Visual components; depend on Three.js and `asset-component.ts` | Presentation adapters, not Domain Entities. |
+| `external-character-runtime.ts` | Large character GLB runtime; imports Three.js, GLTFLoader, KTX2Loader, MeshoptDecoder, SkeletonUtils, model bounds, asset manager, character component, and scene lifecycle | Keep as a cohesive character runtime initially. Any split must preserve GLTF payload, skeleton/clone, animation, fallback, normalization, async-load, and disposal contracts. |
+| `asset-component.ts`, `asset-manager.ts`, `scene-lifecycle.ts` | Shared visual asset state, GLTF template/instance management, and scene resource lifecycle. The first two import Three.js; AssetManager also imports SkeletonUtils. | Technical asset/runtime infrastructure. Preserve Issue #124 ownership, leases, disposal ordering, and late-load behavior; do not rename this a Domain Repository. |
+| `epic-world.ts`, `tree-asset-runtime.ts`, `modular-parts.ts`, `village-props.ts`, `royal-town-props.ts`, `world-props.ts` | World backdrop, tree runtime, procedural parts, village/town props and world prop composition | Feature-specific world presentation/definitions. Props use Three.js; village props also import modular parts and AssetManager; royal-town props import AssetManager. Verify all remaining edges before assigning final folders. |
+| `character-assets.generated.ts` | Generated character asset configuration/manifest | Keep generated output beside its generator/consumer contract; inspect generator script before moving. |
+
+## Confirmed import edges from inspected module declarations
+
+- `battle-system.ts → battle-ai.ts`
+- `character-component.ts → asset-component.ts`
+- `environment-component.ts → asset-component.ts`
+- `external-character-runtime.ts → model-bounds.ts, asset-manager.ts, character-component.ts, scene-lifecycle.ts`, plus Three.js GLTF/KTX2/Meshopt/SkeletonUtils modules.
+- `party-models.ts → leon-v2-protagonist.ts`
+- `village-props.ts → modular-parts.ts, asset-manager.ts`
+- `royal-town-props.ts → asset-manager.ts`
+- `main.ts` directly imports the battle, dialogue, state, character, party, world, asset, and scene-lifecycle modules listed above, as well as the Three.js loaders and rendering libraries.
+
+The complete importer/importee graph is not yet signed off: all dynamic imports, generated-module consumers, indirect references, and test-only edges still need a dedicated scan.
+
+## Resource and behavior contracts that constrain the migration
+
+- Character GLB template, cloned instance, Skeleton, AnimationMixer/Action, Geometry, Material, Texture, ImageBitmap, InstancedMesh buffers, and scene-owned procedural resources have distinct ownership/lifetime concerns.
+- Scene teardown must invalidate instances before releasing shared resources; late async completions must not attach to a disposed scene.
+- Character-specific animation behavior remains in its current specialized runtime until a safe seam is demonstrated.
+- Preserve canonical Leon, all seven existing character identities/assets, Idle/Walk/Run/Attack/Damage/Victory clip names where applicable, normalization/grounding, fallback, gallery/debug contracts, and asset URLs.
+- Keep same-origin Cloudflare Workers static asset delivery. No Cloudflare R2 migration.
+- Preserve save/load behavior, public debug hooks, and Playwright selectors.
+- Keep Tailwind/CSS work separate. The minimum supported Safari version still needs confirmation before any Tailwind major-version choice.
+
+## Verification status
+
+- Source and repository metadata were inspected through GitHub MCP.
+- No local checkout or Codespaces terminal was available in this session. Therefore `npm run typecheck`, `npm test`, `npm run build`, asset validators, and E2E were **not run here**.
+- The latest `main` commit's push-triggered CI run visible through GitHub was cancelled; no green baseline run for this exact SHA was established in this pass.
+- Issue #124 records a prior successful CI run for the asset-lifecycle work (run #52102859957), but that is historical evidence for its then-tested commit, not a fresh baseline for the current `main` SHA.
+- Root `AGENTS.md` and `CLAUDE.md` were absent; nested instruction files and the full workflow/selector/resource ownership scan remain to be checked.
+
+## Next safe steps
+
+1. Finish the complete source/test/importer/dynamic-import/debug-selector/asset-ownership inventory.
+2. Establish a fresh baseline by running the repository's CI workflow against this exact main-derived branch; do not mark it as a local test run.
+3. Confirm the minimum supported iOS/Safari version from product requirements.
+4. Add a narrow dependency-boundary test before moving any production module; observe RED and GREEN in an executable environment.
+5. Migrate only the lowest-risk pure module group, preserving behavior and running the complete required checks.
