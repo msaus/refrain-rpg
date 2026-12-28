@@ -81,9 +81,13 @@ window.__gameDebug = (includeBounds = false) => {
         const canvasRect = renderer.domElement.getBoundingClientRect();
         const toolbarRect = galleryPanel.querySelector<HTMLElement>('.character-gallery-toolbar')!.getBoundingClientRect();
         const panelRect = galleryPanel.querySelector<HTMLElement>('.character-gallery-panel')!.getBoundingClientRect();
-        const safeTop = Math.max(0, toolbarRect.bottom - canvasRect.top + 14);
-        const safeBottom = Math.max(0, canvasRect.bottom - panelRect.top + 14);
-        const safeHeight = Math.max(1, canvasRect.height - safeTop - safeBottom);
+        let safeTop = Math.max(0, toolbarRect.bottom - canvasRect.top + 14);
+        let safeBottom = Math.max(0, canvasRect.bottom - panelRect.top + 14);
+        if (safeTop + safeBottom >= canvasRect.height) {
+          safeTop = 0;
+          safeBottom = 0;
+        }
+        const safeHeight = canvasRect.height - safeTop - safeBottom;
         const occupancy = 0.68;
         galleryProjection = {
           minX: Math.min(...projected.map((point) => point.x)),
