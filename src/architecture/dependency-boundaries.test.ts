@@ -460,8 +460,11 @@ describe('architecture dependency boundaries', () => {
     expect(galleryCameraStart).toBeGreaterThan(galleryStatusStart);
     const galleryStatus = mainText.slice(galleryStatusStart, galleryCameraStart);
     expect(galleryStatus).toContain('renderCharacterGalleryPanel(');
-    expect(galleryStatus).not.toMatch(/\\.(?:textContent|hidden|disabled)\\s*=/);
-    expect(galleryStatus).not.toMatch(/\\.setAttribute\\(['"]aria-pressed['"]/);
+    expect(galleryStatus).not.toContain('.textContent =');
+    expect(galleryStatus).not.toContain('.hidden =');
+    expect(galleryStatus).not.toContain('.disabled =');
+    expect(galleryStatus).not.toContain(".setAttribute('aria-pressed'");
+    expect(galleryStatus).not.toContain('.setAttribute("aria-pressed"');
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
