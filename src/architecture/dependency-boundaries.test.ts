@@ -259,7 +259,7 @@ describe('architecture dependency boundaries', () => {
       "import { readFile } from 'node:fs/promises';",
       "import { normalize } from 'path/posix';",
       "import { setTimeout } from 'timers/promises';"
-    ].join('\\n');
+    ].join('\n');
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "node:fs/promises"',
       'import "path/posix"',
