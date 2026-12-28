@@ -446,4 +446,23 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('routes character gallery panel DOM presentation through the UI module', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainText = readFileSync(mainFile, 'utf8');
+    const mainReferences = collectModuleReferences(mainText, mainFile);
+    const galleryPanelImport = mainReferences.find((reference) => reference.specifier === './ui/character-gallery-panel');
+    expect(galleryPanelImport).toBeDefined();
+    expect(resolveModule(galleryPanelImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/character-gallery-panel.ts'));
+
+    const galleryStatusStart = mainText.indexOf('function updateGalleryStatus()');
+    const galleryCameraStart = mainText.indexOf('function updateGalleryCamera()', galleryStatusStart);
+    expect(galleryStatusStart).toBeGreaterThanOrEqual(0);
+    expect(galleryCameraStart).toBeGreaterThan(galleryStatusStart);
+    const galleryStatus = mainText.slice(galleryStatusStart, galleryCameraStart);
+    expect(galleryStatus).toContain('renderCharacterGalleryPanel(');
+    expect(galleryStatus).not.toMatch(/\\.(?:textContent|hidden|disabled)\\s*=/);
+    expect(galleryStatus).not.toMatch(/\\.setAttribute\\(['"]aria-pressed['"]/);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
 });
