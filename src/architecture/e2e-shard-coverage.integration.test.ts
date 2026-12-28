@@ -32,6 +32,24 @@ describe('CI shard manifest integration', () => {
     expect([...manifest.testTitles].sort()).toEqual([...actualTitles].sort());
   });
 
+  it('assigns every browser test exactly one weighted group per browser', () => {
+    const taggedTests = [...smokeSource.matchAll(
+      /\\btest\\s*\\(\\s*(['"])(.*?)\\1\\s*,\\s*\\{\\s*tag:\\s*\\[([^\\]]*)\\]\\s*\\}\\s*,/g
+    )].map((match) => ({
+      title: match[2],
+      tags: [...match[3].matchAll(/['"](@(?:chromium|webkit)-\\d{2})['"]/g)].map((tag) => tag[1])
+    }));
+    expect(taggedTests).toHaveLength(manifest.browserAssignments.length);
+    for (const assignment of manifest.browserAssignments) {
+      const declaration = taggedTests.find((test) => test.title === assignment.title);
+      expect(declaration, assignment.title).toBeDefined();
+      expect(declaration!.tags).toEqual([
+        `@chromium-${assignment.chromiumShard}`,
+        `@webkit-${assignment.webkitShard}`
+      ]);
+    }
+  });
+
   it('matches the declared browser groups to the actual GitHub Actions matrix', () => {
     const actualGroups = [...workflowSource.matchAll(
       /- project: (chromium-desktop|webkit-mobile)\s+browser: (?:chromium|webkit)\s+shard: (\d+)\s+shard_total: (\d+)/g
