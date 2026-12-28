@@ -40,7 +40,7 @@ jobs:
           else
             echo "run_core=false" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|playwright\.config\.|e2e/|\\.github/workflows/)' <<< "$changed"; then
+          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|playwright\.config\.|e2e/|\.github/workflows/)' <<< "$changed"; then
             echo "run_e2e=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_e2e=false" >> "$GITHUB_OUTPUT"
