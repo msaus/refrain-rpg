@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CharacterComponent, type CharacterLifecycleState, type CharacterComponentOptions } from './index';
+import { CharacterComponent, createPartyModel, type CharacterLifecycleState, type CharacterComponentOptions } from './index';
 import {
   CHARACTER_DESIGNS,
   updateCharacterLocomotion,
@@ -43,6 +43,12 @@ describe('Character definition catalogue public contract', () => {
     const options: CharacterComponentOptions = {};
     expect(state).toBe('ready');
     expect(options).toEqual({});
+  });
+
+
+  it('exposes the seven party presentation models through the Character feature entry point', () => {
+    const partyIds: CharacterDesignId[] = [...expectedPlayableIds];
+    expect(partyIds.map((id) => createPartyModel(id).userData.characterId)).toEqual(expectedPlayableIds);
   });
 
   it('exposes the existing catalogue types through the feature entry point', () => {
