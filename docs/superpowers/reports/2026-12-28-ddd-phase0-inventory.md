@@ -18,7 +18,7 @@ Working branch: `docs/ddd-feature-boundaries`
 
 ## Preliminary responsibility map
 
-This is a source-level classification from the complete `src/game` TypeScript file list, direct static import declarations, tests, and `src/main.ts` entry-point imports. It is not yet a complete runtime call-graph or resource-ownership audit. Dialogue has been moved on the current PR branch; no other production module has been moved.
+This is a source-level classification from all current `src/**/*.ts` modules and tests, direct static imports, the generated manifest, scripts, E2E source, and `src/main.ts` entry-point imports. It is not a complete runtime call graph. Dialogue has been moved on the current PR branch; no other production module has been moved.
 
 | Current module(s) | Observed responsibility | Candidate destination / treatment |
 |---|---|---|
@@ -48,14 +48,14 @@ This is a source-level classification from the complete `src/game` TypeScript fi
 - `royal-town-props.ts → asset-manager.ts`
 - `main.ts` directly imports the battle, dialogue, state, character, party, world, asset, and scene-lifecycle modules listed above, as well as the Three.js loaders and rendering libraries.
 
-Direct static imports were inspected for all current `src/**/*.ts` production and test files. In addition to the edges above, `character-assets.generated.ts` imports the `PartyCharacterId` type from `external-character-runtime.ts`; `asset-manager.test.ts` imports `tree-asset-runtime.ts` and `environment-component.ts`; `external-character-runtime.test.ts` imports `model-bounds.ts`, `scene-lifecycle.ts`, `asset-manager.ts`, and `character-component.ts`; `scene-lifecycle.test.ts` imports the asset/character/environment components and character runtime; and `world-props.test.ts` imports village and royal-town props. Other focused tests import their corresponding production module. `main.ts` imports all runtime features directly, including `./game/dialogue` (directory entry). This is a static-import map, not a runtime call graph. No dynamic `import()` was found in `src/main.ts` or the production `src/game/*.ts` files inspected; a repository-wide scan covering scripts and all test files remains outstanding.
+Direct static imports were inspected for all current `src/**/*.ts` production and test files. A scan of all 62 TypeScript/JavaScript files under `src/`, `scripts/`, and `e2e/` found no executable dynamic `import()` or `require()` calls; apparent matches in the architecture test are source-code fixture strings. In addition to the edges above, `character-assets.generated.ts` imports the `PartyCharacterId` type from `external-character-runtime.ts`; `asset-manager.test.ts` imports `tree-asset-runtime.ts` and `environment-component.ts`; `external-character-runtime.test.ts` imports `model-bounds.ts`, `scene-lifecycle.ts`, `asset-manager.ts`, and `character-component.ts`; `scene-lifecycle.test.ts` imports the asset/character/environment components and character runtime; and `world-props.test.ts` imports village and royal-town props. Other focused tests import their corresponding production module. `main.ts` imports all runtime features directly, including `./game/dialogue` (directory entry). This is a static-import map, not a runtime call graph. Dynamic import and CommonJS `require()` syntax is absent from the scanned source/scripts/E2E files.
 
 ## Dialogue migration status
 
 - PR #127 moves `src/game/dialogue.ts` to `src/game/dialogue/index.ts` and moves the existing three-test file to `src/game/dialogue/index.test.ts`.
 - The move preserves the module's two functions and two exported types. `src/main.ts` continues to import from `./game/dialogue`; TypeScript's bundler module resolution resolves the directory entry.
 - The move occurred before Phase 1 automated dependency-boundary checks were implemented. This is a sequencing deviation from the plan and is recorded explicitly; no additional production files should move until Phase 1 is complete.
-- At the latest documentation review, PR #127 head was `594f05662817ad3f66d5b13ff70c1fa259245645`. Typecheck, unit tests, asset inspection, glTF validation, and production build succeeded on that exact SHA; Chromium and WebKit E2E were still running. The PR remains Draft and must not be merged until all required checks and review are complete.
+- At the latest verification, PR #127 head was `5f303c14fd16c30e116c7415c493d082f00a7dd7`. Typecheck, 222 unit tests, asset inspection, glTF validation, and production build succeeded on that exact SHA; Chromium and WebKit E2E were still running. The PR remains Draft and must not be merged until all required checks and review are complete.
 - `state.ts` remains a later candidate: its deserializer enforces save compatibility, field validation, and numeric clamping. Moving it requires explicit legacy-save contract tests and an importer audit.
 
 ## E2E and debug contracts observed in the current source
@@ -66,8 +66,12 @@ Direct static imports were inspected for all current `src/**/*.ts` production an
 
 ## Resource and behavior contracts that constrain the migration
 
-- Character GLB template, cloned instance, Skeleton, AnimationMixer/Action, Geometry, Material, Texture, ImageBitmap, InstancedMesh buffers, and scene-owned procedural resources have distinct ownership/lifetime concerns.
-- Scene teardown must invalidate instances before releasing shared resources; late async completions must not attach to a disposed scene.
+- `AssetManager` caches complete GLTF template loads by URL. Template Geometry/Material/Texture/image sources remain manager-owned; each instance lease owns its Skeletons, InstancedMesh buffers, and optional cloned Materials. Releasing one instance must not invalidate sibling instances or shared template resources. Manager disposal releases instances before templates; a load completing after manager disposal is immediately disposed and rejected.
+- Character instances use `SkeletonUtils.clone` and then clone Geometry, Material, and Texture resources per actor. Partial clone failures release only resources created by that clone. Animation owners stop actions and uncache mixer roots on disposal.
+- `AssetComponent` marks itself disposed before detaching/releasing the active model, releases each model once, and maintains fallback visibility/replacement rules.
+- `SceneLifecycle` invalidates registered components in reverse registration order before running shared-resource disposers in reverse order; it continues cleanup after individual errors and reports the first failure.
+- Character scene teardown releases loaded source GLTFs, character roots, the KTX2 worker pool, and tracked ImageBitmap sources in the registered reverse order. Late character loads check the disposed scene state and release the source asset rather than attaching it.
+- Character GLB template, cloned instance, Skeleton, AnimationMixer/Action, Geometry, Material, Texture, ImageBitmap, InstancedMesh buffers, and scene-owned procedural resources have distinct ownership/lifetime concerns. Preserve these boundaries during migration.
 - Character-specific animation behavior remains in its current specialized runtime until a safe seam is demonstrated.
 - Preserve canonical Leon, all seven existing character identities/assets, Idle/Walk/Run/Attack/Damage/Victory clip names where applicable, normalization/grounding, fallback, gallery/debug contracts, and asset URLs.
 - Keep same-origin Cloudflare Workers static asset delivery. No Cloudflare R2 migration.
@@ -79,14 +83,14 @@ Direct static imports were inspected for all current `src/**/*.ts` production an
 - Repository source files, direct static imports, current PR metadata, and GitHub Actions state were inspected through GitHub MCP.
 - No local checkout or Codespaces terminal was available in this session. Therefore no local `npm run typecheck`, `npm test`, `npm run build`, asset-validator, or E2E command is claimed.
 - Exact `main` SHA: `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`. Its CI run [#52190935194](https://github.com/msaus/refrain-rpg/actions/runs/52190935194) had Typecheck/unit/build and WebKit mobile E2E succeed; Chromium desktop E2E was cancelled, so a fully green main baseline was not established.
-- PR #127 current head at the latest check: `594f05662817ad3f66d5b13ff70c1fa259245645`; CI run [#52201869795](https://github.com/msaus/refrain-rpg/actions/runs/52201869795). Detect changes and Typecheck/unit/asset validation/glTF validation/production build succeeded. Chromium desktop and WebKit mobile E2E were still in progress. Do not claim complete CI success until both finish.
-- Root `AGENTS.md` and `CLAUDE.md` were absent; `docs/AI_OUTPUT_VERIFICATION.md` was read. The supported minimum iOS/Safari version is not documented in the inspected product requirements and remains unresolved.
+- PR #127 current head at the latest check: `5f303c14fd16c30e116c7415c493d082f00a7dd7`; CI run [#52203268825](https://github.com/msaus/refrain-rpg/actions/runs/52203268825). Detect changes and Typecheck/unit (222/222)/asset validation/glTF validation/production build succeeded. Chromium desktop and WebKit mobile E2E were still in progress. Do not claim complete CI success until both finish.
+- Root `AGENTS.md` and `CLAUDE.md` were absent; `docs/AI_OUTPUT_VERIFICATION.md` was read. The supported minimum iOS/Safari version is not documented in the inspected product requirements and remains unresolved; this blocks the separate Tailwind version decision, not the current feature-boundary work.
+- Cloudflare reports the preview deployed for exact commit `5f303c14fd16c30e116c7415c493d082f00a7dd7` at `https://0c53bd19-refrain-rpg.mspipi.workers.dev`. The available web inspection tool could not open the preview, so no visual/gameplay check is claimed.
 - Issue #124 records a prior successful CI run for asset-lifecycle work (run #52102859957), but it is not a substitute for the exact-main baseline above.
 
 ## Next safe steps
 
-1. Finish the runtime call graph, dynamic-import scan across scripts/tests, generated-manifest ownership, and resource-lifecycle audit; the direct static-import inventory is complete for the current `src/**/*.ts` tree.
-2. Finish and review PR #127's exact-head Chromium and WebKit E2E jobs; do not merge while either is pending or failed.
-3. Confirm the minimum supported iOS/Safari version from product requirements.
-4. Review the Phase 1 dependency-boundary checks in PR #127, confirm the latest-head CI result, and complete the outstanding graph/ownership audit before treating Phase 1 as complete.
-5. Only after Phase 1 is merged, migrate the battle rules/data group as one cohesive slice, preserving behavior and running the complete required checks.
+1. Finish and review PR #127's exact-head Chromium and WebKit E2E jobs; do not merge while either is pending or failed.
+2. Complete a separate whole-branch review, independently validate findings, then mark PR #127 ready and merge only when all required checks are green and the head SHA is unchanged.
+3. Confirm the minimum supported iOS/Safari version before the separate Tailwind phase; this does not block the next pure feature migration.
+4. Only after Phase 1 is merged, migrate the battle rules/data group as one cohesive slice, preserving behavior and running the complete required checks.

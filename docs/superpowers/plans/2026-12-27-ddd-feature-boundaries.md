@@ -1,7 +1,7 @@
 # Feature-Oriented Architecture Migration Plan
 
 Date: 2026-12-27
-Status: In progress; PR #114 gate satisfied. Phase 0 inventory is partially complete. Dialogue was moved in PR #127 before Phase 1 boundary checks; no further production modules may move until Phase 1 is implemented and verified.
+Status: In progress; PR #114 gate satisfied. Phase 0 source/import/resource-ownership inventory is complete; the exact-main Chromium baseline and minimum Safari version remain open. Dialogue was moved in PR #127 before Phase 1 boundary checks; no further production modules may move until Phase 1 is verified and merged.
 Tracking issue: #125 — https://github.com/msaus/refrain-rpg/issues/125
 Design: `docs/superpowers/specs/2026-12-27-ddd-feature-boundaries-design.md`
 Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
@@ -23,17 +23,17 @@ Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
 1. [x] Confirm PR #114 is merged into `main`; merge commit: `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`.
 2. [x] Integrate updated `main` into the dedicated architecture branch `docs/ddd-feature-boundaries` while preserving its four existing documentation commits.
 3. [x] Check root `AGENTS.md` / `CLAUDE.md` (both absent) and read `docs/AI_OUTPUT_VERIFICATION.md`, package scripts, TypeScript/Vitest/Playwright configuration.
-4. [x] Inventory all 26 production `src/game` TypeScript modules and 22 colocated tests; inspect their direct static imports, `src/main.ts` imports, generated manifest, and current E2E selectors. A full runtime call graph and repository-wide dynamic-import scan remain open.
+4. [x] Inventory all 26 production `src/game` TypeScript modules and 22 colocated tests; inspect direct static imports and scan all 62 TypeScript/JavaScript files under `src/`, `scripts/`, and `e2e/` for dynamic imports and `require()` calls. No executable dynamic import or `require()` call was found; matches in the boundary test are string fixtures.
 5. [x] Produce a preliminary responsibility classification. Revisit only where the remaining call-graph / ownership audit changes a decision.
-6. [ ] Finish the dependency graph and resource-ownership map, including test-only edges, generated-manifest consumers, GLTF templates/instances, animation mixers, scene-owned resources, and async loading.
-7. [ ] Complete a fresh baseline with required CI checks. The exact-main run had Chromium E2E cancelled. PR #127's latest head `594f05662817ad3f66d5b13ff70c1fa259245645` has typecheck/unit/asset validation/glTF validation/build successful; Chromium and WebKit E2E remain in progress. No local repository commands were run in this session.
+6. [x] Complete the static dependency map and resource-ownership audit, including test-only edges, generated-manifest consumer, GLTF template/instance leases, Skeletons, animation mixers, cloned character resources, scene-scoped cleanup order, ImageBitmap closure, and late async completion.
+7. [ ] Complete a fresh baseline with required CI checks. The exact-main run had Chromium E2E cancelled. PR #127 head `5f303c14fd16c30e116c7415c493d082f00a7dd7` has typecheck, 222 unit tests, asset inspection, glTF validation, and production build successful; Chromium and WebKit E2E remain in progress. No local repository commands were run in this session.
 8. [ ] Confirm the supported minimum iOS/Safari version from product requirements before choosing any Tailwind major version.
 
-Deliverable: preliminary responsibility map and static-import inventory. Phase 0 remains open. The Dialogue source and test have already moved on PR #127; this is a sequencing deviation because Phase 1 dependency checks were not in place first. Record it transparently and do not move another production module until Phase 1 is complete.
+Deliverable: source responsibility map, static dependency graph, dynamic-import scan, and resource-ownership audit. Phase 0 remains open only for the full exact-main CI baseline and Safari support decision (the latter gates Tailwind, not feature moves). The Dialogue source and test have already moved on PR #127; this is a sequencing deviation because Phase 1 dependency checks were not in place first. Record it transparently and do not move another production module until Phase 1 is verified and merged.
 
 ## Phase 1 — Architecture boundaries and checks
 
-The initial boundary guard implementation and regression tests are included in PR #127. Treat Phase 1 as pending until the complete dependency/ownership audit is finished and the latest-head CI is green; do not migrate another production module in this PR.
+The initial boundary guard implementation and regression tests are included in PR #127. The static dependency and ownership audit is now complete. The guard checks pure-module imports, browser/runtime globals, Node built-ins and subpaths, statically analyzable imports, Dialogue public-entrypoint usage, and production-source cycles. Treat Phase 1 as pending until the latest-head Chromium/WebKit E2E and review gate are green; do not migrate another production module in this PR.
 
 1. Finish the outstanding Phase 0 graph and agree concrete folder destinations from observed ownership; treat the design tree as illustrative.
 2. Define small public module entry points only where cross-feature consumers need them.
