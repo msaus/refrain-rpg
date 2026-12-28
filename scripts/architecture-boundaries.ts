@@ -10,13 +10,20 @@ export interface ModuleReference {
 export function collectModuleReferences(sourceText: string, fileName: string): ModuleReference[] {
   const sourceFile = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true);
   const references: ModuleReference[] = [];
-  const add = (specifier: ts.Expression, kind: ModuleReferenceKind): void => {
-    if (ts.isStringLiteralLike(specifier)) references.push({ specifier: specifier.text, kind });
+  const add = (specifier: ts.Expression | undefined, kind: ModuleReferenceKind): void => {
+    if (!specifier) return;
+    references.push({
+      specifier: ts.isStringLiteralLike(specifier) ? specifier.text : '<non-literal>',
+      kind
+    });
   };
 
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node)) add(node.moduleSpecifier, 'import');
     if (ts.isExportDeclaration(node) && node.moduleSpecifier) add(node.moduleSpecifier, 'export');
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+      add(node.moduleReference.expression, 'require');
+    }
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
       add(node.argument.literal, 'import-type');
     }

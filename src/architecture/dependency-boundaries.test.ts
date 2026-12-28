@@ -77,7 +77,8 @@ function resolveModule(specifier: string, importer: string): string | undefined 
 }
 
 function isForbiddenPackage(specifier: string): boolean {
-  return specifier === 'three'
+  return specifier === '<non-literal>'
+    || specifier === 'three'
     || specifier.startsWith('three/')
     || forbiddenPackages.has(specifier)
     || specifier.startsWith('node:')
@@ -178,14 +179,20 @@ describe('architecture dependency boundaries', () => {
       "export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
       "type Texture = import('three').Texture;",
       "const lazy = import('camera-controls');",
-      "const legacy = require('node:fs');"
+      "const legacy = require('node:fs');",
+      'const unresolvedImport = import(moduleName);',
+      'const unresolvedRequire = require(moduleName);',
+      "import LegacyPath = require('node:path');"
     ].join('\n');
     expect(collectModuleReferences(source, 'fixture.ts').map(({ specifier, kind }) => [specifier, kind])).toEqual([
       ['three', 'import'],
       ['three/addons/loaders/GLTFLoader.js', 'export'],
       ['three', 'import-type'],
       ['camera-controls', 'dynamic-import'],
-      ['node:fs', 'require']
+      ['node:fs', 'require'],
+      ['<non-literal>', 'dynamic-import'],
+      ['<non-literal>', 'require'],
+      ['node:path', 'require']
     ]);
   });
 
@@ -205,6 +212,8 @@ describe('architecture dependency boundaries', () => {
       "type Texture = import('three').Texture;",
       "const lazy = import('camera-controls');",
       "const legacy = require('node:fs');",
+      'const unresolvedImport = import(moduleName);',
+      'const unresolvedRequire = require(moduleName);',
       'window.location.href;'
     ].join('\n');
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
@@ -213,6 +222,8 @@ describe('architecture dependency boundaries', () => {
       'import-type "three"',
       'dynamic-import "camera-controls"',
       'require "node:fs"',
+      'dynamic-import "<non-literal>"',
+      'require "<non-literal>"',
       'browser/runtime global "window"'
     ]);
   });
