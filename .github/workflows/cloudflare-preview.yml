@@ -20,6 +20,7 @@ jobs:
       github.event.comment.body == '/preview' &&
       github.event.comment.author_association == 'OWNER'
     runs-on: ubuntu-24.04
+    environment: cloudflare
     timeout-minutes: 20
     steps:
       - name: Read PR head and reject forked code
