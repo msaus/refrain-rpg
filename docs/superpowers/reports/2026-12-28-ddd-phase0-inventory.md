@@ -48,7 +48,13 @@ This is a source-level classification from file names, source headers/import dec
 - `royal-town-props.ts → asset-manager.ts`
 - `main.ts` directly imports the battle, dialogue, state, character, party, world, asset, and scene-lifecycle modules listed above, as well as the Three.js loaders and rendering libraries.
 
-The complete importer/importee graph is not yet signed off: all dynamic imports, generated-module consumers, indirect references, and test-only edges still need a dedicated scan.
+The complete importer/importee graph is not yet signed off: indirect references, generated-module consumers, and test-only edges still need a dedicated scan. A full read of the current `src/main.ts` found no dynamic `import()` expressions in that file; this does not prove that no other source file uses dynamic imports.
+
+## E2E and debug contracts observed in the current source
+
+- `src/main.ts` exposes `window.__gameDebug` with runtime readiness, game state, character loading/visibility/failure state, animation modes, character placement/bounds, gallery camera state, and renderer diagnostics.
+- The current `e2e/smoke.spec.ts` uses the selectors listed below. These are external contracts even though they are not exported TypeScript APIs.
+- `src/main.ts` contains no dynamic `import()` expressions in the full-file scan. A repository-wide dynamic-import scan remains outstanding.
 
 ## Resource and behavior contracts that constrain the migration
 
@@ -57,7 +63,7 @@ The complete importer/importee graph is not yet signed off: all dynamic imports,
 - Character-specific animation behavior remains in its current specialized runtime until a safe seam is demonstrated.
 - Preserve canonical Leon, all seven existing character identities/assets, Idle/Walk/Run/Attack/Damage/Victory clip names where applicable, normalization/grounding, fallback, gallery/debug contracts, and asset URLs.
 - Keep same-origin Cloudflare Workers static asset delivery. No Cloudflare R2 migration.
-- Preserve save/load behavior, public debug hooks, and Playwright selectors.
+- Preserve save/load behavior and the public `window.__gameDebug` hook. The current Playwright contract includes `#opening-next`, `#hud`, `#dialogue`, `#load`, `#interact`, `#character-gallery-toggle`, `#character-gallery-close`, `#character-gallery-select-*`, `#character-gallery-view-*`, `#zoom-in`, `#zoom-out`, `#zoom-level`, `.actions`, `.zoom-controls`, `.character-gallery-roster`, `.character-gallery-panel`, `[data-dir]`, `[data-gallery-motion]`, and `canvas`. Preserve these selectors or migrate them only with explicit E2E coverage.
 - Keep Tailwind/CSS work separate. The minimum supported Safari version still needs confirmation before any Tailwind major-version choice.
 
 ## Verification status
