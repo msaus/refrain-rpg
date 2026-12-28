@@ -8,7 +8,7 @@ const standingBounds = {
 const desktop = { width: 1280, height: 900, safeArea: { left: 40, top: 100, right: 40, bottom: 250 } };
 
 function projectedNdc(
-  bounds: typeof standingBounds,
+  bounds: { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } },
   framing: ReturnType<typeof calculateGalleryCameraFraming>,
   azimuth: number,
   elevation: number,
@@ -69,10 +69,12 @@ describe('calculateGalleryCameraFraming', () => {
       const safe = desktop.safeArea;
       const halfWidth = ((desktop.width - safe.left - safe.right) / desktop.width) * 0.68;
       const halfHeight = ((desktop.height - safe.top - safe.bottom) / desktop.height) * 0.68;
-      expect(projected.minX).toBeGreaterThanOrEqual(-halfWidth - 1e-6);
-      expect(projected.maxX).toBeLessThanOrEqual(halfWidth + 1e-6);
-      expect(projected.minY).toBeGreaterThanOrEqual(-halfHeight - 1e-6);
-      expect(projected.maxY).toBeLessThanOrEqual(halfHeight + 1e-6);
+      const centerX = 2 * (safe.left + (desktop.width - safe.left - safe.right) / 2) / desktop.width - 1;
+      const centerY = 1 - 2 * (safe.top + (desktop.height - safe.top - safe.bottom) / 2) / desktop.height;
+      expect(projected.minX).toBeGreaterThanOrEqual(centerX - halfWidth - 1e-6);
+      expect(projected.maxX).toBeLessThanOrEqual(centerX + halfWidth + 1e-6);
+      expect(projected.minY).toBeGreaterThanOrEqual(centerY - halfHeight - 1e-6);
+      expect(projected.maxY).toBeLessThanOrEqual(centerY + halfHeight + 1e-6);
     }
   );
 
@@ -97,6 +99,16 @@ describe('calculateGalleryCameraFraming', () => {
       });
       expect(Number.isFinite(framing.distance)).toBe(true);
       expect(framing.distance).toBeGreaterThan(0);
+      const projected = projectedNdc(wideBounds, framing, Math.PI / 2, 0.08, fov, viewport);
+      const safe = viewport.safeArea;
+      const halfWidth = ((viewport.width - safe.left - safe.right) / viewport.width) * 0.68;
+      const halfHeight = ((viewport.height - safe.top - safe.bottom) / viewport.height) * 0.68;
+      const centerX = 2 * (safe.left + (viewport.width - safe.left - safe.right) / 2) / viewport.width - 1;
+      const centerY = 1 - 2 * (safe.top + (viewport.height - safe.top - safe.bottom) / 2) / viewport.height;
+      expect(projected.minX).toBeGreaterThanOrEqual(centerX - halfWidth - 1e-6);
+      expect(projected.maxX).toBeLessThanOrEqual(centerX + halfWidth + 1e-6);
+      expect(projected.minY).toBeGreaterThanOrEqual(centerY - halfHeight - 1e-6);
+      expect(projected.maxY).toBeLessThanOrEqual(centerY + halfHeight + 1e-6);
     }
   });
 
