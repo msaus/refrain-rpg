@@ -25,11 +25,13 @@ import {
   normalizeTreeModel
 } from './game/world';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
+import { bindGameControls, type GameControlsState } from './ui/game-controls';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };
+let gameControls: GameControlsState | null = null;
 let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
@@ -94,8 +96,8 @@ window.__gameDebug = (includeBounds = false) => {
   }) : [];
   return {
     ...state,
-    inputKeys: [...keys],
-    heldDirections: [...held],
+    inputKeys: [...(gameControls?.keys ?? [])],
+    heldDirections: [...(gameControls?.heldDirections ?? [])],
     dialogueActive: Boolean(activeDialogue),
     battleActive: forestBattle,
     animationFrames: debugAnimationFrames,
@@ -1354,7 +1356,7 @@ function setGalleryMotion(motion: CharacterMotion) {
 }
 function openCharacterGallery() {
   if (characterGalleryOpen) return;
-  releaseAllControls();
+  gameControls?.releaseAll();
   gallerySavedTransforms.clear();
   gallerySavedWorldVisibility.clear();
   const partyActors = new Set(partyAssetActors.map(([, actor]) => actor));
@@ -2148,17 +2150,7 @@ for (let i = 0; i < 24; i += 1) {
 const forestPosition = new THREE.Vector3(-9, 0, -13);
 const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
-const held = new Set<Direction>();
-let runEnabled = false;
-const runButton = $('run-toggle');
-function setRunEnabled(enabled: boolean) {
-  runEnabled = enabled;
-  runButton.classList.toggle('active', enabled);
-  runButton.setAttribute('aria-pressed', String(enabled));
-  runButton.textContent = enabled ? '走る：ON' : '走る';
-}
-runButton.addEventListener('click', () => setRunEnabled(!runEnabled));
-const keys = new Set<string>();
+
 
 function isBlocked(x: number, z: number): boolean {
   const playerRadius = 0.42;
@@ -2420,64 +2412,17 @@ function interact() {
 $('zoom-in').addEventListener('click', () => changeCameraZoom(-0.12));
 $('zoom-out').addEventListener('click', () => changeCameraZoom(0.12));
 
-document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((button) => {
-  const direction = button.dataset.dir as Direction;
-  const down = (event: Event) => {
-    event.preventDefault();
-    const pointer = event as PointerEvent;
-    if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
-    held.add(direction);
-    button.classList.add('pressed');
-    if (button.hasPointerCapture(pointer.pointerId) === false) {
-      button.setPointerCapture(pointer.pointerId);
-    }
-  };
-  const up = (event: Event) => {
-    event.preventDefault();
-    held.delete(direction);
-    button.classList.remove('pressed');
-    const pointer = event as PointerEvent;
-    if (button.hasPointerCapture(pointer.pointerId)) button.releasePointerCapture(pointer.pointerId);
-  };
-  button.addEventListener('pointerdown', down);
-  button.addEventListener('pointerup', up);
-  button.addEventListener('pointercancel', up);
-  button.addEventListener('lostpointercapture', up);
+const gameControlsBinding = bindGameControls({
+  isOpening: () => !$('opening').hidden,
+  advanceOpening,
+  isCharacterGalleryOpen: () => characterGalleryOpen,
+  closeCharacterGallery,
+  isDialogueOpen: () => Boolean(activeDialogue),
+  advanceDialogue: advanceDialogueView,
+  interact
 });
-window.addEventListener('keydown', (event) => {
-  const key = event.key.toLowerCase();
-  if (!$('opening').hidden && (key === ' ' || key === 'e' || key === 'enter')) {
-    event.preventDefault();
-    advanceOpening();
-    return;
-  }
-  if (!$('opening').hidden) return;
-  if (characterGalleryOpen) {
-    if (key === 'escape') closeCharacterGallery();
-    event.preventDefault();
-    return;
-  }
-  keys.add(key);
-  if (key === ' ' || key === 'e' || key === 'enter') {
-    event.preventDefault();
-    if (activeDialogue) advanceDialogueView();
-    else interact();
-  }
-});
-window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
-function releaseAllControls() {
-  setRunEnabled(false);
-  held.clear();
-  keys.clear();
-  document.querySelectorAll<HTMLButtonElement>('[data-dir].pressed').forEach((button) => button.classList.remove('pressed'));
-}
-window.addEventListener('blur', releaseAllControls);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) releaseAllControls();
-});
-$('interact').addEventListener('click', interact);
-$('dialogue-next').addEventListener('click', advanceDialogueView);
-$('opening-next').addEventListener('click', advanceOpening);
+gameControls = gameControlsBinding.state;
+worldLifecycle.registerDisposer(() => gameControlsBinding.dispose());
 function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : hero;
   const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';
@@ -2691,11 +2636,7 @@ function animate() {
       hitEffects.splice(i, 1);
     }
   }
-  let direction: Direction | undefined;
-  if (held.has('up') || keys.has('w') || keys.has('arrowup')) direction = 'up';
-  else if (held.has('down') || keys.has('s') || keys.has('arrowdown')) direction = 'down';
-  else if (held.has('left') || keys.has('a') || keys.has('arrowleft')) direction = 'left';
-  else if (held.has('right') || keys.has('d') || keys.has('arrowright')) direction = 'right';
+  const direction = gameControls?.resolveDirection();
   let isWalking = false;
   debugMovementStatus = !direction ? 'no-input'
     : forestBattle ? 'battle'
@@ -2703,7 +2644,7 @@ function animate() {
     : state.dialogueOpen ? 'stale-dialogue-state'
     : 'moving';
   if (direction && !forestBattle && !activeDialogue) {
-    const running = runEnabled || keys.has('shift');
+    const running = gameControls?.isRunning() ?? false;
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
     const blockedX = isBlocked(proposed.x, state.z);
