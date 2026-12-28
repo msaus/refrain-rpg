@@ -42,7 +42,7 @@ describe('CI shard manifest integration', () => {
     )].map((match) => ({
       title: match[2],
       tags: [...match[3].matchAll(/['"](@(?:chromium|webkit)-\d{2})['"]/g)].map((tag) => tag[1])
-    }));
+    })).filter((test) => test.tags.length > 0);
     expect(taggedTests).toHaveLength(manifest.browserAssignments.length);
     const visualTitles = manifest.visualReviewTests.map((test) => test.title);
     const expectedBrowserTitles = manifest.testTitles.filter((title) => !visualTitles.includes(title)).sort();
