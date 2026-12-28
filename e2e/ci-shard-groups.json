@@ -22,10 +22,12 @@
     "character gallery accessibility has no critical or serious violations",
     "character gallery zoom-in changes the actual camera distance",
     "character gallery opens with a real pointer tap at mobile viewport",
-    "party character gallery loads all seven bundled models and captures review frames",
     "character gallery controls remain reachable in a short mobile viewport",
     "character gallery selects Leon as the single-character inspection target",
-    "character gallery view presets and humanoid animation previews remain active"
+    "character gallery view presets and humanoid animation previews remain active",
+    "character gallery visual review group 01 captures Leon, Seria and Rize",
+    "character gallery visual review group 02 captures Gran and Gear",
+    "character gallery visual review group 03 captures Asha and Zelevan"
   ],
   "workflowGroups": [
     {
@@ -311,5 +313,34 @@
       "shard": "03"
     }
   ],
-  "visualReviewTitle": "party character gallery loads all seven bundled models and captures review frames"
+  "visualReviewTests": [
+    {
+      "title": "character gallery visual review group 01 captures Leon, Seria and Rize",
+      "shard": "01",
+      "characterIds": [
+        "leon",
+        "seria",
+        "rize"
+      ],
+      "capturesControls": true
+    },
+    {
+      "title": "character gallery visual review group 02 captures Gran and Gear",
+      "shard": "02",
+      "characterIds": [
+        "gran",
+        "gear"
+      ],
+      "capturesControls": false
+    },
+    {
+      "title": "character gallery visual review group 03 captures Asha and Zelevan",
+      "shard": "03",
+      "characterIds": [
+        "asha",
+        "zelevan"
+      ],
+      "capturesControls": false
+    }
+  ]
 }

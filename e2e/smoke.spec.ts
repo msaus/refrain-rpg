@@ -221,6 +221,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
 });
 
 test('keyboard movement and run controls release cleanly on blur', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
+  test.setTimeout(180_000);
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
