@@ -439,8 +439,10 @@ describe('architecture dependency boundaries', () => {
     expect(dialoguePanelImport).toBeDefined();
     expect(resolveModule(dialoguePanelImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/dialogue-panel.ts'));
     expect(mainText).toContain('renderDialoguePanel(activeDialogue');
-    expect(mainText).not.toMatch(/\\$\\('dialogue-(?:speaker|text|progress)'\\)\\.textContent\\s*=/);
-    expect(mainText).not.toMatch(/\\$\\('dialogue'\\)\\.hidden\\s*=/);
+    expect(mainText).not.toContain("$('dialogue-speaker').textContent =");
+    expect(mainText).not.toContain("$('dialogue-text').textContent =");
+    expect(mainText).not.toContain("$('dialogue-progress').textContent =");
+    expect(mainText).not.toContain("$('dialogue').hidden =");
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
