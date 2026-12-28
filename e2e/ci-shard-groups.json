@@ -1,0 +1,71 @@
+{
+  "testTitles": [
+    "controllable Leon loads the bundled GLB and activates its animation controller",
+    "Leon source-rig village resident remains grounded and within the resident height budget",
+    "all 17 party and story characters share valid height and ground placement",
+    "opening scene advances when its next control is activated",
+    "game boots and shows the mobile controls",
+    "villagers use the existing idle, walk and jog animation clips",
+    "first village resident uses the preserved Leon model and matching locomotion clips",
+    "holding the up direction moves the player north",
+    "keyboard movement and run controls release cleanly on blur",
+    "opening the character gallery resets the run toggle and held direction control",
+    "game scene stays free of uncaught runtime errors",
+    "mobile dialogue stays above the action controls",
+    "all seven optimized party GLBs serve their expected rigs and animation clips",
+    "forest wolf Meshy model and four animation clips load successfully",
+    "visible party members load their bundled character models and animation controllers",
+    "closing the character gallery never reveals Seria fallback while her GLB is loading",
+    "mobile camera zoom controls remain visible and functional",
+    "gallery camera controls are enabled only while the gallery is open",
+    "renderer performance diagnostics expose finite non-negative counters",
+    "character gallery accessibility has no critical or serious violations",
+    "character gallery zoom-in changes the actual camera distance",
+    "character gallery opens with a real pointer tap at mobile viewport",
+    "party character gallery loads all seven bundled models and captures review frames",
+    "character gallery controls remain reachable in a short mobile viewport",
+    "character gallery selects Leon as the single-character inspection target",
+    "character gallery view presets and humanoid animation previews remain active"
+  ],
+  "workflowGroups": [
+    {
+      "project": "chromium-desktop",
+      "shard": 1,
+      "shardTotal": 2
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 2,
+      "shardTotal": 2
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": 1,
+      "shardTotal": 1
+    }
+  ],
+  "visualGroups": [
+    {
+      "shard": "01",
+      "characterIds": [
+        "leon",
+        "seria",
+        "rize"
+      ]
+    },
+    {
+      "shard": "02",
+      "characterIds": [
+        "gran",
+        "gear"
+      ]
+    },
+    {
+      "shard": "03",
+      "characterIds": [
+        "asha",
+        "zelevan"
+      ]
+    }
+  ]
+}
