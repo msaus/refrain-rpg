@@ -82,13 +82,13 @@ describe('CI shard manifest integration', () => {
     };
     byGroup(manifest.workflowGroups, actualGroups);
 
-    const visualJobStart = workflowSource.indexOf('  visual-review:\\n');
+    const visualJobStart = workflowSource.indexOf('  visual-review:\n');
     expect(visualJobStart).toBeGreaterThanOrEqual(0);
     const nextJobMatch = /^  [A-Za-z0-9_-]+:/gm;
     nextJobMatch.lastIndex = visualJobStart + '  visual-review:'.length;
     const nextJob = nextJobMatch.exec(workflowSource);
     const visualJob = workflowSource.slice(visualJobStart, nextJob?.index ?? workflowSource.length);
-    const actualVisualGroups = [...visualJob.matchAll(/- shard: (\\d+)\\s+grep: '(@visual-\\d{2})'/g)]
+    const actualVisualGroups = [...visualJob.matchAll(/- shard: (\d+)\s+grep: '(@visual-\d{2})'/g)]
       .map((match) => ({ shard: Number(match[1]), grep: match[2] }));
     const expectedVisualGroups = manifest.visualReviewTests.map((test) => ({
       shard: Number(test.shard),
@@ -102,10 +102,10 @@ describe('CI shard manifest integration', () => {
 
   it('assigns each visual review test to its exact character group', () => {
     const declarations = [...smokeSource.matchAll(
-      /\\btest\\s*\\(\\s*(['"])(.*?)\\1\\s*,\\s*\\{\\s*tag:\\s*\\[([^\\]]*)\\]\\s*\\}\\s*,([\\s\\S]*?)(?=\\n\\s*test\\s*\\(|$)/g
+      /\btest\s*\(\s*(['"])(.*?)\1\s*,\s*\{\s*tag:\s*\[([^\]]*)\]\s*\}\s*,([\s\S]*?)(?=\n\s*test\s*\(|$)/g
     )].map((match) => ({
       title: match[2],
-      tags: [...match[3].matchAll(/['"](@visual-\\d{2})['"]/g)].map((tag) => tag[1]),
+      tags: [...match[3].matchAll(/['"](@visual-\d{2})['"]/g)].map((tag) => tag[1]),
       body: match[4]
     }));
     const visualDeclarations = declarations.filter((test) => test.tags.some((tag) => tag.startsWith('@visual-')));
