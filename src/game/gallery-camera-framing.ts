@@ -173,13 +173,27 @@ export function calculateGalleryCameraFraming(
         // An off-centre safe stage is an asymmetric frustum. Solving its
         // left/right and top/bottom inequalities per corner keeps every point
         // inside the usable rectangle even when the toolbar/panel are uneven.
-        const horizontalDistance = depth
-          + Math.abs(horizontal / tangentHorizontal + stageCenterNdc.x * depth)
-            / stageHalfExtentsNdc.x;
-        const verticalDistance = depth
-          + Math.abs(vertical / tangentVertical + stageCenterNdc.y * depth)
-            / stageHalfExtentsNdc.y;
-        requiredDistance = Math.max(requiredDistance, horizontalDistance, verticalDistance);
+        const horizontalDistance = Math.max(
+          (
+            horizontal / tangentHorizontal
+            + (stageCenterNdc.x + stageHalfExtentsNdc.x) * depth
+          ) / stageHalfExtentsNdc.x,
+          (
+            -horizontal / tangentHorizontal
+            - (stageCenterNdc.x - stageHalfExtentsNdc.x) * depth
+          ) / stageHalfExtentsNdc.x
+        );
+        const verticalDistance = Math.max(
+          (
+            vertical / tangentVertical
+            + (stageCenterNdc.y + stageHalfExtentsNdc.y) * depth
+          ) / stageHalfExtentsNdc.y,
+          (
+            -vertical / tangentVertical
+            - (stageCenterNdc.y - stageHalfExtentsNdc.y) * depth
+          ) / stageHalfExtentsNdc.y
+        );
+        requiredDistance = Math.max(requiredDistance, depth, horizontalDistance, verticalDistance);
       }
     }
   }
