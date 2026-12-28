@@ -418,4 +418,17 @@ describe('architecture dependency boundaries', () => {
   it('keeps the production source dependency graph acyclic', () => {
     expect(findDependencyCycles(buildProductionDependencyGraph())).toEqual([]);
   });
+
+  it('routes browser game controls through the UI module', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainText = readFileSync(mainFile, 'utf8');
+    const mainReferences = collectModuleReferences(mainText, mainFile);
+    const controlsImport = mainReferences.find((reference) => reference.specifier === './ui/game-controls');
+    expect(controlsImport).toBeDefined();
+    expect(resolveModule(controlsImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/game-controls.ts'));
+    expect(mainText).not.toMatch(/window\.addEventListener\(['"]keydown['"]/);
+    expect(mainText).not.toMatch(/querySelectorAll<HTMLButtonElement>\(['"]\[data-dir\]['"]\)/);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
 });
