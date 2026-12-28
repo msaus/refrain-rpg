@@ -1,7 +1,7 @@
 # Feature-Oriented Architecture Migration Plan
 
 Date: 2026-12-27
-Status: In progress; PR #114 gate satisfied. Phase 0 source inventory is being completed.
+Status: In progress; PR #114 gate satisfied. Phase 0 inventory is partially complete. Dialogue was moved in PR #127 before Phase 1 boundary checks; no further production modules may move until Phase 1 is implemented and verified.
 Tracking issue: #125 — https://github.com/msaus/refrain-rpg/issues/125
 Design: `docs/superpowers/specs/2026-12-27-ddd-feature-boundaries-design.md`
 Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
@@ -22,18 +22,18 @@ Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
 
 1. [x] Confirm PR #114 is merged into `main`; merge commit: `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`.
 2. [x] Integrate updated `main` into the dedicated architecture branch `docs/ddd-feature-boundaries` while preserving its four existing documentation commits.
-3. Read `AGENTS.md`, `CLAUDE.md`, repository rules, and current project scripts.
-4. Inventory every `src/game` module, tests, importers/importees, dynamic imports, generated files, and external contracts.
-5. Classify each module by responsibility: game rules/state, use-case coordination, DOM/UI, Three.js presentation/runtime, external asset/persistence I/O, or mixed.
-6. Build a dependency graph and ownership map, especially for GLTF templates/instances, animation mixers, scene-owned resources, and async loading.
-7. Record baseline `npm run typecheck`, `npm test`, `npm run build`, asset validators, and relevant E2E. Separate pre-existing failures.
-8. Confirm the supported minimum iOS/Safari version from repository/product requirements before choosing Tailwind major version.
+3. [x] Check root `AGENTS.md` / `CLAUDE.md` (both absent) and read `docs/AI_OUTPUT_VERIFICATION.md`, package scripts, TypeScript/Vitest/Playwright configuration.
+4. [x] Inventory all 26 production `src/game` TypeScript modules and 22 colocated tests; inspect their direct static imports, `src/main.ts` imports, generated manifest, and current E2E selectors. A full runtime call graph and repository-wide dynamic-import scan remain open.
+5. [x] Produce a preliminary responsibility classification. Revisit only where the remaining call-graph / ownership audit changes a decision.
+6. [ ] Finish the dependency graph and resource-ownership map, including test-only edges, generated-manifest consumers, GLTF templates/instances, animation mixers, scene-owned resources, and async loading.
+7. [ ] Complete a fresh baseline with required CI checks. The exact-main run had Chromium E2E cancelled; PR #127's typecheck/unit/build succeeded but both E2E jobs were still running at the latest inspection. No local commands were run in this session.
+8. [ ] Confirm the supported minimum iOS/Safari version from product requirements before choosing any Tailwind major version.
 
-Deliverable: source responsibility map and dependency graph; no production code moved yet.
+Deliverable: preliminary responsibility map and static-import inventory. Phase 0 remains open. The Dialogue source and test have already moved on PR #127; this is a sequencing deviation because Phase 1 dependency checks were not in place first. Record it transparently and do not move another production module until Phase 1 is complete.
 
 ## Phase 1 — Architecture boundaries and checks
 
-1. Agree the concrete folder destinations from the measured graph; treat the design tree as illustrative.
+1. Finish the outstanding Phase 0 graph and agree concrete folder destinations from observed ownership; treat the design tree as illustrative.
 2. Define small public module entry points only where cross-feature consumers need them.
 3. Add automated dependency checks using existing tooling where practical:
    - pure domain modules cannot import Three.js, DOM, GLTF loaders, or infrastructure;
@@ -42,13 +42,13 @@ Deliverable: source responsibility map and dependency graph; no production code 
 4. Add no placeholder layers or abstractions.
 5. Document ownership rules for shared assets and scene resources.
 
-Tests: boundary checks fail for a deliberately forbidden dependency (RED), then pass after the rule is correctly scoped (GREEN); existing suite remains green.
+Tests: add the boundary guard test-first; prove it rejects a deliberately forbidden dependency (RED), then passes against the correctly scoped current source (GREEN). Also verify relative-import resolution and absence of new cycles. Existing suite must remain green.
 
 ## Phase 2 — Lowest-risk pure rules
 
 Subject to Phase 0 graph, migrate cohesive pure logic and its tests:
-1. Dialogue progression/session rules.
-2. Battle calculations, ATB, enemy intent/AI, and monster data.
+1. Dialogue progression/session rules — moved to `src/game/dialogue/` in PR #127; do not repeat this move. Merge only after full CI and review.
+2. Battle calculations, ATB, enemy intent/AI, and monster data — next candidate only after Phase 1 boundary checks are merged.
 3. Game state/serialization only after determining whether it belongs to a distinct game-state feature or app-level state.
 4. Keep a feature-local structure if a separate layer provides no value.
 
