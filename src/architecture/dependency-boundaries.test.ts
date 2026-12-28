@@ -121,8 +121,8 @@ function findForbiddenDependencies(sourceText: string, fileName: string): string
     const resolved = resolveModule(reference.specifier, fileName);
     if (resolved && isWithin(sourceRoot, resolved) && !pureModulePaths.has(resolved)) {
       violations.push(
-          reference.kind + ' "' + reference.specifier + '" resolves to non-pure source module "' +
-        relative(projectRoot, resolved) + '"'
+        reference.kind + ' "' + reference.specifier + '" resolves to non-pure source module "' +
+          relative(projectRoot, resolved) + '"'
       );
     }
   }
