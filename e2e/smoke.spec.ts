@@ -33,8 +33,9 @@ async function expectGalleryBoundsWithinSafeStage(page: Page) {
       safeBottom: Math.max(0, canvasRect.bottom - panelRect.top + 14)
     };
   });
-  expect(projection.safeTop).toBeCloseTo(expectedSafeArea.safeTop, 1);
-  expect(projection.safeBottom).toBeCloseTo(expectedSafeArea.safeBottom, 1);
+  expect(projection.lastFraming).not.toBeNull();
+  expect(projection.lastFraming!.safeTop).toBeCloseTo(expectedSafeArea.safeTop, 1);
+  expect(projection.lastFraming!.safeBottom).toBeCloseTo(expectedSafeArea.safeBottom, 1);
   const epsilon = 0.025;
   const diagnostic = JSON.stringify(projection);
   expect(projection.minX, diagnostic).toBeGreaterThanOrEqual(projection.centerX - projection.halfWidth - epsilon);
