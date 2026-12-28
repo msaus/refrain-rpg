@@ -15,8 +15,13 @@ async function waitForGalleryCameraToSettle(page: Page) {
 }
 
 async function captureCanvasScreenshot(page: Page, path: string) {
-  const bounds = await page.locator('canvas').boundingBox();
-  if (!bounds) throw new Error('WebGL canvas is not visible');
+  // Read the current DOM rectangle directly. Playwright boundingBox() waits for
+  // layout stability, which a continuously rendered WebGL canvas never reaches.
+  const bounds = await page.locator('canvas').evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  });
+  if (bounds.width <= 0 || bounds.height <= 0) throw new Error('WebGL canvas is not visible');
   // Element screenshots wait for layout stability, which never occurs while
   // the WebGL canvas is continuously rendered. A clipped page screenshot
   // captures the same canvas pixels without that element-stability wait.

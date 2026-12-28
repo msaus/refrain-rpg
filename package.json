@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "npm run validate:character-assets && npm run validate:gltf && tsc -b && vite build",
+    "build:bundle": "vite build",
     "typecheck": "tsc -b --pretty false --force",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
@@ -36,10 +37,11 @@
     "@playwright/test": "^1.51.0",
     "@types/node": "^22.13.4",
     "@types/three": "^0.160.0",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "turbo": "2.11.7",
     "typescript": "~5.7.2",
     "vite": "^6.1.0",
-    "vitest": "^3.0.5",
-    "gltf-validator": "2.0.0-dev.3.10"
+    "vitest": "^3.0.5"
   },
   "packageManager": "npm@10.9.2"
 }
