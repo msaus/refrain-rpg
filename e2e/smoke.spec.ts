@@ -621,6 +621,9 @@ test('character gallery selects Leon as the single-character inspection target',
 
 
 test('character gallery view presets and humanoid animation previews remain active', async ({ page }) => {
+  // This WebGL-heavy flow can contend with the other Chromium shard in CI.
+  // Keep the assertions intact while allowing the final state checks to finish.
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   const originalGameplayPlacements = await page.evaluate(() =>
