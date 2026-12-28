@@ -105,9 +105,9 @@ function findForbiddenDependencies(sourceText: string, fileName: string): string
     }
     if (reference.specifier.startsWith('.')) {
       const resolved = resolveModule(reference.specifier, fileName);
-      if (resolved && isWithin(gameRoot, resolved) && !pureModulePaths.has(resolved)) {
+      if (resolved && isWithin(sourceRoot, resolved) && !pureModulePaths.has(resolved)) {
         violations.push(
-          reference.kind + ' "' + reference.specifier + '" resolves to non-pure game module "' +
+          reference.kind + ' "' + reference.specifier + '" resolves to non-pure source module "' +
           relative(projectRoot, resolved) + '"'
         );
       }
@@ -221,6 +221,13 @@ describe('architecture dependency boundaries', () => {
     const fixture = "import { AssetManager } from './asset-manager';";
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "./asset-manager" resolves to non-pure game module "src/game/asset-manager.ts"'
+    ]);
+  });
+
+  it('rejects imports from pure modules into application composition', () => {
+    const fixture = "import '../main';";
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+      'import "../main" resolves to non-pure source module "src/main.ts"'
     ]);
   });
 
