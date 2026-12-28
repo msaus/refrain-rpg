@@ -101,13 +101,17 @@ describe('CI shard manifest integration', () => {
 
 
   it('assigns each visual review test to its exact character group', () => {
-    const declarations = [...smokeSource.matchAll(
-      /\btest\s*\(\s*(['"])(.*?)\1\s*,\s*\{\s*tag:\s*\[([^\]]*)\]\s*\}\s*,([\s\S]*?)(?=\n\s*test\s*\(|$)/g
-    )].map((match) => ({
-      title: match[2],
-      tags: [...match[3].matchAll(/['"](@visual-\d{2})['"]/g)].map((tag) => tag[1]),
-      body: match[4]
-    }));
+    const testHeader = /\\btest\\s*\\(\\s*(['"])(.*?)\\1\\s*,\\s*\\{\\s*tag:\\s*\\[([^\\]]*)\\]\\s*\\}\\s*,/g;
+    const declarations = [...smokeSource.matchAll(testHeader)].map((match) => {
+      const start = match.index ?? 0;
+      const bodyStart = start + match[0].length;
+      const nextTest = smokeSource.indexOf('\\ntest(', bodyStart);
+      return {
+        title: match[2],
+        tags: [...match[3].matchAll(/['"](@visual-\\d{2})['"]/g)].map((tag) => tag[1]),
+        body: smokeSource.slice(bodyStart, nextTest < 0 ? undefined : nextTest)
+      };
+    });
     const visualDeclarations = declarations.filter((test) => test.tags.some((tag) => tag.startsWith('@visual-')));
     expect(visualDeclarations).toHaveLength(manifest.visualReviewTests.length);
     expect(visualDeclarations.map((test) => test.title).sort())
