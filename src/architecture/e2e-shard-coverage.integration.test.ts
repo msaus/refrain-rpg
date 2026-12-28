@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+interface CIShardManifest {
+  testTitles: string[];
+  workflowGroups: Array<{
+    project: 'chromium-desktop' | 'webkit-mobile';
+    shard: number;
+    shardTotal: number;
+  }>;
+  visualGroups: Array<{
+    shard: string;
+    characterIds: string[];
+  }>;
+}
+
+const root = process.cwd();
+const smokeSource = readFileSync(resolve(root, 'e2e/smoke.spec.ts'), 'utf8');
+const workflowSource = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
+const manifest = JSON.parse(
+  readFileSync(resolve(root, 'e2e/ci-shard-groups.json'), 'utf8')
+) as CIShardManifest;
+
+describe('CI shard manifest integration', () => {
+  it('covers every actual smoke test title exactly once', () => {
+    const actualTitles = [...smokeSource.matchAll(/\btest\s*\(\s*(['"])(.*?)\1/g)]
+      .map((match) => match[2]);
+    expect(actualTitles).toHaveLength(26);
+    expect(new Set(manifest.testTitles).size).toBe(manifest.testTitles.length);
+    expect(manifest.testTitles).toHaveLength(actualTitles.length);
+    expect([...manifest.testTitles].sort()).toEqual([...actualTitles].sort());
+  });
+
+  it('matches the declared browser groups to the actual GitHub Actions matrix', () => {
+    const actualGroups = [...workflowSource.matchAll(
+      /- project: (chromium-desktop|webkit-mobile)\s+browser: (?:chromium|webkit)\s+shard: (\d+)\s+shard_total: (\d+)/g
+    )].map((match) => ({
+      project: match[1] as 'chromium-desktop' | 'webkit-mobile',
+      shard: Number(match[2]),
+      shardTotal: Number(match[3])
+    }));
+    expect(manifest.workflowGroups).toEqual(actualGroups);
+    expect(workflowSource).toContain('  visual-review:');
+  });
+
+  it('partitions the seven required characters into non-empty visual groups exactly once', () => {
+    const expected = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
+    const actual = manifest.visualGroups.flatMap((group) => group.characterIds);
+    expect(manifest.visualGroups).toHaveLength(3);
+    expect(manifest.visualGroups.every((group) => group.characterIds.length > 0)).toBe(true);
+    expect(new Set(actual).size).toBe(expected.length);
+    expect([...actual].sort()).toEqual([...expected].sort());
+  });
+});
