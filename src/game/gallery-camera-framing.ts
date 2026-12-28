@@ -133,8 +133,10 @@ export function calculateGalleryCameraFraming(
     y: 1 - (2 * (safeArea.top + safeHeight / 2) / viewport.height)
   };
   const stageHalfExtentsNdc = {
-    x: (safeWidth / viewport.width) * occupancy * 0.5,
-    y: (safeHeight / viewport.height) * occupancy * 0.5
+    // NDC spans two units across the viewport. Converting a pixel-space
+    // half-size to NDC cancels that factor of two; do not halve occupancy again.
+    x: (safeWidth / viewport.width) * occupancy,
+    y: (safeHeight / viewport.height) * occupancy
   };
 
   const center = {
