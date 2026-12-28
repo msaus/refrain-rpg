@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceDialogue, beginDialogue } from './dialogue';
+import { advanceDialogue, beginDialogue } from './index';
 
 describe('dialogue flow', () => {
   it('starts at the first line and preserves the supplied order', () => {
