@@ -35,7 +35,7 @@ describe('CI shard manifest integration', () => {
 
   it('assigns every browser test exactly one weighted group per browser', () => {
     const taggedTests = [...smokeSource.matchAll(
-      /\btest\s*\(\s*(['"])(.*?)\\1\s*,\s*\{\s*tag:\s*\[([^\]]*)\]\s*\}\s*,/g
+      /\btest\s*\(\s*(['"])(.*?)\1\s*,\s*\{\s*tag:\s*\[([^\]]*)\]\s*\}\s*,/g
     )].map((match) => ({
       title: match[2],
       tags: [...match[3].matchAll(/['"](@(?:chromium|webkit)-\d{2})['"]/g)].map((tag) => tag[1])
