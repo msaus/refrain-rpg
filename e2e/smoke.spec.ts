@@ -14,6 +14,22 @@ async function waitForGalleryCameraToSettle(page: Page) {
   )).toBe(true);
 }
 
+async function expectGalleryBoundsWithinSafeStage(page: Page) {
+  await expect.poll(() => page.evaluate(() => {
+    const debug = window.__gameDebug!() as unknown as Record<string, any>;
+    const projection = debug['galleryProjection'] as {
+      minX: number; maxX: number; minY: number; maxY: number;
+      centerX: number; centerY: number; halfWidth: number; halfHeight: number;
+    } | null;
+    if (!projection) return false;
+    const epsilon = 0.025;
+    return projection.minX >= projection.centerX - projection.halfWidth - epsilon
+      && projection.maxX <= projection.centerX + projection.halfWidth + epsilon
+      && projection.minY >= projection.centerY - projection.halfHeight - epsilon
+      && projection.maxY <= projection.centerY + projection.halfHeight + epsilon;
+  }), { timeout: 10_000 }).toBe(true);
+}
+
 async function captureCanvasScreenshot(page: Page, path: string) {
   // Read the current DOM rectangle directly. Playwright boundingBox() waits for
   // layout stability, which a continuously rendered WebGL canvas never reaches.
@@ -608,12 +624,14 @@ test('party character gallery loads all seven bundled models and captures review
     await expect.poll(() => page.evaluate((characterId) =>
       window.__gameDebug!().characterAssets.some((asset) => asset.id === characterId && asset.loaded && !asset.failed), id
     )).toBe(true);
-    await page.locator('#character-gallery-view-front').click();
-    await waitForGalleryCameraToSettle(page);
-    await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-front.png`));
-    await page.locator('#character-gallery-view-back').click();
-    await waitForGalleryCameraToSettle(page);
-    await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-back.png`));
+    for (const view of ['front', 'right', 'back', 'left'] as const) {
+      await page.locator(`#character-gallery-view-${view}`).click();
+      await waitForGalleryCameraToSettle(page);
+      await expectGalleryBoundsWithinSafeStage(page);
+      if (view === 'front' || view === 'back') {
+        await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-${view}.png`));
+      }
+    }
   }
 
   // Dedicated mobile tests cover pointer interaction and responsive scrolling.
@@ -627,6 +645,11 @@ test('character gallery controls remain reachable in a short mobile viewport', a
   await page.locator('#character-gallery-toggle').click();
   const gallery = page.locator('#character-gallery');
   await expect(gallery).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().characterAssets.some(
+    (asset) => asset.id === 'leon' && asset.loaded && !asset.failed
+  )), { timeout: 60_000 }).toBe(true);
+  await waitForGalleryCameraToSettle(page);
+  await expectGalleryBoundsWithinSafeStage(page);
 
   const panel = page.locator('.character-gallery-panel');
   const scrollMetrics = await panel.evaluate((element) => ({
