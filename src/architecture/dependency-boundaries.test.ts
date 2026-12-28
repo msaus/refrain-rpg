@@ -254,6 +254,19 @@ describe('architecture dependency boundaries', () => {
     ]);
   });
 
+  it('rejects Node.js built-in subpath imports in pure modules', () => {
+    const fixture = [
+      "import { readFile } from 'node:fs/promises';",
+      "import { normalize } from 'path/posix';",
+      "import { setTimeout } from 'timers/promises';"
+    ].join('\\n');
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+      'import "node:fs/promises"',
+      'import "path/posix"',
+      'import "timers/promises"'
+    ]);
+  });
+
   it('does not confuse a domain Element type with the browser Element API', () => {
     const fixture = "export type Element = 'fire' | 'water'; const attackElement: Element = 'fire';";
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'monster-data.ts'))).toEqual([]);
