@@ -9,8 +9,10 @@ describe('Cloudflare PR Preview workflow', () => {
     const previewJobStart = workflow.indexOf('  preview:\n');
     expect(previewJobStart).toBeGreaterThanOrEqual(0);
 
-    const nextJobStart = workflow.indexOf('\n  ', previewJobStart + '  preview:\n'.length);
-    const previewJob = workflow.slice(previewJobStart, nextJobStart < 0 ? undefined : nextJobStart);
+    const nextTopLevelJob = /^  [A-Za-z0-9_-]+:/gm;
+    nextTopLevelJob.lastIndex = previewJobStart + '  preview:'.length;
+    const nextJobMatch = nextTopLevelJob.exec(workflow);
+    const previewJob = workflow.slice(previewJobStart, nextJobMatch?.index ?? workflow.length);
 
     expect(previewJob).toMatch(/^    environment: cloudflare\s*$/m);
   });
