@@ -10,7 +10,7 @@ Working branch: `docs/ddd-feature-boundaries`
 - PR #114 is merged. Its merge commit is the current `main` head: `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`.
 - The architecture branch previously contained four commits after merge base `beb2e6875b4a04b73c2498c5181ec77f4176b267`, and was one commit behind `main`.
 - Comparing that branch with its merge base showed only two added files: the architecture plan and design. No application-code changes were on that branch.
-- The branch is being integrated with the current `main` while retaining its existing commit history.
+- The branch now includes the current `main` as its first parent and retains its four existing documentation commits as the second-parent history.
 - Root `AGENTS.md` and `CLAUDE.md` were not present (GitHub returned 404). `docs/AI_OUTPUT_VERIFICATION.md` is the repository-level AI workflow rule document.
 - `package.json` uses TypeScript 5.7, Vite 6, Three.js 0.160, Vitest 3, and Playwright. The UI is plain HTML/TypeScript; React and Tailwind are not dependencies.
 - `src/main.ts` is 2,908 lines / 148,243 bytes at this baseline and imports Three.js, camera-controls, GLTF/KTX2/Meshopt/SkeletonUtils plus most game modules directly.
@@ -34,7 +34,7 @@ This is a source-level classification from file names, source headers/import dec
 | `character-component.ts`, `environment-component.ts` | Visual components; depend on Three.js and `asset-component.ts` | Presentation adapters, not Domain Entities. |
 | `external-character-runtime.ts` | Large character GLB runtime; imports Three.js, GLTFLoader, KTX2Loader, MeshoptDecoder, SkeletonUtils, model bounds, asset manager, character component, and scene lifecycle | Keep as a cohesive character runtime initially. Any split must preserve GLTF payload, skeleton/clone, animation, fallback, normalization, async-load, and disposal contracts. |
 | `asset-component.ts`, `asset-manager.ts`, `scene-lifecycle.ts` | Shared visual asset state, GLTF template/instance management, and scene resource lifecycle. The first two import Three.js; AssetManager also imports SkeletonUtils. | Technical asset/runtime infrastructure. Preserve Issue #124 ownership, leases, disposal ordering, and late-load behavior; do not rename this a Domain Repository. |
-| `epic-world.ts`, `tree-asset-runtime.ts`, `modular-parts.ts`, `village-props.ts`, `royal-town-props.ts`, `world-props.ts` | World backdrop, tree runtime, procedural parts, village/town props and world prop composition | Feature-specific world presentation/definitions. Props use Three.js; village props also import modular parts and AssetManager; royal-town props import AssetManager. Verify all remaining edges before assigning final folders. |
+| `epic-world.ts`, `tree-asset-runtime.ts`, `modular-parts.ts`, `village-props.ts`, `royal-town-props.ts`, `world-props.ts` | World backdrop, tree runtime, procedural parts, village/town props and world prop composition | Feature-specific world presentation/definitions. Confirmed: village and royal-town props use Three.js; village props also import modular parts and AssetManager; royal-town props import AssetManager. The complete role/importer details for `world-props.ts` remain to be verified. |
 | `character-assets.generated.ts` | Generated character asset configuration/manifest | Keep generated output beside its generator/consumer contract; inspect generator script before moving. |
 
 ## Confirmed import edges from inspected module declarations
