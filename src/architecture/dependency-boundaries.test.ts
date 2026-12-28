@@ -34,6 +34,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(gameRoot, 'party'),
   entry: resolve(gameRoot, 'party/index.ts')
+}, {
+  directory: resolve(gameRoot, 'world'),
+  entry: resolve(gameRoot, 'world/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -372,6 +375,15 @@ describe('architecture dependency boundaries', () => {
     const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
     expect(partyImport).toBeDefined();
     expect(resolveModule(partyImport!.specifier, mainFile)).toBe(featureEntrypoints[4].entry);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('keeps the World feature behind its public directory entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const worldImport = mainReferences.find((reference) => reference.specifier === './game/world');
+    expect(worldImport).toBeDefined();
+    expect(resolveModule(worldImport!.specifier, mainFile)).toBe(featureEntrypoints[5].entry);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
