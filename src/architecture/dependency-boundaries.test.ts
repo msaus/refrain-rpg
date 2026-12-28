@@ -392,6 +392,19 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('routes World backdrop and tree runtime consumers through the public entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/epic-world');
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/tree-asset-runtime');
+
+    const assetManagerTest = resolve(gameRoot, 'asset-manager.test.ts');
+    const assetManagerReferences = collectModuleReferences(readFileSync(assetManagerTest, 'utf8'), assetManagerTest);
+    expect(assetManagerReferences.some(({ specifier }) => specifier === './world')).toBe(true);
+    expect(assetManagerReferences.some(({ specifier }) => specifier === './tree-asset-runtime')).toBe(false);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
   it('requires production imports to have statically analyzable module specifiers', () => {
     const unresolved = listTypeScriptFiles(sourceRoot)
       .filter((file) => !file.endsWith('.test.ts'))
