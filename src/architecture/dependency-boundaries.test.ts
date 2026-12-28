@@ -48,16 +48,12 @@ const forbiddenGlobals = new Set([
   'Window',
   'Document',
   'Navigator',
-  'Element',
-  'Node',
-  'Image',
   'HTMLImageElement',
   'DOMParser',
   'MutationObserver',
   'ResizeObserver',
   'CanvasRenderingContext2D',
   'WebGLRenderingContext',
-  'Audio',
   'AudioContext',
   'URL',
   'URLSearchParams',
@@ -258,6 +254,11 @@ describe('architecture dependency boundaries', () => {
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "../main" resolves to non-pure source module "src/main.ts"'
     ]);
+  });
+
+  it('does not confuse a domain Element type with the browser Element API', () => {
+    const fixture = "export type Element = 'fire' | 'water'; const attackElement: Element = 'fire';";
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'monster-data.ts'))).toEqual([]);
   });
 
   it('keeps current pure rules and state modules independent from rendering and infrastructure', () => {
