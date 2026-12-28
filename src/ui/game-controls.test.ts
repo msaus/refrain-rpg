@@ -50,6 +50,18 @@ describe('GameControlsState', () => {
     expect(controls.resolveDirection()).toBe('left');
   });
 
+  it('resolves WASD and arrow-key aliases alongside pointer directions', () => {
+    const controls = new GameControlsState();
+    controls.pressKey('ArrowLeft');
+    controls.pressDirection('right');
+    expect(controls.resolveDirection()).toBe('left');
+    controls.releaseKey('ArrowLeft');
+    controls.pressKey('W');
+    expect(controls.resolveDirection()).toBe('up');
+    controls.releaseKey('w');
+    expect(controls.resolveDirection()).toBe('right');
+  });
+
   it('combines the run toggle and Shift without conflating their state', () => {
     const controls = new GameControlsState();
     expect(controls.isRunning()).toBe(false);
