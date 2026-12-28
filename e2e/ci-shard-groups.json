@@ -260,5 +260,6 @@
       "project": "visual-review",
       "shard": "03"
     }
-  ]
+  ],
+  "visualReviewTitle": "party character gallery loads all seven bundled models and captures review frames"
 }
