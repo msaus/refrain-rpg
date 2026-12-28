@@ -114,6 +114,36 @@ describe('calculateGalleryCameraFraming', () => {
     }
   });
 
+  it('centers the model in an asymmetrically inset safe stage', () => {
+    const viewport = {
+      width: 1280,
+      height: 900,
+      safeArea: { left: 90, top: 80, right: 10, bottom: 240 }
+    };
+    const framing = calculateGalleryCameraFraming({
+      bounds: standingBounds,
+      viewport,
+      verticalFovRadians: 48 * Math.PI / 180,
+      azimuthRadians: Math.PI / 2,
+      elevationRadians: 0.08,
+      zoom: 1,
+      occupancy: 0.68
+    });
+    const projected = projectedNdc(
+      standingBounds, framing, Math.PI / 2, 0.08, 48 * Math.PI / 180, viewport
+    );
+    const halfWidth = ((viewport.width - 100) / viewport.width) * 0.68 * 0.5;
+    const halfHeight = ((viewport.height - 320) / viewport.height) * 0.68 * 0.5;
+    const centerX = 2 * (90 + (viewport.width - 100) / 2) / viewport.width - 1;
+    const centerY = 1 - 2 * (80 + (viewport.height - 320) / 2) / viewport.height;
+    expect(framing.stageCenterNdc.x).toBeCloseTo(centerX);
+    expect(framing.stageCenterNdc.y).toBeCloseTo(centerY);
+    expect(projected.minX).toBeGreaterThanOrEqual(centerX - halfWidth - 1e-6);
+    expect(projected.maxX).toBeLessThanOrEqual(centerX + halfWidth + 1e-6);
+    expect(projected.minY).toBeGreaterThanOrEqual(centerY - halfHeight - 1e-6);
+    expect(projected.maxY).toBeLessThanOrEqual(centerY + halfHeight + 1e-6);
+  });
+
   it('fits a tall narrow silhouette inside a portrait safe stage', () => {
     const tallBounds = {
       min: { x: -0.24, y: 0, z: -0.2 },
@@ -166,7 +196,7 @@ describe('calculateGalleryCameraFraming', () => {
   it('uses a centered full-viewport fallback for invalid safe-area measurements', () => {
     const framing = calculateGalleryCameraFraming({
       bounds: standingBounds,
-      viewport: { width: 1280, height: 900, safeArea: { left: 0, top: 0, right: 0, bottom: 0 } },
+      viewport: { width: 1280, height: 900, safeArea: { left: Number.NaN, top: 0, right: 0, bottom: 0 } },
       verticalFovRadians: 48 * Math.PI / 180,
       azimuthRadians: 0,
       elevationRadians: 0.08,
