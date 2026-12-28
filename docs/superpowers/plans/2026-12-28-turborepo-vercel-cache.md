@@ -67,7 +67,7 @@
 - GitHub Actions OIDC permission: `id-token: write` only on the verification job.
 - Setup action: `vercel/setup-turborepo-remote-cache-action@v1.1.0`.
 
-- [ ] **Step 1: Configure OIDC**
+- [x] **Step 1: Configure OIDC**
   - Add Vercel Remote Cache OIDC setup to the verification job.
   - Require `TURBO_TEAM` for trusted same-repository PRs and main pushes.
   - Do not request OIDC credentials for fork PRs.
@@ -78,11 +78,11 @@
 - [x] **Step 3: Split cached and always-run checks**
   - Always run `npm run inspect:character-assets`, `npm run validate:character-assets`, and `npm run validate:gltf`.
   - Run `turbo run typecheck test build:bundle` for cacheable work.
-  - Keep WebKit mobile and Chromium desktop E2E jobs unchanged and uncached.
+  - Keep WebKit mobile and Chromium desktop E2E uncached. Chromium runs as two Playwright shards, with one worker per runner to avoid concurrent WebGL initialization pressure; WebKit remains a single mobile job.
   - Retain npm and Playwright browser caches.
 - [ ] **Step 4: Verify workflow**
   - Confirm CI's change detector runs the core verification when `package.json`, `package-lock.json`, `turbo.json`, or workflow files change.
-  - Confirm both E2E projects remain triggered for application/dependency changes.
+  - Confirm both E2E projects remain triggered for application/dependency changes, and workflow-file changes trigger E2E so matrix edits are actually exercised.
 
 ### Task 3: Validate and review
 
@@ -116,11 +116,15 @@
 
 - Turborepo 2.11.7 is pinned in `package.json`; npm 10.9.2 generated the matching lockfile in GitHub Actions.
 - `turbo.json`, the bundle-only script, Vercel OIDC setup, cache permissions, and uncached validation/E2E flow are implemented on the PR branch.
+- GitHub Actions repository variable `TURBO_TEAM=ms-615b` is confirmed present in the workflow environment. The Vercel OIDC setup action succeeded and Turbo printed `Remote caching enabled` on PR #126 run [#52201491671](https://github.com/msaus/refrain-rpg/actions/runs/52201491671). Four tasks reported cache misses on this first remote-cache read; no remote cache hit has yet been observed.
+- That run's Typecheck/unit/build job and WebKit mobile E2E passed. Chromium desktop was cancelled at the configured 20-minute job timeout after 20 of 24 tests had passed; the job log shows no test failure before cancellation.
+- The workflow now splits Chromium into two Playwright shards while keeping one worker per runner, keeps WebKit as one job, gives shard artifacts unique names, and ensures workflow-file changes trigger E2E.
 - The temporary lockfile-generation workflow was removed from the final branch tree.
-- CI verification and an actual cross-run Vercel Remote Cache hit are still pending; do not mark this plan complete until both are observed.
+- Exact-head CI for the sharded workflow, a separate remote-cache hit, final review, and full merge readiness are still pending.
 
 ## Execution Notes
 
-- Configuration/dependency setup is an explicit exception to test-first behavior; correctness is established by the actual package manager lockfile generation, Turborepo dry-run/task graph, and full CI checks.
+- Configuration/dependency setup is an explicit exception to test-first behavior; correctness is established by the actual package manager lockfile generation, Turborepo task logs, workflow parsing/execution, and full CI checks.
+- Ruling (2026-12-28): the plan's original instruction to leave E2E jobs unchanged is superseded at the job scheduling level only. The observed Chromium suite exceeded its 20-minute serial-job budget with 20/24 tests completed and no test failure. Two test-level shards preserve every assertion and one-worker WebGL isolation per runner while reducing wall time. Cost if wrong: extra concurrent runner usage and possible cross-test/shared-resource assumptions; each Playwright test uses an isolated page context and the suite already declares `fullyParallel: true`, but exact-head CI must verify this.
 - The current execution environment has GitHub repository APIs but no network-enabled project shell. Do not claim local commands were run. Use GitHub Actions for executable verification and state this limitation.
 - Vercel's OIDC policy and GitHub repository variable are account-level setup steps. If they are not already configured for `msaus/refrain-rpg`, pause before claiming remote cache is active and ask the user to complete only those settings.
