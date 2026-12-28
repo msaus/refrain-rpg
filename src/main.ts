@@ -26,6 +26,7 @@ import {
 } from './game/world';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
+import { renderDialoguePanel } from './ui/dialogue-panel';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -2268,18 +2269,13 @@ function advanceOpening() {
 
 let activeDialogue: DialogueSession | null = null;
 function renderDialogue() {
-  const panel = $('dialogue');
-  if (!activeDialogue) {
-    panel.hidden = true;
-    state = { ...state, dialogueOpen: false };
-    return;
-  }
-  const line = activeDialogue.lines[activeDialogue.index];
-  $('dialogue-speaker').textContent = line.speaker;
-  $('dialogue-text').textContent = line.text;
-  $('dialogue-progress').textContent = `${activeDialogue.index + 1} / ${activeDialogue.lines.length}`;
-  panel.hidden = false;
-  state = { ...state, dialogueOpen: true };
+  renderDialoguePanel(activeDialogue, {
+    panel: $('dialogue'),
+    speaker: $('dialogue-speaker'),
+    text: $('dialogue-text'),
+    progress: $('dialogue-progress')
+  });
+  state = { ...state, dialogueOpen: Boolean(activeDialogue) };
 }
 function showDialogue(lines: DialogueLine[]) {
   activeDialogue = beginDialogue(lines);
