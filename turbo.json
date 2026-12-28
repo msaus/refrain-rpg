@@ -13,7 +13,11 @@
     },
     "build:bundle": {
       "dependsOn": ["copy:basis"],
-      "outputs": ["dist/**"]
+      "outputs": [
+        "dist/**",
+        "!dist/assets/characters/source/**",
+        "!dist/assets/characters/*-source.glb"
+      ]
     }
   }
 }
