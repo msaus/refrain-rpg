@@ -1353,7 +1353,8 @@ function updateGalleryCamera() {
   const azimuth = galleryView === 'right' ? Math.PI / 2
     : galleryView === 'back' ? Math.PI
     : galleryView === 'left' ? -Math.PI / 2 : 0;
-  const elevation = 0.08;
+  // Match the camera-controls polar-angle clamp so fit math uses the actual camera elevation.
+  const elevation = Math.PI / 2 - galleryCameraControls.maxPolarAngle;
   let distance: number;
   let target = center.clone();
 
