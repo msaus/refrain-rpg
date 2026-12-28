@@ -164,5 +164,14 @@ describe('calculateGalleryCameraFraming', () => {
       zoom: 1,
       occupancy: 0.68
     })).toThrow(/viewport/i);
+    expect(() => calculateGalleryCameraFraming({
+      bounds: standingBounds,
+      viewport: desktop,
+      verticalFovRadians: Math.PI,
+      azimuthRadians: 0,
+      elevationRadians: 0.08,
+      zoom: 1,
+      occupancy: 0.68
+    })).toThrow(/FOV/i);
   });
 });
