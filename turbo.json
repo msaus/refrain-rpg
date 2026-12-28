@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "typecheck": {
+      "cache": true
+    },
+    "test": {
+      "cache": true
+    },
+    "copy:basis": {
+      "cache": true,
+      "outputs": ["public/basis/**"]
+    },
+    "build:bundle": {
+      "dependsOn": ["copy:basis"],
+      "outputs": ["dist/**"]
+    }
+  }
+}
