@@ -17,7 +17,7 @@ Measured from exact-head PR #147 run #867:
 - Typecheck/unit/build: 35s.
 - All 25 smoke tests passed on this run; the current main smoke file now contains 26 tests, so the added test must be measured before final group assignment.
 
-The current two Chromium partitions contain 539s and 735s of measured test time. A duration-aware 10-group packing of the 26 current test cases gives estimated group totals between 114s and 136s. A three-group WebKit packing gives 78–79s per group. These are estimates from one run, not guarantees; runner contention and WebGL frame pacing vary materially.
+The current exact-head run #873 measured approximately 934s across the 25 browser E2E tests (the 26th declaration is the separate visual-capture test). A greedy longest-processing-time packing of the measured Chromium durations into ten isolated groups yields estimated group loads of 82–98s. The 25 WebKit tests total approximately 226s; a separate three-group packing yields 74.9s, 75.0s, and 75.8s. These are estimates from one run, not guarantees; runner contention and WebGL frame pacing vary materially. The exact assignments are recorded in `e2e/ci-shard-groups.json`.
 
 The visual review currently loads all seven GLBs sequentially and captures 14 character frames (front/back per character) plus the gallery controls screenshot. Preserve all of that evidence, but divide the characters into three independent capture groups so separate runners can collect disjoint frames.
 
