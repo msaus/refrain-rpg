@@ -55,7 +55,7 @@ Direct static imports were inspected for all current `src/**/*.ts` production an
 - PR #127 moves `src/game/dialogue.ts` to `src/game/dialogue/index.ts` and moves the existing three-test file to `src/game/dialogue/index.test.ts`.
 - The move preserves the module's two functions and two exported types. `src/main.ts` continues to import from `./game/dialogue`; TypeScript's bundler module resolution resolves the directory entry.
 - The move occurred before Phase 1 automated dependency-boundary checks were implemented. This is a sequencing deviation from the plan and is recorded explicitly; no additional production files should move until Phase 1 is complete.
-- At the latest inspection, PR #127 head was `f6d25e2f3172bdb1cec763f48897c7e114e28b01`. Typecheck, unit tests, asset inspection, glTF validation, and production build succeeded on that exact SHA; Chromium and WebKit E2E were still running. The PR remains Draft and must not be merged until all required checks and review are complete.
+- At the latest documentation review, PR #127 head was `594f05662817ad3f66d5b13ff70c1fa259245645`. Typecheck, unit tests, asset inspection, glTF validation, and production build succeeded on that exact SHA; Chromium and WebKit E2E were still running. The PR remains Draft and must not be merged until all required checks and review are complete.
 - `state.ts` remains a later candidate: its deserializer enforces save compatibility, field validation, and numeric clamping. Moving it requires explicit legacy-save contract tests and an importer audit.
 
 ## E2E and debug contracts observed in the current source
@@ -79,7 +79,7 @@ Direct static imports were inspected for all current `src/**/*.ts` production an
 - Repository source files, direct static imports, current PR metadata, and GitHub Actions state were inspected through GitHub MCP.
 - No local checkout or Codespaces terminal was available in this session. Therefore no local `npm run typecheck`, `npm test`, `npm run build`, asset-validator, or E2E command is claimed.
 - Exact `main` SHA: `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`. Its CI run [#52190935194](https://github.com/msaus/refrain-rpg/actions/runs/52190935194) had Typecheck/unit/build and WebKit mobile E2E succeed; Chromium desktop E2E was cancelled, so a fully green main baseline was not established.
-- PR #127 current head at the latest check: `f6d25e2f3172bdb1cec763f48897c7e114e28b01`; CI run [#52199051303](https://github.com/msaus/refrain-rpg/actions/runs/52199051303). Detect changes and Typecheck/unit/asset validation/glTF validation/production build succeeded. Chromium desktop and WebKit mobile E2E were still in progress. Do not claim complete CI success until both finish.
+- PR #127 current head at the latest check: `594f05662817ad3f66d5b13ff70c1fa259245645`; CI run [#52201869795](https://github.com/msaus/refrain-rpg/actions/runs/52201869795). Detect changes and Typecheck/unit/asset validation/glTF validation/production build succeeded. Chromium desktop and WebKit mobile E2E were still in progress. Do not claim complete CI success until both finish.
 - Root `AGENTS.md` and `CLAUDE.md` were absent; `docs/AI_OUTPUT_VERIFICATION.md` was read. The supported minimum iOS/Safari version is not documented in the inspected product requirements and remains unresolved.
 - Issue #124 records a prior successful CI run for asset-lifecycle work (run #52102859957), but it is not a substitute for the exact-main baseline above.
 
@@ -88,5 +88,5 @@ Direct static imports were inspected for all current `src/**/*.ts` production an
 1. Finish the runtime call graph, dynamic-import scan across scripts/tests, generated-manifest ownership, and resource-lifecycle audit; the direct static-import inventory is complete for the current `src/**/*.ts` tree.
 2. Finish and review PR #127's exact-head Chromium and WebKit E2E jobs; do not merge while either is pending or failed.
 3. Confirm the minimum supported iOS/Safari version from product requirements.
-4. Implement Phase 1 dependency-boundary checks test-first and verify RED/GREEN through an executable environment (GitHub Actions if no local checkout is available).
+4. Review the Phase 1 dependency-boundary checks in PR #127, confirm the latest-head CI result, and complete the outstanding graph/ownership audit before treating Phase 1 as complete.
 5. Only after Phase 1 is merged, migrate the battle rules/data group as one cohesive slice, preserving behavior and running the complete required checks.

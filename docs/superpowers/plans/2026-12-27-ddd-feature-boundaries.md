@@ -26,12 +26,14 @@ Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
 4. [x] Inventory all 26 production `src/game` TypeScript modules and 22 colocated tests; inspect their direct static imports, `src/main.ts` imports, generated manifest, and current E2E selectors. A full runtime call graph and repository-wide dynamic-import scan remain open.
 5. [x] Produce a preliminary responsibility classification. Revisit only where the remaining call-graph / ownership audit changes a decision.
 6. [ ] Finish the dependency graph and resource-ownership map, including test-only edges, generated-manifest consumers, GLTF templates/instances, animation mixers, scene-owned resources, and async loading.
-7. [ ] Complete a fresh baseline with required CI checks. The exact-main run had Chromium E2E cancelled; PR #127's typecheck/unit/build succeeded but both E2E jobs were still running at the latest inspection. No local commands were run in this session.
+7. [ ] Complete a fresh baseline with required CI checks. The exact-main run had Chromium E2E cancelled. PR #127's latest head `594f05662817ad3f66d5b13ff70c1fa259245645` has typecheck/unit/asset validation/glTF validation/build successful; Chromium and WebKit E2E remain in progress. No local repository commands were run in this session.
 8. [ ] Confirm the supported minimum iOS/Safari version from product requirements before choosing any Tailwind major version.
 
 Deliverable: preliminary responsibility map and static-import inventory. Phase 0 remains open. The Dialogue source and test have already moved on PR #127; this is a sequencing deviation because Phase 1 dependency checks were not in place first. Record it transparently and do not move another production module until Phase 1 is complete.
 
 ## Phase 1 — Architecture boundaries and checks
+
+The initial boundary guard implementation and regression tests are included in PR #127. Treat Phase 1 as pending until the complete dependency/ownership audit is finished and the latest-head CI is green; do not migrate another production module in this PR.
 
 1. Finish the outstanding Phase 0 graph and agree concrete folder destinations from observed ownership; treat the design tree as illustrative.
 2. Define small public module entry points only where cross-feature consumers need them.
