@@ -53,7 +53,7 @@
   - Cache `copy:basis` output `public/basis/**`.
   - Configure `build:bundle` to depend on `copy:basis` and cache `dist/**`.
   - Add `.turbo` to `.gitignore`.
-- [x] **Step 3: Verify configuration**
+- [ ] **Step 3: Verify configuration**
   - Run `npx turbo run typecheck test build:bundle --dry`.
   - Confirm the task graph includes the Basis copy before the bundle and does not include validation/E2E tasks.
 
@@ -67,7 +67,7 @@
 - GitHub Actions OIDC permission: `id-token: write` only on the verification job.
 - Setup action: `vercel/setup-turborepo-remote-cache-action@v1.1.0`.
 
-- [x] **Step 1: Configure OIDC**
+- [ ] **Step 1: Configure OIDC**
   - Add Vercel Remote Cache OIDC setup to the verification job.
   - Require `TURBO_TEAM` for trusted same-repository PRs and main pushes.
   - Do not request OIDC credentials for fork PRs.
@@ -80,7 +80,7 @@
   - Run `turbo run typecheck test build:bundle` for cacheable work.
   - Keep WebKit mobile and Chromium desktop E2E jobs unchanged and uncached.
   - Retain npm and Playwright browser caches.
-- [x] **Step 4: Verify workflow**
+- [ ] **Step 4: Verify workflow**
   - Confirm CI's change detector runs the core verification when `package.json`, `package-lock.json`, `turbo.json`, or workflow files change.
   - Confirm both E2E projects remain triggered for application/dependency changes.
 
