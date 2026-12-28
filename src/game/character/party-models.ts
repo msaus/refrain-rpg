@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { createLeonV2Protagonist } from './leon-v2-protagonist';
-
-export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
+import { createLeonV2Protagonist } from '../leon-v2-protagonist';
+import type { CharacterDesignId } from './designs';
 
 const mat = (color: string, roughness = 0.72, metalness = 0.04) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -29,7 +28,7 @@ function capsule(parent: THREE.Object3D, radius: number, length: number, materia
   return part(parent, new THREE.CapsuleGeometry(radius, length, 6, 10), material, position, scale, rotation);
 }
 
-function humanoid(id: Exclude<PartyCharacterId, 'gear'>, options: {
+function humanoid(id: Exclude<CharacterDesignId, 'gear'>, options: {
   width: number; height: number; depth: number; head: [number, number, number];
   legGap: number; coat: string; hair?: string; skin?: string; boot?: string;
 }) {
@@ -358,7 +357,7 @@ function gear() {
   return root;
 }
 
-export function createPartyModel(id: PartyCharacterId): THREE.Group {
+export function createPartyModel(id: CharacterDesignId): THREE.Group {
   const model = (() => {
     switch (id) {
       case 'leon': return leon();
@@ -374,7 +373,7 @@ export function createPartyModel(id: PartyCharacterId): THREE.Group {
   // The authored design bible is the source of truth for the full-body
   // proportions; applying it here prevents the seven meshes drifting toward
   // one shared default scale as their detail work evolves.
-  const proportions: Record<PartyCharacterId, [number, number, number]> = {
+  const proportions: Record<CharacterDesignId, [number, number, number]> = {
     leon: [0.96, 1.04, 0.94],
     seria: [0.88, 1.08, 0.9],
     rize: [0.82, 0.88, 0.86],

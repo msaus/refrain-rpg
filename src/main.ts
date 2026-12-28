@@ -5,9 +5,8 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
-import { CharacterComponent, CHARACTER_DESIGNS, type CharacterDesignId, updateCharacterLocomotion, VILLAGER_APPEARANCES } from './game/character';
-import { createPartyModel } from './game/party-models';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, type PartyCharacterId } from './game/external-character-runtime';
+import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, VILLAGER_APPEARANCES } from './game/character';
+import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/party';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
@@ -35,7 +34,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: PartyCharacterId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -1211,7 +1210,7 @@ const gran = createPartyModel('gran');
 gran.position.set(18, getTerrainHeightAt(18, -12.2), -12.2);
 // Preserve Gran's deliberately broad, heavy silhouette from the design bible.
 scene.add(gran);
-const partyAssetActors: ReadonlyArray<readonly [PartyCharacterId, THREE.Group]> = [
+const partyAssetActors: ReadonlyArray<readonly [CharacterDesignId, THREE.Group]> = [
   ['leon', hero], ['seria', seria], ['rize', rize], ['gran', gran],
   ['gear', gear], ['asha', asha], ['zelevan', zelevan]
 ];
@@ -1264,7 +1263,7 @@ void ensurePartyAsset(hero);
 // A reversible 3D gallery exposes every already-authored party design without
 // changing chapter progression or replacing the in-world character models.
 let characterGalleryOpen = false;
-let gallerySelectedId: PartyCharacterId = 'leon';
+let gallerySelectedId: CharacterDesignId = 'leon';
 let galleryView: 'front' | 'right' | 'back' | 'left' = 'front';
 let galleryMotion: 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory' = 'idle';
 let galleryCameraTransition: Promise<void> = Promise.resolve();
@@ -1274,7 +1273,7 @@ const gallerySavedTransforms = new Map<THREE.Group, {
 const gallerySavedMotions = new Map<THREE.Group, CharacterMotion>();
 const gallerySavedWorldVisibility = new Map<THREE.Object3D, boolean>();
 const galleryPanel = $('character-gallery');
-const galleryActor = (id: PartyCharacterId) => partyAssetActors.find(([candidate]) => candidate === id)?.[1];
+const galleryActor = (id: CharacterDesignId) => partyAssetActors.find(([candidate]) => candidate === id)?.[1];
 function updateGalleryStatus() {
   const actor = galleryActor(gallerySelectedId);
   const loaded = Boolean(actor?.userData.animator || actor?.userData.glbModel);
@@ -1319,7 +1318,7 @@ function updateGalleryCamera() {
     center.x, center.y, center.z, true
   );
 }
-function selectGalleryCharacter(id: PartyCharacterId) {
+function selectGalleryCharacter(id: CharacterDesignId) {
   if (!characterGalleryOpen) return;
   gallerySelectedId = id;
   const selected = galleryActor(id);
@@ -1407,7 +1406,7 @@ function closeCharacterGallery() {
   $('character-gallery-toggle').focus();
 }
 document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]').forEach((button) => {
-  button.addEventListener('click', () => selectGalleryCharacter(button.dataset.galleryCharacter as PartyCharacterId));
+  button.addEventListener('click', () => selectGalleryCharacter(button.dataset.galleryCharacter as CharacterDesignId));
 });
 document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]').forEach((button) => {
   button.addEventListener('click', () => {

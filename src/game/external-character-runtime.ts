@@ -5,10 +5,10 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
-import { CharacterComponent } from './character';
+import { CharacterComponent, type CharacterDesignId } from './character';
 import type { SceneLifecycle } from './scene-lifecycle';
 
-export type PartyCharacterId = 'leon' | 'seria' | 'rize' | 'gran' | 'gear' | 'asha' | 'zelevan';
+export type PartyCharacterId = CharacterDesignId;
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
 
 const CHARACTER_ASSET_PATH = '/assets/characters';
