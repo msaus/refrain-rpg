@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { updateCharacterLocomotion } from './character-motion';
+import { updateCharacterLocomotion } from './motion';
 
 describe('updateCharacterLocomotion', () => {
   it('animates both arms and legs with alternating phases while moving', () => {
