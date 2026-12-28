@@ -45,6 +45,24 @@ const forbiddenGlobals = new Set([
   'window',
   'document',
   'navigator',
+  'Window',
+  'Document',
+  'Navigator',
+  'Element',
+  'Node',
+  'Image',
+  'HTMLImageElement',
+  'DOMParser',
+  'MutationObserver',
+  'ResizeObserver',
+  'CanvasRenderingContext2D',
+  'WebGLRenderingContext',
+  'Audio',
+  'AudioContext',
+  'URL',
+  'URLSearchParams',
+  'process',
+  'Buffer',
   'localStorage',
   'sessionStorage',
   'requestAnimationFrame',
@@ -106,7 +124,7 @@ function findForbiddenDependencies(sourceText: string, fileName: string): string
     }
     if (reference.specifier.startsWith('.')) {
       const resolved = resolveModule(reference.specifier, fileName);
-      if (resolved && isWithin(sourceRoot, resolved) && !pureModulePaths.has(resolved)) {
+      if (resolved && (!isWithin(sourceRoot, resolved) || !pureModulePaths.has(resolved))) {
         violations.push(
           reference.kind + ' "' + reference.specifier + '" resolves to non-pure source module "' +
           relative(projectRoot, resolved) + '"'
@@ -258,6 +276,15 @@ describe('architecture dependency boundaries', () => {
     expect(dialogueImport).toBeDefined();
     expect(resolveModule(dialogueImport!.specifier, mainFile)).toBe(featureEntrypoints[0].entry);
     expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('requires production imports to have statically analyzable module specifiers', () => {
+    const unresolved = listTypeScriptFiles(sourceRoot)
+      .filter((file) => !file.endsWith('.test.ts'))
+      .flatMap((file) => collectModuleReferences(readFileSync(file, 'utf8'), file)
+        .filter((reference) => reference.specifier === '<non-literal>')
+        .map((reference) => relative(projectRoot, file) + ': ' + reference.kind));
+    expect(unresolved).toEqual([]);
   });
 
   it('keeps the production source dependency graph acyclic', () => {
