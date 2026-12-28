@@ -204,7 +204,11 @@ function buildProductionDependencyGraph(): Map<string, string[]> {
   return graph;
 }
 
+let cachedFeatureDeepImports: string[] | undefined;
+
 function findFeatureDeepImports(): string[] {
+  if (cachedFeatureDeepImports) return cachedFeatureDeepImports;
+
   const violations: string[] = [];
   for (const file of listTypeScriptFiles(sourceRoot)) {
     for (const feature of featureEntrypoints) {
@@ -222,7 +226,8 @@ function findFeatureDeepImports(): string[] {
       }
     }
   }
-  return violations;
+  cachedFeatureDeepImports = violations;
+  return cachedFeatureDeepImports;
 }
 
 describe('architecture dependency boundaries', () => {
