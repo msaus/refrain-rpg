@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_STATE, movePlayer, damagePlayer, healPlayer, useSkill, serializeState, deserializeState } from './state';
+import { INITIAL_STATE, movePlayer, damagePlayer, healPlayer, useSkill, serializeState, deserializeState } from './index';
 
 describe('player movement', () => {
   it('moves north when up is pressed', () => {

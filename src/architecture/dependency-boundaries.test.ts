@@ -14,7 +14,7 @@ const pureModulePaths = new Set([
   'src/game/battle/battle-ai.ts',
   'src/game/battle/battle-system.ts',
   'src/game/battle/monster-data.ts',
-  'src/game/state.ts',
+  'src/game/state/index.ts',
   'src/game/companion-follow.ts',
   'src/game/character-designs.ts',
   'src/game/villager-appearances.ts'
@@ -25,6 +25,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(gameRoot, 'battle'),
   entry: resolve(gameRoot, 'battle/index.ts')
+}, {
+  directory: resolve(gameRoot, 'state'),
+  entry: resolve(gameRoot, 'state/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -336,6 +339,15 @@ describe('architecture dependency boundaries', () => {
     const battleImport = mainReferences.find((reference) => reference.specifier === './game/battle');
     expect(battleImport).toBeDefined();
     expect(resolveModule(battleImport!.specifier, mainFile)).toBe(featureEntrypoints[1].entry);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('keeps the State feature behind its public directory entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const stateImport = mainReferences.find((reference) => reference.specifier === './game/state');
+    expect(stateImport).toBeDefined();
+    expect(resolveModule(stateImport!.specifier, mainFile)).toBe(featureEntrypoints[2].entry);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
