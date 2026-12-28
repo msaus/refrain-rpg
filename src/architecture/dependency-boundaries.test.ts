@@ -10,10 +10,10 @@ const sourceRoot = resolve(projectRoot, 'src');
 const gameRoot = resolve(sourceRoot, 'game');
 const pureModulePaths = new Set([
   'src/game/dialogue/index.ts',
-  'src/game/atb-system.ts',
-  'src/game/battle-ai.ts',
-  'src/game/battle-system.ts',
-  'src/game/monster-data.ts',
+  'src/game/battle/atb-system.ts',
+  'src/game/battle/battle-ai.ts',
+  'src/game/battle/battle-system.ts',
+  'src/game/battle/monster-data.ts',
   'src/game/state.ts',
   'src/game/companion-follow.ts',
   'src/game/character-designs.ts',
@@ -22,6 +22,9 @@ const pureModulePaths = new Set([
 const featureEntrypoints = [{
   directory: resolve(gameRoot, 'dialogue'),
   entry: resolve(gameRoot, 'dialogue/index.ts')
+}, {
+  directory: resolve(gameRoot, 'battle'),
+  entry: resolve(gameRoot, 'battle/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -257,7 +260,7 @@ describe('architecture dependency boundaries', () => {
       'const unresolvedRequire = require(moduleName);',
       'window.location.href;'
     ].join('\n');
-    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/battle-ai.ts'))).toEqual([
       'import "three"',
       'export "three/addons/loaders/GLTFLoader.js"',
       'import-type "three"',
@@ -297,7 +300,7 @@ describe('architecture dependency boundaries', () => {
       "import { normalize } from 'path/posix';",
       "import { setTimeout as delay } from 'timers/promises';"
     ].join('\n');
-    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/battle-ai.ts'))).toEqual([
       'import "node:fs/promises"',
       'import "path/posix"',
       'import "timers/promises"'
@@ -306,7 +309,7 @@ describe('architecture dependency boundaries', () => {
 
   it('does not confuse a domain Element type with the browser Element API', () => {
     const fixture = "export type Element = 'fire' | 'water'; const attackElement: Element = 'fire';";
-    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'monster-data.ts'))).toEqual([]);
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/monster-data.ts'))).toEqual([]);
   });
 
   it('keeps current pure rules and state modules independent from rendering and infrastructure', () => {
@@ -324,6 +327,15 @@ describe('architecture dependency boundaries', () => {
     const dialogueImport = mainReferences.find((reference) => reference.specifier === './game/dialogue');
     expect(dialogueImport).toBeDefined();
     expect(resolveModule(dialogueImport!.specifier, mainFile)).toBe(featureEntrypoints[0].entry);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('keeps the Battle feature behind its public directory entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const battleImport = mainReferences.find((reference) => reference.specifier === './game/battle');
+    expect(battleImport).toBeDefined();
+    expect(resolveModule(battleImport!.specifier, mainFile)).toBe(featureEntrypoints[1].entry);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
 # Feature-Oriented Architecture Migration Plan
 
 Date: 2026-12-27
-Status: In progress; PR #114 gate satisfied. Phase 0 source/import/resource-ownership inventory is complete; the exact-main Chromium baseline and minimum Safari version remain open. Dialogue was moved in PR #127 before Phase 1 boundary checks; no further production modules may move until Phase 1 is verified and merged.
+Status: In progress; PR #114 and Phase 1 gates are satisfied. PR #127 merged as `1810de93729528102ca95be5d92718b637eadd6a`; its exact-tree CI run #52216201631 passed all checks, including Chromium/WebKit E2E and character-gallery visual review. The minimum Safari version remains open and gates only the separate Tailwind decision.
 Tracking issue: #125 — https://github.com/msaus/refrain-rpg/issues/125
 Design: `docs/superpowers/specs/2026-12-27-ddd-feature-boundaries-design.md`
 Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
@@ -29,11 +29,11 @@ Phase 0 inventory: `docs/superpowers/reports/2026-12-28-ddd-phase0-inventory.md`
 7. [ ] Complete a fresh baseline with required CI checks. The exact-main run had Chromium E2E cancelled. PR #127 head `5f303c14fd16c30e116c7415c493d082f00a7dd7` has typecheck, 222 unit tests, asset inspection, glTF validation, and production build successful; Chromium and WebKit E2E remain in progress. No local repository commands were run in this session.
 8. [ ] Confirm the supported minimum iOS/Safari version from product requirements before choosing any Tailwind major version.
 
-Deliverable: source responsibility map, static dependency graph, dynamic-import scan, and resource-ownership audit. Phase 0 remains open only for the full exact-main CI baseline and Safari support decision (the latter gates Tailwind, not feature moves). The Dialogue source and test have already moved on PR #127; this is a sequencing deviation because Phase 1 dependency checks were not in place first. Record it transparently and do not move another production module until Phase 1 is verified and merged.
+Deliverable: source responsibility map, static dependency graph, dynamic-import scan, and resource-ownership audit. Phase 0's CI baseline is complete; the minimum Safari support decision remains open only for the separate Tailwind phase. The Dialogue source and test moved on PR #127 before Phase 1 dependency checks were in place; this sequencing deviation remains documented.
 
 ## Phase 1 — Architecture boundaries and checks
 
-The initial boundary guard implementation and regression tests are included in PR #127. The static dependency and ownership audit is now complete. The guard checks pure-module imports, browser/runtime globals, Node built-ins and subpaths, statically analyzable imports, Dialogue public-entrypoint usage, and production-source cycles. Treat Phase 1 as pending until the latest-head Chromium/WebKit E2E and review gate are green; do not migrate another production module in this PR.
+Phase 1 is complete and merged in PR #127 (`1810de9`). The guard checks pure-module imports, browser/runtime globals, Node built-ins and subpaths, statically analyzable imports, Dialogue public-entrypoint usage, and production-source cycles. The exact merged tree passed the required CI checks. Extend the guard to each subsequent feature entry point as it is introduced.
 
 1. Finish the outstanding Phase 0 graph and agree concrete folder destinations from observed ownership; treat the design tree as illustrative.
 2. Define small public module entry points only where cross-feature consumers need them.
@@ -50,7 +50,7 @@ Tests: add the boundary guard test-first; prove it rejects a deliberately forbid
 
 Subject to Phase 0 graph, migrate cohesive pure logic and its tests:
 1. Dialogue progression/session rules — moved to `src/game/dialogue/` in PR #127; do not repeat this move. Merge only after full CI and review.
-2. Battle calculations, ATB, enemy intent/AI, and monster data — next candidate only after Phase 1 boundary checks are merged.
+2. Battle calculations, ATB, enemy intent/AI, and monster data — current migration slice; keep the four pure modules cohesive under `src/game/battle/` and preserve their existing public behavior.
 3. Game state/serialization only after determining whether it belongs to a distinct game-state feature or app-level state.
 4. Keep a feature-local structure if a separate layer provides no value.
 
