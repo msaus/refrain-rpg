@@ -3,20 +3,42 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  // Await camera-controls' documented transition-end promise instead of
-  // sampling its transient frame-level active flag.
+  // Wait for the actual camera pose to remain stable across consecutive
+  // animation frames. CameraControls' transition promise can remain pending
+  // when a later setLookAt supersedes an earlier gallery selection transition.
   await page.evaluate(async () => {
-    await window.__gameDebug!().waitForGalleryCameraTransition();
+    const deadline = performance.now() + 15_000;
+    let previousPose: number[] | null = null;
+    let stableFrames = 0;
+    let latestProjection: unknown = null;
+
+    while (performance.now() < deadline) {
+      const projection = window.__gameDebug!(true).galleryProjection;
+      if (projection) {
+        const pose = [
+          projection.cameraPosition.x,
+          projection.cameraPosition.y,
+          projection.cameraPosition.z,
+          projection.cameraTarget.x,
+          projection.cameraTarget.y,
+          projection.cameraTarget.z
+        ];
+        latestProjection = projection;
+        if (pose.every(Number.isFinite)
+          && previousPose
+          && pose.every((value, index) => Math.abs(value - previousPose![index]) < 0.001)) {
+          stableFrames += 1;
+          if (stableFrames >= 3) return;
+        } else {
+          stableFrames = 0;
+        }
+        previousPose = pose;
+      }
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+
+    throw new Error(`Gallery camera did not settle: ${JSON.stringify(latestProjection)}`);
   });
-  await expect.poll(() => page.evaluate(() => {
-    const projection = window.__gameDebug!(true).galleryProjection;
-    if (!projection) return false;
-    const { cameraPosition, cameraTarget } = projection;
-    const dx = cameraPosition.x - cameraTarget.x;
-    const dy = cameraPosition.y - cameraTarget.y;
-    const dz = cameraPosition.z - cameraTarget.z;
-    return Math.hypot(dx, dy, dz) > 1;
-  })).toBe(true);
 }
 
 async function expectGalleryBoundsWithinSafeStage(page: Page) {
