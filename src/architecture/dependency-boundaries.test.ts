@@ -15,7 +15,7 @@ const pureModulePaths = new Set([
   'src/game/battle/battle-system.ts',
   'src/game/battle/monster-data.ts',
   'src/game/state/index.ts',
-  'src/game/companion-follow.ts',
+  'src/game/party/follow.ts',
   'src/game/character/designs.ts',
   'src/game/character/villager-appearances.ts'
 ].map((path) => resolve(projectRoot, path)));
@@ -31,6 +31,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(gameRoot, 'character'),
   entry: resolve(gameRoot, 'character/index.ts')
+}, {
+  directory: resolve(gameRoot, 'party'),
+  entry: resolve(gameRoot, 'party/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -360,6 +363,15 @@ describe('architecture dependency boundaries', () => {
     const characterImport = mainReferences.find((reference) => reference.specifier === './game/character');
     expect(characterImport).toBeDefined();
     expect(resolveModule(characterImport!.specifier, mainFile)).toBe(featureEntrypoints[3].entry);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('keeps the Party feature behind its public directory entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
+    expect(partyImport).toBeDefined();
+    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(featureEntrypoints[4].entry);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 

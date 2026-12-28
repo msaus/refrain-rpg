@@ -10,7 +10,7 @@ import { CHARACTER_DESIGNS, type CharacterDesignId, VILLAGER_APPEARANCES } from 
 import { createPartyModel } from './game/party-models';
 import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, type PartyCharacterId } from './game/external-character-runtime';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
-import { getFollowerTarget } from './game/companion-follow';
+import { getFollowerTarget } from './game/party';
 import { updateCharacterLocomotion } from './game/character-motion';
 import { CharacterComponent } from './game/character-component';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';

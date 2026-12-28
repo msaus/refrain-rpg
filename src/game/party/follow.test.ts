@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getFollowerTarget } from './companion-follow';
+import { getFollowerTarget } from './follow';
 
 describe('companion follow transform', () => {
   it('keeps the companion behind the hero when facing each cardinal direction', () => {
