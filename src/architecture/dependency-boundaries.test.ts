@@ -275,21 +275,21 @@ describe('architecture dependency boundaries', () => {
 
   it('rejects a relative dependency on a non-pure source module', () => {
     const fixture = "import { AssetManager } from './asset-manager';";
-    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/battle-ai.ts'))).toEqual([
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "./asset-manager" resolves to non-pure source module "src/game/asset-manager.ts"'
     ]);
   });
 
   it('rejects relative dependencies that resolve outside the source tree', () => {
     const fixture = "import { collectModuleReferences } from '../../scripts/architecture-boundaries';";
-    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/battle-ai.ts'))).toEqual([
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "../../scripts/architecture-boundaries" resolves outside source tree "scripts/architecture-boundaries.ts"'
     ]);
   });
 
   it('rejects imports from pure modules into application composition', () => {
     const fixture = "import '../main';";
-    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/battle-ai.ts'))).toEqual([
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "../main" resolves to non-pure source module "src/main.ts"'
     ]);
   });
