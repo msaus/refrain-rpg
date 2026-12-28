@@ -69,6 +69,12 @@ async function expectGalleryBoundsWithinSafeStage(page: Page) {
   expect(projection.maxX, diagnostic).toBeLessThanOrEqual(projection.centerX + projection.halfWidth + epsilon);
   expect(projection.minY, diagnostic).toBeGreaterThanOrEqual(projection.centerY - projection.halfHeight - epsilon);
   expect(projection.maxY, diagnostic).toBeLessThanOrEqual(projection.centerY + projection.halfHeight + epsilon);
+
+  const occupiedFraction = Math.max(
+    (projection.maxX - projection.minX) / (projection.halfWidth * 2),
+    (projection.maxY - projection.minY) / (projection.halfHeight * 2)
+  );
+  expect(occupiedFraction, diagnostic).toBeGreaterThanOrEqual(0.45);
 }
 
 async function captureCanvasScreenshot(page: Page, path: string) {
