@@ -51,7 +51,7 @@
 - Modify: `src/architecture/e2e-shard-coverage.test.ts`
 
 **Interfaces:**
-- Each of the 25 browser E2E tests gets exactly one `@chromium-NN` and one `@webkit-NN` tag. The 26th declaration is the separate visual-capture test and is assigned to visual groups in Task 4.
+- Each of the 25 browser E2E tests gets exactly one `@chromium-NN` and one `@webkit-NN` tag. The 28 declarations comprise 25 browser tests and three separate visual-capture tests, assigned to the visual groups in Task 4.
 - Exact-head run #873 measured all 25 browser tests: approximately 934s Chromium total and 226s WebKit total.
 - Greedy weighted packing estimates ten Chromium groups at 82–98s and three WebKit groups at 74.9–75.8s. Exact title-to-group assignments are recorded in `e2e/ci-shard-groups.json`.
 
@@ -67,7 +67,7 @@
 - Modify: `src/architecture/e2e-shard-coverage.test.ts`
 - Create: `e2e/ci-shard-groups.json`
 
-- [ ] Add a failing integration test that reads all 26 declarations, separates the single visual-capture test from the 25 browser tests, verifies exact title coverage, and checks the current workflow matrix against the manifest.
+- [ ] Add a failing integration test that reads all 28 declarations, separates the three visual-capture tests from the 25 browser tests, verifies exact title coverage, and checks the current workflow matrix against the manifest.
 - [ ] Verify RED against the current source and matrix.
 - [ ] Add the explicit manifest and minimal parser/validator integration.
 - [ ] Verify GREEN and ensure the manifest has no unknown or missing smoke test titles.
@@ -86,7 +86,7 @@
 
 - [ ] **Step 1: Add failing visual-group coverage assertions** for the exact seven IDs and unique frame names.
 - [ ] **Step 2: Verify RED.**
-- [ ] **Step 3: Extract a small shared capture helper** and implement three visual test cases. Load/select each character individually and wait for the camera transition before capturing both views.
+- [x] **Step 3: Extract a small shared capture helper** and implement three visual test cases. Load/select each character individually and wait for the camera transition before capturing both views.
 - [ ] **Step 4: Run the visual tests and verify all 14 named images plus one controls screenshot are uploaded across the three groups.**
 
 ### Task 5: Update the GitHub Actions matrix
@@ -101,7 +101,7 @@
 
 - [ ] **Step 1: Extend the validator tests** to assert all workflow group IDs are present and match the source tags.
 - [ ] **Step 2: Verify RED** against the current two-Chromium/one-WebKit/one-visual matrix.
-- [ ] **Step 3: Implement the matrix and exact `--grep` selection** without changing the existing browser setup, asset validation, cache, or Vercel Remote Cache steps.
+- [x] **Step 3: Implement the matrix and exact `--grep` selection** without changing the existing browser setup, asset validation, cache, or Vercel Remote Cache steps.
 - [ ] **Step 4: Run validator, typecheck, unit suite, and production build.**
 
 ### Task 6: Verify complete CI coverage and measure wall time
@@ -122,3 +122,9 @@
 - Every test/visual group has an explicit non-overlap and completeness assertion.
 - No task changes production game behavior.
 - The 3-minute goal is measured across repeated runs, not claimed from a single fast run.
+
+
+## Execution update (2026-12-29)
+- Exact-head test-only RED run #52405451152: 259 tests passed; the three expected integration assertions failed because the source still had 26 declarations, the real visual workflow matrix had zero groups, and the visual test declarations were absent.
+- Implementation now contains three tagged visual tests and a three-entry Actions matrix. Each selected character is loaded on demand and produces front/back canvas frames; only visual group 01 captures the controls screenshot.
+- Exact-head GREEN verification is pending; do not mark Task 4/5 verification complete until the latest head passes all CI and the three visual artifacts are inspected.
