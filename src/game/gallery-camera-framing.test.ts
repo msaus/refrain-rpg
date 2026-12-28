@@ -67,11 +67,13 @@ describe('calculateGalleryCameraFraming', () => {
       });
       const projected = projectedNdc(standingBounds, framing, azimuthRadians, elevation, fov, desktop);
       const safe = desktop.safeArea;
-      const halfWidth = ((desktop.width - safe.left - safe.right) / desktop.width) * 0.68;
-      const halfHeight = ((desktop.height - safe.top - safe.bottom) / desktop.height) * 0.68;
+      const halfWidth = ((desktop.width - safe.left - safe.right) / desktop.width) * 0.68 * 0.5;
+      const halfHeight = ((desktop.height - safe.top - safe.bottom) / desktop.height) * 0.68 * 0.5;
       const centerX = 2 * (safe.left + (desktop.width - safe.left - safe.right) / 2) / desktop.width - 1;
       const centerY = 1 - 2 * (safe.top + (desktop.height - safe.top - safe.bottom) / 2) / desktop.height;
-      expect(projected.minX).toBeGreaterThanOrEqual(centerX - halfWidth - 1e-6);
+      expect(framing.stageHalfExtentsNdc.x).toBeCloseTo(halfWidth);
+    expect(framing.stageHalfExtentsNdc.y).toBeCloseTo(halfHeight);
+    expect(projected.minX).toBeGreaterThanOrEqual(centerX - halfWidth - 1e-6);
       expect(projected.maxX).toBeLessThanOrEqual(centerX + halfWidth + 1e-6);
       expect(projected.minY).toBeGreaterThanOrEqual(centerY - halfHeight - 1e-6);
       expect(projected.maxY).toBeLessThanOrEqual(centerY + halfHeight + 1e-6);
@@ -101,8 +103,8 @@ describe('calculateGalleryCameraFraming', () => {
       expect(framing.distance).toBeGreaterThan(0);
       const projected = projectedNdc(wideBounds, framing, Math.PI / 2, 0.08, fov, viewport);
       const safe = viewport.safeArea;
-      const halfWidth = ((viewport.width - safe.left - safe.right) / viewport.width) * 0.68;
-      const halfHeight = ((viewport.height - safe.top - safe.bottom) / viewport.height) * 0.68;
+      const halfWidth = ((viewport.width - safe.left - safe.right) / viewport.width) * 0.68 * 0.5;
+      const halfHeight = ((viewport.height - safe.top - safe.bottom) / viewport.height) * 0.68 * 0.5;
       const centerX = 2 * (safe.left + (viewport.width - safe.left - safe.right) / 2) / viewport.width - 1;
       const centerY = 1 - 2 * (safe.top + (viewport.height - safe.top - safe.bottom) / 2) / viewport.height;
       expect(projected.minX).toBeGreaterThanOrEqual(centerX - halfWidth - 1e-6);
@@ -110,6 +112,38 @@ describe('calculateGalleryCameraFraming', () => {
       expect(projected.minY).toBeGreaterThanOrEqual(centerY - halfHeight - 1e-6);
       expect(projected.maxY).toBeLessThanOrEqual(centerY + halfHeight + 1e-6);
     }
+  });
+
+  it('fits a tall narrow silhouette inside a portrait safe stage', () => {
+    const tallBounds = {
+      min: { x: -0.24, y: 0, z: -0.2 },
+      max: { x: 0.24, y: 3.1, z: 0.2 }
+    };
+    const viewport = {
+      width: 390,
+      height: 844,
+      safeArea: { left: 8, top: 88, right: 8, bottom: 260 }
+    };
+    const fov = 48 * Math.PI / 180;
+    const framing = calculateGalleryCameraFraming({
+      bounds: tallBounds,
+      viewport,
+      verticalFovRadians: fov,
+      azimuthRadians: 0,
+      elevationRadians: 0.08,
+      zoom: 1,
+      occupancy: 0.68
+    });
+    const projected = projectedNdc(tallBounds, framing, 0, 0.08, fov, viewport);
+    const halfWidth = ((viewport.width - 16) / viewport.width) * 0.68 * 0.5;
+    const halfHeight = ((viewport.height - 88 - 260) / viewport.height) * 0.68 * 0.5;
+    const centerY = 1 - 2 * (88 + (viewport.height - 88 - 260) / 2) / viewport.height;
+    expect(framing.stageHalfExtentsNdc.x).toBeCloseTo(halfWidth);
+    expect(framing.stageHalfExtentsNdc.y).toBeCloseTo(halfHeight);
+    expect(projected.minX).toBeGreaterThanOrEqual(-halfWidth - 1e-6);
+    expect(projected.maxX).toBeLessThanOrEqual(halfWidth + 1e-6);
+    expect(projected.minY).toBeGreaterThanOrEqual(centerY - halfHeight - 1e-6);
+    expect(projected.maxY).toBeLessThanOrEqual(centerY + halfHeight + 1e-6);
   });
 
   it('keeps zoom monotonic while preserving the safe-stage aim offset', () => {
