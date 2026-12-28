@@ -32,6 +32,7 @@ const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };
 let gameControls: GameControlsState | null = null;
+let releaseGameControls: (() => void) | null = null;
 let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
@@ -1356,7 +1357,7 @@ function setGalleryMotion(motion: CharacterMotion) {
 }
 function openCharacterGallery() {
   if (characterGalleryOpen) return;
-  gameControls?.releaseAll();
+  releaseGameControls?.();
   gallerySavedTransforms.clear();
   gallerySavedWorldVisibility.clear();
   const partyActors = new Set(partyAssetActors.map(([, actor]) => actor));
@@ -2422,7 +2423,11 @@ const gameControlsBinding = bindGameControls({
   interact
 });
 gameControls = gameControlsBinding.state;
-worldLifecycle.registerDisposer(() => gameControlsBinding.dispose());
+releaseGameControls = gameControlsBinding.releaseAll;
+worldLifecycle.registerDisposer(() => {
+  gameControlsBinding.dispose();
+  releaseGameControls = null;
+});
 function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   const actor = action === 'leon' ? hero : action === 'seria' ? seria : action === 'gran' ? gran : hero;
   const motion = action === 'leon' ? 'slash' : action === 'seria' ? 'heal' : action === 'gran' ? 'guard' : 'combo';

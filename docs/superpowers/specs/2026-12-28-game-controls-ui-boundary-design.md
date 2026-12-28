@@ -26,7 +26,7 @@ Move browser-specific keyboard and directional-button input binding plus pressed
 - `GameControlsState` owns normalized pressed keys, held directions, and run-toggle state.
 - It exposes `pressKey`, `releaseKey`, `pressDirection`, `releaseDirection`, `setRunEnabled`, `isRunEnabled`, `isRunning`, `resolveDirection`, and `releaseAll`.
 - A pure `handleGameKeyDown(event, state, actions)` function owns mode-aware keyboard routing and accepts narrow callbacks from main. It is directly unit-tested without a browser DOM.
-- `bindGameControls(actions)` owns DOM/window listeners, pointer capture, run button rendering, blur/visibility cleanup, and click bindings for Interact, Dialogue Next, and Opening Next. It returns the state and a disposer.
+- `bindGameControls(actions)` owns DOM/window listeners, pointer capture, run button rendering, blur/visibility cleanup, and click bindings for Interact, Dialogue Next, and Opening Next. It returns the state, a binding-level `releaseAll` that also clears DOM presentation, and a disposer. UI mode transitions use this binding-level method rather than the state object's data-only `releaseAll`.
 - Main supplies predicates and callbacks for opening, gallery, dialogue, and interaction; game state transitions remain in existing modules.
 - Main's animation loop consumes `resolveDirection()` and `isRunning()`. The debug hook reads snapshots of keys and directions.
 

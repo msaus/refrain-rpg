@@ -35,13 +35,13 @@
 **Interfaces:**
 - `GameControlsState` owns pressed key/direction/run state and resolves direction in the existing priority order.
 - `handleGameKeyDown(event, state, actions)` handles mode-aware keyboard routing with injected callbacks.
-- `bindGameControls(actions)` binds existing DOM/window controls and returns `{ state, dispose }`.
+- `bindGameControls(actions)` binds existing DOM/window controls and returns `{ state, releaseAll, dispose }`. Call the binding-level `releaseAll` when a mode transition (such as opening the character gallery) must clear both state and DOM presentation; do not call the state's `releaseAll` for that UI operation.
 - Main supplies `isOpening`, `advanceOpening`, `isCharacterGalleryOpen`, `closeCharacterGallery`, `isDialogueOpen`, `advanceDialogue`, and `interact`.
 
 - [ ] **Step 1: Add failing tests first.** Cover key normalization, direction priority, Shift/run toggle, release-all, opening key routing, gallery key routing, and dialogue-vs-world interaction routing.
 - [ ] **Step 2: Verify RED in exact-head CI.** The test-only commit must fail because the new state/controller exports are missing, not because of test setup or import errors.
 - [ ] **Step 3: Implement the smallest state/controller API.** Keep movement and collision calculations in main; preserve pointer capture and all existing DOM selectors.
-- [ ] **Step 4: Update main.ts.** Replace local key/direction/run state and corresponding listeners with the UI controller. Keep debug output fields and animation-loop behavior unchanged.
+- [ ] **Step 4: Update main.ts.** Replace local key/direction/run state and corresponding listeners with the UI controller. Keep debug output fields and animation-loop behavior unchanged. Route gallery-open cleanup through the binding-level `releaseAll` so run-toggle and pressed classes stay synchronized.
 - [ ] **Step 5: Search and review.** Confirm no duplicate keyboard/directional/run listeners or stale `keys`/`held`/`runEnabled` state remains in main. Inspect all usages and test selectors.
 - [ ] **Step 6: Verify.** Run typecheck, full unit suite, production build, asset validators, both Chromium Desktop shards, WebKit Mobile, and seven-character visual review in exact-head CI.
 - [ ] **Step 7: Self-review.** Review the complete diff against this design, validate all findings, and record self-review only if no independent reviewer tool exists.
