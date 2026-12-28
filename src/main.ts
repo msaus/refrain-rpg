@@ -96,8 +96,8 @@ window.__gameDebug = (includeBounds = false) => {
           maxY: Math.max(...projected.map((point) => point.y)),
           centerX: 0,
           centerY: 1 - 2 * (safeTop + safeHeight / 2) / canvasRect.height,
-          halfWidth: occupancy * 0.5,
-          halfHeight: (safeHeight / canvasRect.height) * occupancy * 0.5
+          halfWidth: occupancy,
+          halfHeight: (safeHeight / canvasRect.height) * occupancy
         };
       }
     }
