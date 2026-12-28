@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CHARACTER_DESIGNS,
+  PLAYABLE_CHARACTER_ORDER,
+  VILLAGER_APPEARANCES,
+  type CharacterDesign,
+  type CharacterDesignId,
+  type VillagerAppearance,
+  type VillagerProp
+} from './index';
+
+const expectedPlayableIds: CharacterDesignId[] = [
+  'leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'
+];
+const expectedVillagerIds = [
+  'merchant', 'herbalist', 'tinkerer', 'apothecary',
+  'blacksmith', 'farmer', 'scholar', 'guard'
+];
+
+describe('Character definition catalogue public contract', () => {
+  it('preserves all seven playable character IDs and their authored order', () => {
+    expect(PLAYABLE_CHARACTER_ORDER).toEqual(expectedPlayableIds);
+    expect(Object.keys(CHARACTER_DESIGNS)).toEqual(expectedPlayableIds);
+  });
+
+  it('preserves all eight villager IDs and their authored order', () => {
+    expect(VILLAGER_APPEARANCES.map(({ id }) => id)).toEqual(expectedVillagerIds);
+  });
+
+  it('exposes the existing catalogue types through the feature entry point', () => {
+    const leon: CharacterDesign = CHARACTER_DESIGNS.leon;
+    const villagers: readonly VillagerAppearance[] = VILLAGER_APPEARANCES;
+    const firstProp: VillagerProp = villagers[0].prop;
+    expect(leon.id).toBe('leon');
+    expect(firstProp).toBe('satchel');
+  });
+});

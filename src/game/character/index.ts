@@ -1,0 +1,4 @@
+export { CHARACTER_DESIGNS, PLAYABLE_CHARACTER_ORDER } from './designs';
+export type { CharacterDesign, CharacterDesignId } from './designs';
+export { VILLAGER_APPEARANCES } from './villager-appearances';
+export type { VillagerAppearance, VillagerProp } from './villager-appearances';
