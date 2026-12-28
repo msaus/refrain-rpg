@@ -219,6 +219,29 @@ test('holding the up direction moves the player north', async ({ page }) => {
     });
   }
 });
+
+test('keyboard movement and run controls release cleanly on blur', async ({ page }) => {
+  await startGame(page);
+  const before = await page.evaluate(() => window.__gameDebug!().z);
+  await page.keyboard.down('w');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().z)).toBeLessThan(before);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('w');
+
+  await page.keyboard.down('Shift');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('shift');
+  const runToggle = page.locator('#run-toggle');
+  await runToggle.click();
+  await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
+
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toEqual([]);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toEqual([]);
+  await expect(runToggle).toHaveAttribute('aria-pressed', 'false');
+
+  await page.keyboard.up('w');
+  await page.keyboard.up('Shift');
+});
+
 test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(`${error.message}\n${error.stack ?? 'No stack available'}`));
