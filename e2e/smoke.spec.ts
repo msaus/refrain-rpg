@@ -20,6 +20,21 @@ async function expectGalleryBoundsWithinSafeStage(page: Page) {
   ), { timeout: 10_000 }).toBe(true);
   const projection = await page.evaluate(() => window.__gameDebug!(true).galleryProjection);
   if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
+  const expectedSafeArea = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas');
+    const toolbar = document.querySelector<HTMLElement>('.character-gallery-toolbar');
+    const panel = document.querySelector<HTMLElement>('.character-gallery-panel');
+    if (!canvas || !toolbar || !panel) throw new Error('Gallery stage elements are unavailable');
+    const canvasRect = canvas.getBoundingClientRect();
+    const toolbarRect = toolbar.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    return {
+      safeTop: Math.max(0, toolbarRect.bottom - canvasRect.top + 14),
+      safeBottom: Math.max(0, canvasRect.bottom - panelRect.top + 14)
+    };
+  });
+  expect(projection.safeTop).toBeCloseTo(expectedSafeArea.safeTop, 1);
+  expect(projection.safeBottom).toBeCloseTo(expectedSafeArea.safeBottom, 1);
   const epsilon = 0.025;
   const diagnostic = JSON.stringify(projection);
   expect(projection.minX, diagnostic).toBeGreaterThanOrEqual(projection.centerX - projection.halfWidth - epsilon);
