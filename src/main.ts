@@ -63,6 +63,10 @@ window.__gameDebug = (includeBounds = false) => {
   let galleryProjection: {
     minX: number; maxX: number; minY: number; maxY: number;
     centerX: number; centerY: number; halfWidth: number; halfHeight: number;
+    cameraAspect: number; canvasAspect: number; cameraFov: number;
+    cameraPosition: { x: number; y: number; z: number };
+    cameraTarget: { x: number; y: number; z: number };
+    cameraUp: { x: number; y: number; z: number };
   } | null = null;
   if (includeBounds && characterGalleryOpen) {
     const selectedActor = partyAssetActors.find(([id]) => id === gallerySelectedId)?.[1];
