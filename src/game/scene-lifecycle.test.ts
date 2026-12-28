@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AssetComponent } from './asset-component';
 import { EnvironmentComponent } from './environment-component';
-import { CharacterComponent } from './character-component';
+import { CharacterComponent } from './character';
 import { CharacterAnimationController } from './external-character-runtime';
 import { SceneLifecycle } from './scene-lifecycle';
 

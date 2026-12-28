@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AssetComponent, type AssetComponentOptions, type AssetLifecycleState } from './asset-component';
+import { AssetComponent, type AssetComponentOptions, type AssetLifecycleState } from '../asset-component';
 
 export type CharacterLifecycleState = AssetLifecycleState;
 export type CharacterComponentOptions = AssetComponentOptions;
