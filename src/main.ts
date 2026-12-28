@@ -19,8 +19,7 @@ import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
-import { addVillageProps } from './game/village-props';
-import { addRoyalTownStreetProps } from './game/royal-town-props';
+import { addVillageProps, addRoyalTownStreetProps } from './game/world';
 import { createFoliageCanopy, createProceduralTreeMaterials, hasRenderableFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 

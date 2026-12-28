@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { disposeObject3DResources } from './asset-manager';
+import { disposeObject3DResources } from '../../asset-manager';
 
 export interface RoyalTownPropPlacement {
   readonly id: string;

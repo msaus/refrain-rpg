@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createModularPartLibrary, createPartMesh } from './modular-parts';
-import { disposeObject3DResources } from './asset-manager';
+import { disposeObject3DResources } from '../../asset-manager';
 
 export interface VillagePropPlacement {
   readonly id: string;
