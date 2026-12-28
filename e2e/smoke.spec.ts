@@ -15,19 +15,17 @@ async function waitForGalleryCameraToSettle(page: Page) {
 }
 
 async function expectGalleryBoundsWithinSafeStage(page: Page) {
-  await expect.poll(() => page.evaluate(() => {
-    const debug = window.__gameDebug!(true) as unknown as Record<string, any>;
-    const projection = debug['galleryProjection'] as {
-      minX: number; maxX: number; minY: number; maxY: number;
-      centerX: number; centerY: number; halfWidth: number; halfHeight: number;
-    } | null;
-    if (!projection) return false;
-    const epsilon = 0.025;
-    return projection.minX >= projection.centerX - projection.halfWidth - epsilon
-      && projection.maxX <= projection.centerX + projection.halfWidth + epsilon
-      && projection.minY >= projection.centerY - projection.halfHeight - epsilon
-      && projection.maxY <= projection.centerY + projection.halfHeight + epsilon;
-  }), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() =>
+    Boolean(window.__gameDebug!(true).galleryProjection)
+  ), { timeout: 10_000 }).toBe(true);
+  const projection = await page.evaluate(() => window.__gameDebug!(true).galleryProjection);
+  if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
+  const epsilon = 0.025;
+  const diagnostic = JSON.stringify(projection);
+  expect(projection.minX, diagnostic).toBeGreaterThanOrEqual(projection.centerX - projection.halfWidth - epsilon);
+  expect(projection.maxX, diagnostic).toBeLessThanOrEqual(projection.centerX + projection.halfWidth + epsilon);
+  expect(projection.minY, diagnostic).toBeGreaterThanOrEqual(projection.centerY - projection.halfHeight - epsilon);
+  expect(projection.maxY, diagnostic).toBeLessThanOrEqual(projection.centerY + projection.halfHeight + epsilon);
 }
 
 async function captureCanvasScreenshot(page: Page, path: string) {
