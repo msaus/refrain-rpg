@@ -651,6 +651,14 @@ test('character gallery controls remain reachable in a short mobile viewport', a
   await waitForGalleryCameraToSettle(page);
   await expectGalleryBoundsWithinSafeStage(page);
 
+  // Resizing while the gallery is open must recompute the safe-stage fit.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await waitForGalleryCameraToSettle(page);
+  await expectGalleryBoundsWithinSafeStage(page);
+  await page.setViewportSize({ width: 390, height: 560 });
+  await waitForGalleryCameraToSettle(page);
+  await expectGalleryBoundsWithinSafeStage(page);
+
   const panel = page.locator('.character-gallery-panel');
   const scrollMetrics = await panel.evaluate((element) => ({
     scrollHeight: element.scrollHeight,
