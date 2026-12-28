@@ -8,10 +8,15 @@ async function waitForGalleryCameraToSettle(page: Page) {
   await page.evaluate(async () => {
     await window.__gameDebug!().waitForGalleryCameraTransition();
   });
-  await expect.poll(() => page.evaluate(() =>
-    Number.isFinite(window.__gameDebug!().galleryCameraDistance)
-      && window.__gameDebug!().galleryCameraDistance > 1
-  )).toBe(true);
+  await expect.poll(() => page.evaluate(() => {
+    const projection = window.__gameDebug!(true).galleryProjection;
+    if (!projection) return false;
+    const { cameraPosition, cameraTarget } = projection;
+    const dx = cameraPosition.x - cameraTarget.x;
+    const dy = cameraPosition.y - cameraTarget.y;
+    const dz = cameraPosition.z - cameraTarget.z;
+    return Math.hypot(dx, dy, dz) > 1;
+  })).toBe(true);
 }
 
 async function expectGalleryBoundsWithinSafeStage(page: Page) {
