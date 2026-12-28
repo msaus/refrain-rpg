@@ -100,11 +100,12 @@ function isForbiddenPackage(specifier: string): boolean {
   return specifier === '<non-literal>'
     || specifier === 'three'
     || specifier.startsWith('three/')
-    || forbiddenPackages.has(specifier)
+    || [...forbiddenPackages].some((root) => specifier === root || specifier.startsWith(root + '/'))
     || specifier.startsWith('node:')
     || nodeBuiltinPackages.has(packageRoot)
     || specifier === '@pixiv/three-vrm'
     || specifier.startsWith('@pixiv/three-vrm/')
+    || specifier === '@gltf-transform'
     || specifier.startsWith('@gltf-transform/');
 }
 
@@ -122,6 +123,14 @@ function isPropertyName(node: ts.Identifier): boolean {
     || (ts.isMethodSignature(parent) && parent.name === node);
 }
 
+function isProjectLocalModule(resolved: string, specifier: string): boolean {
+  if (specifier.startsWith('.')) return true;
+  const projectRelativePath = relative(projectRoot, resolved);
+  const isInsideProject = projectRelativePath === ''
+    || (projectRelativePath !== '..' && !projectRelativePath.startsWith('..' + sep) && !isAbsolute(projectRelativePath));
+  return isInsideProject && !projectRelativePath.split(sep).includes('node_modules');
+}
+
 function findForbiddenDependencies(sourceText: string, fileName: string): string[] {
   const violations: string[] = [];
   for (const reference of collectModuleReferences(sourceText, fileName)) {
@@ -133,6 +142,11 @@ function findForbiddenDependencies(sourceText: string, fileName: string): string
     if (resolved && isWithin(sourceRoot, resolved) && !pureModulePaths.has(resolved)) {
       violations.push(
         reference.kind + ' "' + reference.specifier + '" resolves to non-pure source module "' +
+          relative(projectRoot, resolved) + '"'
+      );
+    } else if (resolved && !isWithin(sourceRoot, resolved) && isProjectLocalModule(resolved, reference.specifier)) {
+      violations.push(
+        reference.kind + ' "' + reference.specifier + '" resolves outside source tree "' +
           relative(projectRoot, resolved) + '"'
       );
     }
@@ -183,11 +197,12 @@ function findFeatureDeepImports(): string[] {
       for (const reference of collectModuleReferences(readFileSync(file, 'utf8'), file)) {
         const resolved = resolveModule(reference.specifier, file);
         if (!resolved || !isWithin(feature.directory, resolved)) continue;
+        const featureName = relative(gameRoot, feature.directory).split(sep).pop() ?? '';
         const segments = reference.specifier.replace(/\\/g, '/').split('/');
-        const featureIndex = segments.lastIndexOf('dialogue');
+        const featureIndex = segments.lastIndexOf(featureName);
         const usesDeepSpecifier = featureIndex >= 0 && featureIndex < segments.length - 1;
         if (resolved !== feature.entry || usesDeepSpecifier) {
-          violations.push(relative(projectRoot, file) + ' imports internal dialogue path "' + reference.specifier + '"');
+          violations.push(relative(projectRoot, file) + ' imports internal feature path "' + reference.specifier + '"');
         }
       }
     }
@@ -202,6 +217,7 @@ describe('architecture dependency boundaries', () => {
       "export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
       "type Texture = import('three').Texture;",
       "const lazy = import('camera-controls');",
+      "import { CameraControls } from 'camera-controls/helpers';",
       "const legacy = require('node:fs');",
       'const unresolvedImport = import(moduleName);',
       'const unresolvedRequire = require(moduleName);',
@@ -244,6 +260,7 @@ describe('architecture dependency boundaries', () => {
       'export "three/addons/loaders/GLTFLoader.js"',
       'import-type "three"',
       'dynamic-import "camera-controls"',
+      'import "camera-controls/helpers"',
       'require "node:fs"',
       'dynamic-import "<non-literal>"',
       'require "<non-literal>"',
@@ -255,6 +272,13 @@ describe('architecture dependency boundaries', () => {
     const fixture = "import { AssetManager } from './asset-manager';";
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "./asset-manager" resolves to non-pure source module "src/game/asset-manager.ts"'
+    ]);
+  });
+
+  it('rejects relative dependencies that resolve outside the source tree', () => {
+    const fixture = "import { collectModuleReferences } from '../../scripts/architecture-boundaries';";
+    expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
+      'import "../../scripts/architecture-boundaries" resolves outside source tree "scripts/architecture-boundaries.ts"'
     ]);
   });
 
