@@ -3,6 +3,12 @@ name: Cloudflare PR Preview
 on:
   issue_comment:
     types: [created]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to preview
+        required: true
+        type: number
 
 permissions:
   contents: read
@@ -10,20 +16,24 @@ permissions:
   issues: write
 
 concurrency:
-  group: cloudflare-preview-pr-${{ github.event.issue.number }}
+  group: cloudflare-preview-${{ github.event_name }}-${{ inputs.pr_number || github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
-  preview:
+  dispatch:
     if: >-
+      github.event_name == 'issue_comment' &&
       github.event.issue.pull_request &&
       github.event.comment.body == '/preview' &&
       github.event.comment.author_association == 'OWNER'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+      pull-requests: read
     steps:
-      - name: Read PR head and reject forked code
-        id: pr
+      - name: Validate same-repository PR and dispatch trusted workflow
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.issue.number }}
@@ -32,12 +42,49 @@ jobs:
         run: |
           set -euo pipefail
           pr_json="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          state="$(jq -r '.state' <<< "$pr_json")"
           head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr_json")"
-          head_sha="$(jq -r '.head.sha' <<< "$pr_json")"
-          if [[ "$head_repo" != "$REPOSITORY" ]]; then
-            echo "Preview is restricted to branches in the same repository." >&2
+          if [[ "$state" != "open" || "$head_repo" != "$REPOSITORY" ]]; then
+            echo "Preview is restricted to open pull requests from this repository." >&2
             exit 1
           fi
+          gh workflow run cloudflare-preview.yml --repo "$REPOSITORY" --ref main -f pr_number="$PR_NUMBER"
+          gh api "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
+            -f body="Cloudflare Preview build and deployment queued for this pull request."
+
+  build-preview:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr_number: ${{ steps.pr.outputs.pr_number }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+    steps:
+      - name: Read PR head and reject forked or closed PRs
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid pull request number." >&2
+            exit 1
+          fi
+          pr_json="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha' <<< "$pr_json")"
+          if [[ "$state" != "open" || "$head_repo" != "$REPOSITORY" ]]; then
+            echo "Preview is restricted to open pull requests from this repository." >&2
+            exit 1
+          fi
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
           echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
@@ -53,17 +100,81 @@ jobs:
       - name: Match Cloudflare npm version
         run: npm install --global npm@10.9.2
 
-      - name: Install dependencies and build PR
+      - name: Build PR static assets without deployment credentials
         run: |
           npm ci
           npm run build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview-dist-${{ inputs.pr_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy-preview:
+    needs: build-preview
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: cloudflare
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Validate PR is still open at the built head SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.build-preview.outputs.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ needs.build-preview.outputs.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr_json="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha' <<< "$pr_json")"
+          if [[ "$state" != "open" || "$head_repo" != "$REPOSITORY" || "$head_sha" != "$EXPECTED_HEAD_SHA" ]]; then
+            echo "The pull request changed after the preview build. Run /preview again." >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Match trusted main npm version
+        run: npm install --global npm@10.9.2
+
+      - name: Install trusted deployment dependencies
+        run: npm ci
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: preview-dist-${{ needs.build-preview.outputs.pr_number }}
+          path: dist/
+
+      - name: Verify preview artifact
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/assets/characters/leon.glb
+          test -s dist/basis/basis_transcoder.js
 
       - name: Deploy isolated PR preview Worker
         id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PR_NUMBER: ${{ github.event.issue.number }}
+          PR_NUMBER: ${{ needs.build-preview.outputs.pr_number }}
         shell: bash
         run: |
           set -euo pipefail
@@ -80,7 +191,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.issue.number }}
+          PR_NUMBER: ${{ needs.build-preview.outputs.pr_number }}
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
           gh api "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
