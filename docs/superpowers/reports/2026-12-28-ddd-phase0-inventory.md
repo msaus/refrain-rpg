@@ -50,6 +50,17 @@ This is a source-level classification from file names, source headers/import dec
 
 The complete importer/importee graph is not yet signed off: indirect references, generated-module consumers, and test-only edges still need a dedicated scan. A full read of the current `src/main.ts` found no dynamic `import()` expressions in that file; this does not prove that no other source file uses dynamic imports.
 
+## Recommended first migration slice (not yet implemented)
+
+### Dialogue
+
+- `src/game/dialogue.ts` is currently a small pure module (2 functions, 2 exported types) with no imports from Three.js, DOM, browser APIs, or other project modules.
+- `src/game/dialogue.test.ts` contains three focused behavior tests: ordered session creation, one-line advancement/close behavior, and empty input.
+- `src/main.ts` imports `beginDialogue`, `advanceDialogue`, `DialogueLine`, and `DialogueSession` directly.
+- This makes Dialogue the lowest-risk first candidate for a feature folder, subject to a repository-wide importer check in a local checkout. Suggested destination: `src/game/dialogue/` with a single public entry point; do not introduce Domain/Application/Infrastructure subfolders until real responsibilities emerge.
+- Preserve the exact null/clone/index semantics and keep the existing tests alongside the feature. Add an architectural test that rejects Three.js/DOM/browser dependencies from the pure dialogue module; first observe the intended failure, then implement the smallest boundary guard under TDD.
+- `state.ts` is a later candidate, not the first slice: its deserializer enforces save compatibility, field validation, and numeric clamping. Moving it should include explicit legacy-save contract tests and an importer audit.
+
 ## E2E and debug contracts observed in the current source
 
 - `src/main.ts` exposes `window.__gameDebug` with runtime readiness, game state, character loading/visibility/failure state, animation modes, character placement/bounds, gallery camera state, and renderer diagnostics.
