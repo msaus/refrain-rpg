@@ -1,6 +1,6 @@
 # Turborepo and Vercel Remote Cache Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for completed work.
 
 **Goal:** Add Turborepo and Vercel Remote Cache to `refrain-rpg` while preserving the current GitHub Actions checks and Cloudflare deployment.
 
@@ -45,15 +45,15 @@
 - Turborepo tasks: `typecheck`, `test`, `copy:basis`, `build:bundle`.
 - `build:bundle` depends on `copy:basis`; outputs are `dist/**` and `public/basis/**` for their respective tasks.
 
-- [ ] **Step 1: Pin Turborepo**
+- [x] **Step 1: Pin Turborepo**
   - Add exact dev dependency `turbo@2.11.7`.
   - Regenerate `package-lock.json` with npm 10.9.2; do not hand-edit lockfile metadata.
-- [ ] **Step 2: Configure tasks**
+- [x] **Step 2: Configure tasks**
   - Cache `typecheck` and `test` results/logs without declaring ignored `node_modules` files as outputs.
   - Cache `copy:basis` output `public/basis/**`.
   - Configure `build:bundle` to depend on `copy:basis` and cache `dist/**`.
   - Add `.turbo` to `.gitignore`.
-- [ ] **Step 3: Verify configuration**
+- [x] **Step 3: Verify configuration**
   - Run `npx turbo run typecheck test build:bundle --dry`.
   - Confirm the task graph includes the Basis copy before the bundle and does not include validation/E2E tasks.
 
@@ -67,20 +67,20 @@
 - GitHub Actions OIDC permission: `id-token: write` only on the verification job.
 - Setup action: `vercel/setup-turborepo-remote-cache-action@v1.1.0`.
 
-- [ ] **Step 1: Configure OIDC**
+- [x] **Step 1: Configure OIDC**
   - Add Vercel Remote Cache OIDC setup to the verification job.
   - Require `TURBO_TEAM` for trusted same-repository PRs and main pushes.
   - Do not request OIDC credentials for fork PRs.
-- [ ] **Step 2: Set cache permissions**
+- [x] **Step 2: Set cache permissions**
   - On pushes to `main`, invoke Turborepo with `--cache=local:rw,remote:rw`.
   - On same-repository pull requests, invoke it with `--cache=local:rw,remote:r`.
   - On fork pull requests, invoke it with `--cache=local:rw` and do not run the Vercel OIDC setup action.
-- [ ] **Step 3: Split cached and always-run checks**
+- [x] **Step 3: Split cached and always-run checks**
   - Always run `npm run inspect:character-assets`, `npm run validate:character-assets`, and `npm run validate:gltf`.
   - Run `turbo run typecheck test build:bundle` for cacheable work.
   - Keep WebKit mobile and Chromium desktop E2E jobs unchanged and uncached.
   - Retain npm and Playwright browser caches.
-- [ ] **Step 4: Verify workflow**
+- [x] **Step 4: Verify workflow**
   - Confirm CI's change detector runs the core verification when `package.json`, `package-lock.json`, `turbo.json`, or workflow files change.
   - Confirm both E2E projects remain triggered for application/dependency changes.
 
@@ -111,6 +111,13 @@
   - Independently validate review findings; resolve all valid Critical/Important issues.
   - Run the final verification suite after any fixes.
   - Create a Draft PR; mark ready only after verification. Merge only when all required checks succeed and the head SHA is unchanged.
+
+## Current Status (2026-12-28)
+
+- Turborepo 2.11.7 is pinned in `package.json`; npm 10.9.2 generated the matching lockfile in GitHub Actions.
+- `turbo.json`, the bundle-only script, Vercel OIDC setup, cache permissions, and uncached validation/E2E flow are implemented on the PR branch.
+- The temporary lockfile-generation workflow was removed from the final branch tree.
+- CI verification and an actual cross-run Vercel Remote Cache hit are still pending; do not mark this plan complete until both are observed.
 
 ## Execution Notes
 
