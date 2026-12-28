@@ -101,14 +101,14 @@ describe('CI shard manifest integration', () => {
 
 
   it('assigns each visual review test to its exact character group', () => {
-    const testHeader = /\\btest\\s*\\(\\s*(['"])(.*?)\\1\\s*,\\s*\\{\\s*tag:\\s*\\[([^\\]]*)\\]\\s*\\}\\s*,/g;
+    const testHeader = /\btest\s*\(\s*(['"])(.*?)\1\s*,\s*\{\s*tag:\s*\[([^\]]*)\]\s*\}\s*,/g;
     const declarations = [...smokeSource.matchAll(testHeader)].map((match) => {
       const start = match.index ?? 0;
       const bodyStart = start + match[0].length;
-      const nextTest = smokeSource.indexOf('\\ntest(', bodyStart);
+      const nextTest = smokeSource.indexOf('\ntest(', bodyStart);
       return {
         title: match[2],
-        tags: [...match[3].matchAll(/['"](@visual-\\d{2})['"]/g)].map((tag) => tag[1]),
+        tags: [...match[3].matchAll(/['"](@visual-\d{2})['"]/g)].map((tag) => tag[1]),
         body: smokeSource.slice(bodyStart, nextTest < 0 ? undefined : nextTest)
       };
     });
