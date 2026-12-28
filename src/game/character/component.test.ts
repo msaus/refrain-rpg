@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { CharacterComponent } from './character-component';
+import { CharacterComponent } from './component';
 
 describe('CharacterComponent', () => {
   it('clears actor references to its active model and animator on dispose', () => {

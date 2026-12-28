@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CharacterComponent, type CharacterLifecycleState, type CharacterComponentOptions } from './index';
 import {
   CHARACTER_DESIGNS,
   updateCharacterLocomotion,
@@ -30,6 +31,18 @@ describe('Character definition catalogue public contract', () => {
 
   it('preserves all eight villager IDs and their authored order', () => {
     expect(VILLAGER_APPEARANCES.map(({ id }) => id)).toEqual(expectedVillagerIds);
+  });
+
+
+  it('exposes the character visual lifecycle component through the feature entry point', () => {
+    expect(CharacterComponent).toBeTypeOf('function');
+  });
+
+  it('exposes the character visual lifecycle types through the feature entry point', () => {
+    const state: CharacterLifecycleState = 'ready';
+    const options: CharacterComponentOptions = {};
+    expect(state).toBe('ready');
+    expect(options).toEqual({});
   });
 
   it('exposes the existing catalogue types through the feature entry point', () => {
