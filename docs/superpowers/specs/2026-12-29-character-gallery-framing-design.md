@@ -45,7 +45,7 @@ The chosen approach is the only one that directly satisfies the seven-character 
 
 ## Design
 
-- Extract a pure framing calculation into a focused module under `src/architecture/` (final path/name to follow existing architecture conventions). Its input will include the model bounds dimensions and center, vertical FOV, viewport aspect, view azimuth, the usable stage rectangle expressed as normalized viewport fractions, camera zoom, and a documented occupancy target.
+- Extract a pure framing calculation into a focused module under `src/game/` as `gallery-camera-framing.ts`. Its input will include the model bounds dimensions and center, vertical FOV, viewport aspect, view azimuth, the usable stage rectangle expressed as normalized viewport fractions, camera zoom, and a documented occupancy target.
 - Compute the model's projected horizontal/vertical extents for the requested azimuth. Fit against both vertical and horizontal FOV; use the tighter distance and a safety margin so the full bounds remain visible.
 - Derive the unobstructed stage rectangle from the canvas viewport, toolbar bounds, and gallery panel bounds. Use its center as the visual target and its dimensions for fit calculations. If DOM measurements are unavailable or degenerate, fall back to the full canvas rectangle with safe defaults.
 - Keep `cameraZoom` as the user's existing multiplicative zoom control, with its existing clamp and readout unchanged.
