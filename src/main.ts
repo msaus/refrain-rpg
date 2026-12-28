@@ -1416,10 +1416,15 @@ function updateGalleryCamera() {
     const panelRect = galleryPanel.querySelector<HTMLElement>('.character-gallery-panel')!.getBoundingClientRect();
     const safeTop = Math.max(0, toolbarRect.bottom - canvasRect.top + 14);
     const safeBottom = Math.max(0, canvasRect.bottom - panelRect.top + 14);
+    // Skinned bounds shift slightly as idle animation updates bone positions.
+    // Add symmetric clearance so a pose change between camera fit and render
+    // cannot push a hand, foot, or head outside the inspection stage.
+    const framingPadding = bounds.getSize(new THREE.Vector3()).y * 0.04;
+    const framingBounds = bounds.clone().expandByScalar(framingPadding);
     const framing = calculateGalleryCameraFraming({
       bounds: {
-        min: { x: bounds.min.x, y: bounds.min.y, z: bounds.min.z },
-        max: { x: bounds.max.x, y: bounds.max.y, z: bounds.max.z }
+        min: { x: framingBounds.min.x, y: framingBounds.min.y, z: framingBounds.min.z },
+        max: { x: framingBounds.max.x, y: framingBounds.max.y, z: framingBounds.max.z }
       },
       viewport: {
         width: canvasRect.width,

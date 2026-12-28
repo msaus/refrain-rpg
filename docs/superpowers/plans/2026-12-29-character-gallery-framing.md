@@ -47,7 +47,7 @@
 - Modify: `src/main.ts`
 
 **Steps**
-1. Read the selected actor's actual world-space `getCharacterModelBounds(actor)` and serialize min/max only.
+1. Read the selected actor's actual world-space `getCharacterModelBounds(actor)`, expand a cloned AABB by 4% of its height on every side to cover idle-pose drift, and serialize min/max only.
 2. Measure the canvas, `.character-gallery-toolbar`, and `.character-gallery-panel` rectangles at each camera update.
 3. Derive a safe stage rectangle between the toolbar bottom and panel top with a small visual gap; clamp it to the canvas. If measurements are unavailable/degenerate, use the full canvas.
 4. Call the pure helper with the current view azimuth, existing 48-degree vertical FOV, current camera aspect, and current zoom.
@@ -97,3 +97,9 @@
 - No Cloudflare R2, no new character generation, no GLB replacement, no normalized-height changes, no increased Playwright worker count.
 - Keep unrelated PR #148 work isolated; poll its CI/preview while this branch progresses.
 - If a task cannot be verified due to unavailable runtime or GitHub permissions, stop at that gate and report the exact missing capability rather than claiming success.
+
+
+## Camera-fit correction (2026-12-29)
+- Exact E2E run #52406181495 reproduced a real safe-stage overflow: Leon's animated skinned bounds moved after the camera fit, leaving the projected upper bound slightly outside the stage.
+- The camera now fits a cloned bounds box expanded symmetrically by 4% of character height. The source model, actor transform, and animation are unchanged; the existing projection E2E remains the acceptance check.
+- The test half-extents assertions use the correct NDC conversion: the stage half-extent is `safePixelWidth / viewportWidth * occupancy` (no additional factor of 0.5).

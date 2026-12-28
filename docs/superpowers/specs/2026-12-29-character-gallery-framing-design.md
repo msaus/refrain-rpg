@@ -46,7 +46,7 @@ The chosen approach is the only one that directly satisfies the seven-character 
 ## Design
 
 - Extract a pure framing calculation into a focused module under `src/game/` as `gallery-camera-framing.ts`. Its input will include the model bounds dimensions and center, vertical FOV, viewport aspect, view azimuth, the usable stage rectangle expressed as pixel insets from the canvas edges (normalized to device coordinates inside the pure helper), camera zoom, and a documented occupancy target.
-- Compute the model's projected horizontal/vertical extents for the requested azimuth. Fit against both vertical and horizontal FOV; use the tighter distance and a safety margin so the full bounds remain visible.
+- Compute the model's projected horizontal/vertical extents for the requested azimuth. Fit against both vertical and horizontal FOV; use the tighter distance and a safety margin so the full bounds remain visible. Because skinned-mesh bounds can shift as idle animation updates bone positions between the fit and render, expand the measured AABB symmetrically by 4% of its height before fitting; this is camera-only clearance and does not alter the model or gameplay transform.
 - Derive the unobstructed stage rectangle from the canvas viewport, toolbar bounds, and gallery panel bounds. Use its center as the visual target and its dimensions for fit calculations. If DOM measurements are unavailable or degenerate, fall back to the full canvas rectangle with safe defaults.
 - Keep `cameraZoom` as the user's existing multiplicative zoom control, with its existing clamp and readout unchanged.
 - Keep camera transitions asynchronous through the existing `galleryCameraTransition` promise so the current E2E wait helper remains valid.
