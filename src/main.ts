@@ -1413,7 +1413,7 @@ function updateGalleryCamera() {
   } else {
     const canvasRect = renderer.domElement.getBoundingClientRect();
     const toolbarRect = galleryToolbar.getBoundingClientRect();
-    const panelRect = galleryPanel.getBoundingClientRect();
+    const panelRect = galleryPanel.querySelector<HTMLElement>('.character-gallery-panel')!.getBoundingClientRect();
     const safeTop = Math.max(0, toolbarRect.bottom - canvasRect.top + 14);
     const safeBottom = Math.max(0, canvasRect.bottom - panelRect.top + 14);
     const framing = calculateGalleryCameraFraming({
