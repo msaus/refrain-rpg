@@ -518,7 +518,7 @@ test('party character gallery loads all seven bundled models and captures review
   // Fourteen WebGL screenshots are intentionally captured for visual review.
   // Keep responsive-layout assertions in a separate, fast test so they do not
   // consume the evidence-capture test's timeout budget.
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();

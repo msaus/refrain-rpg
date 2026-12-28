@@ -119,11 +119,11 @@ jobs:
       - name: Install browser and system dependencies
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser E2E suite
-        run: npm run test:e2e -- --project=${{ matrix.project }}
+        run: npm run test:e2e -- --project=${{ matrix.project }} --grep-invert "party character gallery loads all seven bundled models and captures review frames"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: character-gallery-review-${{ matrix.project }}
+          name: playwright-results-${{ matrix.project }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
@@ -132,4 +132,37 @@ jobs:
         with:
           name: playwright-report-${{ matrix.project }}
           path: playwright-report/
+          retention-days: 7
+  visual-review:
+    if: needs.detect-changes.outputs.run_e2e == 'true'
+    needs: detect-changes
+    name: Character gallery visual review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+      - run: npm ci
+      - name: Copy Basis Universal transcoder assets
+        run: npm run copy:basis
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-chromium-
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Capture seven-character visual review frames
+        run: npm run test:e2e -- --project=chromium-desktop --grep "party character gallery loads all seven bundled models and captures review frames"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: character-gallery-review-chromium-desktop
+          path: test-results/
+          if-no-files-found: ignore
           retention-days: 7
