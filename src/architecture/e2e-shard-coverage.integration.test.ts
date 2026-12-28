@@ -74,9 +74,11 @@ describe('CI shard manifest integration', () => {
       shard: Number(match[2]),
       shardTotal: Number(match[3])
     }));
-    const byGroup = (a: typeof actualGroups, b: typeof actualGroups) =>
-      a.map((group) => `${group.project}:${group.shard}/${group.shardTotal}`).sort()
-        .toEqual(b.map((group) => `${group.project}:${group.shard}/${group.shardTotal}`).sort());
+    const byGroup = (a: typeof actualGroups, b: typeof actualGroups) => {
+      const actual = a.map((group) => `${group.project}:${group.shard}/${group.shardTotal}`).sort();
+      const expected = b.map((group) => `${group.project}:${group.shard}/${group.shardTotal}`).sort();
+      expect(actual).toEqual(expected);
+    };
     byGroup(manifest.workflowGroups, actualGroups);
     expect(workflowSource).toContain('  visual-review:');
   });
