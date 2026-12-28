@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const workflowPath = resolve(process.cwd(), '.github/workflows/cloudflare-preview.yml');
 
 function getJob(workflow: string, name: string): string {
-  const start = workflow.indexOf(`  ${name}:\\n`);
+  const start = workflow.indexOf(`  ${name}:\n`);
   expect(start, `missing workflow job: ${name}`).toBeGreaterThanOrEqual(0);
   const nextTopLevelJob = /^  [A-Za-z0-9_-]+:/gm;
   nextTopLevelJob.lastIndex = start + name.length + 4;
@@ -20,7 +20,7 @@ describe('Cloudflare PR Preview workflow', () => {
 
     expect(workflow).toContain('  workflow_dispatch:');
     expect(deployJob).toContain("if: github.event_name == 'workflow_dispatch'");
-    expect(deployJob).toMatch(/^    environment: cloudflare\\s*$/m);
+    expect(deployJob).toMatch(/^    environment: cloudflare\s*$/m);
     expect(deployJob).toContain('ref: main');
     expect(deployJob).toContain('actions/download-artifact@v7');
     expect(deployJob).toContain('npx wrangler deploy --name "$worker_name"');
