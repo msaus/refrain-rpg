@@ -26,6 +26,7 @@ import {
 } from './game/world';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
+import { renderCharacterGalleryPanel } from './ui/character-gallery-panel';
 import { renderDialoguePanel } from './ui/dialogue-panel';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -1283,24 +1284,33 @@ function updateGalleryStatus() {
   const loaded = Boolean(actor?.userData.animator || actor?.userData.glbModel);
   const loading = Boolean(actor && partyAssetLoading.has(actor));
   const failed = Boolean(actor && partyAssetAttempted.has(actor) && !loading && !loaded);
-  $('character-gallery-selected-name').textContent = CHARACTER_DESIGNS[gallerySelectedId].name;
-  $('character-gallery-selected-role').textContent = CHARACTER_DESIGNS[gallerySelectedId].role;
-  $('character-gallery-load-status').textContent = loading ? 'モデル読み込み中…' : failed
-    ? `読み込み失敗：${String(actor?.userData.assetLoadError ?? '原因不明')}`
-    : loaded ? 'モデル読み込み完了（外観の合否は未判定）' : 'モデル未読み込み';
-  $('character-gallery-static-note').hidden = gallerySelectedId !== 'gear';
   const animator = actor?.userData.animator as CharacterAnimationController | undefined;
-  document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]').forEach((button) => {
-    const motion = button.dataset.galleryMotion as CharacterMotion;
-    const available = gallerySelectedId !== 'gear' && Boolean(animator?.hasMotion(motion));
-    button.disabled = !available;
-    button.setAttribute('aria-pressed', String(available && galleryMotion === motion));
-  });
-  document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.galleryCharacter === gallerySelectedId));
-  });
-  document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.galleryView === galleryView));
+  const availableMotions = gallerySelectedId === 'gear' ? [] : ([
+    'idle', 'walk', 'run', 'attack', 'hurt', 'victory'
+  ] as const).filter((motion) => Boolean(animator?.hasMotion(motion)));
+
+  renderCharacterGalleryPanel({
+    selectedCharacterId: gallerySelectedId,
+    selectedCharacterName: CHARACTER_DESIGNS[gallerySelectedId].name,
+    selectedCharacterRole: CHARACTER_DESIGNS[gallerySelectedId].role,
+    loadStatus: loading ? 'モデル読み込み中…' : failed
+      ? `読み込み失敗：${String(actor?.userData.assetLoadError ?? '原因不明')}`
+      : loaded ? 'モデル読み込み完了（外観の合否は未判定）' : 'モデル未読み込み',
+    showStaticNote: gallerySelectedId === 'gear',
+    selectedView: galleryView,
+    selectedMotion: galleryMotion,
+    availableMotions
+  }, {
+    selectedName: $('character-gallery-selected-name'),
+    selectedRole: $('character-gallery-selected-role'),
+    loadStatus: $('character-gallery-load-status'),
+    staticNote: $('character-gallery-static-note'),
+    motionButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]')]
+      .map((element) => ({ motion: element.dataset.galleryMotion ?? '', element })),
+    characterButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]')]
+      .map((element) => ({ characterId: element.dataset.galleryCharacter ?? '', element })),
+    viewButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]')]
+      .map((element) => ({ view: element.dataset.galleryView ?? '', element }))
   });
 }
 function updateGalleryCamera() {
