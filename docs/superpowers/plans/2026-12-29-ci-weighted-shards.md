@@ -44,21 +44,21 @@
 - [ ] **Step 3: Implement the smallest parser/validator** using Node built-ins only; do not add dependencies.
 - [ ] **Step 4: Run focused and full unit tests; verify GREEN.**
 
-### Task 2: Re-measure and tag the 26 current smoke tests with weighted groups
+### Task 2: Tag the 25 browser smoke tests with measured weighted groups
 
 **Files:**
 - Modify: `e2e/smoke.spec.ts`
 - Modify: `src/architecture/e2e-shard-coverage.test.ts`
 
 **Interfaces:**
-- Each test gets exactly one `@chromium-NN` and one `@webkit-NN` tag.
-- Run #867 measured only 25 tests. The current `main` smoke suite has 26 tests; collect the added test's duration before finalizing assignments.
-- Use the prior ten Chromium / three WebKit groups only as a starting estimate, then rebalance using current test durations.
+- Each of the 25 browser E2E tests gets exactly one `@chromium-NN` and one `@webkit-NN` tag. The 26th declaration is the separate visual-capture test and is assigned to visual groups in Task 4.
+- Exact-head run #873 measured all 25 browser tests: approximately 934s Chromium total and 226s WebKit total.
+- Greedy weighted packing estimates ten Chromium groups at 82–98s and three WebKit groups at 74.9–75.8s. Exact title-to-group assignments are recorded in `e2e/ci-shard-groups.json`.
 
 - [ ] **Step 1: Add failing coverage assertions** for every test having exactly one tag per browser.
 - [ ] **Step 2: Verify RED** before editing the test declarations.
-- [ ] **Step 3: Add tags to all 26 test declarations** using the measured group assignment recorded in the design/issue.
-- [ ] **Step 4: Run the validator and Playwright `--list` for every tag; verify 26 unique tests per browser and no overlap.**
+- [ ] **Step 3: Add tags to all 25 browser test declarations** using the measured group assignment recorded in the manifest.
+- [ ] **Step 4: Run the validator and Playwright `--list` for every tag; verify 25 unique tests per browser and no overlap.**
 
 ### Task 3: Validate the real source and workflow against the manifest
 
@@ -67,7 +67,7 @@
 - Modify: `src/architecture/e2e-shard-coverage.test.ts`
 - Create: `e2e/ci-shard-groups.json`
 
-- [ ] Add a failing integration test that reads the actual 26 smoke test titles, verifies every title has exactly one browser group, and checks every declared group exists in `.github/workflows/ci.yml`.
+- [ ] Add a failing integration test that reads all 26 declarations, separates the single visual-capture test from the 25 browser tests, verifies exact title coverage, and checks the current workflow matrix against the manifest.
 - [ ] Verify RED against the current source and matrix.
 - [ ] Add the explicit manifest and minimal parser/validator integration.
 - [ ] Verify GREEN and ensure the manifest has no unknown or missing smoke test titles.
@@ -110,7 +110,7 @@
 - Modify: `docs/superpowers/plans/2026-12-29-ci-weighted-shards.md` (record results)
 - Modify: `docs/superpowers/reports/ci-shard-measurements.md` (create measured report)
 
-- [ ] **Step 1: Run exact-head PR CI** and verify all 26 tests pass in both Chromium and WebKit groups, all 14 visual images plus controls screenshot exist, and all other required checks pass.
+- [ ] **Step 1: Run exact-head PR CI** and verify all 25 browser tests pass in both Chromium and WebKit groups, all 14 visual images plus controls screenshot exist across the visual groups, and all other required checks pass.
 - [ ] **Step 2: Repeat on at least three exact heads** or rerun the full workflow to account for runner variance; record queue/startup and job duration separately.
 - [ ] **Step 3: Compare median and slowest PR wall time** with the baseline run #867; state clearly whether the 3-minute goal was met.
 - [ ] **Step 4: If the 10+3+3 fan-out increases queue time or causes failures, re-balance based on measured results while retaining complete coverage.**
