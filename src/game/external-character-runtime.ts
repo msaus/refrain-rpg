@@ -5,9 +5,8 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
-import { CharacterComponent } from './character';
+import { CharacterComponent, type CharacterDesignId } from './character';
 import type { SceneLifecycle } from './scene-lifecycle';
-import type { CharacterDesignId } from './character';
 
 export type PartyCharacterId = CharacterDesignId;
 export type CharacterMotion = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory';
