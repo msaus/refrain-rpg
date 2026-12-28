@@ -39,7 +39,18 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: { minX: number; maxX: number; minY: number; maxY: number; centerX: number; centerY: number; halfWidth: number; halfHeight: number; cameraAspect: number; canvasAspect: number; cameraFov: number; cameraPosition: { x: number; y: number; z: number }; cameraTarget: { x: number; y: number; z: number }; cameraUp: { x: number; y: number; z: number } } | null; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
+    minX: number; maxX: number; minY: number; maxY: number;
+    centerX: number; centerY: number; halfWidth: number; halfHeight: number;
+    cameraAspect: number; canvasAspect: number; cameraFov: number;
+    cameraPosition: { x: number; y: number; z: number };
+    cameraTarget: { x: number; y: number; z: number };
+    cameraUp: { x: number; y: number; z: number };
+    boundsCenter: { x: number; y: number; z: number };
+    cameraTargetOffset: { x: number; y: number; z: number };
+    safeTop: number; safeBottom: number;
+    lastFraming: typeof lastGalleryCameraFraming;
+  } | null; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
   const terrainZ = -worldZ;
@@ -93,6 +104,8 @@ window.__gameDebug = (includeBounds = false) => {
         }
         const safeHeight = canvasRect.height - safeTop - safeBottom;
         const occupancy = 0.68;
+        const cameraTarget = galleryCameraControls.getTarget(new THREE.Vector3());
+        const boundsCenter = bounds.getCenter(new THREE.Vector3());
         galleryProjection = {
           minX: Math.min(...projected.map((point) => point.x)),
           maxX: Math.max(...projected.map((point) => point.x)),
@@ -106,8 +119,17 @@ window.__gameDebug = (includeBounds = false) => {
           canvasAspect: canvasRect.width / canvasRect.height,
           cameraFov: camera.fov,
           cameraPosition: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
-          cameraTarget: (() => { const target = galleryCameraControls.getTarget(new THREE.Vector3()); return { x: target.x, y: target.y, z: target.z }; })(),
-          cameraUp: { x: camera.up.x, y: camera.up.y, z: camera.up.z }
+          cameraTarget: { x: cameraTarget.x, y: cameraTarget.y, z: cameraTarget.z },
+          cameraUp: { x: camera.up.x, y: camera.up.y, z: camera.up.z },
+          boundsCenter: { x: boundsCenter.x, y: boundsCenter.y, z: boundsCenter.z },
+          cameraTargetOffset: {
+            x: cameraTarget.x - boundsCenter.x,
+            y: cameraTarget.y - boundsCenter.y,
+            z: cameraTarget.z - boundsCenter.z
+          },
+          safeTop,
+          safeBottom: canvasRect.height - safeHeight - safeTop,
+          lastFraming: lastGalleryCameraFraming
         };
       }
     }
@@ -1325,6 +1347,14 @@ let gallerySelectedId: CharacterDesignId = 'leon';
 let galleryView: 'front' | 'right' | 'back' | 'left' = 'front';
 let galleryMotion: 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory' = 'idle';
 let galleryCameraTransition: Promise<void> = Promise.resolve();
+let lastGalleryCameraFraming: {
+  safeTop: number;
+  safeBottom: number;
+  distance: number;
+  stageCenterNdc: { x: number; y: number };
+  stageHalfExtentsNdc: { x: number; y: number };
+  targetOffset: { x: number; y: number; z: number };
+} | null = null;
 const gallerySavedTransforms = new Map<THREE.Group, {
   position: THREE.Vector3; rotation: THREE.Euler; visible: boolean;
 }>();
@@ -1359,6 +1389,7 @@ function updateGalleryStatus() {
   });
 }
 function updateGalleryCamera() {
+  lastGalleryCameraFraming = null;
   const actor = galleryActor(gallerySelectedId);
   const bounds = actor ? getCharacterModelBounds(actor) : new THREE.Box3();
   const center = bounds.isEmpty()
@@ -1398,6 +1429,14 @@ function updateGalleryCamera() {
       occupancy: 0.68
     });
     distance = framing.distance;
+    lastGalleryCameraFraming = {
+      safeTop,
+      safeBottom,
+      distance: framing.distance,
+      stageCenterNdc: framing.stageCenterNdc,
+      stageHalfExtentsNdc: framing.stageHalfExtentsNdc,
+      targetOffset: framing.targetOffset
+    };
     target.add(new THREE.Vector3(
       framing.targetOffset.x,
       framing.targetOffset.y,
