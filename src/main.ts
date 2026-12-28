@@ -5,7 +5,6 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
-import { addEpicWorldBackdrop } from './game/epic-world';
 import { CHARACTER_DESIGNS, type CharacterDesignId, VILLAGER_APPEARANCES } from './game/character';
 import { createPartyModel } from './game/party-models';
 import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, type PartyCharacterId } from './game/external-character-runtime';
@@ -19,8 +18,15 @@ import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, serializeState, deserializeState, type Direction, type GameState } from './game/state';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
-import { addVillageProps, addRoyalTownStreetProps } from './game/world';
-import { createFoliageCanopy, createProceduralTreeMaterials, hasRenderableFoliageCanopy, normalizeTreeModel } from './game/tree-asset-runtime';
+import {
+  addEpicWorldBackdrop,
+  addVillageProps,
+  addRoyalTownStreetProps,
+  createFoliageCanopy,
+  createProceduralTreeMaterials,
+  hasRenderableFoliageCanopy,
+  normalizeTreeModel
+} from './game/world';
 import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

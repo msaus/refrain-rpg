@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './asset-manager';
-import { createFoliageCanopy, normalizeTreeModel } from './tree-asset-runtime';
+import { createFoliageCanopy, normalizeTreeModel } from './world';
 import { EnvironmentComponent } from './environment-component';
 
 function deferred<T>() {
