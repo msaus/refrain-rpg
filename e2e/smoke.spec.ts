@@ -224,18 +224,24 @@ test('keyboard movement and run controls release cleanly on blur', { tag: ['@chr
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().z)).toBeLessThan(before);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('w');
+  await page.waitForFunction((previousZ) => {
+    const debug = window.__gameDebug?.();
+    return Boolean(debug && debug.z < previousZ && debug.inputKeys.includes('w'));
+  }, before, { timeout: 10_000 });
 
   await page.keyboard.down('Shift');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('shift');
+  await page.waitForFunction(() => Boolean(window.__gameDebug?.().inputKeys.includes('shift')), null, {
+    timeout: 10_000
+  });
   const runToggle = page.locator('#run-toggle');
   await runToggle.click();
   await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toEqual([]);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toEqual([]);
+  await page.waitForFunction(() => {
+    const debug = window.__gameDebug?.();
+    return Boolean(debug && debug.inputKeys.length === 0 && debug.heldDirections.length === 0);
+  }, null, { timeout: 10_000 });
   await expect(runToggle).toHaveAttribute('aria-pressed', 'false');
 
   await page.keyboard.up('w');
