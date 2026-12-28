@@ -223,6 +223,8 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
 test('keyboard movement and run controls release cleanly on blur', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
   test.setTimeout(180_000);
   await startGame(page);
+  await page.bringToFront();
+  await expect.poll(() => page.evaluate(() => document.hasFocus()), { timeout: 10_000 }).toBe(true);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
   await page.waitForFunction((previousZ) => {
