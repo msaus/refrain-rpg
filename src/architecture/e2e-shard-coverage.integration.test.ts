@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { validateE2EShardCoverage, type E2EShardManifest } from './e2e-shard-coverage';
 
 interface CIShardManifest {
   testTitles: string[];
   browserAssignments: Array<{ title: string; chromiumShard: string; webkitShard: string }>;
   visualReviewTitle: string;
+  plannedWorkflowGroups: E2EShardManifest['workflowGroups'];
   workflowGroups: Array<{
     project: 'chromium-desktop' | 'webkit-mobile';
     shard: number;
@@ -53,6 +55,15 @@ describe('CI shard manifest integration', () => {
         `@webkit-${assignment.webkitShard}`
       ]);
     }
+  });
+
+  it('passes the pure coverage validator with the planned weighted groups', () => {
+    const errors = validateE2EShardCoverage({
+      tests: manifest.browserAssignments,
+      visualGroups: manifest.visualGroups,
+      workflowGroups: manifest.plannedWorkflowGroups
+    });
+    expect(errors).toEqual([]);
   });
 
   it('matches the declared browser groups to the actual GitHub Actions matrix', () => {
