@@ -242,6 +242,31 @@ test('keyboard movement and run controls release cleanly on blur', async ({ page
   await page.keyboard.up('Shift');
 });
 
+
+test('opening the character gallery resets the run toggle and held direction control', async ({ page }) => {
+  await startGame(page);
+  const up = page.locator('[data-dir="up"]');
+  await up.dispatchEvent('pointerdown', {
+    pointerId: 42,
+    pointerType: 'touch',
+    button: 0,
+    buttons: 1,
+    isPrimary: true,
+  });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toContain('up');
+
+  const runToggle = page.locator('#run-toggle');
+  await runToggle.click();
+  await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('#character-gallery-toggle').click();
+  await expect(page.locator('#character-gallery')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toEqual([]);
+  await expect(runToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(runToggle).not.toHaveClass(/active/);
+  await expect(up).not.toHaveClass(/pressed/);
+});
+
 test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(`${error.message}\n${error.stack ?? 'No stack available'}`));
