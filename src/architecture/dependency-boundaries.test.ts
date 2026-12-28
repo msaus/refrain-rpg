@@ -228,10 +228,10 @@ describe('architecture dependency boundaries', () => {
     ]);
   });
 
-  it('rejects a relative dependency on a non-pure game module', () => {
+  it('rejects a relative dependency on a non-pure source module', () => {
     const fixture = "import { AssetManager } from './asset-manager';";
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
-      'import "./asset-manager" resolves to non-pure game module "src/game/asset-manager.ts"'
+      'import "./asset-manager" resolves to non-pure source module "src/game/asset-manager.ts"'
     ]);
   });
 
