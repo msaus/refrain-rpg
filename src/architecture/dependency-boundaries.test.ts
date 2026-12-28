@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import * as ts from 'typescript';
@@ -41,6 +42,10 @@ const forbiddenPackages = new Set([
   'typescript',
   '@playwright/test'
 ]);
+const nodeBuiltinPackages = new Set(
+  builtinModules.map((specifier) => specifier.replace(/^node:/, '').split('/')[0])
+);
+
 const forbiddenGlobals = new Set([
   'window',
   'document',
@@ -91,11 +96,13 @@ function resolveModule(specifier: string, importer: string): string | undefined 
 }
 
 function isForbiddenPackage(specifier: string): boolean {
+  const packageRoot = specifier.replace(/^node:/, '').split('/')[0];
   return specifier === '<non-literal>'
     || specifier === 'three'
     || specifier.startsWith('three/')
     || forbiddenPackages.has(specifier)
     || specifier.startsWith('node:')
+    || nodeBuiltinPackages.has(packageRoot)
     || specifier === '@pixiv/three-vrm'
     || specifier.startsWith('@pixiv/three-vrm/')
     || specifier.startsWith('@gltf-transform/');
@@ -104,6 +111,10 @@ function isForbiddenPackage(specifier: string): boolean {
 function isPropertyName(node: ts.Identifier): boolean {
   const parent = node.parent;
   return (ts.isPropertyAccessExpression(parent) && parent.name === node)
+    || (ts.isImportSpecifier(parent) && (parent.propertyName === node || parent.name === node))
+    || (ts.isImportClause(parent) && parent.name === node)
+    || (ts.isNamespaceImport(parent) && parent.name === node)
+    || (ts.isExportSpecifier(parent) && (parent.propertyName === node || parent.name === node))
     || (ts.isPropertyAssignment(parent) && parent.name === node)
     || (ts.isPropertyDeclaration(parent) && parent.name === node)
     || (ts.isMethodDeclaration(parent) && parent.name === node)
@@ -258,7 +269,7 @@ describe('architecture dependency boundaries', () => {
     const fixture = [
       "import { readFile } from 'node:fs/promises';",
       "import { normalize } from 'path/posix';",
-      "import { setTimeout } from 'timers/promises';"
+      "import { setTimeout as delay } from 'timers/promises';"
     ].join('\n');
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle-ai.ts'))).toEqual([
       'import "node:fs/promises"',
