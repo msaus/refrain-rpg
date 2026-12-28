@@ -70,8 +70,8 @@ The complete importer/importee graph is not yet signed off: indirect references,
 
 - Source and repository metadata were inspected through GitHub MCP.
 - No local checkout or Codespaces terminal was available in this session. Therefore `npm run typecheck`, `npm test`, `npm run build`, asset validators, and E2E were **not run here**.
-- The latest `main` commit's push-triggered CI run visible through GitHub was cancelled; no green baseline run for this exact SHA was established in this pass.
-- Issue #124 records a prior successful CI run for the asset-lifecycle work (run #52102859957), but that is historical evidence for its then-tested commit, not a fresh baseline for the current `main` SHA.
+- The exact `main` SHA has a CI run: [run #52190935194](https://github.com/msaus/refrain-rpg/actions/runs/52190935194). Its **Typecheck, unit tests and production build** job succeeded, including `npm run typecheck`, `npm test`, character asset inspection, Khronos glTF validation, and `npm run build`. The **WebKit mobile E2E** job also succeeded. The **Chromium desktop E2E** job was cancelled, so the overall workflow conclusion is `cancelled`; a complete green baseline is not established.
+- Issue #124 also records a prior successful CI run for the asset-lifecycle work (run #52102859957), but the exact-main run above is the relevant baseline evidence for this migration.
 - Root `AGENTS.md` and `CLAUDE.md` were absent; nested instruction files and the full workflow/selector/resource ownership scan remain to be checked.
 
 ## Next safe steps
