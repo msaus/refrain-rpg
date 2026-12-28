@@ -60,6 +60,44 @@ window.__gameDebug = (includeBounds = false) => {
     : undefined;
   const leonBounds = leonResidentModel ? getCharacterModelBounds(leonResidentModel) : null;
   const leonSize = leonBounds?.getSize(new THREE.Vector3());
+  let galleryProjection: {
+    minX: number; maxX: number; minY: number; maxY: number;
+    centerX: number; centerY: number; halfWidth: number; halfHeight: number;
+  } | null = null;
+  if (includeBounds && characterGalleryOpen) {
+    const selectedActor = partyAssetActors.find(([id]) => id === gallerySelectedId)?.[1];
+    if (selectedActor) {
+      const bounds = getCharacterModelBounds(selectedActor);
+      if (!bounds.isEmpty()) {
+        camera.updateMatrixWorld(true);
+        const projected: THREE.Vector3[] = [];
+        for (const x of [bounds.min.x, bounds.max.x]) {
+          for (const y of [bounds.min.y, bounds.max.y]) {
+            for (const z of [bounds.min.z, bounds.max.z]) {
+              projected.push(new THREE.Vector3(x, y, z).project(camera));
+            }
+          }
+        }
+        const canvasRect = renderer.domElement.getBoundingClientRect();
+        const toolbarRect = galleryPanel.querySelector<HTMLElement>('.character-gallery-toolbar')!.getBoundingClientRect();
+        const panelRect = galleryPanel.querySelector<HTMLElement>('.character-gallery-panel')!.getBoundingClientRect();
+        const safeTop = Math.max(0, toolbarRect.bottom - canvasRect.top + 14);
+        const safeBottom = Math.max(0, canvasRect.bottom - panelRect.top + 14);
+        const safeHeight = Math.max(1, canvasRect.height - safeTop - safeBottom);
+        const occupancy = 0.68;
+        galleryProjection = {
+          minX: Math.min(...projected.map((point) => point.x)),
+          maxX: Math.max(...projected.map((point) => point.x)),
+          minY: Math.min(...projected.map((point) => point.y)),
+          maxY: Math.max(...projected.map((point) => point.y)),
+          centerX: 0,
+          centerY: 1 - 2 * (safeTop + safeHeight / 2) / canvasRect.height,
+          halfWidth: occupancy,
+          halfHeight: (safeHeight / canvasRect.height) * occupancy
+        };
+      }
+    }
+  }
   const characterPlacements = includeBounds ? [
     ...partyAssetActors.map(([id, actor]) => ({
       id,
@@ -151,7 +189,8 @@ window.__gameDebug = (includeBounds = false) => {
     requestAllPartyAssets: async () => {
       for (const [, actor] of partyAssetActors) await ensurePartyAsset(actor);
     },
-    characterPlacements
+    characterPlacements,
+    galleryProjection
   };
 };
 
