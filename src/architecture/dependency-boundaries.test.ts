@@ -431,4 +431,19 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('routes dialogue panel DOM presentation through the UI module', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainText = readFileSync(mainFile, 'utf8');
+    const mainReferences = collectModuleReferences(mainText, mainFile);
+    const dialoguePanelImport = mainReferences.find((reference) => reference.specifier === './ui/dialogue-panel');
+    expect(dialoguePanelImport).toBeDefined();
+    expect(resolveModule(dialoguePanelImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/dialogue-panel.ts'));
+    expect(mainText).toContain('renderDialoguePanel(activeDialogue');
+    expect(mainText).not.toContain("$('dialogue-speaker').textContent =");
+    expect(mainText).not.toContain("$('dialogue-text').textContent =");
+    expect(mainText).not.toContain("$('dialogue-progress').textContent =");
+    expect(mainText).not.toContain("$('dialogue').hidden =");
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
 });
