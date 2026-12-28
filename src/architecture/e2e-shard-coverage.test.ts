@@ -86,9 +86,13 @@ describe('validateE2EShardCoverage', () => {
         { shard: '04', characterIds: [] }
       ],
       workflowGroups: [
-        ...validManifest.workflowGroups,
+        { project: 'chromium-desktop', shard: '01' },
         { project: 'chromium-desktop', shard: '02' },
+        { project: 'webkit-mobile', shard: '01' },
         { project: 'webkit-mobile', shard: '02' },
+        { project: 'visual-review', shard: '01' },
+        { project: 'visual-review', shard: '02' },
+        { project: 'visual-review', shard: '03' },
         { project: 'visual-review', shard: '04' }
       ]
     };

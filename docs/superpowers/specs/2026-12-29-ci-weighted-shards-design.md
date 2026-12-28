@@ -15,9 +15,9 @@ Measured from exact-head PR #147 run #867:
 - WebKit Mobile: 237s browser test step; 320s total job.
 - Seven-character visual capture: 177s capture step; 238s total job.
 - Typecheck/unit/build: 35s.
-- All 25 smoke tests passed on this run.
+- All 25 smoke tests passed on this run; the current main smoke file now contains 26 tests, so the added test must be measured before final group assignment.
 
-The current two Chromium partitions contain 539s and 735s of measured test time. A duration-aware 10-group packing of the 25 existing test cases gives estimated group totals between 114s and 136s. A three-group WebKit packing gives 78–79s per group. These are estimates from one run, not guarantees; runner contention and WebGL frame pacing vary materially.
+The current two Chromium partitions contain 539s and 735s of measured test time. A duration-aware 10-group packing of the 26 current test cases gives estimated group totals between 114s and 136s. A three-group WebKit packing gives 78–79s per group. These are estimates from one run, not guarantees; runner contention and WebGL frame pacing vary materially.
 
 The visual review currently loads all seven GLBs sequentially and captures 14 character frames (front/back per character) plus the gallery controls screenshot. Preserve all of that evidence, but divide the characters into three independent capture groups so separate runners can collect disjoint frames.
 
@@ -30,8 +30,8 @@ The visual review currently loads all seven GLBs sequentially and captures 14 ch
 ## Design
 
 - Keep `fullyParallel: true` and `workers: 1` in CI.
-- Add stable tags to the 25 existing smoke tests: one `@chromium-NN` and one `@webkit-NN` per test.
-- The CI matrix runs ten Chromium jobs and three WebKit jobs using their exact tags. The union of each browser's groups must equal the complete 25-test suite; no test may be omitted or run twice for the same browser.
+- Add stable tags to all 26 current smoke tests: one `@chromium-NN` and one `@webkit-NN` per test.
+- The CI matrix runs ten Chromium jobs and three WebKit jobs using their exact tags. The union of each browser's groups must equal the complete 26-test suite; no test may be omitted or run twice for the same browser.
 - Replace the single seven-character evidence test with three tagged visual capture cases. Partition the characters as Leon/Seria/Rize, Gran/Gear, and Asha/Zelevan. Each character is selected and loaded individually, then front/back screenshots are captured. One group also captures the gallery controls screenshot. All 14 character images and the controls screenshot must exist across the three uploaded artifacts.
 - Add a coverage validator that checks the test-to-shard mapping is complete and non-overlapping, and that the three visual groups cover exactly the seven character IDs.
 - Keep the 3-minute target as a measured goal, not a promised guarantee. If runner queueing or service concurrency causes the 10+3+3 matrix to regress, reduce concurrency or re-balance groups based on measured data without dropping coverage.

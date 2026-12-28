@@ -32,12 +32,11 @@
 ### Task 1: Add shard and visual-evidence coverage validation
 
 **Files:**
-- Create: `scripts/validate-e2e-shard-coverage.mjs`
+- Create: `src/architecture/e2e-shard-coverage.ts`
 - Create: `src/architecture/e2e-shard-coverage.test.ts`
-- Modify: `package.json` (add a validation script)
 
 **Interfaces:**
-- Validator reads the Playwright test source and the workflow matrix.
+- A pure validator accepts a typed manifest containing test-to-browser-shard assignments, visual character groups, and workflow groups. A later integration step must compare that manifest with the actual smoke test declarations and CI matrix.
 - Validator exits non-zero if any smoke test lacks exactly one Chromium and one WebKit tag, any tag group is empty, or visual groups do not cover exactly `leon, seria, rize, gran, gear, asha, zelevan` once each.
 
 - [ ] **Step 1: Write failing validator tests first.** Cover missing browser tag, duplicate browser tags, empty group, duplicate visual character, and missing visual character.
@@ -45,7 +44,7 @@
 - [ ] **Step 3: Implement the smallest parser/validator** using Node built-ins only; do not add dependencies.
 - [ ] **Step 4: Run focused and full unit tests; verify GREEN.**
 
-### Task 2: Tag the 25 existing smoke tests with measured weighted groups
+### Task 2: Re-measure and tag the 26 current smoke tests with weighted groups
 
 **Files:**
 - Modify: `e2e/smoke.spec.ts`
@@ -53,15 +52,27 @@
 
 **Interfaces:**
 - Each test gets exactly one `@chromium-NN` and one `@webkit-NN` tag.
-- Initial Chromium groups are weighted from run #867 into ten groups with estimated totals 114–136 seconds.
-- Initial WebKit groups are weighted from run #867 into three groups with estimated totals 78–79 seconds.
+- Run #867 measured only 25 tests. The current `main` smoke suite has 26 tests; collect the added test's duration before finalizing assignments.
+- Use the prior ten Chromium / three WebKit groups only as a starting estimate, then rebalance using current test durations.
 
 - [ ] **Step 1: Add failing coverage assertions** for every test having exactly one tag per browser.
 - [ ] **Step 2: Verify RED** before editing the test declarations.
-- [ ] **Step 3: Add tags to all 25 test declarations** using the measured group assignment recorded in the design/issue.
-- [ ] **Step 4: Run the validator and Playwright `--list` for every tag; verify 25 unique tests per browser and no overlap.**
+- [ ] **Step 3: Add tags to all 26 test declarations** using the measured group assignment recorded in the design/issue.
+- [ ] **Step 4: Run the validator and Playwright `--list` for every tag; verify 26 unique tests per browser and no overlap.**
 
-### Task 3: Split visual capture into three coverage-preserving groups
+### Task 3: Validate the real source and workflow against the manifest
+
+**Files:**
+- Modify: `src/architecture/e2e-shard-coverage.ts`
+- Modify: `src/architecture/e2e-shard-coverage.test.ts`
+- Create: `e2e/ci-shard-groups.json`
+
+- [ ] Add a failing integration test that reads the actual 26 smoke test titles, verifies every title has exactly one browser group, and checks every declared group exists in `.github/workflows/ci.yml`.
+- [ ] Verify RED against the current source and matrix.
+- [ ] Add the explicit manifest and minimal parser/validator integration.
+- [ ] Verify GREEN and ensure the manifest has no unknown or missing smoke test titles.
+
+### Task 4: Split visual capture into three coverage-preserving groups
 
 **Files:**
 - Modify: `e2e/smoke.spec.ts`
@@ -78,7 +89,7 @@
 - [ ] **Step 3: Extract a small shared capture helper** and implement three visual test cases. Load/select each character individually and wait for the camera transition before capturing both views.
 - [ ] **Step 4: Run the visual tests and verify all 14 named images plus one controls screenshot are uploaded across the three groups.**
 
-### Task 4: Update the GitHub Actions matrix
+### Task 5: Update the GitHub Actions matrix
 
 **Files:**
 - Modify: `.github/workflows/ci.yml`
@@ -93,13 +104,13 @@
 - [ ] **Step 3: Implement the matrix and exact `--grep` selection** without changing the existing browser setup, asset validation, cache, or Vercel Remote Cache steps.
 - [ ] **Step 4: Run validator, typecheck, unit suite, and production build.**
 
-### Task 5: Verify complete CI coverage and measure wall time
+### Task 6: Verify complete CI coverage and measure wall time
 
 **Files:**
 - Modify: `docs/superpowers/plans/2026-12-29-ci-weighted-shards.md` (record results)
 - Modify: `docs/superpowers/reports/ci-shard-measurements.md` (create measured report)
 
-- [ ] **Step 1: Run exact-head PR CI** and verify all 25 tests pass in both Chromium and WebKit groups, all 14 visual images plus controls screenshot exist, and all other required checks pass.
+- [ ] **Step 1: Run exact-head PR CI** and verify all 26 tests pass in both Chromium and WebKit groups, all 14 visual images plus controls screenshot exist, and all other required checks pass.
 - [ ] **Step 2: Repeat on at least three exact heads** or rerun the full workflow to account for runner variance; record queue/startup and job duration separately.
 - [ ] **Step 3: Compare median and slowest PR wall time** with the baseline run #867; state clearly whether the 3-minute goal was met.
 - [ ] **Step 4: If the 10+3+3 fan-out increases queue time or causes failures, re-balance based on measured results while retaining complete coverage.**
