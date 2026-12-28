@@ -2,8 +2,8 @@
 
 Date: 2026-12-28
 Repository: `msaus/refrain-rpg`
-Baseline inspected: `main` at `5a0878744e07e8f449d8b4be9d4495f5ed5b5486`
-Working branch: `docs/ddd-feature-boundaries`
+Baseline inspected: `main` at `1810de93729528102ca95be5d92718b637eadd6a`
+Working branch: `refactor/battle-feature-boundaries`
 
 ## Verified repository state
 
@@ -18,7 +18,7 @@ Working branch: `docs/ddd-feature-boundaries`
 
 ## Preliminary responsibility map
 
-This is a source-level classification from all current `src/**/*.ts` modules and tests, direct static imports, the generated manifest, scripts, E2E source, and `src/main.ts` entry-point imports. It is not a complete runtime call graph. Dialogue has been moved on the current PR branch; no other production module has been moved.
+This is a source-level classification from all current `src/**/*.ts` modules and tests, direct static imports, the generated manifest, scripts, E2E source, and `src/main.ts` entry-point imports. It is not a complete runtime call graph. Dialogue was merged by PR #127. The next planned pure group is the Battle feature; this inventory remains the pre-migration responsibility map.
 
 | Current module(s) | Observed responsibility | Candidate destination / treatment |
 |---|---|---|
@@ -94,3 +94,11 @@ Direct static imports were inspected for all current `src/**/*.ts` production an
 2. Complete a separate whole-branch review, independently validate findings, then mark PR #127 ready and merge only when all required checks are green and the head SHA is unchanged.
 3. Confirm the minimum supported iOS/Safari version before the separate Tailwind phase; this does not block the next pure feature migration.
 4. Only after Phase 1 is merged, migrate the battle rules/data group as one cohesive slice, preserving behavior and running the complete required checks.
+
+
+## Update after PR #127 merge — 2026-12-28
+
+- PR #127 merged to `main` as `1810de93729528102ca95be5d92718b637eadd6a`.
+- The merged tree's CI run #52216201631 passed typecheck, unit tests, asset inspection, glTF validation, production build, Chromium Desktop E2E, WebKit Mobile E2E, and the isolated seven-character visual review.
+- Phase 1 dependency-boundary checks are now an enforced baseline. The next slice is the pure Battle feature: ATB, enemy intent/AI, party battle resolution, and monster catalog/data. The existing behavior and tests are to move together; no combat mechanics are changed.
+- PR #126 (Turborepo/Vercel Remote Cache) remains a separate open PR, currently diverged from main and with a prior Chromium E2E failure. This Battle slice is based on the merged main commit and does not include or duplicate PR #126 changes.
