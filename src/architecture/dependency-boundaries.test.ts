@@ -446,4 +446,15 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('keeps the canonical Leon fallback model inside the Character feature', () => {
+    const partyModelsFile = resolve(gameRoot, 'character/party-models.ts');
+    const references = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
+    const leonFallback = references.find(({ specifier }) => specifier === './leon-v2-protagonist');
+
+    expect(leonFallback).toBeDefined();
+    expect(resolveModule(leonFallback!.specifier, partyModelsFile))
+      .toBe(resolve(gameRoot, 'character/leon-v2-protagonist.ts'));
+    expect(references.map(({ specifier }) => specifier)).not.toContain('../leon-v2-protagonist');
+  });
+
 });

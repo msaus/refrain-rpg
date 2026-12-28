@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createLeonV2Protagonist } from '../leon-v2-protagonist';
+import { createLeonV2Protagonist } from './leon-v2-protagonist';
 import type { CharacterDesignId } from './designs';
 
 const mat = (color: string, roughness = 0.72, metalness = 0.04) =>
