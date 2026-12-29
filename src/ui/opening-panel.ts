@@ -23,7 +23,8 @@ export function renderOpeningPanel(
   const line = openingLines[openingIndex];
   elements.speaker.textContent = line.speaker;
   elements.text.textContent = line.text;
-  elements.progress.textContent = `${openingIndex + 1} / `${openingLines.length}`;
+  elements.progress.textContent =
+    String(openingIndex + 1) + ' / ' + String(openingLines.length);
   elements.nextButton.textContent =
     openingIndex === openingLines.length - 1 ? '時代を越える' : '次へ　▼';
 }
