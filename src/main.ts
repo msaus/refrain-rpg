@@ -308,6 +308,9 @@ galleryCameraControls.minDistance = 2;
 galleryCameraControls.maxDistance = 48;
 galleryCameraControls.minPolarAngle = 0.15;
 galleryCameraControls.maxPolarAngle = 1.48;
+// CameraControls resolves transition promises when per-frame movement falls below
+// restThreshold; the default can leave a visible residual pose error on mobile.
+galleryCameraControls.restThreshold = 0.0001;
 galleryCameraControls.mouseButtons.left = CameraControls.ACTION.ROTATE;
 galleryCameraControls.mouseButtons.middle = CameraControls.ACTION.NONE;
 galleryCameraControls.mouseButtons.right = CameraControls.ACTION.NONE;
