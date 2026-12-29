@@ -3,41 +3,41 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  // Wait for the actual camera pose to remain stable across consecutive
-  // animation frames. CameraControls' transition promise can remain pending
-  // when a later setLookAt supersedes an earlier gallery selection transition.
-  await page.evaluate(async () => {
-    const deadline = performance.now() + 15_000;
-    let previousPose: number[] | null = null;
-    let stableFrames = 0;
-    let latestProjection: unknown = null;
-
-    while (performance.now() < deadline) {
-      const projection = window.__gameDebug!(true).galleryProjection;
-      if (projection) {
-        const pose = [
-          projection.cameraPosition.x,
-          projection.cameraPosition.y,
-          projection.cameraPosition.z,
-          projection.cameraTarget.x,
-          projection.cameraTarget.y,
-          projection.cameraTarget.z
-        ];
-        latestProjection = projection;
-        if (pose.every(Number.isFinite)
-          && previousPose
-          && pose.every((value, index) => Math.abs(value - previousPose![index]) < 0.001)) {
-          stableFrames += 1;
-          if (stableFrames >= 3) return;
-        } else {
-          stableFrames = 0;
-        }
-        previousPose = pose;
-      }
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    }
-
-    throw new Error(`Gallery camera did not settle: ${JSON.stringify(latestProjection)}`);
+  // The game exposes the exact CameraControls transition promise. Await that
+  // contract instead of recomputing skinned bounds/projections every frame;
+  // repeated heavy debug sampling can starve WebKit's render/RAF loop.
+  const result = await page.evaluate(async () => {
+    const debug = window.__gameDebug!();
+    await debug.waitForGalleryCameraTransition();
+    const projection = window.__gameDebug!(true).galleryProjection;
+    if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
+    return {
+      projection,
+      controlsActive: window.__gameDebug!().galleryCameraControlsActive
+    };
+  });
+  const { projection } = result;
+  const requested = projection.lastRequest;
+  expect(requested, 'Gallery camera request should be recorded').not.toBeNull();
+  expect(result.controlsActive, JSON.stringify(projection)).toBe(false);
+  const actual = [
+    projection.cameraPosition.x,
+    projection.cameraPosition.y,
+    projection.cameraPosition.z,
+    projection.cameraTarget.x,
+    projection.cameraTarget.y,
+    projection.cameraTarget.z
+  ];
+  const target = [
+    requested!.position.x,
+    requested!.position.y,
+    requested!.position.z,
+    requested!.target.x,
+    requested!.target.y,
+    requested!.target.z
+  ];
+  actual.forEach((value, index) => {
+    expect(value, JSON.stringify(projection)).toBeCloseTo(target[index], 2);
   });
 }
 
