@@ -88,6 +88,19 @@ describe('renderBattleStatusPanel', () => {
     expect(elements.hpFill.style.width).toBe('0%');
   });
 
+  it('uses zero percent for non-finite HP values', () => {
+    const elements = createElements();
+
+    renderBattleStatusPanel({
+      enemyName: '敵',
+      hp: Number.NaN,
+      maxHp: 100,
+      intentLabel: '待機'
+    }, elements);
+
+    expect(elements.hpFill.style.width).toBe('0%');
+  });
+
   it('hides a nullable panel without clearing the previous presentation', () => {
     const elements = createElements();
     renderBattleStatusPanel({
