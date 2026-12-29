@@ -66,7 +66,7 @@
   - Cache typed references to the existing enemy status elements in `main.ts` using the same project DOM helper/pattern.
   - Keep the `EnemyIntent` to Japanese label mapping in `main.ts`; pass the selected label, enemy name, `enemyHp`, and `enemyMaxHp` to the renderer.
   - Replace direct enemy status DOM writes in `updateEnemyHud()` with the renderer call.
-  - Replace direct `enemy-status.hidden = true` / `false` writes in battle start/finish with renderer null/show behavior while preserving timing. The existing `updateEnemyHud()` is called after encounter state initialization, so it can reveal the panel.
+  - Remove the direct `enemy-status.hidden = false` writes from both encounter starts; the existing `updateEnemyHud()` call reveals the panel after encounter state initialization. Replace the direct `enemy-status.hidden = true` write in battle finish with `renderBattleStatusPanel(null, battleStatusPanelElements)`.
   - Do not change battle calculations, turn sequencing, action button visibility, or objective text.
 
 - [ ] **Step 6: Verify integration**
