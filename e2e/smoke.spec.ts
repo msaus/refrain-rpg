@@ -787,6 +787,15 @@ test('gallery camera diagnostics expose requested and actual pose state', { tag:
       && Number.isFinite(projection.lastRequest.requestId));
   }), { timeout: 5_000 }).toBe(true);
 
+  // Camera settling must be observable without recomputing skinned bounds or projections.
+  const lightweightPose = await page.evaluate(() => (window.__gameDebug!() as any).galleryCameraPose);
+  expect(lightweightPose).toMatchObject({
+    position: { x: expect.any(Number), y: expect.any(Number), z: expect.any(Number) },
+    target: { x: expect.any(Number), y: expect.any(Number), z: expect.any(Number) },
+    controlsActive: expect.any(Boolean),
+    requestId: expect.any(Number)
+  });
+
   await waitForGalleryCameraToSettle(page);
   const poseDifference = await page.evaluate(() => {
     const projection = window.__gameDebug!(true).galleryProjection as any;
