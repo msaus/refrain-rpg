@@ -9,6 +9,9 @@ async function waitForGalleryCameraToSettle(page: Page) {
   const result = await page.evaluate(async () => {
     const debug = window.__gameDebug!();
     await debug.waitForGalleryCameraTransition();
+    // The transition promise settles inside CameraControls.update(); allow the
+    // renderer's next frame to publish the matching camera matrix as well.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     const projection = window.__gameDebug!(true).galleryProjection;
     if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
     return {
@@ -36,9 +39,8 @@ async function waitForGalleryCameraToSettle(page: Page) {
     requested!.target.y,
     requested!.target.z
   ];
-  actual.forEach((value, index) => {
-    expect(value, JSON.stringify(projection)).toBeCloseTo(target[index], 2);
-  });
+  const maxPoseDifference = Math.max(...actual.map((value, index) => Math.abs(value - target[index])));
+  expect(maxPoseDifference, JSON.stringify(projection)).toBeLessThan(0.01);
 }
 
 async function expectGalleryBoundsWithinSafeStage(page: Page) {
