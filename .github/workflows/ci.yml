@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Test E2E change classification
+        run: node --test scripts/classify-e2e-changes.test.mjs
       - name: Classify changed files
         id: filter
         env:
