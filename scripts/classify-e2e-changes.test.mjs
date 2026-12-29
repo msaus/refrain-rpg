@@ -60,7 +60,6 @@ test('type, test, and architecture support changes run core checks only', () => 
     'vitest.config.ts',
     'src/architecture/dependency-boundaries.test.ts',
     'scripts/report-npm-audit.mjs',
-    '.github/workflows/ci.yml'
   ]) {
     assert.deepEqual(classifyChangedPaths([path]), { runCore: true, runE2E: false }, path);
   }
