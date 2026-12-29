@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { normalizeCharacterModel } from './model-bounds';
+import { normalizeCharacterModel } from './character';
 import { closeImageSourceOnce } from './asset-manager';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
