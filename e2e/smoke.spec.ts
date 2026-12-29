@@ -686,7 +686,10 @@ async function captureCharacterGalleryReviewGroup(
     }
   }
 
-  await page.locator('#character-gallery-close').dispatchEvent('click');
+  // Use the accessible control and a real click for teardown. The failed CI
+  // trace showed the close button visible while the id-based locator stalled.
+  await page.getByRole('button', { name: '閉じる ✕' }).click();
+  await expect(gallery).toBeHidden();
 }
 
 
