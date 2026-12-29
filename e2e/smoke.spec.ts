@@ -287,11 +287,24 @@ test('keyboard movement and run controls release cleanly on blur', { tag: ['@chr
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().z)).toBeLessThan(before);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('w');
+  // Keep the movement and key-state checks in one browser-side wait. The
+  // WebGL render loop can make separate page.evaluate polling calls consume
+  // the short default expect.poll timeout even after the key is registered.
+  await page.waitForFunction(
+    (initialZ) => {
+      const debug = window.__gameDebug!();
+      return debug.z < initialZ && debug.inputKeys.includes('w');
+    },
+    before,
+    { timeout: 15_000 }
+  );
 
   await page.keyboard.down('Shift');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('shift');
+  await page.waitForFunction(
+    () => window.__gameDebug!().inputKeys.includes('shift'),
+    undefined,
+    { timeout: 15_000 }
+  );
   const runToggle = page.locator('#run-toggle');
   await runToggle.click();
   await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
