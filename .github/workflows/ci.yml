@@ -37,7 +37,7 @@ jobs:
           fi
           changed="$(git diff --name-only "$base" "$GITHUB_SHA" || true)"
           printf '%s\n' "$changed"
-          printf '%s\\n' "$changed" | node scripts/classify-e2e-changes.mjs >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$changed" | node scripts/classify-e2e-changes.mjs >> "$GITHUB_OUTPUT"
 
   verify:
     if: needs.detect-changes.outputs.run_core == 'true'
