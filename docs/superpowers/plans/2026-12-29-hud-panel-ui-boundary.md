@@ -36,10 +36,10 @@
 **Interfaces:**
 - Produces: `HudPanelPresentation`, `HudPanelElements`, and `renderHudPanel(presentation, elements): void`.
 
-- [ ] **Step 1: Write failing tests** for rendering HP, MP, memory, and objective into their corresponding elements; assert all four fields.
-- [ ] **Step 2: Run the exact-head CI typecheck/unit job** and confirm the expected missing-module or missing-export RED without unrelated failures.
-- [ ] **Step 3: Implement the minimal UI module** with readonly string presentation fields, a `textContent: string | null` element contract, and direct assignments only.
-- [ ] **Step 4: Verify GREEN** with exact-head CI typecheck, unit tests, and production build.
+- [x] **Step 1: Write failing tests** for rendering HP, MP, memory, and objective into their corresponding elements; assert all four fields.
+- [x] **Step 2: Run the exact-head CI typecheck/unit job** and confirm the expected missing-module or missing-export RED without unrelated failures.
+- [x] **Step 3: Implement the minimal UI module** with readonly string presentation fields, a `textContent: string | null` element contract, and direct assignments only.
+- [x] **Step 4: Verify GREEN** with exact-head CI typecheck, unit tests, and production build.
 
 ### Task 2: Delegate the existing HUD text rendering
 
@@ -51,8 +51,17 @@
 - Consumes: `renderHudPanel` from `./ui/hud-panel`.
 - `updateHud()` builds the same four presentation strings and passes the existing DOM elements to the UI module.
 
-- [ ] **Step 1: Replace only the four direct text assignments** in `updateHud()` with `renderHudPanel`.
-- [ ] **Step 2: Keep objective selection, `updateInteractLabel()`, `forestMarker`, `ruinMarker`, and character/world visibility statements unchanged and in their existing order.**
-- [ ] **Step 3: Search all references and direct writes** to confirm no duplicate or obsolete HUD renderer remains.
-- [ ] **Step 4: Run verification**: typecheck, complete unit suite, production build, relevant Chromium and WebKit E2E, gallery visual review, and Cloudflare Workers build.
-- [ ] **Step 5: Self-review** the diff against the spec; independently validate any review findings and keep the PR Draft until all gates pass.
+- [x] **Step 1: Replace only the four direct text assignments** in `updateHud()` with `renderHudPanel`.
+- [x] **Step 2: Keep objective selection, `updateInteractLabel()`, `forestMarker`, `ruinMarker`, and character/world visibility statements unchanged and in their existing order.**
+- [x] **Step 3: Search all references and direct writes** to confirm no duplicate or obsolete HUD renderer remains.
+- [x] **Step 4: Run verification**: typecheck, complete unit suite, production build, relevant Chromium and WebKit E2E, gallery visual review, and Cloudflare Workers build.
+- [x] **Step 5: Self-review** the diff against the spec; independently validate any review findings and keep the PR Draft until all gates pass.
+
+
+## Completed verification (2026-12-29)
+- Implementation PR #186 merged at `1c433ebcd8b15ab6b837e7d7e62b4a1d6e862852`.
+- Test-first RED: exact-head CI #52533871575 reported the expected missing `./hud-panel` module.
+- Renderer GREEN: exact-head CI #52534074734 passed typecheck, unit tests, and production build.
+- Final implementation head `f8c890c6be5982ad13e4a90563aca5c5c4389681`: exact-head CI #52534691556 passed all 18 jobs, including Chromium Desktop, WebKit Mobile, and all three character-gallery visual review groups.
+- Cloudflare Preview: https://1ee73f14-refrain-rpg.mspipi.workers.dev
+- No local test execution or physical iPhone Safari verification is claimed.
