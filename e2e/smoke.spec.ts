@@ -752,6 +752,24 @@ test('character gallery selects Leon as the single-character inspection target',
 });
 
 
+test('gallery camera diagnostics expose requested and actual pose state', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
+  ), { timeout: 30_000 }).toBe(true);
+  await page.locator('#character-gallery-view-left').click();
+  await expect.poll(() => page.evaluate(() => {
+    const projection = window.__gameDebug!(true).galleryProjection as any;
+    return Boolean(projection?.lastRequest
+      && projection.lastRequest.position
+      && projection.lastRequest.target
+      && typeof projection.lastRequest.controlsActive === 'boolean'
+      && Number.isFinite(projection.lastRequest.requestId));
+  }), { timeout: 5_000 }).toBe(true);
+});
+
 test('character gallery view presets and humanoid animation previews remain active', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
   // This WebGL-heavy flow can contend with the other Chromium shard in CI.
   // Keep the assertions intact while allowing the final state checks to finish.
