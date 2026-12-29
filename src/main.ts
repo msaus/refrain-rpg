@@ -30,6 +30,7 @@ import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { renderDialoguePanel } from './ui/dialogue-panel';
+import { renderOpeningPanel } from './ui/opening-panel';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const boot = $('boot');
@@ -2431,11 +2432,12 @@ const openingLines = [
   { speaker: 'ナレーション', text: '白い閃光が二人を包む。次に目を開けたとき、そこは見知らぬ森の近くだった。遠くには、城へ続く街道が見える。' }
 ];
 function renderOpening() {
-  const line = openingLines[openingIndex];
-  $('opening-speaker').textContent = line.speaker;
-  $('opening-text').textContent = line.text;
-  $('opening-progress').textContent = `${openingIndex + 1} / ${openingLines.length}`;
-  $('opening-next').textContent = openingIndex === openingLines.length - 1 ? '時代を越える' : '次へ　▼';
+  renderOpeningPanel(openingIndex, openingLines, {
+    speaker: $('opening-speaker'),
+    text: $('opening-text'),
+    progress: $('opening-progress'),
+    nextButton: $('opening-next')
+  });
 }
 function advanceOpening() {
   if ($('opening').hidden || openingTransitioning) return;
