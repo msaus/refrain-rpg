@@ -31,7 +31,7 @@ jobs:
       actions: write
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write
     steps:
       - name: Validate same-repository PR and dispatch trusted workflow
         env:
@@ -121,7 +121,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write
     steps:
       - name: Validate PR is still open at the built head SHA
         env:

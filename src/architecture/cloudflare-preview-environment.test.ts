@@ -24,6 +24,7 @@ describe('Cloudflare PR Preview workflow', () => {
     expect(deployJob).toContain('ref: main');
     expect(deployJob).toContain('actions/download-artifact@v7');
     expect(deployJob).toContain('npx wrangler deploy --name "$worker_name"');
+    expect(deployJob).toMatch(/^      pull-requests: write\s*$/m);
     expect(deployJob).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}');
     expect(deployJob).toContain('CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}');
     expect(deployJob).not.toContain('npm run build');
@@ -40,6 +41,9 @@ describe('Cloudflare PR Preview workflow', () => {
     expect(dispatchJob).toContain("github.event.comment.body == '/preview'");
     expect(dispatchJob).toContain('gh workflow run cloudflare-preview.yml');
     expect(dispatchJob).toContain('actions: write');
+    expect(dispatchJob).toMatch(/^      pull-requests: write\s*$/m);
+    expect(buildJob).toMatch(/^      pull-requests: read\s*$/m);
+    expect(buildJob).not.toMatch(/^      pull-requests: write\s*$/m);
     expect(dispatchJob).not.toContain('CLOUDFLARE_API_TOKEN');
     expect(dispatchJob).not.toContain('CLOUDFLARE_ACCOUNT_ID');
 
