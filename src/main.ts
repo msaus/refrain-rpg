@@ -33,6 +33,7 @@ import { renderDialoguePanel } from './ui/dialogue-panel';
 import { renderOpeningPanel } from './ui/opening-panel';
 import { renderHudPanel } from './ui/hud-panel';
 import { renderBattleStatusPanel } from './ui/battle-status-panel';
+import { MessageToast } from './ui/message-toast';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const battleStatusPanelElements = {
@@ -287,6 +288,7 @@ app.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 let npcKtx2Loader: KTX2Loader | null = null;
 const worldLifecycle = new SceneLifecycle();
+const messageToast = worldLifecycle.register(new MessageToast($('message')));
 // Register the renderer first so it is disposed last, after every scene resource owner.
 worldLifecycle.registerDisposer(() => {
   try {
@@ -2502,13 +2504,8 @@ function advanceDialogueView() {
   renderDialogue();
 }
 
-let messageTimer = 0;
 function showMessage(message: string) {
-  const element = $('message');
-  element.textContent = message;
-  element.classList.add('visible');
-  window.clearTimeout(messageTimer);
-  messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
+  messageToast.show(message);
 }
 function updateEnemyHud() {
   const labels: Record<EnemyIntent, string> = {
