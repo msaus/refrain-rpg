@@ -14,7 +14,7 @@
 - No React or other UI framework/dependency.
 - No game/domain/Three.js imports, DOM lookup, or game-state ownership in the renderer.
 - Keep battle buttons, action dispatch, turn resolution, enemy AI, timers, and world state in `main.ts`.
-- Preserve existing HTML structure, CSS appearance, DOM IDs, Japanese labels, and battle timing.
+- Preserve existing HTML structure, CSS appearance, DOM IDs, forest encounter label, and battle timing; label the party-trial guardian `時環の守護獣`.
 - TDD: tests must fail for the missing module before production code is added.
 
 ## Review Focus
@@ -64,7 +64,7 @@
 - [ ] **Step 5: Integrate the renderer into the current encounter**
   - Add `id="enemy-name"` to the existing enemy name span in `index.html`; do not alter the displayed Japanese name or layout.
   - Cache typed references to the existing enemy status elements in `main.ts` using the same project DOM helper/pattern.
-  - Keep the `EnemyIntent` to Japanese label mapping in `main.ts`; pass the selected label, enemy name, `enemyHp`, and `enemyMaxHp` to the renderer.
+  - Keep the `EnemyIntent` to Japanese label mapping in `main.ts`; pass `時蝕の獣` for the forest encounter or `時環の守護獣` for the party trial, plus the selected label, `enemyHp`, and `enemyMaxHp` to the renderer.
   - Replace direct enemy status DOM writes in `updateEnemyHud()` with the renderer call.
   - Remove the direct `enemy-status.hidden = false` writes from both encounter starts; the existing `updateEnemyHud()` call reveals the panel after encounter state initialization. Replace the direct `enemy-status.hidden = true` write in battle finish with `renderBattleStatusPanel(null, battleStatusPanelElements)`.
   - Do not change battle calculations, turn sequencing, action button visibility, or objective text.
