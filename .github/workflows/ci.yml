@@ -37,16 +37,7 @@ jobs:
           fi
           changed="$(git diff --name-only "$base" "$GITHUB_SHA" || true)"
           printf '%s\n' "$changed"
-          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|turbo\.json$|tsconfig[^/]*\.json$|vite\.config\.|vitest\.config\.|playwright\.config\.|e2e/|scripts/|public/|wrangler\.jsonc$|\.github/workflows/)' <<< "$changed"; then
-            echo "run_core=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_core=false" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '^(src/|index\.html$|package(-lock)?\.json$|playwright\.config\.|e2e/|\.github/workflows/)' <<< "$changed"; then
-            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_e2e=false" >> "$GITHUB_OUTPUT"
-          fi
+          printf '%s\\n' "$changed" | node scripts/classify-e2e-changes.mjs >> "$GITHUB_OUTPUT"
 
   verify:
     if: needs.detect-changes.outputs.run_core == 'true'
