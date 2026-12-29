@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const CORE_CHANGE = /^(?:src\/|index\.html$|package(?:-lock)?\.json$|turbo\.json$|tsconfig[^/]*\.json$|vite\.config\.|vitest\.config\.|playwright\.config\.|e2e\/|scripts\/|public\/|wrangler\.jsonc$|\.github\/workflows\/)/;
 
@@ -12,7 +13,7 @@ export function classifyChangedPaths(paths) {
   };
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const changedPaths = readFileSync(0, 'utf8').split(/\r?\n/);
   const result = classifyChangedPaths(changedPaths);
   process.stdout.write(`run_core=${result.runCore}\nrun_e2e=${result.runE2E}\n`);
