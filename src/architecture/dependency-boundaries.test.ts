@@ -17,7 +17,8 @@ const pureModulePaths = new Set([
   'src/game/state/index.ts',
   'src/game/party/follow.ts',
   'src/game/character/designs.ts',
-  'src/game/character/villager-appearances.ts'
+  'src/game/character/villager-appearances.ts',
+  'src/ui/character-gallery/camera-framing.ts'
 ].map((path) => resolve(projectRoot, path)));
 const featureEntrypoints = [{
   directory: resolve(gameRoot, 'dialogue'),
@@ -37,6 +38,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(gameRoot, 'world'),
   entry: resolve(gameRoot, 'world/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/character-gallery'),
+  entry: resolve(sourceRoot, 'ui/character-gallery/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -460,13 +464,15 @@ describe('architecture dependency boundaries', () => {
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
   });
 
-  it('routes character gallery panel DOM presentation through the UI module', () => {
+  it('routes character gallery presentation through its public UI feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainText = readFileSync(mainFile, 'utf8');
     const mainReferences = collectModuleReferences(mainText, mainFile);
-    const galleryPanelImport = mainReferences.find((reference) => reference.specifier === './ui/character-gallery-panel');
-    expect(galleryPanelImport).toBeDefined();
-    expect(resolveModule(galleryPanelImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/character-gallery-panel.ts'));
+    const galleryFeatureImport = mainReferences.find((reference) => reference.specifier === './ui/character-gallery');
+    expect(galleryFeatureImport).toBeDefined();
+    expect(resolveModule(galleryFeatureImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/character-gallery/index.ts'));
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/gallery-camera-framing');
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/character-gallery-panel');
 
     const galleryStatusStart = mainText.indexOf('function updateGalleryStatus()');
     const galleryCameraStart = mainText.indexOf('function updateGalleryCamera()', galleryStatusStart);

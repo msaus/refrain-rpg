@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderCharacterGalleryPanel } from './character-gallery-panel';
+import { renderCharacterGalleryPanel } from './panel';
 
 type Button = {
   disabled: boolean;

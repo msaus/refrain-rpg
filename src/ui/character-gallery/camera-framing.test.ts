@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateGalleryCameraFraming } from './gallery-camera-framing';
+import { calculateGalleryCameraFraming } from './camera-framing';
 
 const standingBounds = {
   min: { x: -0.42, y: 0, z: -0.28 },

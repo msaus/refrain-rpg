@@ -26,9 +26,9 @@ import {
 } from './game/world';
 import { getCharacterModelBounds, normalizeCharacterModel } from './game/character';
 import { getStaticModelBounds } from './game/model-bounds';
-import { calculateGalleryCameraFraming } from './game/gallery-camera-framing';
+import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
-import { renderCharacterGalleryPanel } from './ui/character-gallery-panel';
+import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { renderDialoguePanel } from './ui/dialogue-panel';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
