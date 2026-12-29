@@ -17,7 +17,8 @@ const pureModulePaths = new Set([
   'src/game/state/index.ts',
   'src/game/party/follow.ts',
   'src/game/character/designs.ts',
-  'src/game/character/villager-appearances.ts'
+  'src/game/character/villager-appearances.ts',
+  'src/ui/character-gallery/camera-framing.ts'
 ].map((path) => resolve(projectRoot, path)));
 const featureEntrypoints = [{
   directory: resolve(gameRoot, 'dialogue'),
