@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 
@@ -630,60 +630,66 @@ test('character gallery opens with a real pointer tap at mobile viewport', async
   await expect(page.locator('#character-gallery')).toBeHidden();
 });
 
-test('party character gallery loads all seven bundled models and captures review frames', async ({ page }, testInfo) => {
-  // Fourteen WebGL screenshots are intentionally captured for visual review.
-  // Keep responsive-layout assertions in a separate, fast test so they do not
-  // consume the evidence-capture test's timeout budget.
-  test.setTimeout(300_000);
+async function captureCharacterGalleryReviewGroup(
+  page: Page,
+  testInfo: TestInfo,
+  characterIds: readonly string[],
+  capturesControls: boolean
+) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
   await expect(page.locator('#character-gallery')).toBeVisible();
 
-  // Load the authored party GLBs one at a time to avoid a seven-model memory spike.
-  await page.evaluate(async () => {
-    await window.__gameDebug!().requestAllPartyAssets();
-  });
-  const partyIds = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
-  await expect.poll(() => page.evaluate((ids) => {
-    const states = window.__gameDebug!().characterAssets;
-    return ids.every((id) => states.some((state) =>
-      state.id === id && state.loaded && !state.failed
-    ));
-  }, partyIds), { timeout: 60_000 }).toBe(true);
-
-  const roster = page.locator('.character-gallery-roster');
-  for (const name of ['レオン', 'セリア', 'リゼ', 'グラン', 'ギア', 'アシャ', 'ゼルヴァン']) {
-    await expect(roster).toContainText(name);
-  }
-
-  // The gallery DOM is a sibling of the WebGL canvas. Capture the canvas itself
-  // for actual character evidence; a screenshot of #character-gallery contains UI only.
   const gallery = page.locator('#character-gallery');
-  await gallery.screenshot({
-    path: testInfo.outputPath('party-gallery-controls-desktop.png'),
-    animations: 'disabled',
-    timeout: 30_000
-  });
-  for (const id of partyIds) {
-    await page.locator(`#character-gallery-select-${id}`).click();
-    await expect(page.locator(`#character-gallery-select-${id}`)).toHaveAttribute('aria-pressed', 'true');
+  for (const [index, id] of characterIds.entries()) {
+    const selectButton = page.locator('#character-gallery-select-' + id);
+    await selectButton.click();
+    await expect(selectButton).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate((characterId) =>
-      window.__gameDebug!().characterAssets.some((asset) => asset.id === characterId && asset.loaded && !asset.failed), id
-    )).toBe(true);
+      window.__gameDebug!().characterAssets.some((asset) =>
+        asset.id === characterId && asset.loaded && !asset.failed
+      ), id), { timeout: 60_000 }).toBe(true);
+
+    if (capturesControls && index === 0) {
+      const roster = page.locator('.character-gallery-roster');
+      for (const name of ['レオン', 'セリア', 'リゼ', 'グラン', 'ギア', 'アシャ', 'ゼルヴァン']) {
+        await expect(roster).toContainText(name);
+      }
+      await gallery.screenshot({
+        path: testInfo.outputPath('party-gallery-controls-desktop.png'),
+        animations: 'disabled',
+        timeout: 30_000
+      });
+    }
+
     for (const view of ['front', 'right', 'back', 'left'] as const) {
-      await page.locator(`#character-gallery-view-${view}`).click();
+      await page.locator('#character-gallery-view-' + view).click();
       await waitForGalleryCameraToSettle(page);
       await expectGalleryBoundsWithinSafeStage(page);
       if (view === 'front' || view === 'back') {
-        await captureCanvasScreenshot(page, testInfo.outputPath(`character-audit-${id}-${view}.png`));
+        await captureCanvasScreenshot(page, testInfo.outputPath('character-audit-' + id + '-' + view + '.png'));
       }
     }
   }
 
-  // Dedicated mobile tests cover pointer interaction and responsive scrolling.
-  // Keep this test focused on collecting the seven-model visual evidence.
   await page.locator('#character-gallery-close').dispatchEvent('click');
+}
+
+
+test('character gallery visual review group 01 captures Leon, Seria and Rize', { tag: ['@visual-01'] }, async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await captureCharacterGalleryReviewGroup(page, testInfo, ['leon', 'seria', 'rize'], true);
+});
+
+test('character gallery visual review group 02 captures Gran and Gear', { tag: ['@visual-02'] }, async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await captureCharacterGalleryReviewGroup(page, testInfo, ['gran', 'gear'], false);
+});
+
+test('character gallery visual review group 03 captures Asha and Zelevan', { tag: ['@visual-03'] }, async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await captureCharacterGalleryReviewGroup(page, testInfo, ['asha', 'zelevan'], false);
 });
 
 test('character gallery controls remain reachable in a short mobile viewport', async ({ page }) => {
