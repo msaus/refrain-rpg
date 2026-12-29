@@ -24,6 +24,7 @@
     "character gallery opens with a real pointer tap at mobile viewport",
     "character gallery controls remain reachable in a short mobile viewport",
     "character gallery selects Leon as the single-character inspection target",
+    "gallery camera diagnostics expose requested and actual pose state",
     "character gallery view presets and humanoid animation previews remain active",
     "character gallery visual review group 01 captures Leon, Seria and Rize",
     "character gallery visual review group 02 captures Gran and Gear",
@@ -243,6 +244,11 @@
     },
     {
       "title": "character gallery view presets and humanoid animation previews remain active",
+      "chromiumShard": "02",
+      "webkitShard": "01"
+    },
+    {
+      "title": "gallery camera diagnostics expose requested and actual pose state",
       "chromiumShard": "02",
       "webkitShard": "01"
     }

@@ -3,15 +3,78 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  // Await camera-controls' documented transition-end promise instead of
-  // sampling its transient frame-level active flag.
+  // Wait for the actual camera pose to remain stable across consecutive
+  // animation frames. CameraControls' transition promise can remain pending
+  // when a later setLookAt supersedes an earlier gallery selection transition.
   await page.evaluate(async () => {
-    await window.__gameDebug!().waitForGalleryCameraTransition();
+    const deadline = performance.now() + 15_000;
+    let previousPose: number[] | null = null;
+    let stableFrames = 0;
+    let latestProjection: unknown = null;
+
+    while (performance.now() < deadline) {
+      const projection = window.__gameDebug!(true).galleryProjection;
+      if (projection) {
+        const pose = [
+          projection.cameraPosition.x,
+          projection.cameraPosition.y,
+          projection.cameraPosition.z,
+          projection.cameraTarget.x,
+          projection.cameraTarget.y,
+          projection.cameraTarget.z
+        ];
+        latestProjection = projection;
+        if (pose.every(Number.isFinite)
+          && previousPose
+          && pose.every((value, index) => Math.abs(value - previousPose![index]) < 0.001)) {
+          stableFrames += 1;
+          if (stableFrames >= 3) return;
+        } else {
+          stableFrames = 0;
+        }
+        previousPose = pose;
+      }
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+
+    throw new Error(`Gallery camera did not settle: ${JSON.stringify(latestProjection)}`);
   });
+}
+
+async function expectGalleryBoundsWithinSafeStage(page: Page) {
   await expect.poll(() => page.evaluate(() =>
-    Number.isFinite(window.__gameDebug!().galleryCameraDistance)
-      && window.__gameDebug!().galleryCameraDistance > 1
-  )).toBe(true);
+    Boolean(window.__gameDebug!(true).galleryProjection)
+  ), { timeout: 10_000 }).toBe(true);
+  const projection = await page.evaluate(() => window.__gameDebug!(true).galleryProjection);
+  if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
+  const expectedSafeArea = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas');
+    const toolbar = document.querySelector<HTMLElement>('.character-gallery-toolbar');
+    const panel = document.querySelector<HTMLElement>('.character-gallery-panel');
+    if (!canvas || !toolbar || !panel) throw new Error('Gallery stage elements are unavailable');
+    const canvasRect = canvas.getBoundingClientRect();
+    const toolbarRect = toolbar.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    return {
+      safeTop: Math.max(0, toolbarRect.bottom - canvasRect.top + 14),
+      safeBottom: Math.max(0, canvasRect.bottom - panelRect.top + 14)
+    };
+  });
+  expect(projection.lastFraming).not.toBeNull();
+  expect(projection.lastFraming!.safeTop).toBeCloseTo(expectedSafeArea.safeTop, 1);
+  expect(projection.lastFraming!.safeBottom).toBeCloseTo(expectedSafeArea.safeBottom, 1);
+  const epsilon = 0.025;
+  const diagnostic = JSON.stringify(projection);
+  expect(projection.minX, diagnostic).toBeGreaterThanOrEqual(projection.centerX - projection.halfWidth - epsilon);
+  expect(projection.maxX, diagnostic).toBeLessThanOrEqual(projection.centerX + projection.halfWidth + epsilon);
+  expect(projection.minY, diagnostic).toBeGreaterThanOrEqual(projection.centerY - projection.halfHeight - epsilon);
+  expect(projection.maxY, diagnostic).toBeLessThanOrEqual(projection.centerY + projection.halfHeight + epsilon);
+
+  const occupiedFraction = Math.max(
+    (projection.maxX - projection.minX) / (projection.halfWidth * 2),
+    (projection.maxY - projection.minY) / (projection.halfHeight * 2)
+  );
+  expect(occupiedFraction, diagnostic).toBeGreaterThanOrEqual(0.45);
 }
 
 async function captureCanvasScreenshot(page: Page, path: string) {
@@ -221,30 +284,21 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
 });
 
 test('keyboard movement and run controls release cleanly on blur', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
-  test.setTimeout(180_000);
   await startGame(page);
-  await page.bringToFront();
-  await expect.poll(() => page.evaluate(() => document.hasFocus()), { timeout: 10_000 }).toBe(true);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
-  await page.waitForFunction((previousZ) => {
-    const debug = window.__gameDebug?.();
-    return Boolean(debug && debug.z < previousZ && debug.inputKeys.includes('w'));
-  }, before, { timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().z)).toBeLessThan(before);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('w');
 
   await page.keyboard.down('Shift');
-  await page.waitForFunction(() => Boolean(window.__gameDebug?.().inputKeys.includes('shift')), null, {
-    timeout: 10_000
-  });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('shift');
   const runToggle = page.locator('#run-toggle');
   await runToggle.click();
   await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await page.waitForFunction(() => {
-    const debug = window.__gameDebug?.();
-    return Boolean(debug && debug.inputKeys.length === 0 && debug.heldDirections.length === 0);
-  }, null, { timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toEqual([]);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toEqual([]);
   await expect(runToggle).toHaveAttribute('aria-pressed', 'false');
 
   await page.keyboard.up('w');
@@ -609,17 +663,19 @@ async function captureCharacterGalleryReviewGroup(
       });
     }
 
-    await page.locator('#character-gallery-view-front').click();
-    await waitForGalleryCameraToSettle(page);
-    await captureCanvasScreenshot(page, testInfo.outputPath('character-audit-' + id + '-front.png'));
-
-    await page.locator('#character-gallery-view-back').click();
-    await waitForGalleryCameraToSettle(page);
-    await captureCanvasScreenshot(page, testInfo.outputPath('character-audit-' + id + '-back.png'));
+    for (const view of ['front', 'right', 'back', 'left'] as const) {
+      await page.locator('#character-gallery-view-' + view).click();
+      await waitForGalleryCameraToSettle(page);
+      await expectGalleryBoundsWithinSafeStage(page);
+      if (view === 'front' || view === 'back') {
+        await captureCanvasScreenshot(page, testInfo.outputPath('character-audit-' + id + '-' + view + '.png'));
+      }
+    }
   }
 
   await page.locator('#character-gallery-close').dispatchEvent('click');
 }
+
 
 test('character gallery visual review group 01 captures Leon, Seria and Rize', { tag: ['@visual-01'] }, async ({ page }, testInfo) => {
   test.setTimeout(240_000);
@@ -642,6 +698,19 @@ test('character gallery controls remain reachable in a short mobile viewport', {
   await page.locator('#character-gallery-toggle').click();
   const gallery = page.locator('#character-gallery');
   await expect(gallery).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!().characterAssets.some(
+    (asset) => asset.id === 'leon' && asset.loaded && !asset.failed
+  )), { timeout: 60_000 }).toBe(true);
+  await waitForGalleryCameraToSettle(page);
+  await expectGalleryBoundsWithinSafeStage(page);
+
+  // Resizing while the gallery is open must recompute the safe-stage fit.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await waitForGalleryCameraToSettle(page);
+  await expectGalleryBoundsWithinSafeStage(page);
+  await page.setViewportSize({ width: 390, height: 560 });
+  await waitForGalleryCameraToSettle(page);
+  await expectGalleryBoundsWithinSafeStage(page);
 
   const panel = page.locator('.character-gallery-panel');
   const scrollMetrics = await panel.evaluate((element) => ({
@@ -682,6 +751,48 @@ test('character gallery selects Leon as the single-character inspection target',
   await page.locator('#character-gallery-close').click();
 });
 
+
+test('gallery camera diagnostics expose requested and actual pose state', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
+  ), { timeout: 30_000 }).toBe(true);
+  await page.locator('#character-gallery-view-left').click();
+  await expect.poll(() => page.evaluate(() => {
+    const projection = window.__gameDebug!(true).galleryProjection as any;
+    return Boolean(projection?.lastRequest
+      && projection.lastRequest.position
+      && projection.lastRequest.target
+      && typeof projection.lastRequest.controlsActive === 'boolean'
+      && Number.isFinite(projection.lastRequest.requestId));
+  }), { timeout: 5_000 }).toBe(true);
+
+  await waitForGalleryCameraToSettle(page);
+  const poseDifference = await page.evaluate(() => {
+    const projection = window.__gameDebug!(true).galleryProjection as any;
+    const request = projection?.lastRequest;
+    if (!request) return null;
+    return {
+      view: request.view,
+      position: Math.max(
+        Math.abs(projection.cameraPosition.x - request.position.x),
+        Math.abs(projection.cameraPosition.y - request.position.y),
+        Math.abs(projection.cameraPosition.z - request.position.z)
+      ),
+      target: Math.max(
+        Math.abs(projection.cameraTarget.x - request.target.x),
+        Math.abs(projection.cameraTarget.y - request.target.y),
+        Math.abs(projection.cameraTarget.z - request.target.z)
+      )
+    };
+  });
+  expect(poseDifference).not.toBeNull();
+  expect(poseDifference?.view).toBe('left');
+  expect(poseDifference?.position ?? Infinity).toBeLessThan(0.01);
+  expect(poseDifference?.target ?? Infinity).toBeLessThan(0.01);
+});
 
 test('character gallery view presets and humanoid animation previews remain active', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
   // This WebGL-heavy flow can contend with the other Chromium shard in CI.
