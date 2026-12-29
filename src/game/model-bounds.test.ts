@@ -40,6 +40,19 @@ describe('getStaticModelBounds', () => {
     expect(bounds.getSize(new THREE.Vector3()).y).toBeCloseTo(2);
   });
 
+  it('ignores meshes nested under a hidden fallback model', () => {
+    const actor = new THREE.Group();
+    const activeModel = new THREE.Group();
+    activeModel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial()));
+    const fallback = new THREE.Group();
+    fallback.visible = false;
+    fallback.add(new THREE.Mesh(new THREE.BoxGeometry(1, 8, 1), new THREE.MeshBasicMaterial()));
+    actor.add(activeModel, fallback);
+
+    const bounds = getStaticModelBounds(actor);
+    expect(bounds.getSize(new THREE.Vector3()).y).toBeCloseTo(2);
+  });
+
   it('returns an empty box when no renderable geometry exists', () => {
     const bounds = getStaticModelBounds(new THREE.Group());
     expect(bounds.isEmpty()).toBe(true);
