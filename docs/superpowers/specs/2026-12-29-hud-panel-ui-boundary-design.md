@@ -1,7 +1,7 @@
 # HUD Panel UI Boundary Design
 
 Date: 2026-12-29
-Status: Proposed for Issue #182
+Status: Approved (2026-12-29)
 Tracking: #182 — Extract HUD status and objective rendering behind a UI feature boundary
 Architecture tracker: #125
 
