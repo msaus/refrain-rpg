@@ -5,7 +5,7 @@ Extract the enemy status display into a reusable, presentation-only TypeScript c
 
 ## Goals
 - Render enemy name, current/max HP text, HP bar width, next-intent label, and panel visibility from explicit input.
-- Keep the current visual structure, CSS, DOM IDs, Japanese copy, and battle timing unchanged.
+- Keep the current visual structure, CSS, DOM IDs, forest enemy copy, and battle timing unchanged; label the party trial's guardian `時環の守護獣` so each encounter supplies its own enemy identity.
 - Make the renderer reusable by passing a different presentation object and element references for each enemy/panel instance.
 - Keep the renderer independent of the browser DOM implementation and game runtime.
 
@@ -24,7 +24,7 @@ Extract the enemy status display into a reusable, presentation-only TypeScript c
 - Presentation fields: `enemyName: string`, `hp: number`, `maxHp: number`, and `intentLabel: string`.
 - Element contract: optional visibility element, text elements for enemy name / HP label / intent, and a style-width element for the HP fill.
 - For a non-null presentation, render `hp / maxHp`, compute `maxHp > 0 ? (hp / maxHp) * 100 : 0`, clamp the bar width to 0–100%, then reveal the panel. For null, hide the panel and preserve existing child content.
-- `main.ts` remains responsible for selecting the current enemy name, current/max HP, and intent label. It passes these values and cached element references to the renderer. The battle flow continues to control when the panel is hidden or shown.
+- `main.ts` remains responsible for selecting the current enemy name (`時蝕の獣` for the forest encounter and `時環の守護獣` for the party trial), current/max HP, and intent label. It passes these values and cached element references to the renderer. The battle flow continues to control when the panel is hidden or shown.
 - Keep the existing `enemy-status` markup and CSS appearance; add the enemy-name element reference without changing its visible copy.
 - Test the renderer with at least two distinct enemy presentations, 0 HP, over-max HP, invalid/non-positive max HP, and null/hide behavior.
 
