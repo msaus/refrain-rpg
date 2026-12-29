@@ -36,12 +36,11 @@ function capsule(
  * Leon's future-knight design. Keep walkArms/walkLegs as stable animation pivots.
  * The silhouette is an athletic young swordfighter, not a mechanic or tinkerer.
  */
-export function createLeonV2Protagonist(): THREE.Group {
+export function createLeonProtagonist(): THREE.Group {
   const root = new THREE.Group();
   root.name = 'Party_leon';
   root.userData.characterId = 'leon';
   root.userData.design = 'leon-future-knight';
-  root.userData.assetVersion = '3.0';
 
   const skin = mat('#e8bd9f', .82);
   const hair = mat('#242833', .78);
