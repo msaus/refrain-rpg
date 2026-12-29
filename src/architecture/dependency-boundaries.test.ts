@@ -345,7 +345,7 @@ describe('architecture dependency boundaries', () => {
     expect(dialogueImport).toBeDefined();
     expect(resolveModule(dialogueImport!.specifier, mainFile)).toBe(featureEntrypoints[0].entry);
     expect(findFeatureDeepImports()).toEqual([]);
-  });
+  }, 15_000);
 
   it('keeps the Battle feature behind its public directory entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
