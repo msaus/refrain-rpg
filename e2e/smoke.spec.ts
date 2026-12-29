@@ -768,6 +768,30 @@ test('gallery camera diagnostics expose requested and actual pose state', { tag:
       && typeof projection.lastRequest.controlsActive === 'boolean'
       && Number.isFinite(projection.lastRequest.requestId));
   }), { timeout: 5_000 }).toBe(true);
+
+  await waitForGalleryCameraToSettle(page);
+  const poseDifference = await page.evaluate(() => {
+    const projection = window.__gameDebug!(true).galleryProjection as any;
+    const request = projection?.lastRequest;
+    if (!request) return null;
+    return {
+      view: request.view,
+      position: Math.max(
+        Math.abs(projection.cameraPosition.x - request.position.x),
+        Math.abs(projection.cameraPosition.y - request.position.y),
+        Math.abs(projection.cameraPosition.z - request.position.z)
+      ),
+      target: Math.max(
+        Math.abs(projection.cameraTarget.x - request.target.x),
+        Math.abs(projection.cameraTarget.y - request.target.y),
+        Math.abs(projection.cameraTarget.z - request.target.z)
+      )
+    };
+  });
+  expect(poseDifference).not.toBeNull();
+  expect(poseDifference?.view).toBe('left');
+  expect(poseDifference?.position ?? Infinity).toBeLessThan(0.01);
+  expect(poseDifference?.target ?? Infinity).toBeLessThan(0.01);
 });
 
 test('character gallery view presets and humanoid animation previews remain active', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
