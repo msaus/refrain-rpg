@@ -24,7 +24,8 @@ import {
   hasRenderableFoliageCanopy,
   normalizeTreeModel
 } from './game/world';
-import { getCharacterModelBounds, getStaticModelBounds, normalizeCharacterModel } from './game/model-bounds';
+import { getCharacterModelBounds, normalizeCharacterModel } from './game/character';
+import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './game/gallery-camera-framing';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery-panel';
