@@ -3,21 +3,36 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  // The game exposes the exact CameraControls transition promise. Await that
-  // contract instead of recomputing skinned bounds/projections every frame;
-  // repeated heavy debug sampling can starve WebKit's render/RAF loop.
+  // Await CameraControls, then confirm its lightweight pose is stable for
+  // consecutive rendered frames before taking one expensive projection sample.
   const result = await page.evaluate(async () => {
-    const debug = window.__gameDebug!();
-    await debug.waitForGalleryCameraTransition();
-    // The transition promise settles inside CameraControls.update(); allow the
-    // renderer's next frame to publish the matching camera matrix as well.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await window.__gameDebug!().waitForGalleryCameraTransition();
+    let previous = window.__gameDebug!().galleryCameraPose;
+    let stableFrames = 0;
+    for (let frame = 0; frame < 120 && stableFrames < 3; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const current = window.__gameDebug!().galleryCameraPose;
+      const poseDelta = Math.max(
+        Math.abs(current.position.x - previous.position.x),
+        Math.abs(current.position.y - previous.position.y),
+        Math.abs(current.position.z - previous.position.z),
+        Math.abs(current.target.x - previous.target.x),
+        Math.abs(current.target.y - previous.target.y),
+        Math.abs(current.target.z - previous.target.z)
+      );
+      stableFrames = !current.controlsActive
+        && current.requestId === previous.requestId
+        && poseDelta < 0.0005
+        ? stableFrames + 1
+        : 0;
+      previous = current;
+    }
+    if (stableFrames < 3) {
+      throw new Error('Gallery camera pose did not stabilize: ' + JSON.stringify(previous));
+    }
     const projection = window.__gameDebug!(true).galleryProjection;
     if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
-    return {
-      projection,
-      controlsActive: window.__gameDebug!().galleryCameraControlsActive
-    };
+    return { projection, controlsActive: previous.controlsActive };
   });
   const { projection } = result;
   const requested = projection.lastRequest;
