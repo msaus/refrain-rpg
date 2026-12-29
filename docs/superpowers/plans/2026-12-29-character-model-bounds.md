@@ -38,7 +38,7 @@
 
 - [ ] **Step 1: Add the Character test file first.** Move the existing `shared character model normalization` cases from `external-character-runtime.test.ts` into `character/model-bounds.test.ts`. Import Character APIs from `./model-bounds` and static comparison behavior from `../model-bounds`. Keep the existing assertions and test names where practical.
 - [ ] **Step 2: Move shared-only coverage.** Move the `ignores meshes nested under a hidden fallback model` case to `src/game/model-bounds.test.ts`, where it tests `getStaticModelBounds`.
-- [ ] **Step 3: Run the focused test before implementation.** Run `npm test -- --run src/game/character/model-bounds.test.ts`. Expected: FAIL because the new Character module does not yet exist; record the exact failure as RED evidence.
+- [ ] **Step 3: Run the focused test before implementation.** Run `npm test -- src/game/character/model-bounds.test.ts`. Expected: FAIL because the new Character module does not yet exist; record the exact failure as RED evidence.
 - [ ] **Step 4: Remove moved cases and now-unused imports** from `external-character-runtime.test.ts`; do not change unrelated runtime tests.
 
 ### Task 2: Move implementation behind Character
@@ -58,7 +58,7 @@
 - [ ] **Step 2: Reduce the shared module.** Retain `getStaticModelBounds` and only the helper code it requires in `src/game/model-bounds.ts`.
 - [ ] **Step 3: Export the Character API.** Add the two functions and result type to `src/game/character/index.ts`.
 - [ ] **Step 4: Update consumers.** In `main.ts`, import character APIs from `./game/character` and `getStaticModelBounds` from `./game/model-bounds`. In `external-character-runtime.ts`, import `normalizeCharacterModel` from `./character`.
-- [ ] **Step 5: Run focused tests.** Run `npm test -- --run src/game/character/model-bounds.test.ts src/game/model-bounds.test.ts src/game/external-character-runtime.test.ts`. Expected: all focused tests pass (GREEN).
+- [ ] **Step 5: Run focused tests.** Run `npm test -- src/game/character/model-bounds.test.ts src/game/model-bounds.test.ts src/game/external-character-runtime.test.ts`. Expected: all focused tests pass (GREEN).
 
 ### Task 3: Boundary and regression verification
 
