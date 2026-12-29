@@ -32,8 +32,16 @@ import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { renderDialoguePanel } from './ui/dialogue-panel';
 import { renderOpeningPanel } from './ui/opening-panel';
 import { renderHudPanel } from './ui/hud-panel';
+import { renderBattleStatusPanel } from './ui/battle-status-panel';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const battleStatusPanelElements = {
+  panel: $('enemy-status'),
+  enemyName: $('enemy-name'),
+  hpLabel: $('enemy-hp'),
+  hpFill: $('enemy-hp-fill'),
+  intentLabel: $('enemy-intent')
+};
 const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };
@@ -2503,14 +2511,17 @@ function showMessage(message: string) {
   messageTimer = window.setTimeout(() => element.classList.remove('visible'), 4200);
 }
 function updateEnemyHud() {
-  $('enemy-hp').textContent = `${enemyHp} / ${enemyMaxHp}`;
-  ($('enemy-hp-fill') as HTMLElement).style.width = `${Math.max(0, enemyHp / enemyMaxHp * 100)}%`;
   const labels: Record<EnemyIntent, string> = {
     claw: '爪撃',
     'time-pulse': '時蝕波',
     'rift-rush': '裂け目突進'
   };
-  $('enemy-intent').textContent = labels[getEnemyIntent(battleTurn)];
+  renderBattleStatusPanel({
+    enemyName: battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣',
+    hp: enemyHp,
+    maxHp: enemyMaxHp,
+    intentLabel: labels[getEnemyIntent(battleTurn)]
+  }, battleStatusPanelElements);
 }
 
 function interact() {
@@ -2543,7 +2554,6 @@ function interact() {
     $('seria-skill').hidden = false;
     $('gran-skill').hidden = state.chapterStage < 5;
     $('combo-skill').hidden = state.chapterStage < 5;
-    $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
     showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
@@ -2592,7 +2602,6 @@ function interact() {
     $('seria-skill').hidden = false;
     $('gran-skill').hidden = false;
     $('combo-skill').hidden = false;
-    $('enemy-status').hidden = false;
     updateEnemyHud();
     $('objective').textContent = '時環の守護獣を3人で倒す';
     showDialogue([
@@ -2659,7 +2668,7 @@ function finishBattle() {
   $('seria-skill').hidden = true;
   $('gran-skill').hidden = true;
   $('combo-skill').hidden = true;
-  $('enemy-status').hidden = true;
+  renderBattleStatusPanel(null, battleStatusPanelElements);
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
     showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
