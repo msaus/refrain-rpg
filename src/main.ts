@@ -1368,7 +1368,7 @@ let lastGalleryCameraRequest: {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };
   controlsActive: boolean;
-  view: typeof galleryView;
+  view: 'front' | 'right' | 'back' | 'left';
   selectedId: CharacterDesignId;
 } | null = null;
 let lastGalleryCameraFraming: {
