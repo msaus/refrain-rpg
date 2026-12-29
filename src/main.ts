@@ -50,6 +50,8 @@ declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => R
     cameraTargetOffset: { x: number; y: number; z: number };
     safeTop: number; safeBottom: number;
     lastFraming: typeof lastGalleryCameraFraming;
+    lastRequest: typeof lastGalleryCameraRequest;
+    controlsActive: boolean;
   } | null; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
 function getTerrainHeightAt(worldX: number, worldZ: number): number {
   // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
@@ -82,6 +84,8 @@ window.__gameDebug = (includeBounds = false) => {
     cameraTargetOffset: { x: number; y: number; z: number };
     safeTop: number; safeBottom: number;
     lastFraming: typeof lastGalleryCameraFraming;
+    lastRequest: typeof lastGalleryCameraRequest;
+    controlsActive: boolean;
   } | null = null;
   if (includeBounds && characterGalleryOpen) {
     const selectedActor = partyAssetActors.find(([id]) => id === gallerySelectedId)?.[1];
@@ -133,7 +137,13 @@ window.__gameDebug = (includeBounds = false) => {
           },
           safeTop,
           safeBottom: canvasRect.height - safeHeight - safeTop,
-          lastFraming: lastGalleryCameraFraming
+          lastFraming: lastGalleryCameraFraming,
+          lastRequest: lastGalleryCameraRequest ? {
+            ...lastGalleryCameraRequest,
+            position: { ...lastGalleryCameraRequest.position },
+            target: { ...lastGalleryCameraRequest.target }
+          } : null,
+          controlsActive: galleryCameraControls.active
         };
       }
     }
@@ -1351,6 +1361,16 @@ let gallerySelectedId: CharacterDesignId = 'leon';
 let galleryView: 'front' | 'right' | 'back' | 'left' = 'front';
 let galleryMotion: 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory' = 'idle';
 let galleryCameraTransition: Promise<void> = Promise.resolve();
+let galleryCameraRequestId = 0;
+let lastGalleryCameraRequest: {
+  requestId: number;
+  requestedAt: number;
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+  controlsActive: boolean;
+  view: typeof galleryView;
+  selectedId: CharacterDesignId;
+} | null = null;
 let lastGalleryCameraFraming: {
   safeTop: number;
   safeBottom: number;
@@ -1459,6 +1479,16 @@ function updateGalleryCamera() {
     Math.cos(azimuth) * Math.cos(elevation)
   );
   const position = target.clone().addScaledVector(direction, distance);
+  galleryCameraRequestId += 1;
+  lastGalleryCameraRequest = {
+    requestId: galleryCameraRequestId,
+    requestedAt: performance.now(),
+    position: { x: position.x, y: position.y, z: position.z },
+    target: { x: target.x, y: target.y, z: target.z },
+    controlsActive: galleryCameraControls.active,
+    view: galleryView,
+    selectedId: gallerySelectedId
+  };
   // Keep the transition promise so automated review waits for the actual
   // camera-controls completion signal instead of sampling its transient active flag.
   galleryCameraTransition = galleryCameraControls.setLookAt(
