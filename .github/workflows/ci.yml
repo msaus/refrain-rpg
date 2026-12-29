@@ -114,25 +114,78 @@ jobs:
   e2e:
     if: needs.detect-changes.outputs.run_e2e == 'true'
     needs: detect-changes
-    name: E2E (${{ matrix.project }}${{ matrix.shard_total > 1 && format(' shard {0}/{1}', matrix.shard, matrix.shard_total) || '' }})
+    name: E2E (${{ matrix.project }} group ${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
+          - project: chromium-desktop
+            browser: chromium
+            shard: 1
+            shard_total: 1
+            grep: '@chromium-01'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 2
+            shard_total: 1
+            grep: '@chromium-02'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 3
+            shard_total: 1
+            grep: '@chromium-03'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 4
+            shard_total: 1
+            grep: '@chromium-04'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 5
+            shard_total: 1
+            grep: '@chromium-05'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 6
+            shard_total: 1
+            grep: '@chromium-06'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 7
+            shard_total: 1
+            grep: '@chromium-07'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 8
+            shard_total: 1
+            grep: '@chromium-08'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 9
+            shard_total: 1
+            grep: '@chromium-09'
+          - project: chromium-desktop
+            browser: chromium
+            shard: 10
+            shard_total: 1
+            grep: '@chromium-10'
           - project: webkit-mobile
             browser: webkit
             shard: 1
             shard_total: 1
-          - project: chromium-desktop
-            browser: chromium
-            shard: 1
-            shard_total: 2
-          - project: chromium-desktop
-            browser: chromium
+            grep: '@webkit-01'
+          - project: webkit-mobile
+            browser: webkit
             shard: 2
-            shard_total: 2
+            shard_total: 1
+            grep: '@webkit-02'
+          - project: webkit-mobile
+            browser: webkit
+            shard: 3
+            shard_total: 1
+            grep: '@webkit-03'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -152,11 +205,11 @@ jobs:
       - name: Install browser and system dependencies
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser E2E suite
-        run: npm run test:e2e -- --project=${{ matrix.project }} --grep-invert "party character gallery loads all seven bundled models and captures review frames" --shard=${{ matrix.shard }}/${{ matrix.shard_total }}
+        run: npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: character-gallery-review-${{ matrix.project }}-shard-${{ matrix.shard }}
+          name: playwright-results-${{ matrix.project }}-group-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
@@ -169,9 +222,19 @@ jobs:
   visual-review:
     if: needs.detect-changes.outputs.run_e2e == 'true'
     needs: detect-changes
-    name: Character gallery visual review
+    name: Character gallery visual review (group ${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            grep: '@visual-01'
+          - shard: 2
+            grep: '@visual-02'
+          - shard: 3
+            grep: '@visual-03'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -190,12 +253,12 @@ jobs:
             playwright-${{ runner.os }}-chromium-
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
-      - name: Capture seven-character visual review frames
-        run: npm run test:e2e -- --project=chromium-desktop --grep "party character gallery loads all seven bundled models and captures review frames"
+      - name: Capture assigned character visual review frames
+        run: npm run test:e2e -- --project=chromium-desktop --grep "${{ matrix.grep }}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: character-gallery-review-chromium-desktop
+          name: character-gallery-review-chromium-desktop-shard-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
