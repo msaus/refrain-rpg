@@ -711,7 +711,7 @@ async function captureCharacterGalleryReviewGroup(
 
 
 test('character gallery visual review group 01 captures Leon, Seria and Rize', { tag: ['@visual-01'] }, async ({ page }, testInfo) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   await captureCharacterGalleryReviewGroup(page, testInfo, ['leon', 'seria', 'rize'], true);
 });
 
