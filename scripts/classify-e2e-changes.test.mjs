@@ -29,12 +29,17 @@ test('architecture-only changes retain core checks but skip browser suites', () 
   ]), { runCore: true, runE2E: false });
 });
 
-test('documentation and unrelated workflow changes skip both suites', () => {
+test('documentation-only changes skip both suites', () => {
   assert.deepEqual(classifyChangedPaths([
     'README.md',
-    'docs/superpowers/plans/example.md',
-    '.github/workflows/deploy.yml'
+    'docs/superpowers/plans/example.md'
   ]), { runCore: false, runE2E: false });
+});
+
+test('unrelated workflows retain core checks but skip browser suites', () => {
+  assert.deepEqual(classifyChangedPaths([
+    '.github/workflows/deploy.yml'
+  ]), { runCore: true, runE2E: false });
 });
 
 test('package and runtime asset tooling changes run browser suites', () => {
