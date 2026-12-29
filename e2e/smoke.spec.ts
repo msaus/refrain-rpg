@@ -111,7 +111,7 @@ async function startGame(page: Page) {
   await expect(page.locator('#hud')).toBeVisible();
 }
 
-test('controllable Leon loads the bundled GLB and activates its animation controller', async ({ page }) => {
+test('controllable Leon loads the bundled GLB and activates its animation controller', { tag: ['@chromium-06', '@webkit-01'] }, async ({ page }) => {
   test.setTimeout(180_000);
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
@@ -139,7 +139,7 @@ test('controllable Leon loads the bundled GLB and activates its animation contro
   expect(bounds.groundGap).toBeLessThan(0.16);
 });
 
-test('Leon source-rig village resident remains grounded and within the resident height budget', async ({ page }) => {
+test('Leon source-rig village resident remains grounded and within the resident height budget', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
   await startGame(page);
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().leonResidentLoaded), { timeout: 45000 }).toBe(true);
   const bounds = await page.evaluate(() => window.__gameDebug!(true).leonResidentBounds);
@@ -153,7 +153,7 @@ test('Leon source-rig village resident remains grounded and within the resident 
 
 
 
-test('all 17 party and story characters share valid height and ground placement', async ({ page }) => {
+test('all 17 party and story characters share valid height and ground placement', { tag: ['@chromium-01', '@webkit-03'] }, async ({ page }) => {
   test.setTimeout(180_000);
   await startGame(page);
 
@@ -190,7 +190,7 @@ test('all 17 party and story characters share valid height and ground placement'
   }
 });
 
-test('opening scene advances when its next control is activated', async ({ page }) => {
+test('opening scene advances when its next control is activated', { tag: ['@chromium-05', '@webkit-01'] }, async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-progress')).toHaveText('1 / 6');
@@ -198,14 +198,14 @@ test('opening scene advances when its next control is activated', async ({ page 
   await expect(page.locator('#opening-progress')).toHaveText('2 / 6');
 });
 
-test('game boots and shows the mobile controls', async ({ page }) => {
+test('game boots and shows the mobile controls', { tag: ['@chromium-01', '@webkit-03'] }, async ({ page }) => {
   await startGame(page);
   await expect(page.locator('[data-dir="up"]')).toBeVisible();
   await expect(page.locator('#objective')).toContainText('村長');
   await expect(page.locator('canvas')).toBeVisible();
 });
 
-test('villagers use the existing idle, walk and jog animation clips', async ({ page }) => {
+test('villagers use the existing idle, walk and jog animation clips', { tag: ['@chromium-08', '@webkit-02'] }, async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
@@ -220,7 +220,7 @@ test('villagers use the existing idle, walk and jog animation clips', async ({ p
     .toContain('Jog_Fwd_Loop');
 });
 
-test('first village resident uses the preserved Leon model and matching locomotion clips', async ({ page }) => {
+test('first village resident uses the preserved Leon model and matching locomotion clips', { tag: ['@chromium-10', '@webkit-02'] }, async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
@@ -254,7 +254,7 @@ test('first village resident uses the preserved Leon model and matching locomoti
   ).toContain('Running');
 });
 
-test('holding the up direction moves the player north', async ({ page }) => {
+test('holding the up direction moves the player north', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   const up = page.locator('[data-dir="up"]');
@@ -283,7 +283,7 @@ test('holding the up direction moves the player north', async ({ page }) => {
   }
 });
 
-test('keyboard movement and run controls release cleanly on blur', async ({ page }) => {
+test('keyboard movement and run controls release cleanly on blur', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
@@ -306,7 +306,7 @@ test('keyboard movement and run controls release cleanly on blur', async ({ page
 });
 
 
-test('opening the character gallery resets the run toggle and held direction control', async ({ page }) => {
+test('opening the character gallery resets the run toggle and held direction control', { tag: ['@chromium-07', '@webkit-02'] }, async ({ page }) => {
   await startGame(page);
   const up = page.locator('[data-dir="up"]');
   await up.dispatchEvent('pointerdown', {
@@ -330,7 +330,7 @@ test('opening the character gallery resets the run toggle and held direction con
   await expect(up).not.toHaveClass(/pressed/);
 });
 
-test('game scene stays free of uncaught runtime errors', async ({ page }) => {
+test('game scene stays free of uncaught runtime errors', { tag: ['@chromium-07', '@webkit-01'] }, async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(`${error.message}\n${error.stack ?? 'No stack available'}`));
   await page.goto('/');
@@ -339,7 +339,7 @@ test('game scene stays free of uncaught runtime errors', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
-test('mobile dialogue stays above the action controls', async ({ page }) => {
+test('mobile dialogue stays above the action controls', { tag: ['@chromium-10', '@webkit-02'] }, async ({ page }) => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }]) {
     await page.setViewportSize(viewport);
     await startGame(page);
@@ -356,7 +356,7 @@ test('mobile dialogue stays above the action controls', async ({ page }) => {
   }
 });
 
-test('all seven optimized party GLBs serve their expected rigs and animation clips', async ({ request }) => {
+test('all seven optimized party GLBs serve their expected rigs and animation clips', { tag: ['@chromium-06', '@webkit-01'] }, async ({ request }) => {
   const villagerBase = await request.get('/assets/characters/source/leon/villager-base.glb');
   expect(villagerBase.status(), 'original Leon source asset should remain available').toBe(200);
   const preservedHero = await request.get('/assets/characters/leon-villager.glb');
@@ -386,7 +386,7 @@ test('all seven optimized party GLBs serve their expected rigs and animation cli
   }
 });
 
-test('forest wolf Meshy model and four animation clips load successfully', async ({ page }) => {
+test('forest wolf Meshy model and four animation clips load successfully', { tag: ['@chromium-05', '@webkit-02'] }, async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
@@ -413,7 +413,7 @@ test('forest wolf Meshy model and four animation clips load successfully', async
   }
 });
 
-test('visible party members load their bundled character models and animation controllers', async ({ page }) => {
+test('visible party members load their bundled character models and animation controllers', { tag: ['@chromium-06', '@webkit-02'] }, async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
@@ -455,7 +455,7 @@ test('visible party members load their bundled character models and animation co
   expect(failures).toEqual([]);
 });
 
-test('closing the character gallery never reveals Seria fallback while her GLB is loading', async ({ page }) => {
+test('closing the character gallery never reveals Seria fallback while her GLB is loading', { tag: ['@chromium-04', '@webkit-01'] }, async ({ page }) => {
   test.setTimeout(180_000);
   let releaseSeriaAsset!: () => void;
   let seriaAssetRequested!: () => void;
@@ -511,7 +511,7 @@ test('closing the character gallery never reveals Seria fallback while her GLB i
   }
 });
 
-test('mobile camera zoom controls remain visible and functional', async ({ page }) => {
+test('mobile camera zoom controls remain visible and functional', { tag: ['@chromium-07', '@webkit-03'] }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);
 
@@ -533,7 +533,7 @@ test('mobile camera zoom controls remain visible and functional', async ({ page 
 });
 
 
-test('gallery camera controls are enabled only while the gallery is open', async ({ page }) => {
+test('gallery camera controls are enabled only while the gallery is open', { tag: ['@chromium-08', '@webkit-02'] }, async ({ page }) => {
   await startGame(page);
   const debug = () => page.evaluate(() =>
     window.__gameDebug!() as unknown as Record<string, unknown>
@@ -557,7 +557,7 @@ test('gallery camera controls are enabled only while the gallery is open', async
   ).toBe(false);
 });
 
-test('renderer performance diagnostics expose finite non-negative counters', async ({ page }) => {
+test('renderer performance diagnostics expose finite non-negative counters', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
   await startGame(page);
   await expect.poll(() => page.evaluate(() => {
     const debug = window.__gameDebug!() as unknown as Record<string, any>;
@@ -574,7 +574,7 @@ test('renderer performance diagnostics expose finite non-negative counters', asy
   }), { timeout: 10000 }).toBe(true);
 });
 
-test('character gallery accessibility has no critical or serious violations', async ({ page }) => {
+test('character gallery accessibility has no critical or serious violations', { tag: ['@chromium-04', '@webkit-03'] }, async ({ page }) => {
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
   await expect(page.locator('#character-gallery')).toBeVisible();
@@ -598,7 +598,7 @@ test('character gallery accessibility has no critical or serious violations', as
 });
 
 
-test('character gallery zoom-in changes the actual camera distance', async ({ page }) => {
+test('character gallery zoom-in changes the actual camera distance', { tag: ['@chromium-02', '@webkit-03'] }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
@@ -620,7 +620,7 @@ test('character gallery zoom-in changes the actual camera distance', async ({ pa
 
 
 
-test('character gallery opens with a real pointer tap at mobile viewport', async ({ page }) => {
+test('character gallery opens with a real pointer tap at mobile viewport', { tag: ['@chromium-08', '@webkit-01'] }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
@@ -692,7 +692,7 @@ test('character gallery visual review group 03 captures Asha and Zelevan', { tag
   await captureCharacterGalleryReviewGroup(page, testInfo, ['asha', 'zelevan'], false);
 });
 
-test('character gallery controls remain reachable in a short mobile viewport', async ({ page }) => {
+test('character gallery controls remain reachable in a short mobile viewport', { tag: ['@chromium-10', '@webkit-03'] }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 560 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
@@ -728,7 +728,7 @@ test('character gallery controls remain reachable in a short mobile viewport', a
 
 
 
-test('character gallery selects Leon as the single-character inspection target', async ({ page }) => {
+test('character gallery selects Leon as the single-character inspection target', { tag: ['@chromium-09', '@webkit-03'] }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
@@ -752,7 +752,7 @@ test('character gallery selects Leon as the single-character inspection target',
 });
 
 
-test('character gallery view presets and humanoid animation previews remain active', async ({ page }) => {
+test('character gallery view presets and humanoid animation previews remain active', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
   // This WebGL-heavy flow can contend with the other Chromium shard in CI.
   // Keep the assertions intact while allowing the final state checks to finish.
   test.setTimeout(180_000);
