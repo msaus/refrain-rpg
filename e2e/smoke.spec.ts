@@ -3,42 +3,59 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
-  // Wait for the actual camera pose to remain stable across consecutive
-  // animation frames. CameraControls' transition promise can remain pending
-  // when a later setLookAt supersedes an earlier gallery selection transition.
-  await page.evaluate(async () => {
-    const deadline = performance.now() + 15_000;
-    let previousPose: number[] | null = null;
+  // Await CameraControls, then confirm its lightweight pose is stable for
+  // consecutive rendered frames before taking one expensive projection sample.
+  const result = await page.evaluate(async () => {
+    await window.__gameDebug!().waitForGalleryCameraTransition();
+    let previous = window.__gameDebug!().galleryCameraPose;
     let stableFrames = 0;
-    let latestProjection: unknown = null;
-
-    while (performance.now() < deadline) {
-      const projection = window.__gameDebug!(true).galleryProjection;
-      if (projection) {
-        const pose = [
-          projection.cameraPosition.x,
-          projection.cameraPosition.y,
-          projection.cameraPosition.z,
-          projection.cameraTarget.x,
-          projection.cameraTarget.y,
-          projection.cameraTarget.z
-        ];
-        latestProjection = projection;
-        if (pose.every(Number.isFinite)
-          && previousPose
-          && pose.every((value, index) => Math.abs(value - previousPose![index]) < 0.001)) {
-          stableFrames += 1;
-          if (stableFrames >= 3) return;
-        } else {
-          stableFrames = 0;
-        }
-        previousPose = pose;
-      }
+    for (let frame = 0; frame < 120 && stableFrames < 3; frame += 1) {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const current = window.__gameDebug!().galleryCameraPose;
+      const poseDelta = Math.max(
+        Math.abs(current.position.x - previous.position.x),
+        Math.abs(current.position.y - previous.position.y),
+        Math.abs(current.position.z - previous.position.z),
+        Math.abs(current.target.x - previous.target.x),
+        Math.abs(current.target.y - previous.target.y),
+        Math.abs(current.target.z - previous.target.z)
+      );
+      stableFrames = !current.controlsActive
+        && current.requestId === previous.requestId
+        && poseDelta < 0.0005
+        ? stableFrames + 1
+        : 0;
+      previous = current;
     }
-
-    throw new Error(`Gallery camera did not settle: ${JSON.stringify(latestProjection)}`);
+    if (stableFrames < 3) {
+      throw new Error('Gallery camera pose did not stabilize: ' + JSON.stringify(previous));
+    }
+    const projection = window.__gameDebug!(true).galleryProjection;
+    if (!projection) throw new Error('Gallery camera projection diagnostics are unavailable');
+    return { projection, controlsActive: previous.controlsActive };
   });
+  const { projection } = result;
+  const requested = projection.lastRequest;
+  expect(requested, 'Gallery camera request should be recorded').not.toBeNull();
+  expect(result.controlsActive, JSON.stringify(projection)).toBe(false);
+  const actual = [
+    projection.cameraPosition.x,
+    projection.cameraPosition.y,
+    projection.cameraPosition.z,
+    projection.cameraTarget.x,
+    projection.cameraTarget.y,
+    projection.cameraTarget.z
+  ];
+  const target = [
+    requested!.position.x,
+    requested!.position.y,
+    requested!.position.z,
+    requested!.target.x,
+    requested!.target.y,
+    requested!.target.z
+  ];
+  const maxPoseDifference = Math.max(...actual.map((value, index) => Math.abs(value - target[index])));
+  expect(maxPoseDifference, JSON.stringify(projection)).toBeLessThan(0.01);
 }
 
 async function expectGalleryBoundsWithinSafeStage(page: Page) {
@@ -287,11 +304,24 @@ test('keyboard movement and run controls release cleanly on blur', { tag: ['@chr
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   await page.keyboard.down('w');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().z)).toBeLessThan(before);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('w');
+  // Keep the movement and key-state checks in one browser-side wait. The
+  // WebGL render loop can make separate page.evaluate polling calls consume
+  // the short default expect.poll timeout even after the key is registered.
+  await page.waitForFunction(
+    (initialZ) => {
+      const debug = window.__gameDebug!();
+      return debug.z < initialZ && debug.inputKeys.includes('w');
+    },
+    before,
+    { timeout: 15_000 }
+  );
 
   await page.keyboard.down('Shift');
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toContain('shift');
+  await page.waitForFunction(
+    () => window.__gameDebug!().inputKeys.includes('shift'),
+    undefined,
+    { timeout: 15_000 }
+  );
   const runToggle = page.locator('#run-toggle');
   await runToggle.click();
   await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
@@ -673,7 +703,10 @@ async function captureCharacterGalleryReviewGroup(
     }
   }
 
-  await page.locator('#character-gallery-close').dispatchEvent('click');
+  // Use the accessible control and a real click for teardown. The failed CI
+  // trace showed the close button visible while the id-based locator stalled.
+  await page.getByRole('button', { name: '閉じる ✕' }).click();
+  await expect(gallery).toBeHidden();
 }
 
 
@@ -768,6 +801,15 @@ test('gallery camera diagnostics expose requested and actual pose state', { tag:
       && typeof projection.lastRequest.controlsActive === 'boolean'
       && Number.isFinite(projection.lastRequest.requestId));
   }), { timeout: 5_000 }).toBe(true);
+
+  // Camera settling must be observable without recomputing skinned bounds or projections.
+  const lightweightPose = await page.evaluate(() => (window.__gameDebug!() as any).galleryCameraPose);
+  expect(lightweightPose).toMatchObject({
+    position: { x: expect.any(Number), y: expect.any(Number), z: expect.any(Number) },
+    target: { x: expect.any(Number), y: expect.any(Number), z: expect.any(Number) },
+    controlsActive: expect.any(Boolean),
+    requestId: expect.any(Number)
+  });
 
   await waitForGalleryCameraToSettle(page);
   const poseDifference = await page.evaluate(() => {

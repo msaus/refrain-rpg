@@ -40,7 +40,7 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; galleryCameraPose: { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; controlsActive: boolean; requestId: number }; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
     minX: number; maxX: number; minY: number; maxY: number;
     centerX: number; centerY: number; halfWidth: number; halfHeight: number;
     cameraAspect: number; canvasAspect: number; cameraFov: number;
@@ -199,6 +199,15 @@ window.__gameDebug = (includeBounds = false) => {
     galleryCameraControlsEnabled: galleryCameraControls.enabled,
     galleryCameraDistance: galleryCameraControls.distance,
     galleryCameraControlsActive: galleryCameraControls.active,
+    galleryCameraPose: (() => {
+      const target = galleryCameraControls.getTarget(new THREE.Vector3());
+      return {
+        position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+        target: { x: target.x, y: target.y, z: target.z },
+        controlsActive: galleryCameraControls.active,
+        requestId: galleryCameraRequestId
+      };
+    })(),
     waitForGalleryCameraTransition: () => galleryCameraTransition,
     gallerySceneIsolated: characterGalleryOpen && scene.children.every((object) =>
       !object.visible || object === ground || object instanceof THREE.Light || partyActorsForDebug.has(object as THREE.Group)
@@ -299,6 +308,9 @@ galleryCameraControls.minDistance = 2;
 galleryCameraControls.maxDistance = 48;
 galleryCameraControls.minPolarAngle = 0.15;
 galleryCameraControls.maxPolarAngle = 1.48;
+// CameraControls resolves transition promises when per-frame movement falls below
+// restThreshold; the default can leave a visible residual pose error on mobile.
+galleryCameraControls.restThreshold = 0.0001;
 galleryCameraControls.mouseButtons.left = CameraControls.ACTION.ROTATE;
 galleryCameraControls.mouseButtons.middle = CameraControls.ACTION.NONE;
 galleryCameraControls.mouseButtons.right = CameraControls.ACTION.NONE;
