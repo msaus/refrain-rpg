@@ -133,7 +133,7 @@ function humanoid(id: Exclude<CharacterDesignId, 'gear'>, options: {
 }
 
 function leon() {
-  return createLeonV2Protagonist();
+  return createLeonProtagonist();
 }
 
 function seria() {
