@@ -1,10 +1,11 @@
 import type { DialogueSession } from '../game/dialogue';
+import { renderNarrativePanel, type NarrativePanelTextElement, type NarrativePanelVisibilityElement } from './narrative-panel';
 
 export interface DialoguePanelElements {
-  panel: { hidden: boolean };
-  speaker: { textContent: string | null };
-  text: { textContent: string | null };
-  progress: { textContent: string | null };
+  readonly panel: NarrativePanelVisibilityElement;
+  readonly speaker: NarrativePanelTextElement;
+  readonly text: NarrativePanelTextElement;
+  readonly progress: NarrativePanelTextElement;
 }
 
 export function renderDialoguePanel(
@@ -12,13 +13,14 @@ export function renderDialoguePanel(
   elements: DialoguePanelElements
 ): void {
   if (!session) {
-    elements.panel.hidden = true;
+    renderNarrativePanel(null, elements);
     return;
   }
 
   const line = session.lines[session.index];
-  elements.speaker.textContent = line.speaker;
-  elements.text.textContent = line.text;
-  elements.progress.textContent = `${session.index + 1} / ${session.lines.length}`;
-  elements.panel.hidden = false;
+  renderNarrativePanel({
+    speaker: line.speaker,
+    text: line.text,
+    progressLabel: String(session.index + 1) + ' / ' + String(session.lines.length)
+  }, elements);
 }
