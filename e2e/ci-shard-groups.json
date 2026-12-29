@@ -1,0 +1,346 @@
+{
+  "testTitles": [
+    "controllable Leon loads the bundled GLB and activates its animation controller",
+    "Leon source-rig village resident remains grounded and within the resident height budget",
+    "all 17 party and story characters share valid height and ground placement",
+    "opening scene advances when its next control is activated",
+    "game boots and shows the mobile controls",
+    "villagers use the existing idle, walk and jog animation clips",
+    "first village resident uses the preserved Leon model and matching locomotion clips",
+    "holding the up direction moves the player north",
+    "keyboard movement and run controls release cleanly on blur",
+    "opening the character gallery resets the run toggle and held direction control",
+    "game scene stays free of uncaught runtime errors",
+    "mobile dialogue stays above the action controls",
+    "all seven optimized party GLBs serve their expected rigs and animation clips",
+    "forest wolf Meshy model and four animation clips load successfully",
+    "visible party members load their bundled character models and animation controllers",
+    "closing the character gallery never reveals Seria fallback while her GLB is loading",
+    "mobile camera zoom controls remain visible and functional",
+    "gallery camera controls are enabled only while the gallery is open",
+    "renderer performance diagnostics expose finite non-negative counters",
+    "character gallery accessibility has no critical or serious violations",
+    "character gallery zoom-in changes the actual camera distance",
+    "character gallery opens with a real pointer tap at mobile viewport",
+    "character gallery controls remain reachable in a short mobile viewport",
+    "character gallery selects Leon as the single-character inspection target",
+    "character gallery view presets and humanoid animation previews remain active",
+    "character gallery visual review group 01 captures Leon, Seria and Rize",
+    "character gallery visual review group 02 captures Gran and Gear",
+    "character gallery visual review group 03 captures Asha and Zelevan"
+  ],
+  "workflowGroups": [
+    {
+      "project": "chromium-desktop",
+      "shard": 1,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 2,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 3,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 4,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 5,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 6,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 7,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 8,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 9,
+      "shardTotal": 1
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": 10,
+      "shardTotal": 1
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": 1,
+      "shardTotal": 1
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": 2,
+      "shardTotal": 1
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": 3,
+      "shardTotal": 1
+    }
+  ],
+  "visualGroups": [
+    {
+      "shard": "01",
+      "characterIds": [
+        "leon",
+        "seria",
+        "rize"
+      ]
+    },
+    {
+      "shard": "02",
+      "characterIds": [
+        "gran",
+        "gear"
+      ]
+    },
+    {
+      "shard": "03",
+      "characterIds": [
+        "asha",
+        "zelevan"
+      ]
+    }
+  ],
+  "browserAssignments": [
+    {
+      "title": "controllable Leon loads the bundled GLB and activates its animation controller",
+      "chromiumShard": "06",
+      "webkitShard": "01"
+    },
+    {
+      "title": "Leon source-rig village resident remains grounded and within the resident height budget",
+      "chromiumShard": "03",
+      "webkitShard": "03"
+    },
+    {
+      "title": "all 17 party and story characters share valid height and ground placement",
+      "chromiumShard": "01",
+      "webkitShard": "03"
+    },
+    {
+      "title": "opening scene advances when its next control is activated",
+      "chromiumShard": "05",
+      "webkitShard": "01"
+    },
+    {
+      "title": "game boots and shows the mobile controls",
+      "chromiumShard": "01",
+      "webkitShard": "03"
+    },
+    {
+      "title": "villagers use the existing idle, walk and jog animation clips",
+      "chromiumShard": "08",
+      "webkitShard": "02"
+    },
+    {
+      "title": "first village resident uses the preserved Leon model and matching locomotion clips",
+      "chromiumShard": "10",
+      "webkitShard": "02"
+    },
+    {
+      "title": "holding the up direction moves the player north",
+      "chromiumShard": "09",
+      "webkitShard": "02"
+    },
+    {
+      "title": "keyboard movement and run controls release cleanly on blur",
+      "chromiumShard": "03",
+      "webkitShard": "03"
+    },
+    {
+      "title": "opening the character gallery resets the run toggle and held direction control",
+      "chromiumShard": "07",
+      "webkitShard": "02"
+    },
+    {
+      "title": "game scene stays free of uncaught runtime errors",
+      "chromiumShard": "07",
+      "webkitShard": "01"
+    },
+    {
+      "title": "mobile dialogue stays above the action controls",
+      "chromiumShard": "10",
+      "webkitShard": "02"
+    },
+    {
+      "title": "all seven optimized party GLBs serve their expected rigs and animation clips",
+      "chromiumShard": "06",
+      "webkitShard": "01"
+    },
+    {
+      "title": "forest wolf Meshy model and four animation clips load successfully",
+      "chromiumShard": "05",
+      "webkitShard": "02"
+    },
+    {
+      "title": "visible party members load their bundled character models and animation controllers",
+      "chromiumShard": "06",
+      "webkitShard": "02"
+    },
+    {
+      "title": "closing the character gallery never reveals Seria fallback while her GLB is loading",
+      "chromiumShard": "04",
+      "webkitShard": "01"
+    },
+    {
+      "title": "mobile camera zoom controls remain visible and functional",
+      "chromiumShard": "07",
+      "webkitShard": "03"
+    },
+    {
+      "title": "gallery camera controls are enabled only while the gallery is open",
+      "chromiumShard": "08",
+      "webkitShard": "02"
+    },
+    {
+      "title": "renderer performance diagnostics expose finite non-negative counters",
+      "chromiumShard": "09",
+      "webkitShard": "02"
+    },
+    {
+      "title": "character gallery accessibility has no critical or serious violations",
+      "chromiumShard": "04",
+      "webkitShard": "03"
+    },
+    {
+      "title": "character gallery zoom-in changes the actual camera distance",
+      "chromiumShard": "02",
+      "webkitShard": "03"
+    },
+    {
+      "title": "character gallery opens with a real pointer tap at mobile viewport",
+      "chromiumShard": "08",
+      "webkitShard": "01"
+    },
+    {
+      "title": "character gallery controls remain reachable in a short mobile viewport",
+      "chromiumShard": "10",
+      "webkitShard": "03"
+    },
+    {
+      "title": "character gallery selects Leon as the single-character inspection target",
+      "chromiumShard": "09",
+      "webkitShard": "03"
+    },
+    {
+      "title": "character gallery view presets and humanoid animation previews remain active",
+      "chromiumShard": "02",
+      "webkitShard": "01"
+    }
+  ],
+  "plannedWorkflowGroups": [
+    {
+      "project": "chromium-desktop",
+      "shard": "10"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "01"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "02"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "03"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "04"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "05"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "06"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "07"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "08"
+    },
+    {
+      "project": "chromium-desktop",
+      "shard": "09"
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": "01"
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": "02"
+    },
+    {
+      "project": "webkit-mobile",
+      "shard": "03"
+    },
+    {
+      "project": "visual-review",
+      "shard": "01"
+    },
+    {
+      "project": "visual-review",
+      "shard": "02"
+    },
+    {
+      "project": "visual-review",
+      "shard": "03"
+    }
+  ],
+  "visualReviewTests": [
+    {
+      "title": "character gallery visual review group 01 captures Leon, Seria and Rize",
+      "shard": "01",
+      "characterIds": [
+        "leon",
+        "seria",
+        "rize"
+      ],
+      "capturesControls": true
+    },
+    {
+      "title": "character gallery visual review group 02 captures Gran and Gear",
+      "shard": "02",
+      "characterIds": [
+        "gran",
+        "gear"
+      ],
+      "capturesControls": false
+    },
+    {
+      "title": "character gallery visual review group 03 captures Asha and Zelevan",
+      "shard": "03",
+      "characterIds": [
+        "asha",
+        "zelevan"
+      ],
+      "capturesControls": false
+    }
+  ]
+}
