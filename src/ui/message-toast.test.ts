@@ -31,6 +31,7 @@ describe('MessageToast', () => {
 
     expect(element.textContent).toBe('森に入った');
     expect(classes.has('visible')).toBe(true);
+    toast.dispose();
   });
 
   it('hides the message after 4,200 milliseconds', () => {
