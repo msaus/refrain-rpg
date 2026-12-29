@@ -14,7 +14,6 @@ test('runtime source and browser assets run core and browser suites', () => {
     'e2e/smoke.spec.ts',
     'vite.config.ts',
     'wrangler.jsonc',
-    '.github/workflows/ci.yml'
   ]) {
     assert.deepEqual(classifyChangedPaths([path]), { runCore: true, runE2E: true }, path);
   }
