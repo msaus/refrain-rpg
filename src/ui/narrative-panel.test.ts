@@ -55,4 +55,17 @@ describe('renderNarrativePanel', () => {
     expect(elements.speaker.textContent).toBe('ナレーション');
     expect(elements.text.textContent).toBe('新しい時代が始まる。');
   });
+  
+  it('leaves optional elements unchanged when optional labels are omitted', () => {
+    const elements = createElements();
+
+    renderNarrativePanel({
+      speaker: 'レオン',
+      text: 'ここが騎士の世界か……。'
+    }, elements);
+
+    expect(elements.progress?.textContent).toBe('1 / 3');
+    expect(elements.actionLabel?.textContent).toBe('前の操作');
+    expect(elements.panel?.hidden).toBe(false);
+  });
 });
