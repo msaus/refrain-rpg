@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { AssetComponent } from './asset-component';
 import { EnvironmentComponent } from './environment-component';
 import { CharacterComponent } from './character';
-import { CharacterAnimationController } from './external-character-runtime';
+import { CharacterAnimationController } from './character';
 import { SceneLifecycle } from './scene-lifecycle';
 
 describe('environment visual lifecycle', () => {
