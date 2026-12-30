@@ -125,7 +125,7 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('node --version');
     expect(workflow).toContain('npm --version');
     expect(workflow.match(/cache: npm/g)).toHaveLength(2);
-    expect(workflow.match(/uses: actions\/cache@v4/g)).toHaveLength(2);
+    expect(workflow.match(/uses: actions\/cache@v4/g)).toHaveLength(1);
     expect(dockerfile).toContain('ARG NODE_VERSION=24.22.1');
     expect(dockerfile).toContain('test "$(npm --version)" = "11.19.1"');
   });
@@ -139,11 +139,11 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('docker pull "$image_ref"');
   });
 
-  it('handles both OCI image manifests and multi-platform indexes when recording GHCR size', () => {
+  it('records compressed layers from the single-platform GHCR image manifest', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('manifest.manifests');
-    expect(workflow).toContain('platform?.architecture');
+    expect(workflow).toContain('Array.isArray(manifest.layers)');
+    expect(workflow).toContain('manifest.layers.reduce');
     expect(workflow).toContain('GHCR_LAYER_BYTES=');
   });
 

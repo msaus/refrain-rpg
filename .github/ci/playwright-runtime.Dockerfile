@@ -33,12 +33,12 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 ENV PATH=/usr/local/bin:${PATH}
 
 COPY --from=browser-build /usr/local /usr/local
-COPY --from=browser-build /opt/playwright-runtime /opt/playwright-runtime
 COPY --from=browser-build /ms-playwright /ms-playwright
 
-RUN apt-get update \
+RUN --mount=type=bind,from=browser-build,source=/opt/playwright-runtime,target=/tmp/playwright \
+    apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates time \
-    && /opt/playwright-runtime/node_modules/.bin/playwright install-deps ${PLAYWRIGHT_BROWSER} \
-    && rm -rf /opt/playwright-runtime /var/lib/apt/lists/*
+    && /tmp/playwright/node_modules/.bin/playwright install-deps ${PLAYWRIGHT_BROWSER} \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
