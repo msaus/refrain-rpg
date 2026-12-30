@@ -47,6 +47,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/narrative'),
   entry: resolve(sourceRoot, 'ui/narrative/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/hud'),
+  entry: resolve(sourceRoot, 'ui/hud/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -471,6 +474,17 @@ describe('architecture dependency boundaries', () => {
     expect(references.map(({ specifier }) => specifier)).not.toContain('./leon-v2-protagonist');
     expect(fallbackSource).not.toMatch(/assetVersion/);
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
+  });
+
+  it('routes HUD presentation through its public UI feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const hudImport = mainReferences.find((reference) => reference.specifier === './ui/hud');
+
+    expect(hudImport).toBeDefined();
+    expect(resolveModule(hudImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/hud/index.ts'));
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/hud-panel');
+    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('routes Battle UI presentation through its public feature entry point', () => {
