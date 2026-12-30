@@ -699,9 +699,7 @@ async function captureCharacterGalleryReviewGroup(
       await waitForGalleryCameraToSettle(page);
       await expectGalleryBoundsWithinSafeStage(page);
       const screenshotPath = testInfo.outputPath('character-audit-' + id + '-' + view + '.png');
-      if (view === 'front' || view === 'back') {
-        await captureCanvasScreenshot(page, screenshotPath);
-      }
+      await captureCanvasScreenshot(page, screenshotPath);
       expect(existsSync(screenshotPath), `${id} ${view} review screenshot should be saved`).toBe(true);
     }
   }
