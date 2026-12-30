@@ -35,7 +35,9 @@
 - [x] Assert that the host `$HOME/.npm` bind mount is absent.
 - [x] Run the targeted test and verify it fails against the current workflow for the missing isolated cache contract.
 
-**RED evidence:** PR #220 CI Run #1174 (`52785425824`) failed exactly as intended: 1 benchmark architecture assertion failed because `npm_config_cache=/tmp/npm-cache` was absent; 40 other test files and 327 tests passed.\n\n### Task 2: Isolate the GHCR consumer npm cache
+**RED evidence:** PR #220 CI Run #1174 (`52785425824`) failed exactly as intended: 1 benchmark architecture assertion failed because `npm_config_cache=/tmp/npm-cache` was absent; 40 other test files and 327 tests passed.
+
+### Task 2: Isolate the GHCR consumer npm cache
 
 **Files:**
 - Modify: `.github/workflows/ci-runtime-benchmark.yml`
@@ -49,11 +51,11 @@
 **Files:**
 - Verify: `src/architecture/ci-runtime-benchmark.test.ts`, `.github/workflows/ci-runtime-benchmark.yml`.
 
-- [ ] Run targeted architecture test, full unit suite, typecheck, and production build.
-- [ ] Validate workflow YAML and inspect the exact diff.
-- [ ] Confirm `.github/workflows/ci.yml` is unchanged.
-- [ ] Perform Superpowers self-review and resolve all valid Critical/Important findings.
-- [ ] Open PR with `Closes #219`; merge only after exact-head CI passes and review is clean.
+- [x] Run targeted architecture test, full unit suite, typecheck, and production build (CI #1175: 41 files, 328 tests passed; production build passed).
+- [x] Validate workflow YAML through the successful GitHub Actions workflow parse and inspect the exact diff.
+- [x] Confirm `.github/workflows/ci.yml` is unchanged (not present in PR changed files).
+- [x] Perform Superpowers self-review: no valid Critical/Important findings remain.
+- [x] Open PR #220 with `Closes #219`; exact-head CI #1175 passed and review threads are 0.
 
 ### Task 4: Re-run the benchmark
 
