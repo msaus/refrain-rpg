@@ -195,7 +195,11 @@ jobs:
           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             playwright-${{ runner.os }}-${{ matrix.browser }}-
+      - name: Install WebKit browser without reinstalling system dependencies
+        if: matrix.browser == 'webkit'
+        run: npx playwright install webkit
       - name: Install browser and system dependencies
+        if: matrix.browser != 'webkit'
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser E2E suite
         run: npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}"
