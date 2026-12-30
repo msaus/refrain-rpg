@@ -144,7 +144,8 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(workflow).toContain('Array.isArray(manifest.layers)');
     expect(workflow).toContain('manifest.layers.reduce');
-    expect(workflow).toContain('GHCR_LAYER_BYTES=');
+    expect(workflow).toContain('GHCR_CHROMIUM_LAYER_BYTES=');
+    expect(workflow).toContain('GHCR_WEBKIT_LAYER_BYTES=');
   });
 
   it('keeps the implementation plan aligned with the verified npm version', () => {
@@ -160,7 +161,6 @@ describe('CI runtime reuse benchmark', () => {
     const runtimeStage = dockerfile.split('FROM ubuntu:24.04 AS runtime')[1] ?? '';
 
     expect(runtimeStage).toContain('COPY --from=browser-build /usr/local /usr/local');
-    expect(runtimeStage).toContain('COPY --from=browser-build /opt/playwright-runtime /opt/playwright-runtime');
     expect(runtimeStage).toContain('--mount=type=bind,from=browser-build,source=/opt/playwright-runtime,target=/tmp/playwright');
     expect(runtimeStage).not.toContain('COPY --from=browser-build /opt/playwright-runtime');
     expect(runtimeStage).toContain('apt-get install -y --no-install-recommends ca-certificates');
