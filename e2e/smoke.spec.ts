@@ -103,6 +103,9 @@ async function captureCanvasScreenshot(page: Page, path: string) {
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
   });
   if (bounds.width <= 0 || bounds.height <= 0) throw new Error('WebGL canvas is not visible');
+  if (bounds.width !== 960 || bounds.height !== 675) {
+    throw new Error(`Gallery screenshot canvas must be 960×675 CSS pixels; received ${bounds.width}×${bounds.height}`);
+  }
   // Element screenshots wait for layout stability, which never occurs while
   // the WebGL canvas is continuously rendered. A clipped page screenshot
   // captures the same canvas pixels without that element-stability wait.
