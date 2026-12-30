@@ -28,7 +28,7 @@ import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createNarrativeScreenComposition } from './ui/narrative';
-import { renderHudPanel } from './ui/hud-panel';
+import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
 

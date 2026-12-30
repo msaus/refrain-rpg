@@ -56,13 +56,13 @@
 **Interfaces:**
 - Export `renderHudPanel`, `HudPanelTextElement`, `HudPanelPresentation`, and `HudPanelElements` from `./ui/hud`.
 
-- [ ] **Step 1: Move the implementation and focused test**
+- [x] **Step 1: Move the implementation and focused test**
   Preserve implementation/test content; keep the test's relative import local to `./hud-panel`.
 
-- [ ] **Step 2: Add the public barrel**
+- [x] **Step 2: Add the public barrel**
   Re-export the renderer and its three public types, without adding behavior.
 
-- [ ] **Step 3: Update main import**
+- [x] **Step 3: Update main import**
   Change `src/main.ts` from `./ui/hud-panel` to `./ui/hud`.
 
 - [ ] **Step 4: Verify GREEN**
