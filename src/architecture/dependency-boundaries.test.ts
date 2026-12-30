@@ -44,6 +44,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/battle'),
   entry: resolve(sourceRoot, 'ui/battle/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/narrative'),
+  entry: resolve(sourceRoot, 'ui/narrative/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -439,15 +442,16 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
-  it('routes Opening and Dialogue presentation through the narrative screen composition', () => {
+  it('routes Opening and Dialogue presentation through the public narrative UI feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainText = readFileSync(mainFile, 'utf8');
     const mainReferences = collectModuleReferences(mainText, mainFile);
-    const compositionImport = mainReferences.find((reference) => reference.specifier === './ui/narrative-screen-composition');
+    const compositionImport = mainReferences.find((reference) => reference.specifier === './ui/narrative');
     expect(compositionImport).toBeDefined();
     expect(resolveModule(compositionImport!.specifier, mainFile)).toBe(
-      resolve(sourceRoot, 'ui/narrative-screen-composition.ts')
+      resolve(sourceRoot, 'ui/narrative/index.ts')
     );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/narrative-screen-composition');
     expect(mainText).toContain('narrativeScreens.renderOpening(');
     expect(mainText).toContain('narrativeScreens.renderDialogue(');
     expect(mainText).not.toContain('renderOpeningPanel(');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNarrativeScreenComposition } from './narrative-screen-composition';
-import type { DialogueSession } from '../game/dialogue';
+import type { DialogueSession } from '../../game/dialogue';
 
 describe('createNarrativeScreenComposition', () => {
   it('renders opening content through the supplied screen elements', () => {

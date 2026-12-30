@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderDialoguePanel } from './dialogue-panel';
-import type { DialogueSession } from '../game/dialogue';
+import type { DialogueSession } from '../../game/dialogue';
 
 function createElements() {
   return {
