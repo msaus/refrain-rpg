@@ -293,8 +293,21 @@ jobs:
             digest_var="DIGEST_${browser^^}"
             image="${!image_var}"
             digest="${!digest_var}"
-            docker buildx imagetools inspect --raw "$image@$digest" > "$RUNNER_TEMP/$browser-manifest.json"
-            node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) throw new Error("Image manifest contains no layers"); console.log("GHCR_" + process.argv[2].toUpperCase() + "_LAYER_BYTES=" + manifest.layers.reduce((total, layer) => total + layer.size, 0));' "$RUNNER_TEMP/$browser-manifest.json" "$browser"
+            docker buildx imagetools inspect --raw "$image@$digest" > "$RUNNER_TEMP/$browser-index.json"
+            platform_manifest_digest="$(node --input-type=module -e '
+              import fs from "node:fs";
+              const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const platformManifest = manifest.manifests.filter(({ platform }) => platform?.os === "linux" && platform?.architecture === "amd64")[0];
+              if (!platformManifest?.digest) throw new Error("Image index contains no linux/amd64 platform manifest");
+              console.log(platformManifest.digest);
+            ' "$RUNNER_TEMP/$browser-index.json")"
+            docker buildx imagetools inspect --raw "$image@$platform_manifest_digest" > "$RUNNER_TEMP/$browser-platform-manifest.json"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const platformManifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              if (!Array.isArray(platformManifest.layers) || platformManifest.layers.length === 0) throw new Error("Platform image manifest contains no layers");
+              console.log("GHCR_" + process.argv[2].toUpperCase() + "_LAYER_BYTES=" + platformManifest.layers.reduce((total, layer) => total + layer.size, 0));
+            ' "$RUNNER_TEMP/$browser-platform-manifest.json" "$browser"
             echo "GHCR_${browser^^}_DIGEST=$digest"
           done
 
