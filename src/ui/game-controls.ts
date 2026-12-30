@@ -143,13 +143,13 @@ export function bindGameControls(actions: GameControlsActions): BoundGameControl
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       state.pressDirection(direction);
       button.classList.add('pressed');
-      if (!button.hasPointerCapture(event.pointerId)) button.setPointerCapture(event.pointerId);
+      if (event.isTrusted && !button.hasPointerCapture(event.pointerId)) button.setPointerCapture(event.pointerId);
     };
     const up = (event: PointerEvent): void => {
       event.preventDefault();
       state.releaseDirection(direction);
       button.classList.remove('pressed');
-      if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
+      if (event.isTrusted && button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
     };
     button.addEventListener('pointerdown', down);
     button.addEventListener('pointerup', up);
