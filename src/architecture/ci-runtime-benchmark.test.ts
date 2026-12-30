@@ -60,6 +60,14 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('docker run --rm');
   });
 
+  it('runs GHCR consumers as the hosted runner user to avoid root-owned workspace files', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('--user "$(id -u):$(id -g)"');
+    expect(workflow).toContain('-e HOME="$HOME"');
+    expect(workflow).toContain('-v "$HOME/.npm:$HOME/.npm"');
+  });
+
   it('uses distinct artifact names for each benchmark approach', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
