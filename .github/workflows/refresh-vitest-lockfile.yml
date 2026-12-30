@@ -21,8 +21,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.22.1
-      - name: Match project npm version
-        run: npm install --global npm@10.9.2
       - name: Regenerate lockfile with npm
         run: npm install --package-lock-only --ignore-scripts
       - name: Commit generated lockfile and remove temporary workflow
