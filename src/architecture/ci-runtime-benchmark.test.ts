@@ -144,8 +144,8 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(workflow).toContain('Array.isArray(manifest.layers)');
     expect(workflow).toContain('manifest.layers.reduce');
-    expect(workflow).toContain('GHCR_CHROMIUM_LAYER_BYTES=');
-    expect(workflow).toContain('GHCR_WEBKIT_LAYER_BYTES=');
+    expect(workflow).toContain('for browser in chromium webkit; do');
+    expect(workflow).toContain('process.argv[2].toUpperCase() + "_LAYER_BYTES="');
   });
 
   it('keeps the implementation plan aligned with the verified npm version', () => {
