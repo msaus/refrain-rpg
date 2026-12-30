@@ -32,3 +32,6 @@ export {
 } from './external-runtime';
 export type { PartyCharacterId, CharacterMotion } from './external-runtime';
 export { loadCharacterIntoGroup, loadStaticCharacterIntoGroup } from './external-runtime';
+
+export { ResidentMovementSpeedTracker } from './resident-movement-speed';
+export type { ResidentPosition } from './resident-movement-speed';

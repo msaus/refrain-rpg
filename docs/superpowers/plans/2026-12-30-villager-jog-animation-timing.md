@@ -37,23 +37,23 @@
 - Produces `ResidentMovementSpeedTracker(initialPosition: { readonly x: number; readonly z: number })`.
 - Produces `update(position: { readonly x: number; readonly z: number }, frameDelta: number): number`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
   - Test that the first sample returns zero.
   - Test that a 1-unit displacement is divided by the previous sample's 0.05-second frame duration even when the current sample supplies 0.5 seconds.
   - Test stationary movement and invalid/non-positive frame durations.
   - Test that later mutation of the input position object does not mutate the tracker's stored position.
 
-- [ ] **Step 2: Run the focused test to verify RED**
+- [x] **Step 2: Run the focused test to verify RED**
   - Run: `npm test -- --run src/game/character/resident-movement-speed.test.ts`
   - Expected: FAIL because the tracker module does not exist.
 
-- [ ] **Step 3: Implement the tracker**
+- [x] **Step 3: Implement the tracker**
   - Store previous X/Z scalar values and the prior frame duration.
   - Calculate the current displacement using the prior frame duration.
   - Return zero if the prior duration is not finite and positive.
   - Store the current position and a validated current frame duration for the next update.
 
-- [ ] **Step 4: Export the tracker through the character feature entry point**
+- [x] **Step 4: Export the tracker through the character feature entry point**
   - Add the named export in `src/game/character/index.ts`.
   - Add an entry-point contract assertion in `src/game/character/index.test.ts`.
 

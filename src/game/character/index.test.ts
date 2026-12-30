@@ -3,6 +3,7 @@ import { CharacterComponent, createPartyModel, type CharacterLifecycleState, typ
 import {
   CHARACTER_DESIGNS,
   updateCharacterLocomotion,
+  ResidentMovementSpeedTracker,
   PLAYABLE_CHARACTER_ORDER,
   VILLAGER_APPEARANCES,
   type CharacterDesign,
@@ -22,6 +23,10 @@ const expectedVillagerIds = [
 describe('Character definition catalogue public contract', () => {
   it('exposes the character locomotion runtime through the feature entry point', () => {
     expect(updateCharacterLocomotion).toBeTypeOf('function');
+  });
+
+  it('exposes resident movement speed tracking through the feature entry point', () => {
+    expect(new ResidentMovementSpeedTracker({ x: 0, z: 0 }).update({ x: 0, z: 0 }, 0.05)).toBe(0);
   });
 
   it('preserves all seven playable character IDs and their authored order', () => {
