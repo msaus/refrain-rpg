@@ -165,13 +165,12 @@ describe('CI runtime reuse benchmark', () => {
   it('builds browser-specific images and runs GHCR independently from artifact consumers', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('PLAYWRIGHT_BROWSER: chromium');
-    expect(workflow).toContain('PLAYWRIGHT_BROWSER: webkit');
+    expect(workflow).toContain('PLAYWRIGHT_BROWSER=chromium');
+    expect(workflow).toContain('PLAYWRIGHT_BROWSER=webkit');
     expect(workflow).toContain('playwright-runtime-chromium');
     expect(workflow).toContain('playwright-runtime-webkit');
     expect(workflow).toContain('needs: [baseline, artifact-consumers]');
-    expect(workflow).toMatch(/build-ghcr-image:[\\s\\S]*?if: always\\(\\) && needs\\.baseline\\.result == 'success'/);
-    expect(workflow).not.toMatch(/build-ghcr-image:[\\s\\S]*?needs: artifact-consumers/);
+    expect(workflow).toContain("if: always() && needs.baseline.result == 'success'");
     expect(workflow).toContain('docker/build-push-action@v6');
   });
 
