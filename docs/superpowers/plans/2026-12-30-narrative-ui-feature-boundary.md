@@ -79,7 +79,9 @@
 
 - [x] Add the barrel with the exact public API above.
 - [x] Replace the old `src/main.ts` import with `import { createNarrativeScreenComposition } from './ui/narrative';`.
-- [ ] Run the architecture test and all four focused narrative test files.
+- [x] Update the existing Opening/Dialogue architecture assertion to require the public narrative entry point and run the architecture test plus all four focused narrative test files.
+
+**Follow-up RED evidence:** CI #1082 found the pre-existing architecture assertion still expected the old flat composition path. The assertion was updated to the new public path; no runtime test failure was involved.
 
 ### Task 4: Verify and review
 
