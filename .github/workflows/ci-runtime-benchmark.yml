@@ -418,11 +418,11 @@ jobs:
           docker run --rm \
             --user "$(id -u):$(id -g)" \
             -e HOME="$HOME" \
+            -e npm_config_cache=/tmp/npm-cache \
             -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
             -e PROJECT="$PROJECT" \
             -e GREP="$GREP" \
             -v "$GITHUB_WORKSPACE:/workspace" \
-            -v "$HOME/.npm:$HOME/.npm" \
             -w /workspace \
             "$image_ref" \
             bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'

@@ -31,18 +31,18 @@
 **Files:**
 - Modify: `src/architecture/ci-runtime-benchmark.test.ts`
 
-- [ ] Require `npm_config_cache=/tmp/npm-cache` in GHCR consumer configuration.
-- [ ] Assert that the host `$HOME/.npm` bind mount is absent.
-- [ ] Run the targeted test and verify it fails against the current workflow for the missing isolated cache contract.
+- [x] Require `npm_config_cache=/tmp/npm-cache` in GHCR consumer configuration.
+- [x] Assert that the host `$HOME/.npm` bind mount is absent.
+- [x] Run the targeted test and verify it fails against the current workflow for the missing isolated cache contract.
 
-### Task 2: Isolate the GHCR consumer npm cache
+**RED evidence:** PR #220 CI Run #1174 (`52785425824`) failed exactly as intended: 1 benchmark architecture assertion failed because `npm_config_cache=/tmp/npm-cache` was absent; 40 other test files and 327 tests passed.\n\n### Task 2: Isolate the GHCR consumer npm cache
 
 **Files:**
 - Modify: `.github/workflows/ci-runtime-benchmark.yml`
 
-- [ ] Add `-e npm_config_cache=/tmp/npm-cache` to the container invocation.
-- [ ] Remove the host npm cache bind mount.
-- [ ] Preserve all other runtime, identity, and test parameters.
+- [x] Add `-e npm_config_cache=/tmp/npm-cache` to the container invocation.
+- [x] Remove the host npm cache bind mount.
+- [x] Preserve all other runtime, identity, and test parameters.
 
 ### Task 3: Verify and review
 

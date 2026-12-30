@@ -98,3 +98,11 @@
 **Self-review findings:** The first review found that GHCR consumers invoke `/usr/bin/time` but the image did not explicitly install the GNU `time` package. A focused regression test was corrected and demonstrated RED on commit `98c032d84c0fb6025dfd3caa7257e3633fba93c3`; the package was added in `37d4b5760ef405340a58bc29d812cd943e6803a6`. Final CI #52716916788 passed with 40 test files and 321 tests, plus typecheck and production build. No remaining Critical or Important findings. The image still includes `git`, although checkout is performed on the host; removing that package is a minor image-size optimization, not a correctness blocker.
 
 **Acceptance:** All benchmark paths use equivalent versions and test selections, the benchmark results include end-to-end cost and size, and production CI remains unchanged until evidence supports a separate follow-up.
+
+
+**Run #54 results (2026-12-30, main `e3d81755fe6c371d22da7f005dbc79af8b071f1e`):**
+- Baseline: 9/9 tests passed. Median test durations: visual `145.48s`, Chromium E2E `154.21s`, WebKit E2E `112.44s`.
+- Artifact reuse: 9/9 tests passed. Median test durations: visual `128.87s`, Chromium E2E `126.77s`, WebKit E2E `110.85s`. Median artifact download time `13.234s`; archive preparation `40.748s`; compressed artifact `509,576,206 bytes`.
+- GHCR: both images built and published. Measured compressed platform layer sizes: Chromium `564,232,188 bytes`; WebKit `495,448,752 bytes`. Median pull duration `19.288s`. All 9 consumer jobs failed before tests started because `npm ci` could not write to the host-mounted `/home/runner/.npm/_cacache` (`EACCES`).
+- Therefore GHCR test durations are unavailable. Artifact test times were lower in this run, but artifact preparation and download overhead must be included before choosing an approach. The benchmark is not accepted yet because GHCR reliability is unverified.
+- Follow-up Issue #219 / PR #220 isolates npm cache inside the container; re-run the manual benchmark after that fix is merged.
