@@ -63,7 +63,23 @@ let debugAnimationFrames = 0;
 let debugLastDelta = 0;
 let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; heroY: number; characterGalleryOpen: boolean; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; galleryCameraPose: { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; controlsActive: boolean; requestId: number }; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
+let debugFrameDiagnostics = {
+  callbackCount: 0,
+  lastTimestamp: 0,
+  lastInterval: 0,
+  rawDelta: 0,
+  movementUpdateCount: 0,
+  lastMovement: {
+    direction: null as Direction | null,
+    before: { x: state.x, z: state.z },
+    proposed: null as { x: number; z: number } | null,
+    blockedX: false,
+    blockedZ: false,
+    after: { x: state.x, z: state.z },
+    hero: { x: 0, z: 0 }
+  }
+};
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; frameDiagnostics: typeof debugFrameDiagnostics; heroY: number; characterGalleryOpen: boolean; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; galleryCameraPose: { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; controlsActive: boolean; requestId: number }; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
     minX: number; maxX: number; minY: number; maxY: number;
     centerX: number; centerY: number; halfWidth: number; halfHeight: number;
     cameraAspect: number; canvasAspect: number; cameraFov: number;
@@ -218,6 +234,18 @@ window.__gameDebug = (includeBounds = false) => {
     animationFrames: debugAnimationFrames,
     lastDelta: debugLastDelta,
     movementStatus: debugMovementStatus,
+    frameDiagnostics: {
+      ...debugFrameDiagnostics,
+      lastMovement: {
+        ...debugFrameDiagnostics.lastMovement,
+        before: { ...debugFrameDiagnostics.lastMovement.before },
+        proposed: debugFrameDiagnostics.lastMovement.proposed
+          ? { ...debugFrameDiagnostics.lastMovement.proposed }
+          : null,
+        after: { ...debugFrameDiagnostics.lastMovement.after },
+        hero: { ...debugFrameDiagnostics.lastMovement.hero }
+      }
+    },
     heroY: hero.position.y,
     characterGalleryOpen,
     runtimeReady: debugRuntimeReady,
@@ -2782,7 +2810,17 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 
 function animate() {
   debugAnimationFrames += 1;
+  const callbackTimestamp = performance.now();
+  debugFrameDiagnostics = {
+    ...debugFrameDiagnostics,
+    callbackCount: debugFrameDiagnostics.callbackCount + 1,
+    lastInterval: debugFrameDiagnostics.lastTimestamp > 0
+      ? callbackTimestamp - debugFrameDiagnostics.lastTimestamp
+      : 0,
+    lastTimestamp: callbackTimestamp
+  };
   const frameDelta = clock.getDelta();
+  debugFrameDiagnostics.rawDelta = frameDelta;
   const delta = Math.min(frameDelta, 0.05);
   debugLastDelta = delta;
   const time = clock.elapsedTime;
@@ -2860,6 +2898,7 @@ function animate() {
     : state.dialogueOpen ? 'stale-dialogue-state'
     : 'moving';
   if (direction && !forestBattle && !activeDialogue) {
+    const before = { x: state.x, z: state.z };
     const running = gameControls?.isRunning() ?? false;
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
     // Resolve each axis independently so the player can slide along walls.
@@ -2872,6 +2911,19 @@ function animate() {
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
     hero.position.set(state.x, (activeInterior ? 0 : getTerrainHeightAt(state.x, state.z)) + (isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0), state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];
+    debugFrameDiagnostics = {
+      ...debugFrameDiagnostics,
+      movementUpdateCount: debugFrameDiagnostics.movementUpdateCount + 1,
+      lastMovement: {
+        direction,
+        before,
+        proposed: { x: proposed.x, z: proposed.z },
+        blockedX,
+        blockedZ,
+        after: { x: state.x, z: state.z },
+        hero: { x: hero.position.x, z: hero.position.z }
+      }
+    };
   } else if (!battleMotions.some((motion) => motion.actor === hero)) {
     hero.position.y = activeInterior ? 0 : getTerrainHeightAt(state.x, state.z);
   }
