@@ -714,7 +714,7 @@ async function captureCharacterGalleryReviewGroup(
       await page.locator('#character-gallery-view-' + view).click();
       await waitForGalleryCameraToSettle(page);
       await expectGalleryBoundsWithinSafeStage(page);
-      const screenshotPath = testInfo.outputPath('character-audit-' + id + '-' + view + '.png');
+      const screenshotPath = testInfo.outputPath('character-audit-' + id + '-' + view + '.jpg');
       await captureCanvasScreenshot(page, screenshotPath);
       expect(existsSync(screenshotPath), `${id} ${view} review screenshot should be saved`).toBe(true);
     }
