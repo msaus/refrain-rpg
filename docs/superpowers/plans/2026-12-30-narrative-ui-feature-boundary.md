@@ -88,11 +88,15 @@
 **Files:**
 - Verify: all moved modules, `src/architecture/dependency-boundaries.test.ts`, and `src/main.ts`.
 
-- [ ] Confirm old flat paths no longer exist and no stale imports remain.
-- [ ] Run focused narrative tests, architecture tests, typecheck, full unit suite, and production build.
-- [ ] Run all required Chromium and WebKit E2E shards.
-- [ ] Inspect the full diff to ensure only structural changes occurred.
-- [ ] Perform Superpowers self-review; validate findings and resolve all valid Critical/Important issues.
-- [ ] Open a PR with `Closes #205`; merge only when exact-head CI is fully green and the PR is mergeable.
+- [x] Confirm old flat paths no longer exist and no stale imports remain.
+- [x] Run focused narrative tests, architecture tests, typecheck, full unit suite, and production build.
+- [x] Run all required Chromium and WebKit E2E shards.
+- [x] Inspect the full diff to ensure only structural changes occurred.
+- [x] Perform Superpowers self-review; validate findings and resolve all valid Critical/Important issues.
+- [x] Open a PR with `Closes #205`; merge only when exact-head CI is fully green and the PR is mergeable.
+
+**Verification evidence:** Exact-head CI #1086 for `05aa92ef6fbe1f8e0236ebd102db187747f92e3a` completed successfully with all 18 jobs passing, including typecheck, unit tests, production build, three visual-review jobs, ten Chromium E2E shards, and three WebKit E2E shards.
+
+**Self-review:** Compared `2ee44925c0f4174c7c9b2b5ab5bc45ebcf2201c7`.. `05aa92ef6fbe1f8e0236ebd102db187747f92e3a`. The PR diff contains only the narrative feature documentation, boundary assertion, main composition import, and the eight moved modules/tests plus public barrel. Public exports and internal relative paths were checked; no runtime behavior changes or unresolved Critical/Important findings were identified. GitHub review submissions and inline review threads were both empty. No independent reviewer subagent was available, so this is recorded as a self-review, not an external approval.
 
 **Acceptance:** The narrative UI has one stable public entry point, no external deep imports, unchanged runtime behavior, and all required checks passing.
