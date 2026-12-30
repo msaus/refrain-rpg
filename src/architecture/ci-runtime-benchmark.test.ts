@@ -174,8 +174,8 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(workflow).toContain('PLAYWRIGHT_BROWSER=chromium');
     expect(workflow).toContain('PLAYWRIGHT_BROWSER=webkit');
-    expect(workflow).toContain('playwright-runtime-chromium');
-    expect(workflow).toContain('playwright-runtime-webkit');
+    expect(workflow).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium');
+    expect(workflow).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit');
     expect(workflow).toContain('needs: [baseline, artifact-consumers]');
     expect(workflow).toContain("if: always() && needs.baseline.result == 'success'");
     expect(workflow).toContain('docker/build-push-action@v6');
