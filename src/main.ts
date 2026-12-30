@@ -29,8 +29,7 @@ import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createNarrativeScreenComposition } from './ui/narrative-screen-composition';
 import { renderHudPanel } from './ui/hud-panel';
-import { renderBattleStatusPanel } from './ui/battle-status-panel';
-import { BattleActionPanel } from './ui/battle-action-panel';
+import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

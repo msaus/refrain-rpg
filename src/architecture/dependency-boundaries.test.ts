@@ -41,6 +41,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/character-gallery'),
   entry: resolve(sourceRoot, 'ui/character-gallery/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/battle'),
+  entry: resolve(sourceRoot, 'ui/battle/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -464,6 +467,20 @@ describe('architecture dependency boundaries', () => {
     expect(references.map(({ specifier }) => specifier)).not.toContain('./leon-v2-protagonist');
     expect(fallbackSource).not.toMatch(/assetVersion/);
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
+  });
+
+  it('routes Battle UI presentation through its public feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const battleUiImports = mainReferences.filter((reference) => reference.specifier === './ui/battle');
+
+    expect(battleUiImports).toHaveLength(1);
+    expect(resolveModule(battleUiImports[0].specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/battle/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/battle-action-panel');
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/battle-status-panel');
+    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('routes character gallery presentation through its public UI feature entry point', () => {
