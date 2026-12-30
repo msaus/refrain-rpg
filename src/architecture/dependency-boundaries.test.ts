@@ -44,6 +44,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/battle'),
   entry: resolve(sourceRoot, 'ui/battle/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/narrative'),
+  entry: resolve(sourceRoot, 'ui/narrative/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -467,6 +470,19 @@ describe('architecture dependency boundaries', () => {
     expect(references.map(({ specifier }) => specifier)).not.toContain('./leon-v2-protagonist');
     expect(fallbackSource).not.toMatch(/assetVersion/);
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
+  });
+
+  it('routes narrative presentation through its public UI feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const narrativeImports = mainReferences.filter((reference) => reference.specifier === './ui/narrative');
+
+    expect(narrativeImports).toHaveLength(1);
+    expect(resolveModule(narrativeImports[0].specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/narrative/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/narrative-screen-composition');
+    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('routes Battle UI presentation through its public feature entry point', () => {
