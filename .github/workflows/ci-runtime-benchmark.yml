@@ -1,6 +1,8 @@
 name: CI runtime reuse benchmark
 
 on:
+  push:
+    branches: [perf/ci-ghcr-diagnostic-benchmark]
   workflow_dispatch:
 
 permissions:
