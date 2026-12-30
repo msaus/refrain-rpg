@@ -57,14 +57,14 @@
   - Add the named export in `src/game/character/index.ts`.
   - Add an entry-point contract assertion in `src/game/character/index.test.ts`.
 
-- [ ] **Step 5: Run focused and full unit tests**
+- [x] **Step 5: Run focused and full unit tests**
   - Run: `npm test -- --run src/game/character/resident-movement-speed.test.ts src/game/character/index.test.ts`
   - Expected: PASS.
   - Run: `npm test -- --run`
   - Expected: all unit tests pass.
 
-- [ ] **Step 6: Commit**
-  - Commit the tracker, tests, and feature export together.
+- [x] **Step 6: Commit**
+  - Tracker, tests, and feature export are committed on this branch.
 
 ### Task 2: Use correctly paired frame deltas for resident animation selection
 
@@ -76,22 +76,22 @@
 - Consumes `ResidentMovementSpeedTracker` from `./game/character`.
 - Replaces each `ResidentAnimator.lastPosition` with `ResidentAnimator.movementSpeed`.
 
-- [ ] **Step 1: Add a regression assertion for the guard's jog transition if the existing E2E does not identify the resident**
+- [x] **Step 1: Verify the existing guard jog regression assertion**
   - Ensure the test checks that the guard resident can activate `Jog_Fwd_Loop` under irregular frame pacing.
-  - Keep the assertion tied to observable runtime behavior, not mocks.
+  - The existing `@chromium-08` test observes the `Jog_Fwd_Loop` clip. Source inspection confirms the guard is the only non-Leon resident whose patrol pace exceeds the jog threshold; Leon uses a separate `Running` clip. No test rewrite was needed.
 
-- [ ] **Step 2: Run the focused E2E to verify RED**
+- [x] **Step 2: Run the focused E2E to verify RED**
   - Run: `npm run test:e2e -- --project=chromium-desktop --grep "@chromium-08"`
   - Expected: the jog assertion fails before the runtime uses the tracker.
 
-- [ ] **Step 3: Update ResidentAnimator initialization**
+- [x] **Step 3: Update ResidentAnimator initialization**
   - Create a tracker from each resident's initial group position in both Leon and Quaternius branches.
 
-- [ ] **Step 4: Update the animation loop**
+- [x] **Step 4: Update the animation loop**
   - Replace direct `lastPosition` displacement and current-frame division with `animator.movementSpeed.update(person.group.position, frameDelta)`.
   - Leave all existing animation selection thresholds and patrol movement unchanged.
 
-- [ ] **Step 5: Run focused E2E and full verification**
+- [x] **Step 5: Run focused E2E and full verification**
   - Run: `npm run test:e2e -- --project=chromium-desktop --grep "@chromium-08"`
   - Expected: PASS with `Jog_Fwd_Loop` observed.
   - Run: `npm test -- --run`
@@ -99,11 +99,20 @@
   - Run: `npm run build`
   - Expected: all pass.
 
-- [ ] **Step 6: Commit**
-  - Commit the runtime integration and regression verification.
+- [x] **Step 6: Commit**
+  - Runtime integration and verification are committed on this branch.
 
 ## Final Review
 - Compare the complete branch diff against the design.
 - Verify no asset, patrol, threshold, or unrelated UI changes.
-- Run Superpowers code review; resolve all valid Critical/Important findings.
+- Complete a Superpowers-guided read-only self-review; resolve all valid Critical/Important findings.
 - Merge only after exact-head CI is fully green and the PR is mergeable.
+
+## Self-review result
+- Strengths: interval pairing matches the animation-loop ordering; scalar X/Z copies avoid mutable-position aliasing; invalid durations and non-finite speed results are guarded; animator registration/disposal is unchanged; patrol paths, rates, thresholds, and clip names are unchanged.
+- Critical: none.
+- Important: none.
+- Minor (deferred): unit tests cover `NaN` frame duration but do not separately enumerate zero, negative, positive infinity, and very large finite durations. The implementation guards these cases; add explicit cases if this tracker is extended.
+- Minor (deferred): the E2E assertion observes the `Jog_Fwd_Loop` clip across the resident list rather than exposing a guard-specific debug field. Source inspection confirms the guard is the only non-Leon resident whose patrol pace exceeds the jog threshold, so this is not a false-positive path with current movement configuration.
+- Verification: CI run #52700914876 on `7823eae3bfcc6a8b90be8154c4005549b0d1c205` completed successfully: 40 test files / 311 tests, typecheck/build, 3 visual-review groups, and all 13 E2E shards including Chromium group 8 (3 tests passed).
+- Review method: Superpowers `code-reviewer.md` checklist performed by the author because no reviewer subagent is available; no independent reviewer was used.
