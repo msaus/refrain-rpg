@@ -60,6 +60,13 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('docker run --rm');
   });
 
+  it('uses only supported GitHub contexts in job-level environment values', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).not.toContain('PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}');
+    expect(workflow).toContain('PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/ms-playwright');
+  });
+
   it('runs GHCR consumers as the hosted runner user to avoid root-owned workspace files', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
