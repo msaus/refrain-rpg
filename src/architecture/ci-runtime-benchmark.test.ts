@@ -72,7 +72,8 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(workflow).toContain('--user "$(id -u):$(id -g)"');
     expect(workflow).toContain('-e HOME="$HOME"');
-    expect(workflow).toContain('-v "$HOME/.npm:$HOME/.npm"');
+    expect(workflow).toContain('-e npm_config_cache=/tmp/npm-cache');
+    expect(workflow).not.toContain('-v "$HOME/.npm:$HOME/.npm"');
   });
 
   it('uses distinct artifact names for each benchmark approach', () => {
