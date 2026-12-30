@@ -8,3 +8,4 @@ export type { CharacterLifecycleState, CharacterComponentOptions } from './compo
 export { createPartyModel } from './party-models';
 export { getCharacterModelBounds, normalizeCharacterModel } from './model-bounds';
 export type { CharacterNormalizationResult } from './model-bounds';
+export { loadCharacterIntoGroup, loadStaticCharacterIntoGroup } from './external-runtime';
