@@ -339,6 +339,9 @@ test('keyboard movement and run controls release cleanly on blur', { tag: ['@chr
 
 test('opening the character gallery resets the run toggle and held direction control', { tag: ['@chromium-07', '@webkit-02'] }, async ({ page }) => {
   await startGame(page);
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(`${error.name}: ${error.message}`));
+
   const up = page.locator('[data-dir="up"]');
   await up.dispatchEvent('pointerdown', {
     pointerId: 42,
@@ -347,7 +350,14 @@ test('opening the character gallery resets the run toggle and held direction con
     buttons: 1,
     isPrimary: true,
   });
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toContain('up');
+  // This WebGL-heavy page can block the browser main thread long enough for a
+  // separate expect.poll/page.evaluate call to exceed its default 5s budget.
+  await page.waitForFunction(
+    () => window.__gameDebug!().heldDirections.includes('up'),
+    undefined,
+    { timeout: 15_000 }
+  );
+  expect(pageErrors).toEqual([]);
 
   const runToggle = page.locator('#run-toggle');
   await runToggle.click();
