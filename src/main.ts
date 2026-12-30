@@ -33,6 +33,7 @@ import { renderDialoguePanel } from './ui/dialogue-panel';
 import { renderOpeningPanel } from './ui/opening-panel';
 import { renderHudPanel } from './ui/hud-panel';
 import { renderBattleStatusPanel } from './ui/battle-status-panel';
+import { BattleActionPanel } from './ui/battle-action-panel';
 import { MessageToast } from './ui/message-toast';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -2547,10 +2548,12 @@ function interact() {
     enemyHp = enemyMaxHp;
     forestBeast.position.copy(forestPosition);
     forestBeast.visible = true;
-    $('battle-action').hidden = false;
-    $('seria-skill').hidden = false;
-    $('gran-skill').hidden = state.chapterStage < 5;
-    $('combo-skill').hidden = state.chapterStage < 5;
+    battleActionPanel.setVisibility({
+      leon: false,
+      seria: false,
+      gran: state.chapterStage < 5,
+      combo: state.chapterStage < 5
+    });
     updateEnemyHud();
     $('objective').textContent = '時蝕の獣を倒す';
     showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
@@ -2595,10 +2598,7 @@ function interact() {
     battleTurn = 0;
     forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
     forestBeast.visible = true;
-    $('battle-action').hidden = false;
-    $('seria-skill').hidden = false;
-    $('gran-skill').hidden = false;
-    $('combo-skill').hidden = false;
+    battleActionPanel.setVisibility({ leon: false, seria: false, gran: false, combo: false });
     updateEnemyHud();
     $('objective').textContent = '時環の守護獣を3人で倒す';
     showDialogue([
@@ -2661,10 +2661,7 @@ function finishBattle() {
   } else {
     forestBeast.visible = false;
   }
-  $('battle-action').hidden = true;
-  $('seria-skill').hidden = true;
-  $('gran-skill').hidden = true;
-  $('combo-skill').hidden = true;
+  battleActionPanel.setVisibility({ leon: true, seria: true, gran: true, combo: true });
   renderBattleStatusPanel(null, battleStatusPanelElements);
   if (battlePurpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
@@ -2716,10 +2713,13 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
     : result.enemyMessage;
   showMessage(`${result.actionMessage} ${enemyResult}`.trim());
 }
-$('battle-action').addEventListener('click', () => performPartyAction('leon'));
-$('seria-skill').addEventListener('click', () => performPartyAction('seria'));
-$('gran-skill').addEventListener('click', () => performPartyAction('gran'));
-$('combo-skill').addEventListener('click', () => performPartyAction('combo'));
+const battleActionPanel = new BattleActionPanel({
+  leon: () => performPartyAction('leon'),
+  seria: () => performPartyAction('seria'),
+  gran: () => performPartyAction('gran'),
+  combo: () => performPartyAction('combo')
+});
+worldLifecycle.registerDisposer(() => battleActionPanel.dispose());
 function saveGame(showFeedback = false) {
   try {
     localStorage.setItem('refrain-ch1', serializeState({ ...state, dialogueOpen: false }));
