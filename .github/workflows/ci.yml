@@ -133,13 +133,14 @@ jobs:
           cache: npm
       - name: Match Cloudflare npm version
         run: npm install --global npm@10.9.2
+      - name: Install project dependencies
+        run: npm ci
       - name: Verify preinstalled Playwright browsers
         run: |
           node --version
           npm --version
           npx playwright --version
           npx playwright install --list
-      - run: npm ci
       - name: Copy Basis Universal transcoder assets
         run: npm run copy:basis
       - name: Run representative browser suite
