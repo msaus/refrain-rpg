@@ -9,6 +9,8 @@ npx playwright install
 ```
 
 ## TDD/テスト
+
+GitHub上でテストのRED/GREENを確認して進める標準手順は [GitHub Actionsを使ったTDD開発手順](docs/development/github-actions-tdd-workflow.md) を参照してください。
 ```bash
 npm test                 # Vitest: ゲームロジック単体テスト
 npm run test:e2e         # Playwright: ブラウザ起動・操作テスト

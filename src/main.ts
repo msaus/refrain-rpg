@@ -29,14 +29,27 @@ import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
-import { renderDialoguePanel } from './ui/dialogue-panel';
-import { renderOpeningPanel } from './ui/opening-panel';
+import { createNarrativeScreenComposition } from './ui/narrative-screen-composition';
 import { renderHudPanel } from './ui/hud-panel';
 import { renderBattleStatusPanel } from './ui/battle-status-panel';
 import { BattleActionPanel } from './ui/battle-action-panel';
 import { MessageToast } from './ui/message-toast';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const narrativeScreens = createNarrativeScreenComposition({
+  opening: {
+    speaker: $('opening-speaker'),
+    text: $('opening-text'),
+    progress: $('opening-progress'),
+    nextButton: $('opening-next')
+  },
+  dialogue: {
+    panel: $('dialogue'),
+    speaker: $('dialogue-speaker'),
+    text: $('dialogue-text'),
+    progress: $('dialogue-progress')
+  }
+});
 const battleStatusPanelElements = {
   panel: $('enemy-status'),
   enemyName: $('enemy-name'),
@@ -2451,12 +2464,7 @@ const openingLines = [
   { speaker: 'ナレーション', text: '白い閃光が二人を包む。次に目を開けたとき、そこは見知らぬ森の近くだった。遠くには、城へ続く街道が見える。' }
 ];
 function renderOpening() {
-  renderOpeningPanel(openingIndex, openingLines, {
-    speaker: $('opening-speaker'),
-    text: $('opening-text'),
-    progress: $('opening-progress'),
-    nextButton: $('opening-next')
-  });
+  narrativeScreens.renderOpening(openingIndex, openingLines);
 }
 function advanceOpening() {
   if ($('opening').hidden || openingTransitioning) return;
@@ -2487,12 +2495,7 @@ function advanceOpening() {
 
 let activeDialogue: DialogueSession | null = null;
 function renderDialogue() {
-  renderDialoguePanel(activeDialogue, {
-    panel: $('dialogue'),
-    speaker: $('dialogue-speaker'),
-    text: $('dialogue-text'),
-    progress: $('dialogue-progress')
-  });
+  narrativeScreens.renderDialogue(activeDialogue);
   state = { ...state, dialogueOpen: Boolean(activeDialogue) };
 }
 function showDialogue(lines: DialogueLine[]) {
