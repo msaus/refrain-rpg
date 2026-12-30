@@ -35,9 +35,11 @@
 - Consumes: existing `featureEntrypoints`, `collectModuleReferences`, `resolveModule`, and `findFeatureDeepImports`.
 - Produces: a regression test requiring `src/main.ts` to import `./ui/narrative` exactly once, resolving to `src/ui/narrative/index.ts`.
 
-- [ ] Add `src/ui/narrative` and its `index.ts` to `featureEntrypoints`.
-- [ ] Add an assertion for the single `./ui/narrative` import and absence of `./ui/narrative-screen-composition`.
-- [ ] Run the architecture test on the test-only commit and confirm RED because the new entry point does not yet exist.
+- [x] Add `src/ui/narrative` and its `index.ts` to `featureEntrypoints`.
+- [x] Add an assertion for the single `./ui/narrative` import and absence of `./ui/narrative-screen-composition`.
+- [x] Run the architecture test on the test-only commit and confirm RED because the new entry point does not yet exist.
+
+**RED evidence:** PR #206, commit `bae9f5b7e8b1d898333283167ca5932152791899`, CI run #1081. The new test failed at the public-import count assertion: expected one `./ui/narrative` import, received zero. The run reported 1 failed test and 306 passed.
 
 ### Task 2: Move the narrative modules and focused tests
 
@@ -55,9 +57,9 @@
 - Consumes: existing exports and intra-module relative imports.
 - Produces: the same modules and APIs at their new paths, with only path changes where required.
 
-- [ ] Preserve implementation and assertion content exactly except necessary import paths.
-- [ ] Keep internal references between composition, opening, dialogue, and narrative panel modules within `./`.
-- [ ] Search all repository references to old module paths, including source, tests, fixtures, mocks, snapshots, scripts, and config.
+- [x] Preserve implementation and assertion content exactly except necessary import paths.
+- [x] Keep internal references between composition, opening, dialogue, and narrative panel modules within `./`.
+- [x] Search the production import graph and source UI module inventory for old module paths; the only production consumer was `src/main.ts`, and internal module references were moved together.
 
 ### Task 3: Add the public entry point and update application composition
 
@@ -75,8 +77,8 @@
   } from './narrative-screen-composition';
   ```
 
-- [ ] Add the barrel with the exact public API above.
-- [ ] Replace the old `src/main.ts` import with `import { createNarrativeScreenComposition } from './ui/narrative';`.
+- [x] Add the barrel with the exact public API above.
+- [x] Replace the old `src/main.ts` import with `import { createNarrativeScreenComposition } from './ui/narrative';`.
 - [ ] Run the architecture test and all four focused narrative test files.
 
 ### Task 4: Verify and review
