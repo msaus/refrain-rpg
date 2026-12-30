@@ -1,0 +1,156 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = process.cwd();
+const workflowPath = resolve(root, '.github/workflows/ci-runtime-benchmark.yml');
+const dockerfilePath = resolve(root, '.github/ci/playwright-runtime.Dockerfile');
+const planPath = resolve(root, 'docs/superpowers/plans/2026-12-30-ci-runtime-reuse-benchmark.md');
+
+describe('CI runtime reuse benchmark', () => {
+  it('keeps the benchmark manual and isolated from production CI', () => {
+    expect(existsSync(workflowPath)).toBe(true);
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('workflow_dispatch:');
+    expect(workflow).not.toContain('npm install --global npm');
+    expect(workflow).not.toMatch(/^  (?:push|pull_request):/m);
+    expect(workflow).toContain('name: CI runtime reuse benchmark');
+  });
+
+  it('compares baseline, artifact reuse, and GHCR image reuse', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    for (const job of [
+      'baseline:',
+      'prepare-artifact:',
+      'artifact-consumers:',
+      'build-ghcr-image:',
+      'ghcr-consumers:'
+    ]) {
+      expect(workflow).toContain(job);
+    }
+
+    expect(workflow).toContain('cp -a node_modules');
+    expect(workflow).toContain('cp -a public/basis');
+    expect(workflow).toContain('prepared-runtime.tar.gz');
+    expect(workflow).toContain('actions/upload-artifact@v7');
+    expect(workflow).toContain('actions/download-artifact@v7');
+    expect(workflow).toContain('docker/build-push-action@v6');
+    expect(workflow).toContain('ghcr.io/');
+  });
+
+  it('runs the same visual, Chromium, and WebKit representative groups in every approach', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    for (const selection of ['@visual-02', '@chromium-01', '@webkit-02']) {
+      expect(workflow.match(new RegExp(selection, 'g'))).toHaveLength(9);
+    }
+    expect(workflow).toContain('npm run test:e2e');
+    expect(workflow).toContain('npm run copy:basis');
+    expect(workflow.match(/path: test-results\//g)).toHaveLength(3);
+  });
+
+  it('records artifact transfer and GHCR image pull durations explicitly', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('ARTIFACT_DOWNLOAD_MILLISECONDS=');
+    expect(workflow).toContain('PULL_MILLISECONDS=');
+    expect(workflow).toContain('docker pull ');
+    expect(workflow).toContain('docker run --rm');
+  });
+
+  it('uses only supported GitHub contexts in job-level environment values', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).not.toContain('PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}');
+    expect(workflow).toContain('PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/ms-playwright');
+  });
+
+  it('runs GHCR consumers as the hosted runner user to avoid root-owned workspace files', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('--user "$(id -u):$(id -g)"');
+    expect(workflow).toContain('-e HOME="$HOME"');
+    expect(workflow).toContain('-v "$HOME/.npm:$HOME/.npm"');
+  });
+
+  it('uses distinct artifact names for each benchmark approach', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('name: baseline-results-');
+    expect(workflow).toContain('name: artifact-results-');
+    expect(workflow).toContain('name: ghcr-results-');
+  });
+
+  it('serializes benchmark approaches to avoid cross-approach runner contention', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toMatch(/prepare-artifact:\n[\s\S]*?needs: baseline/);
+    expect(workflow).toMatch(/build-ghcr-image:\n[\s\S]*?needs: artifact-consumers/);
+  });
+
+  it('retains system dependency installation for artifact consumers', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    expect(workflow).toContain('playwright install-deps');
+  });
+
+  it('pins the reusable image to the project Node, npm, and Playwright versions', () => {
+    expect(existsSync(dockerfilePath)).toBe(true);
+    const dockerfile = readFileSync(dockerfilePath, 'utf8');
+
+    expect(dockerfile).toContain('FROM ubuntu:24.04');
+    expect(dockerfile).toContain('ARG NODE_VERSION=24.22.1');
+    expect(dockerfile).toContain('node-v${NODE_VERSION}-linux-x64.tar.xz');
+    expect(dockerfile).toContain('grep " node-v${NODE_VERSION}-linux-x64.tar.xz$" SHASUMS256.txt > NODE_SHA256.txt');
+    expect(dockerfile).toContain('test -s NODE_SHA256.txt');
+    expect(dockerfile).toContain('sha256sum -c NODE_SHA256.txt');
+    expect(dockerfile).toContain('test "$(npm --version)" = "11.19.1"');
+    expect(dockerfile).toContain('@playwright/test@1.66.1');
+    expect(dockerfile).toContain('playwright install --with-deps chromium webkit');
+  });
+
+  it('matches the current E2E runner Node and bundled npm versions', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const dockerfile = readFileSync(dockerfilePath, 'utf8');
+
+    expect(workflow.match(/node-version: 24\.22\.1/g)).toHaveLength(3);
+    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(5);
+    expect(workflow).toContain('node --version');
+    expect(workflow).toContain('npm --version');
+    expect(workflow.match(/cache: npm/g)).toHaveLength(2);
+    expect(workflow.match(/uses: actions\/cache@v4/g)).toHaveLength(2);
+    expect(dockerfile).toContain('ARG NODE_VERSION=24.22.1');
+    expect(dockerfile).toContain('test "$(npm --version)" = "11.19.1"');
+  });
+
+  it('pins GHCR consumers to the published image digest', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('image_ref="$IMAGE@$DIGEST"');
+    expect(workflow).toContain('docker pull "$image_ref"');
+  });
+
+  it('handles both OCI image manifests and multi-platform indexes when recording GHCR size', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('manifest.manifests');
+    expect(workflow).toContain('platform?.architecture');
+    expect(workflow).toContain('GHCR_LAYER_BYTES=');
+  });
+
+  it('keeps the implementation plan aligned with the verified npm version', () => {
+    expect(existsSync(planPath)).toBe(true);
+    const plan = readFileSync(planPath, 'utf8');
+
+    expect(plan).toContain('Pin Node.js to 24.22.1, npm to 11.19.1');
+    expect(plan).not.toContain('npm to 10.9.2');
+  });
+
+  it('installs GNU time in the GHCR image before consumers measure test duration', () => {
+    const dockerfile = readFileSync(dockerfilePath, 'utf8');
+
+    expect(dockerfile).toContain('apt-get install -y --no-install-recommends ca-certificates curl git time xz-utils');
+  });
+
+});
