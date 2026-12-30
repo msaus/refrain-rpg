@@ -104,6 +104,51 @@ jobs:
             npx turbo run typecheck test build:bundle --cache=local:rw,remote:rw
           fi
 
+  playwright-container-benchmark:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'perf/webkit-skip-deps-install'
+    name: Official Playwright container benchmark (${{ matrix.id }})
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: chromium-desktop
+            project: chromium-desktop
+            grep: '@chromium-08'
+          - id: webkit-mobile
+            project: webkit-mobile
+            grep: '@webkit-02'
+          - id: visual-review
+            project: chromium-desktop
+            grep: '@visual-01'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+      - name: Match Cloudflare npm version
+        run: npm install --global npm@10.9.2
+      - name: Verify preinstalled Playwright browsers
+        run: |
+          node --version
+          npm --version
+          npx playwright --version
+          npx playwright install --list
+      - run: npm ci
+      - name: Copy Basis Universal transcoder assets
+        run: npm run copy:basis
+      - name: Run representative browser suite
+        run: |
+          started="$(date +%s)"
+          npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}"
+          elapsed="$(( $(date +%s) - started ))"
+          echo "Browser test elapsed seconds: $elapsed" >> "$GITHUB_STEP_SUMMARY"
+
   e2e:
     if: needs.detect-changes.outputs.run_e2e == 'true'
     needs: detect-changes
@@ -195,11 +240,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             playwright-${{ runner.os }}-${{ matrix.browser }}-
-      - name: Install WebKit browser without reinstalling system dependencies
-        if: matrix.browser == 'webkit'
-        run: npx playwright install webkit
       - name: Install browser and system dependencies
-        if: matrix.browser != 'webkit'
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser E2E suite
         run: npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}"
