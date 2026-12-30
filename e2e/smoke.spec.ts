@@ -103,6 +103,9 @@ async function captureCanvasScreenshot(page: Page, path: string) {
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
   });
   if (bounds.width <= 0 || bounds.height <= 0) throw new Error('WebGL canvas is not visible');
+  if (bounds.width !== 960 || bounds.height !== 675) {
+    throw new Error(`Gallery screenshot canvas must be 960×675 CSS pixels; received ${bounds.width}×${bounds.height}`);
+  }
   // Element screenshots wait for layout stability, which never occurs while
   // the WebGL canvas is continuously rendered. A clipped page screenshot
   // captures the same canvas pixels without that element-stability wait.
@@ -110,6 +113,9 @@ async function captureCanvasScreenshot(page: Page, path: string) {
     path,
     clip: bounds,
     animations: 'disabled',
+    scale: 'css',
+    type: 'jpeg',
+    quality: 90,
     timeout: 30_000
   });
 }
@@ -677,7 +683,7 @@ async function captureCharacterGalleryReviewGroup(
   characterIds: readonly string[],
   capturesControls: boolean
 ) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize({ width: 960, height: 675 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
   await expect(page.locator('#character-gallery')).toBeVisible();
@@ -708,7 +714,7 @@ async function captureCharacterGalleryReviewGroup(
       await page.locator('#character-gallery-view-' + view).click();
       await waitForGalleryCameraToSettle(page);
       await expectGalleryBoundsWithinSafeStage(page);
-      const screenshotPath = testInfo.outputPath('character-audit-' + id + '-' + view + '.png');
+      const screenshotPath = testInfo.outputPath('character-audit-' + id + '-' + view + '.jpg');
       await captureCanvasScreenshot(page, screenshotPath);
       expect(existsSync(screenshotPath), `${id} ${view} review screenshot should be saved`).toBe(true);
     }
