@@ -85,12 +85,15 @@
 
 - [x] Verify the contract test passes on the full unit suite.
 - [x] Verify typecheck and production build.
+- [x] Validate the contract test's expected RED on PR #215: 3 targeted assertions failed, 325 other tests passed.
 - [ ] Validate workflow YAML and Dockerfile syntax.
 - [ ] Run the manual benchmark for three repetitions per approach.
 - [ ] Compare medians and variance, including preparation and transfer/pull overhead.
 - [x] Review the full diff and verify `.github/workflows/ci.yml` is unchanged.
 - [x] Perform a Superpowers-guided self-review of the full diff; validate findings and resolve all Critical/Important findings.
 - [ ] Keep the existing production CI unless the measured improvement is repeatable and reliable.
+
+**Minimal-image follow-up (PR #215):** The next benchmark uses a two-stage Ubuntu image. The build stage downloads checksum-verified Node.js and the selected browser; the runtime stage copies Node and browser files, installs only runtime OS dependencies, and removes the temporary Playwright installer. Chromium and WebKit are built and tagged separately. The GHCR build runs after the baseline even if artifact consumers fail, so the previous visual timeout cannot suppress GHCR measurement.
 
 **Self-review findings:** The first review found that GHCR consumers invoke `/usr/bin/time` but the image did not explicitly install the GNU `time` package. A focused regression test was corrected and demonstrated RED on commit `98c032d84c0fb6025dfd3caa7257e3633fba93c3`; the package was added in `37d4b5760ef405340a58bc29d812cd943e6803a6`. Final CI #52716916788 passed with 40 test files and 321 tests, plus typecheck and production build. No remaining Critical or Important findings. The image still includes `git`, although checkout is performed on the host; removing that package is a minor image-size optimization, not a correctness blocker.
 

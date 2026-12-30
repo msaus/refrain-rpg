@@ -87,7 +87,8 @@ describe('CI runtime reuse benchmark', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
     expect(workflow).toMatch(/prepare-artifact:\n[\s\S]*?needs: baseline/);
-    expect(workflow).toMatch(/build-ghcr-image:\n[\s\S]*?needs: artifact-consumers/);
+    expect(workflow).toContain('needs: [baseline, artifact-consumers]');
+    expect(workflow).toContain("if: always() && needs.baseline.result == 'success'");
   });
 
   it('retains system dependency installation for artifact consumers', () => {
@@ -99,15 +100,20 @@ describe('CI runtime reuse benchmark', () => {
     expect(existsSync(dockerfilePath)).toBe(true);
     const dockerfile = readFileSync(dockerfilePath, 'utf8');
 
-    expect(dockerfile).toContain('FROM ubuntu:24.04');
+    expect(dockerfile).toContain('FROM ubuntu:24.04 AS browser-build');
+    expect(dockerfile).toContain('FROM ubuntu:24.04 AS runtime');
     expect(dockerfile).toContain('ARG NODE_VERSION=24.22.1');
+    expect(dockerfile).toContain('ARG PLAYWRIGHT_BROWSER=chromium');
     expect(dockerfile).toContain('node-v${NODE_VERSION}-linux-x64.tar.xz');
     expect(dockerfile).toContain('grep " node-v${NODE_VERSION}-linux-x64.tar.xz$" SHASUMS256.txt > NODE_SHA256.txt');
     expect(dockerfile).toContain('test -s NODE_SHA256.txt');
     expect(dockerfile).toContain('sha256sum -c NODE_SHA256.txt');
     expect(dockerfile).toContain('test "$(npm --version)" = "11.19.1"');
     expect(dockerfile).toContain('@playwright/test@1.66.1');
-    expect(dockerfile).toContain('playwright install --with-deps chromium webkit');
+    expect(dockerfile).toContain('playwright install ${PLAYWRIGHT_BROWSER}');
+    expect(dockerfile).toContain('playwright install-deps ${PLAYWRIGHT_BROWSER}');
+    expect(dockerfile).toContain('COPY --from=browser-build /ms-playwright /ms-playwright');
+    expect(dockerfile).not.toContain('playwright install --with-deps chromium webkit');
   });
 
   it('matches the current E2E runner Node and bundled npm versions', () => {
@@ -119,7 +125,7 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('node --version');
     expect(workflow).toContain('npm --version');
     expect(workflow.match(/cache: npm/g)).toHaveLength(2);
-    expect(workflow.match(/uses: actions\/cache@v4/g)).toHaveLength(2);
+    expect(workflow.match(/uses: actions\/cache@v4/g)).toHaveLength(1);
     expect(dockerfile).toContain('ARG NODE_VERSION=24.22.1');
     expect(dockerfile).toContain('test "$(npm --version)" = "11.19.1"');
   });
@@ -127,16 +133,19 @@ describe('CI runtime reuse benchmark', () => {
   it('pins GHCR consumers to the published image digest', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('image_ref="$IMAGE@$DIGEST"');
+    expect(workflow).toContain('image_ref="$image@$digest"');
+    expect(workflow).toContain('image_ref="$IMAGE_CHROMIUM@$DIGEST_CHROMIUM"');
+    expect(workflow).toContain('image_ref="$IMAGE_WEBKIT@$DIGEST_WEBKIT"');
     expect(workflow).toContain('docker pull "$image_ref"');
   });
 
-  it('handles both OCI image manifests and multi-platform indexes when recording GHCR size', () => {
+  it('records compressed layers from the single-platform GHCR image manifest', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('manifest.manifests');
-    expect(workflow).toContain('platform?.architecture');
-    expect(workflow).toContain('GHCR_LAYER_BYTES=');
+    expect(workflow).toContain('Array.isArray(manifest.layers)');
+    expect(workflow).toContain('manifest.layers.reduce');
+    expect(workflow).toContain('for browser in chromium webkit; do');
+    expect(workflow).toContain('process.argv[2].toUpperCase() + "_LAYER_BYTES="');
   });
 
   it('keeps the implementation plan aligned with the verified npm version', () => {
@@ -147,10 +156,29 @@ describe('CI runtime reuse benchmark', () => {
     expect(plan).not.toContain('npm to 10.9.2');
   });
 
-  it('installs GNU time in the GHCR image before consumers measure test duration', () => {
+  it('keeps build-only tools out of the final runtime image', () => {
     const dockerfile = readFileSync(dockerfilePath, 'utf8');
+    const runtimeStage = dockerfile.split('FROM ubuntu:24.04 AS runtime')[1] ?? '';
 
-    expect(dockerfile).toContain('apt-get install -y --no-install-recommends ca-certificates curl git time xz-utils');
+    expect(runtimeStage).toContain('COPY --from=browser-build /usr/local /usr/local');
+    expect(runtimeStage).toContain('--mount=type=bind,from=browser-build,source=/opt/playwright-runtime,target=/tmp/playwright');
+    expect(runtimeStage).not.toContain('COPY --from=browser-build /opt/playwright-runtime');
+    expect(runtimeStage).toContain('apt-get install -y --no-install-recommends ca-certificates');
+    expect(runtimeStage).not.toContain('curl');
+    expect(runtimeStage).not.toContain('git');
+    expect(runtimeStage).not.toContain('xz-utils');
+  });
+
+  it('builds browser-specific images and runs GHCR independently from artifact consumers', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
+    expect(workflow).toContain('PLAYWRIGHT_BROWSER=chromium');
+    expect(workflow).toContain('PLAYWRIGHT_BROWSER=webkit');
+    expect(workflow).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium');
+    expect(workflow).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit');
+    expect(workflow).toContain('needs: [baseline, artifact-consumers]');
+    expect(workflow).toContain("if: always() && needs.baseline.result == 'success'");
+    expect(workflow).toContain('docker/build-push-action@v6');
   });
 
 });
