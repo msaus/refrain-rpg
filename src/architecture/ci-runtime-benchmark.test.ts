@@ -169,7 +169,8 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('PLAYWRIGHT_BROWSER: webkit');
     expect(workflow).toContain('playwright-runtime-chromium');
     expect(workflow).toContain('playwright-runtime-webkit');
-    expect(workflow).toMatch(/build-ghcr-image:[\\s\\S]*?needs: baseline/);
+    expect(workflow).toContain('needs: [baseline, artifact-consumers]');
+    expect(workflow).toMatch(/build-ghcr-image:[\\s\\S]*?if: always\\(\\) && needs\\.baseline\\.result == 'success'/);
     expect(workflow).not.toMatch(/build-ghcr-image:[\\s\\S]*?needs: artifact-consumers/);
     expect(workflow).toContain('docker/build-push-action@v6');
   });

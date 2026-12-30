@@ -10,7 +10,7 @@ The comparison is intended to inform a later production-CI decision. It must not
 
 1. **Current cached setup (baseline):** each representative job independently installs npm dependencies, copies Basis assets, restores the Playwright browser cache, and runs `playwright install --with-deps`.
 2. **Prepare job + artifact:** a preparation job installs npm dependencies, copies Basis assets, installs the lockfile-selected Chromium and WebKit browser binaries into a dedicated directory, and uploads one archive containing `node_modules`, `public/basis`, and browser binaries. Each consumer downloads the archive, installs its own OS-level browser dependencies, and runs the same test selection. Browser binaries can move between runners; apt-installed libraries cannot.
-3. **Reusable GHCR image:** build and publish an immutable image tagged by commit SHA. It uses the same Ubuntu 24.04 base as the hosted runner, installs the official Node.js 24.22.1 Linux x64 binary after SHA-256 verification, and contains npm 11.19.1, Playwright 1.66.1, Chromium and WebKit browser binaries, and their system dependencies. Consumers pull the image and run the same tests.
+3. **Reusable minimal GHCR images:** build and publish separate immutable Chromium and WebKit images tagged by commit SHA. Each uses a multi-stage Ubuntu 24.04 Dockerfile: the build stage downloads checksum-verified Node.js 24.22.1, npm 11.19.1 and Playwright 1.66.1, and installs only the selected browser; the runtime stage copies Node and browser files, installs only the selected browser's runtime OS dependencies plus GNU time, and removes the temporary Playwright installer. Consumers pull only the image for their browser and run the same tests.
 
 ## Benchmark shape
 
@@ -30,6 +30,7 @@ The comparison is intended to inform a later production-CI decision. It must not
 - Do not edit `.github/workflows/ci.yml`.
 - Match the actual E2E runner runtime: Node.js 24.22.1 and its bundled npm 11.19.1; keep Playwright at 1.66.1.
 - Publish to GHCR only from the explicitly dispatched benchmark workflow, using `GITHUB_TOKEN` with the minimum package permissions.
+- Build the GHCR images after baseline success even if the artifact comparison fails, so an artifact-specific failure cannot suppress GHCR measurement.
 - Do not expose package write permission to consumer jobs.
 - Do not change E2E shard coverage, test filters, screenshot count, camera views, or assertions.
 - A candidate is not selected based on setup-step time alone. Include preparation and transfer/pull overhead in the end-to-end critical path.
