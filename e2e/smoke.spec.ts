@@ -332,8 +332,8 @@ test('keyboard movement and run controls release cleanly on blur', { tag: ['@chr
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toEqual([]);
   await expect(runToggle).toHaveAttribute('aria-pressed', 'false');
 
-  await page.keyboard.up('w');
-  await page.keyboard.up('Shift');
+  // The blur handler releases all game inputs; browser key-up cleanup after blur is redundant.
+  // Avoid sending key-up events for keys the page has already released.
 });
 
 
