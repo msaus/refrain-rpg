@@ -113,6 +113,9 @@ async function captureCanvasScreenshot(page: Page, path: string) {
     path,
     clip: bounds,
     animations: 'disabled',
+    scale: 'css',
+    type: 'jpeg',
+    quality: 90,
     timeout: 30_000
   });
 }
@@ -680,7 +683,7 @@ async function captureCharacterGalleryReviewGroup(
   characterIds: readonly string[],
   capturesControls: boolean
 ) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize({ width: 960, height: 675 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
   await expect(page.locator('#character-gallery')).toBeVisible();
