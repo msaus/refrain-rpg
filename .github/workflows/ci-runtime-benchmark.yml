@@ -249,11 +249,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: node-cache-${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            node-cache-${{ runner.os }}-${{ runner.arch }}-npm-
       - name: Define immutable browser-specific image tags
         id: meta
         run: |
-          echo "image_chromium=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium" >> "$GITHUB_OUTPUT"
-          echo "image_webkit=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit" >> "$GITHUB_OUTPUT"
+          echo "image_chromium=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime-chromium:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_webkit=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime-webkit:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - name: Build and push Chromium-only runtime image
         id: chromium
         uses: docker/build-push-action@v6
@@ -299,7 +305,7 @@ jobs:
               docker buildx imagetools inspect --raw "$image@$platform_digest" > "$RUNNER_TEMP/$browser-platform-manifest.json"
               mv "$RUNNER_TEMP/$browser-platform-manifest.json" "$RUNNER_TEMP/$browser-manifest.json"
             fi
-            node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) throw new Error("Image manifest contains no layers"); console.log("GHCR_" + process.argv[2].toUpperCase() + "_LAYER_BYTES=" + manifest.layers.reduce((total, layer) => total + layer.size, 0));' "$RUNNER_TEMP/$browser-manifest.json" "$browser"
+            node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) throw new Error("Image manifest contains no layers"); console.log("GHCR_LAYER_BYTES=" + process.argv[2].toUpperCase() + "=" + manifest.layers.reduce((total, layer) => total + layer.size, 0));' "$RUNNER_TEMP/$browser-manifest.json" "$browser"
             echo "GHCR_${browser^^}_DIGEST=$digest"
           done
 

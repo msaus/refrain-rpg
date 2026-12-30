@@ -87,7 +87,8 @@ describe('CI runtime reuse benchmark', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
     expect(workflow).toMatch(/prepare-artifact:\n[\s\S]*?needs: baseline/);
-    expect(workflow).toMatch(/build-ghcr-image:\n[\s\S]*?needs: artifact-consumers/);
+    expect(workflow).toContain('needs: [baseline, artifact-consumers]');
+    expect(workflow).toContain("if: always() && needs.baseline.result == 'success'");
   });
 
   it('retains system dependency installation for artifact consumers', () => {
@@ -132,7 +133,9 @@ describe('CI runtime reuse benchmark', () => {
   it('pins GHCR consumers to the published image digest', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('image_ref="$IMAGE@$DIGEST"');
+    expect(workflow).toContain('image_ref="$image@$digest"');
+    expect(workflow).toContain('image_ref="$IMAGE_CHROMIUM@$DIGEST_CHROMIUM"');
+    expect(workflow).toContain('image_ref="$IMAGE_WEBKIT@$DIGEST_WEBKIT"');
     expect(workflow).toContain('docker pull "$image_ref"');
   });
 
