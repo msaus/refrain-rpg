@@ -1,0 +1,384 @@
+name: CI runtime reuse benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-runtime-reuse-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Baseline (${{ matrix.case }} / repetition ${{ matrix.repetition }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 1
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 2
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 3
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 1
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 2
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 3
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 1
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 2
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Copy Basis Universal transcoder assets
+        run: npm run copy:basis
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-${{ matrix.browser }}-
+      - name: Install browser and system dependencies
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run representative E2E test
+        run: /usr/bin/time -f 'TEST_SECONDS=%e' npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: baseline-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  prepare-artifact:
+    needs: baseline
+    name: Prepare shared npm, Basis, and browser artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+      - name: Prepare project dependencies and Basis assets
+        run: |
+          npm ci
+          npm run copy:basis
+      - name: Prepare Chromium and WebKit browser binaries
+        run: npx playwright install chromium webkit
+      - name: Archive prepared runtime
+        run: |
+          set -euo pipefail
+          staging="$RUNNER_TEMP/prepared-runtime"
+          mkdir -p "$staging/public"
+          cp -a node_modules "$staging/node_modules"
+          cp -a public/basis "$staging/public/basis"
+          cp -a "$PLAYWRIGHT_BROWSERS_PATH" "$staging/ms-playwright"
+          archive_started_ms="$(date +%s%3N)"
+          tar -czf "$RUNNER_TEMP/prepared-runtime.tar.gz" -C "$staging" .
+          archive_finished_ms="$(date +%s%3N)"
+          archive_ms=$((archive_finished_ms - archive_started_ms))
+          archive_bytes="$(stat -c%s "$RUNNER_TEMP/prepared-runtime.tar.gz")"
+          echo "ARCHIVE_PREPARATION_MILLISECONDS=$archive_ms"
+          echo "ARTIFACT_BYTES=$archive_bytes"
+          echo "- Archive preparation: ${archive_ms} ms" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Prepared artifact size: ${archive_bytes} bytes" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prepared-runtime-${{ github.sha }}
+          path: ${{ runner.temp }}/prepared-runtime.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  artifact-consumers:
+    name: Artifact reuse (${{ matrix.case }} / repetition ${{ matrix.repetition }})
+    needs: prepare-artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 1
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 2
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 3
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 1
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 2
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 3
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 1
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 2
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 3
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/ms-playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+      - name: Start artifact transfer timer
+        run: echo "ARTIFACT_DOWNLOAD_START_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared-runtime-${{ github.sha }}
+          path: ${{ runner.temp }}
+      - name: Record artifact transfer duration
+        run: |
+          download_finished_ms="$(date +%s%3N)"
+          download_ms=$((download_finished_ms - ARTIFACT_DOWNLOAD_START_MS))
+          echo "ARTIFACT_DOWNLOAD_MILLISECONDS=$download_ms"
+          echo "- Artifact download: ${download_ms} ms" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore prepared project, Basis, and browser files
+        run: tar -xzf "$RUNNER_TEMP/prepared-runtime.tar.gz" -C "$GITHUB_WORKSPACE"
+      - name: Install runner system dependencies for the selected browser
+        run: npx playwright install-deps ${{ matrix.browser }}
+      - name: Run representative E2E test
+        run: /usr/bin/time -f 'TEST_SECONDS=%e' npm run test:e2e -- --project=${{ matrix.project }} --grep "${{ matrix.grep }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: artifact-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  build-ghcr-image:
+    needs: artifact-consumers
+    name: Build and publish pinned GHCR runtime image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Define immutable image tag
+        id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .github/ci
+          file: .github/ci/playwright-runtime.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Record image size and digest
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          docker buildx imagetools inspect --raw "$IMAGE" > "$RUNNER_TEMP/image-manifest.json"
+          if node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); process.exit(manifest.manifests ? 0 : 1);' "$RUNNER_TEMP/image-manifest.json"; then
+            PLATFORM_DIGEST="$(node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const descriptor = manifest.manifests.find(({ platform }) => platform?.os === "linux" && platform?.architecture === "amd64"); if (!descriptor) throw new Error("linux/amd64 image manifest not found"); console.log(descriptor.digest);' "$RUNNER_TEMP/image-manifest.json")"
+            docker buildx imagetools inspect --raw "$IMAGE@$PLATFORM_DIGEST" > "$RUNNER_TEMP/image-platform-manifest.json"
+            mv "$RUNNER_TEMP/image-platform-manifest.json" "$RUNNER_TEMP/image-manifest.json"
+          fi
+          node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) throw new Error("Image manifest contains no layers"); const bytes = manifest.layers.reduce((total, layer) => total + layer.size, 0); console.log("GHCR_LAYER_BYTES=" + bytes); console.log("GHCR_DIGEST=" + process.env.DIGEST);' "$RUNNER_TEMP/image-manifest.json"
+          echo "Image: `$IMAGE`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Digest: `$DIGEST`" >> "$GITHUB_STEP_SUMMARY"
+
+  ghcr-consumers:
+    name: GHCR image reuse (${{ matrix.case }} / repetition ${{ matrix.repetition }})
+    needs: build-ghcr-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 1
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 2
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 3
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 1
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 2
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 3
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 1
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 2
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: node-cache-${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            node-cache-${{ runner.os }}-${{ runner.arch }}-npm-
+      - name: Pull pinned GHCR image and record transfer duration
+        env:
+          IMAGE: ${{ needs.build-ghcr-image.outputs.image }}
+          DIGEST: ${{ needs.build-ghcr-image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE@$DIGEST"
+          pull_started_ms="$(date +%s%3N)"
+          docker pull "$image_ref"
+          pull_finished_ms="$(date +%s%3N)"
+          pull_ms=$((pull_finished_ms - pull_started_ms))
+          echo "PULL_MILLISECONDS=$pull_ms"
+          echo "- GHCR image pull: ${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run representative E2E test inside pinned image
+        env:
+          IMAGE: ${{ needs.build-ghcr-image.outputs.image }}
+          DIGEST: ${{ needs.build-ghcr-image.outputs.digest }}
+          PROJECT: ${{ matrix.project }}
+          GREP: ${{ matrix.grep }}
+        run: |
+          docker run --rm \
+            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -e PROJECT="$PROJECT" \
+            -e GREP="$GREP" \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$HOME/.npm:/root/.npm" \
+            -w /workspace \
+            "$IMAGE@$DIGEST" \
+            bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 1
