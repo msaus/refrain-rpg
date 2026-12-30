@@ -275,6 +275,15 @@ test('first village resident uses the preserved Leon model and matching locomoti
 test('holding the up direction moves the player north', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
+  const initialFrameDiagnostics = await page.evaluate(() => (window.__gameDebug!() as any).frameDiagnostics);
+  expect(initialFrameDiagnostics, 'Frame-loop diagnostics should expose raw timing and movement update data').toMatchObject({
+    callbackCount: expect.any(Number),
+    lastTimestamp: expect.any(Number),
+    lastInterval: expect.any(Number),
+    rawDelta: expect.any(Number),
+    movementUpdateCount: expect.any(Number),
+    lastMovement: expect.any(Object)
+  });
   const up = page.locator('[data-dir="up"]');
   await expect(up).toBeVisible();
   // Dispatch a deterministic pointer sequence directly to the control. The
