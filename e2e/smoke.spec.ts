@@ -1,5 +1,6 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { existsSync } from 'node:fs';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
@@ -697,9 +698,9 @@ async function captureCharacterGalleryReviewGroup(
       await page.locator('#character-gallery-view-' + view).click();
       await waitForGalleryCameraToSettle(page);
       await expectGalleryBoundsWithinSafeStage(page);
-      if (view === 'front' || view === 'back') {
-        await captureCanvasScreenshot(page, testInfo.outputPath('character-audit-' + id + '-' + view + '.png'));
-      }
+      const screenshotPath = testInfo.outputPath('character-audit-' + id + '-' + view + '.png');
+      await captureCanvasScreenshot(page, screenshotPath);
+      expect(existsSync(screenshotPath), `${id} ${view} review screenshot should be saved`).toBe(true);
     }
   }
 
