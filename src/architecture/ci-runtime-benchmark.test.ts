@@ -146,4 +146,11 @@ describe('CI runtime reuse benchmark', () => {
     expect(plan).toContain('Pin Node.js to 24.22.1, npm to 11.19.1');
     expect(plan).not.toContain('npm to 10.9.2');
   });
+
+  it('installs GNU time in the GHCR image before consumers measure test duration', () => {
+    const dockerfile = readFileSync(dockerfilePath, 'utf8');
+
+    expect(dockerfile).toMatch(/apt-get install[^\\n]*\\btime\\b/);
+  });
+
 });
