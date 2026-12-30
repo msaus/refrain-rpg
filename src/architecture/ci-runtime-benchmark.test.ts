@@ -150,7 +150,7 @@ describe('CI runtime reuse benchmark', () => {
   it('installs GNU time in the GHCR image before consumers measure test duration', () => {
     const dockerfile = readFileSync(dockerfilePath, 'utf8');
 
-    expect(dockerfile).toMatch(/apt-get install[^\\n]*\\btime\\b/);
+    expect(dockerfile).toContain('apt-get install -y --no-install-recommends ca-certificates curl git time xz-utils');
   });
 
 });
