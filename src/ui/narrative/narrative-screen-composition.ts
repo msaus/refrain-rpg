@@ -1,4 +1,4 @@
-import type { DialogueSession } from '../game/dialogue';
+import type { DialogueSession } from '../../game/dialogue';
 import { renderDialoguePanel, type DialoguePanelElements } from './dialogue-panel';
 import { renderOpeningPanel, type OpeningPanelElements, type OpeningPanelLine } from './opening-panel';
 

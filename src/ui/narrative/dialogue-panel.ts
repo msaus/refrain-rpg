@@ -1,4 +1,4 @@
-import type { DialogueSession } from '../game/dialogue';
+import type { DialogueSession } from '../../game/dialogue';
 import { renderNarrativePanel, type NarrativePanelTextElement, type NarrativePanelVisibilityElement } from './narrative-panel';
 
 export interface DialoguePanelElements {

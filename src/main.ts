@@ -27,7 +27,7 @@ import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
-import { createNarrativeScreenComposition } from './ui/narrative-screen-composition';
+import { createNarrativeScreenComposition } from './ui/narrative';
 import { renderHudPanel } from './ui/hud-panel';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
