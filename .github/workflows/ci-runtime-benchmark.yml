@@ -235,10 +235,10 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image_chromium: \${{ steps.meta.outputs.image_chromium }}
-      digest_chromium: \${{ steps.chromium.outputs.digest }}
-      image_webkit: \${{ steps.meta.outputs.image_webkit }}
-      digest_webkit: \${{ steps.webkit.outputs.digest }}
+      image_chromium: ${{ steps.meta.outputs.image_chromium }}
+      digest_chromium: ${{ steps.chromium.outputs.digest }}
+      image_webkit: ${{ steps.meta.outputs.image_webkit }}
+      digest_webkit: ${{ steps.webkit.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
@@ -247,13 +247,13 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Define immutable browser-specific image tags
         id: meta
         run: |
-          echo "image_chromium=ghcr.io/\${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:\${GITHUB_SHA}-chromium" >> "$GITHUB_OUTPUT"
-          echo "image_webkit=ghcr.io/\${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:\${GITHUB_SHA}-webkit" >> "$GITHUB_OUTPUT"
+          echo "image_chromium=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium" >> "$GITHUB_OUTPUT"
+          echo "image_webkit=ghcr.io/${GITHUB_REPOSITORY_OWNER}/refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit" >> "$GITHUB_OUTPUT"
       - name: Build and push Chromium-only runtime image
         id: chromium
         uses: docker/build-push-action@v6
@@ -264,7 +264,7 @@ jobs:
           push: true
           build-args: |
             PLAYWRIGHT_BROWSER=chromium
-          tags: \${{ steps.meta.outputs.image_chromium }}
+          tags: ${{ steps.meta.outputs.image_chromium }}
           cache-from: type=gha,scope=playwright-chromium
           cache-to: type=gha,mode=max,scope=playwright-chromium
       - name: Build and push WebKit-only runtime image
@@ -277,29 +277,29 @@ jobs:
           push: true
           build-args: |
             PLAYWRIGHT_BROWSER=webkit
-          tags: \${{ steps.meta.outputs.image_webkit }}
+          tags: ${{ steps.meta.outputs.image_webkit }}
           cache-from: type=gha,scope=playwright-webkit
           cache-to: type=gha,mode=max,scope=playwright-webkit
       - name: Record image digests and compressed layer sizes
         env:
-          IMAGE_CHROMIUM: \${{ steps.meta.outputs.image_chromium }}
-          DIGEST_CHROMIUM: \${{ steps.chromium.outputs.digest }}
-          IMAGE_WEBKIT: \${{ steps.meta.outputs.image_webkit }}
-          DIGEST_WEBKIT: \${{ steps.webkit.outputs.digest }}
+          IMAGE_CHROMIUM: ${{ steps.meta.outputs.image_chromium }}
+          DIGEST_CHROMIUM: ${{ steps.chromium.outputs.digest }}
+          IMAGE_WEBKIT: ${{ steps.meta.outputs.image_webkit }}
+          DIGEST_WEBKIT: ${{ steps.webkit.outputs.digest }}
         run: |
           set -euo pipefail
           for browser in chromium webkit; do
-            image_var="IMAGE_\${browser^^}"
-            digest_var="DIGEST_\${browser^^}"
-            image="\${!image_var}"
-            digest="\${!digest_var}"
+            image_var="IMAGE_${browser^^}"
+            digest_var="DIGEST_${browser^^}"
+            image="${!image_var}"
+            digest="${!digest_var}"
             docker buildx imagetools inspect --raw "$image@$digest" > "$RUNNER_TEMP/$browser-manifest.json"
             node --input-type=module -e 'import fs from "node:fs"; const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!Array.isArray(manifest.layers) || manifest.layers.length === 0) throw new Error("Image manifest contains no layers"); console.log("GHCR_" + process.argv[2].toUpperCase() + "_LAYER_BYTES=" + manifest.layers.reduce((total, layer) => total + layer.size, 0));' "$RUNNER_TEMP/$browser-manifest.json" "$browser"
-            echo "GHCR_\${browser^^}_DIGEST=$digest"
+            echo "GHCR_${browser^^}_DIGEST=$digest"
           done
 
   ghcr-consumers:
-    name: GHCR image reuse (\${{ matrix.case }} / repetition \${{ matrix.repetition }})
+    name: GHCR image reuse (${{ matrix.case }} / repetition ${{ matrix.repetition }})
     needs: build-ghcr-image
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -361,15 +361,15 @@ jobs:
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Pull pinned browser-specific GHCR image and record transfer duration
         env:
-          IMAGE_CHROMIUM: \${{ needs.build-ghcr-image.outputs.image_chromium }}
-          DIGEST_CHROMIUM: \${{ needs.build-ghcr-image.outputs.digest_chromium }}
-          IMAGE_WEBKIT: \${{ needs.build-ghcr-image.outputs.image_webkit }}
-          DIGEST_WEBKIT: \${{ needs.build-ghcr-image.outputs.digest_webkit }}
-          BROWSER: \${{ matrix.browser }}
+          IMAGE_CHROMIUM: ${{ needs.build-ghcr-image.outputs.image_chromium }}
+          DIGEST_CHROMIUM: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
+          IMAGE_WEBKIT: ${{ needs.build-ghcr-image.outputs.image_webkit }}
+          DIGEST_WEBKIT: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
+          BROWSER: ${{ matrix.browser }}
         run: |
           set -euo pipefail
           if [ "$BROWSER" = chromium ]; then
@@ -385,16 +385,16 @@ jobs:
           pull_finished_ms="$(date +%s%3N)"
           pull_ms=$((pull_finished_ms - pull_started_ms))
           echo "PULL_MILLISECONDS=$pull_ms"
-          echo "- GHCR image pull ($BROWSER): \${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
+          echo "- GHCR image pull ($BROWSER): ${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
       - name: Run representative E2E test inside pinned image
         env:
-          IMAGE_CHROMIUM: \${{ needs.build-ghcr-image.outputs.image_chromium }}
-          DIGEST_CHROMIUM: \${{ needs.build-ghcr-image.outputs.digest_chromium }}
-          IMAGE_WEBKIT: \${{ needs.build-ghcr-image.outputs.image_webkit }}
-          DIGEST_WEBKIT: \${{ needs.build-ghcr-image.outputs.digest_webkit }}
-          BROWSER: \${{ matrix.browser }}
-          PROJECT: \${{ matrix.project }}
-          GREP: \${{ matrix.grep }}
+          IMAGE_CHROMIUM: ${{ needs.build-ghcr-image.outputs.image_chromium }}
+          DIGEST_CHROMIUM: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
+          IMAGE_WEBKIT: ${{ needs.build-ghcr-image.outputs.image_webkit }}
+          DIGEST_WEBKIT: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
+          BROWSER: ${{ matrix.browser }}
+          PROJECT: ${{ matrix.project }}
+          GREP: ${{ matrix.grep }}
         run: |
           set -euo pipefail
           if [ "$BROWSER" = chromium ]; then
@@ -416,7 +416,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ghcr-results-\${{ matrix.case }}-rep-\${{ matrix.repetition }}-\${{ github.sha }}
+          name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 1

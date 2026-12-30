@@ -159,7 +159,9 @@ describe('CI runtime reuse benchmark', () => {
     expect(runtimeStage).toContain('COPY --from=browser-build /usr/local /usr/local');
     expect(runtimeStage).toContain('COPY --from=browser-build /opt/playwright-runtime /opt/playwright-runtime');
     expect(runtimeStage).toContain('apt-get install -y --no-install-recommends ca-certificates');
-    expect(runtimeStage).not.toMatch(/apt-get install[^\\n]*(?:curl|git|xz-utils)/);
+    expect(runtimeStage).not.toContain('curl');
+    expect(runtimeStage).not.toContain('git');
+    expect(runtimeStage).not.toContain('xz-utils');
   });
 
   it('builds browser-specific images and runs GHCR independently from artifact consumers', () => {
