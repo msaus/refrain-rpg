@@ -367,11 +367,13 @@ jobs:
           GREP: ${{ matrix.grep }}
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME="$HOME" \
             -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
             -e PROJECT="$PROJECT" \
             -e GREP="$GREP" \
             -v "$GITHUB_WORKSPACE:/workspace" \
-            -v "$HOME/.npm:/root/.npm" \
+            -v "$HOME/.npm:$HOME/.npm" \
             -w /workspace \
             "$IMAGE@$DIGEST" \
             bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
