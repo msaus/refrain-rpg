@@ -332,7 +332,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
           })(),
           glbResources: performance.getEntriesByType('resource')
             .filter((entry): entry is PerformanceResourceTiming =>
-              entry instanceof PerformanceResourceTiming && /\\.glb(?:$|\\?)/i.test(entry.name)
+              entry instanceof PerformanceResourceTiming && /\.glb(?:$|\?)/i.test(entry.name)
             )
             .map((entry) => ({
               name: entry.name.split('/').slice(-3).join('/'),
