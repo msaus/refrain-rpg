@@ -139,11 +139,16 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('docker pull "$image_ref"');
   });
 
-  it('records compressed layers from the single-platform GHCR image manifest', () => {
+  it('resolves the linux/amd64 child manifest before measuring compressed GHCR layers', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('Array.isArray(manifest.layers)');
-    expect(workflow).toContain('manifest.layers.reduce');
+    expect(workflow).toContain('manifest.manifests.filter');
+    expect(workflow).toContain('platform?.os === "linux"');
+    expect(workflow).toContain('platform?.architecture === "amd64"');
+    expect(workflow).toContain('platformManifest.digest');
+    expect(workflow).toContain('docker buildx imagetools inspect --raw "$image@$platform_manifest_digest"');
+    expect(workflow).toContain('Array.isArray(platformManifest.layers)');
+    expect(workflow).toContain('platformManifest.layers.reduce');
     expect(workflow).toContain('for browser in chromium webkit; do');
     expect(workflow).toContain('process.argv[2].toUpperCase() + "_LAYER_BYTES="');
   });
