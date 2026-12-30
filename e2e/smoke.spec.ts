@@ -300,6 +300,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
         const debug = window.__gameDebug!();
         return {
           x: debug.x,
+          y: debug.heroY,
           z: debug.z,
           heldDirections: debug.heldDirections,
           movementStatus: debug.movementStatus,
@@ -308,6 +309,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
           dialogueActive: debug.dialogueActive,
           dialogueOpen: debug.dialogueOpen,
           battleActive: debug.battleActive,
+          characterGalleryOpen: debug.characterGalleryOpen,
         };
       });
       throw new Error(`Player did not move north; movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
