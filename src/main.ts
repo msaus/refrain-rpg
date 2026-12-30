@@ -5,7 +5,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
-import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, VILLAGER_APPEARANCES, CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, getCharacterModelBounds, normalizeCharacterModel } from './game/character';
+import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, ResidentMovementSpeedTracker, VILLAGER_APPEARANCES, CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, getCharacterModelBounds, normalizeCharacterModel } from './game/character';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/party';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
@@ -1905,7 +1905,7 @@ const loadCharacterModels = async () => {
           walk: walkAction,
           run: runAction,
           active: idleAction,
-          lastPosition: person.group.position.clone()
+          movementSpeed: new ResidentMovementSpeedTracker(person.group.position)
         };
         // Keep the merchant's silhouette cue at the same world size as the
         // previous actor-root attachment, compensating for the normalized model scale.
@@ -1988,7 +1988,7 @@ const loadCharacterModels = async () => {
           walk: walkAction,
           run: runAction,
           active: idleAction,
-          lastPosition: person.group.position.clone()
+          movementSpeed: new ResidentMovementSpeedTracker(person.group.position)
         };
       }
 
@@ -2081,7 +2081,7 @@ type ResidentAnimator = {
   walk?: THREE.AnimationAction;
   run?: THREE.AnimationAction;
   active: THREE.AnimationAction;
-  lastPosition: THREE.Vector3;
+  movementSpeed: ResidentMovementSpeedTracker;
 };
 const residentAnimators: ResidentAnimator[] = [];
 function registerResidentAnimator(
@@ -2876,13 +2876,9 @@ function animate() {
   residentAnimators.forEach((animator, index) => {
     const person = villagers[index];
     if (!person) return;
-    const dx = person.group.position.x - animator.lastPosition.x;
-    const dz = person.group.position.z - animator.lastPosition.z;
-    // Use the real elapsed frame time for speed measurement. The simulation
-    // delta is clamped for stability, but dividing by that clamp exaggerates
-    // patrol speed whenever a frame takes longer than 50 ms on slower devices.
-    const speed = frameDelta > 0 ? Math.hypot(dx, dz) / frameDelta : 0;
-    animator.lastPosition.copy(person.group.position);
+    // The sampled displacement was produced during the previous frame, so
+    // pair it with that frame's duration rather than the current frame's delta.
+    const speed = animator.movementSpeed.update(person.group.position, frameDelta);
     // Keep Leon's walk/run showcase deterministic across desktop and mobile
     // frame pacing; use the same slow patrol cycle to alternate both clips.
     const leonPatrolMode = animator.id === 'leon-villager'
