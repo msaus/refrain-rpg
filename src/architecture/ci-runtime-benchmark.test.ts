@@ -161,6 +161,8 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(runtimeStage).toContain('COPY --from=browser-build /usr/local /usr/local');
     expect(runtimeStage).toContain('COPY --from=browser-build /opt/playwright-runtime /opt/playwright-runtime');
+    expect(runtimeStage).toContain('--mount=type=bind,from=browser-build,source=/opt/playwright-runtime,target=/tmp/playwright');
+    expect(runtimeStage).not.toContain('COPY --from=browser-build /opt/playwright-runtime');
     expect(runtimeStage).toContain('apt-get install -y --no-install-recommends ca-certificates');
     expect(runtimeStage).not.toContain('curl');
     expect(runtimeStage).not.toContain('git');
