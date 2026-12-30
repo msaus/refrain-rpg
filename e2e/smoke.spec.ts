@@ -310,6 +310,38 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
           dialogueOpen: debug.dialogueOpen,
           battleActive: debug.battleActive,
           characterGalleryOpen: debug.characterGalleryOpen,
+          rendererInfo: debug.rendererInfo,
+          viewport: {
+            width: window.innerWidth,
+            height: window.innerHeight,
+            devicePixelRatio: window.devicePixelRatio,
+            canvasWidth: document.querySelector('canvas')?.width ?? null,
+            canvasHeight: document.querySelector('canvas')?.height ?? null,
+            visibilityState: document.visibilityState,
+          },
+          memory: (() => {
+            const performanceWithMemory = performance as Performance & {
+              memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number };
+            };
+            const memory = performanceWithMemory.memory;
+            return memory ? {
+              usedJSHeapSize: memory.usedJSHeapSize,
+              totalJSHeapSize: memory.totalJSHeapSize,
+              jsHeapSizeLimit: memory.jsHeapSizeLimit,
+            } : null;
+          })(),
+          glbResources: performance.getEntriesByType('resource')
+            .filter((entry): entry is PerformanceResourceTiming =>
+              entry instanceof PerformanceResourceTiming && /\\.glb(?:$|\\?)/i.test(entry.name)
+            )
+            .map((entry) => ({
+              name: entry.name.split('/').slice(-3).join('/'),
+              startTime: Math.round(entry.startTime),
+              duration: Math.round(entry.duration),
+              transferSize: entry.transferSize,
+              encodedBodySize: entry.encodedBodySize,
+              decodedBodySize: entry.decodedBodySize,
+            })),
         };
       });
       throw new Error(`Player did not move north; movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
