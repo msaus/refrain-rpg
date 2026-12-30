@@ -5,8 +5,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
-import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, VILLAGER_APPEARANCES } from './game/character';
-import { CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion } from './game/external-character-runtime';
+import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, VILLAGER_APPEARANCES, CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, getCharacterModelBounds, normalizeCharacterModel } from './game/character';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/party';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
@@ -24,7 +23,6 @@ import {
   hasRenderableFoliageCanopy,
   normalizeTreeModel
 } from './game/world';
-import { getCharacterModelBounds, normalizeCharacterModel } from './game/character';
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';

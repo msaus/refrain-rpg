@@ -376,6 +376,7 @@ describe('architecture dependency boundaries', () => {
     expect(characterImport).toBeDefined();
     expect(resolveModule(characterImport!.specifier, mainFile)).toBe(featureEntrypoints[3].entry);
     expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/party-models');
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/external-character-runtime');
     expect(findFeatureDeepImports()).toEqual([]);
   });
 

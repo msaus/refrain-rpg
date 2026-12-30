@@ -8,3 +8,27 @@ export type { CharacterLifecycleState, CharacterComponentOptions } from './compo
 export { createPartyModel } from './party-models';
 export { getCharacterModelBounds, normalizeCharacterModel } from './model-bounds';
 export type { CharacterNormalizationResult } from './model-bounds';
+export {
+  releaseLateCharacterAssetIfDisposed,
+  disposeCharacterSourceAssets,
+  disposeCharacterSourceAsset,
+  registerCharacterImageSourceCleanup,
+  configureCharacterSceneLifecycle,
+  CHARACTER_ASSETS_CONFIGURED,
+  configureCharacterAssetLoaders,
+  cloneCharacterMeshResources,
+  cloneCharacterScene,
+  classifyCharacterMotion,
+  selectLocomotionMotion,
+  disposeCharacterResources,
+  disposeCharacter,
+  CharacterAnimationController,
+  getCharacterComponent,
+  failCharacterLoading,
+  loadPartyCharacters,
+  AnimationMixerOwner,
+  disposeUncommittedCharacterModel,
+  CharacterBuildScope
+} from './external-runtime';
+export type { PartyCharacterId, CharacterMotion } from './external-runtime';
+export { loadCharacterIntoGroup, loadStaticCharacterIntoGroup } from './external-runtime';

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController, CharacterBuildScope, disposeUncommittedCharacterModel } from './external-character-runtime';
-import { SceneLifecycle } from './scene-lifecycle';
-import { disposeObject3DResources } from './asset-manager';
-import { CharacterComponent } from './character';
+import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController, CharacterBuildScope, disposeUncommittedCharacterModel } from './external-runtime';
+import { SceneLifecycle } from '../scene-lifecycle';
+import { disposeObject3DResources } from '../asset-manager';
+import { CharacterComponent } from './component';
 
 describe('character fallback resource ownership', () => {
   it('disposes resources shared by sibling fallback nodes only once', () => {
