@@ -289,7 +289,29 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
   });
   try {
     await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 5000 }).toContain('up');
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 5000 }).toBeLessThan(before);
+    try {
+      await page.waitForFunction(
+        (initialZ) => window.__gameDebug!().z < initialZ,
+        before,
+        { timeout: 5000 }
+      );
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => {
+        const debug = window.__gameDebug!();
+        return {
+          x: debug.x,
+          z: debug.z,
+          heldDirections: debug.heldDirections,
+          movementStatus: debug.movementStatus,
+          animationFrames: debug.animationFrames,
+          lastDelta: debug.lastDelta,
+          dialogueActive: debug.dialogueActive,
+          dialogueOpen: debug.dialogueOpen,
+          battleActive: debug.battleActive,
+        };
+      });
+      throw new Error(`Player did not move north; movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+    }
   } finally {
     await up.dispatchEvent('pointerup', {
       pointerId: 1,
