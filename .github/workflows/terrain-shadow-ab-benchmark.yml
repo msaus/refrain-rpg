@@ -1,0 +1,108 @@
+name: Terrain shadow A/B benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: Optional commit SHA to benchmark (defaults to the dispatch commit)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terrain-shadow-ab-benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    name: Paired WebKit terrain shadow measurements
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout benchmark source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+          fetch-depth: 1
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+          cache: npm
+      - name: Install dependencies and WebKit
+        run: |
+          npm install --global npm@10.9.2
+          npm ci
+          npm run copy:basis
+          npx playwright install --with-deps webkit
+      - name: Run three alternating paired measurements
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .benchmark-output
+          source_file=src/main.ts
+          restore_source() { git checkout -- "$source_file"; }
+          trap restore_source EXIT
+          run_mode() {
+            local mode="$1" repetition="$2" expected="$3"
+            local label="rep-${repetition}-${mode}"
+            restore_source
+            if [[ "$mode" == "caster-on" ]]; then
+              local count
+              count="$(grep -Fxc 'ground.castShadow = false;' "$source_file" || true)"
+              if [[ "$count" != "1" ]]; then
+                echo "::error::Expected exactly one terrain caster assignment; found $count"
+                return 1
+              fi
+              sed -i 's/^ground\.castShadow = false;$/ground.castShadow = true;/' "$source_file"
+              grep -Fxq 'ground.castShadow = true;' "$source_file"
+            else
+              grep -Fxq 'ground.castShadow = false;' "$source_file"
+            fi
+            node scripts/ci/collect-runner-resources.mjs --label "${label}-before" --output ".benchmark-output/resources.jsonl"
+            TERRAIN_SHADOW_BENCHMARK=1 \
+            TERRAIN_SHADOW_EXPECTED_CAST_SHADOW="$expected" \
+            TERRAIN_SHADOW_REPETITION="$repetition" \
+            TERRAIN_SHADOW_OUTPUT_PATH=".benchmark-output/${label}.json" \
+              npx playwright test e2e/smoke.spec.ts --project=webkit-mobile --grep '@terrain-shadow-benchmark' --workers=1 --output ".benchmark-output/playwright-${label}"
+            node scripts/ci/collect-runner-resources.mjs --label "${label}-after" --output ".benchmark-output/resources.jsonl"
+            node -e "const fs=require('node:fs');const x=JSON.parse(fs.readFileSync('.benchmark-output/${label}.json','utf8'));if(x.sampleCount!==30||x.expectedCastShadow!==(${expected}))process.exit(1)"
+          }
+          status=0
+          run_mode caster-on 1 true || status=1
+          run_mode caster-off 1 false || status=1
+          run_mode caster-off 2 false || status=1
+          run_mode caster-on 2 true || status=1
+          run_mode caster-on 3 true || status=1
+          run_mode caster-off 3 false || status=1
+          restore_source
+          git diff --exit-code -- "$source_file"
+          if [[ "$status" != "0" ]]; then
+            echo "::error::One or more benchmark repetitions failed; partial evidence will still be uploaded."
+            exit 1
+          fi
+      - name: Summarize paired measurements
+        if: success()
+        run: |
+          node scripts/ci/summarize-terrain-shadow-benchmark.mjs \
+            .benchmark-output/rep-1-caster-on.json \
+            .benchmark-output/rep-1-caster-off.json \
+            .benchmark-output/rep-2-caster-off.json \
+            .benchmark-output/rep-2-caster-on.json \
+            .benchmark-output/rep-3-caster-on.json \
+            .benchmark-output/rep-3-caster-off.json
+      - name: Restore and verify production source
+        if: always()
+        run: |
+          git checkout -- src/main.ts
+          git diff --exit-code -- src/main.ts
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: terrain-shadow-ab-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .benchmark-output/
+          if-no-files-found: warn
+          retention-days: 14
