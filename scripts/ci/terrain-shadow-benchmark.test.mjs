@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { summarizeBenchmarkRuns } from './summarize-terrain-shadow-benchmark.mjs';
 
 test('summarizes paired terrain-shadow samples with median, p95 and deltas', () => {
@@ -24,4 +25,15 @@ test('rejects incomplete or non-finite benchmark samples', () => {
   assert.throws(() => summarizeBenchmarkRuns([
     { mode: 'caster-on', repetition: 1, samples: [10] }
   ]), /both modes/);
+});
+
+test('uploads terrain benchmark evidence from a non-hidden directory', async () => {
+  const workflow = await readFile(
+    new URL('../../.github/workflows/terrain-shadow-ab-benchmark.yml', import.meta.url),
+    'utf8'
+  );
+
+  assert.match(workflow, /mkdir -p benchmark-output/);
+  assert.match(workflow, /path: benchmark-output\//);
+  assert.doesNotMatch(workflow, /\.benchmark-output/);
 });

@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p .benchmark-output
+          mkdir -p benchmark-output
           source_file=src/main.ts
           restore_source() { git checkout -- "$source_file"; }
           trap restore_source EXIT
@@ -61,15 +61,15 @@ jobs:
             else
               grep -Fxq 'ground.castShadow = false;' "$source_file"
             fi
-            node scripts/ci/collect-runner-resources.mjs --label "${label}-before" --output ".benchmark-output/resources.jsonl" || return 1
+            node scripts/ci/collect-runner-resources.mjs --label "${label}-before" --output "benchmark-output/resources.jsonl" || return 1
             TERRAIN_SHADOW_BENCHMARK=1 \
             TERRAIN_SHADOW_COMMIT_SHA="$(git rev-parse HEAD)" \
             TERRAIN_SHADOW_EXPECTED_CAST_SHADOW="$expected" \
             TERRAIN_SHADOW_REPETITION="$repetition" \
-            TERRAIN_SHADOW_OUTPUT_PATH=".benchmark-output/${label}.json" \
-              npx playwright test e2e/smoke.spec.ts --project=webkit-mobile --grep '@terrain-shadow-benchmark' --workers=1 --output ".benchmark-output/playwright-${label}" || return 1
-            node scripts/ci/collect-runner-resources.mjs --label "${label}-after" --output ".benchmark-output/resources.jsonl" || return 1
-            node -e "const fs=require('node:fs');const x=JSON.parse(fs.readFileSync('.benchmark-output/${label}.json','utf8'));if(x.sampleCount!==30||x.expectedCastShadow!==(${expected}))process.exit(1)" || return 1
+            TERRAIN_SHADOW_OUTPUT_PATH="benchmark-output/${label}.json" \
+              npx playwright test e2e/smoke.spec.ts --project=webkit-mobile --grep '@terrain-shadow-benchmark' --workers=1 --output "benchmark-output/playwright-${label}" || return 1
+            node scripts/ci/collect-runner-resources.mjs --label "${label}-after" --output "benchmark-output/resources.jsonl" || return 1
+            node -e "const fs=require('node:fs');const x=JSON.parse(fs.readFileSync('benchmark-output/${label}.json','utf8'));if(x.sampleCount!==30||x.expectedCastShadow!==(${expected}))process.exit(1)" || return 1
           }
           status=0
           run_mode caster-on 1 true || status=1
@@ -88,12 +88,12 @@ jobs:
         if: success()
         run: |
           node scripts/ci/summarize-terrain-shadow-benchmark.mjs \
-            .benchmark-output/rep-1-caster-on.json \
-            .benchmark-output/rep-1-caster-off.json \
-            .benchmark-output/rep-2-caster-off.json \
-            .benchmark-output/rep-2-caster-on.json \
-            .benchmark-output/rep-3-caster-on.json \
-            .benchmark-output/rep-3-caster-off.json
+            benchmark-output/rep-1-caster-on.json \
+            benchmark-output/rep-1-caster-off.json \
+            benchmark-output/rep-2-caster-off.json \
+            benchmark-output/rep-2-caster-on.json \
+            benchmark-output/rep-3-caster-on.json \
+            benchmark-output/rep-3-caster-off.json
       - name: Restore and verify production source
         if: always()
         run: |
@@ -104,6 +104,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: terrain-shadow-ab-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .benchmark-output/
+          path: benchmark-output/
           if-no-files-found: warn
           retention-days: 14
