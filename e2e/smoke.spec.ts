@@ -1136,8 +1136,8 @@ test('terrain shadow benchmark records 30 distinct WebKit frames for the selecte
     viewport: page.viewportSize(), sampleCount: samples.length, samples
   };
   const { writeFile } = await import('node:fs/promises');
-  await writeFile(outputPath, JSON.stringify(result, null, 2) + '\\n', 'utf8');
-  const screenshotPath = outputPath.replace(/\\.json$/, '.png');
+  await writeFile(outputPath, JSON.stringify(result, null, 2) + '\n', 'utf8');
+  const screenshotPath = outputPath.replace(/\.json$/, '.png');
   await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled', timeout: 30_000 });
   await testInfo.attach('terrain-shadow-measurements', { path: outputPath, contentType: 'application/json' });
   await testInfo.attach('terrain-shadow-scene', { path: screenshotPath, contentType: 'image/png' });
