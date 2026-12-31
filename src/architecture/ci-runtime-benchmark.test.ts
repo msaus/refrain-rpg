@@ -200,4 +200,21 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('docker/build-push-action@v6');
   });
 
+  it('shares GHCR consumer execution through one composite action', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const actionPath = resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml');
+
+    expect(existsSync(actionPath)).toBe(true);
+    const action = readFileSync(actionPath, 'utf8');
+    const nonWebkitJob = workflow.split('  ghcr-consumers:\\n')[1]?.split('  ghcr-webkit-consumers:\\n')[0] ?? '';
+    const webkitJob = workflow.split('  ghcr-webkit-consumers:\\n')[1] ?? '';
+
+    expect(nonWebkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
+    expect(webkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
+    expect(nonWebkitJob).toMatch(/max-parallel: 3/);
+    expect(webkitJob).toMatch(/max-parallel: 1/);
+    expect(action).toContain('docker pull');
+    expect(action).toContain('docker run --rm');
+    expect(action).toContain('actions/upload-artifact@v7');
+  });
 });
