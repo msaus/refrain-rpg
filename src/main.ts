@@ -12,6 +12,7 @@ import { EnvironmentComponent } from './game/environment-component';
 import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
+import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle/battle-encounter';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
@@ -237,7 +238,7 @@ window.__gameDebug = (includeBounds = false) => {
     inputKeys: [...(gameControls?.keys ?? [])],
     heldDirections: [...(gameControls?.heldDirections ?? [])],
     dialogueActive: Boolean(activeDialogue),
-    battleActive: forestBattle,
+    battleActive: battleEncounter.active,
     animationFrames: debugAnimationFrames,
     lastDelta: debugLastDelta,
     movementStatus: debugMovementStatus,
@@ -2166,11 +2167,7 @@ function makeMarker(x: number, z: number, color: string) {
   return { group, ring, crystal };
 }
 const forestMarker = makeMarker(-9, -13, '#8de6b9');
-let forestBattle = false;
-let enemyHp = 80;
-let enemyMaxHp = 80;
-let battlePurpose: 'forest' | 'party-trial' = 'forest';
-let battleTurn = 0;
+let battleEncounter = createBattleEncounterState();
 const forestWolfData = getMonster('forest-wolf');
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
 let battleMotions: BattleMotion[] = [];
@@ -2182,7 +2179,7 @@ const hitEffects: HitEffect[] = [];
 function spawnHitEffect() {
   const group = new THREE.Group();
   group.position.copy(forestBeast.position).add(new THREE.Vector3(0, 1.25, 0.65));
-  group.rotation.y = -0.45 + battleTurn * 0.31;
+  group.rotation.y = -0.45 + battleEncounter.turn * 0.31;
   const slashMaterial = new THREE.MeshBasicMaterial({ color: '#d9fbff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const slash = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.075, 8, 32, Math.PI * 1.45), slashMaterial);
   slash.rotation.z = -0.35;
@@ -2225,7 +2222,7 @@ worldLifecycle.registerDisposer(() => {
   }
 });
 function syncForestEnemyVisual() {
-  const useWolf = battlePurpose === 'forest' && forestWolfModelLoaded;
+  const useWolf = battleEncounter.purpose === 'forest' && forestWolfModelLoaded;
   forestWolfContainer.visible = useWolf;
   forestBeastFallback.visible = !useWolf;
 }
@@ -2318,7 +2315,7 @@ async function loadForestWolfModel() {
         playForestWolfAnimation('idle');
       }
     });
-    playForestWolfAnimation(forestBattle && battlePurpose === 'forest' ? 'alert' : 'idle');
+    playForestWolfAnimation(battleEncounter.active && battleEncounter.purpose === 'forest' ? 'alert' : 'idle');
   } catch (error) {
     if (!modelCommitted && model) {
       try {
@@ -2553,10 +2550,10 @@ function updateEnemyHud() {
     'rift-rush': '裂け目突進'
   };
   renderBattleStatusPanel({
-    enemyName: battlePurpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣',
-    hp: enemyHp,
-    maxHp: enemyMaxHp,
-    intentLabel: labels[getEnemyIntent(battleTurn)]
+    enemyName: battleEncounter.purpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣',
+    hp: battleEncounter.enemyHp,
+    maxHp: battleEncounter.enemyMaxHp,
+    intentLabel: labels[getEnemyIntent(battleEncounter.turn)]
   }, battleStatusPanelElements);
 }
 
@@ -2565,7 +2562,7 @@ function interact() {
     advanceDialogueView();
     return;
   }
-  if (forestBattle) {
+  if (battleEncounter.active) {
     showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
     return;
   }
@@ -2576,14 +2573,10 @@ function interact() {
       { speaker: '村長', text: '青白い光を見つけたら、慎重に調べておくれ。村の未来がかかっている。' }
     ]);
   } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
-    forestBattle = true;
-    battlePurpose = 'forest';
+    battleEncounter = startBattleEncounter(battleEncounter, 'forest', forestWolfData.stats.hp);
     void ensureForestWolfLoaded();
     syncForestEnemyVisual();
     playForestWolfAnimation('alert');
-    battleTurn = 0;
-    enemyMaxHp = forestWolfData.stats.hp;
-    enemyHp = enemyMaxHp;
     forestBeast.position.copy(forestPosition);
     forestBeast.visible = true;
     battleActionPanel.setVisibility({
@@ -2627,13 +2620,8 @@ function interact() {
       { speaker: 'グラン', text: '礼は旅の途中で聞かせてもらう。さあ、時環へ向かおう。' }
     ]);
   } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
-    forestBattle = true;
-    battlePurpose = 'party-trial';
+    battleEncounter = startBattleEncounter(battleEncounter, 'party-trial', 150);
     syncForestEnemyVisual();
-    battleTurn = 0;
-    enemyMaxHp = 150;
-    enemyHp = enemyMaxHp;
-    battleTurn = 0;
     forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
     forestBeast.visible = true;
     battleActionPanel.setVisibility({ leon: false, seria: false, gran: false, combo: false });
@@ -2691,17 +2679,17 @@ function animatePartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
 }
 function finishBattle() {
-  if (enemyHp > 0) return false;
-  forestBattle = false;
-  if (battlePurpose === 'forest' && forestWolfModelLoaded) {
+  if (battleEncounter.enemyHp > 0) return false;
+  battleEncounter = endBattleEncounter(battleEncounter);
+  if (battleEncounter.purpose === 'forest' && forestWolfModelLoaded) {
     playForestWolfAnimation('death');
-    window.setTimeout(() => { if (!forestBattle) forestBeast.visible = false; }, 1400);
+    window.setTimeout(() => { if (!battleEncounter.active) forestBeast.visible = false; }, 1400);
   } else {
     forestBeast.visible = false;
   }
   battleActionPanel.setVisibility({ leon: true, seria: true, gran: true, combo: true });
   renderBattleStatusPanel(null, battleStatusPanelElements);
-  if (battlePurpose === 'forest') {
+  if (battleEncounter.purpose === 'forest') {
     state = { ...state, chapterStage: 2, memory: 1 };
     showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
   } else {
@@ -2716,13 +2704,13 @@ function finishBattle() {
   return true;
 }
 function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
-  if (!forestBattle) return;
+  if (!battleEncounter.active) return;
   const result = resolvePartyBattleTurn({
     playerHp: state.hp,
     playerMp: state.mp,
-    enemyHp,
-    enemyMaxHp,
-    turn: battleTurn
+    enemyHp: battleEncounter.enemyHp,
+    enemyMaxHp: battleEncounter.enemyMaxHp,
+    turn: battleEncounter.turn
   }, action);
   if (!result.accepted) {
     showMessage(result.actionMessage);
@@ -2730,8 +2718,11 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   }
 
   state = { ...state, hp: result.state.playerHp, mp: result.state.playerMp };
-  enemyHp = result.state.enemyHp;
-  battleTurn = result.state.turn;
+  battleEncounter = applyBattleEncounterTurn(battleEncounter, {
+    accepted: result.accepted,
+    enemyHp: result.state.enemyHp,
+    turn: result.state.turn
+  });
   animatePartyAction(action);
   if (result.damage > 0) spawnHitEffect();
   forestBeast.rotation.y += 0.28;
@@ -2739,7 +2730,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   if (result.victory && finishBattle()) return;
 
   if (result.enemyDamage > 0) {
-    if (battlePurpose === 'forest') playForestWolfAnimation('attack');
+    if (battleEncounter.purpose === 'forest') playForestWolfAnimation('attack');
     battleMotions.push({ actor: hero, action: 'hurt', elapsed: 0, duration: 0.38, origin: hero.position.clone() });
     enemyLunge = 1;
     enemyLungeOrigin = forestBeast.position.clone();
@@ -2905,11 +2896,11 @@ function animate() {
   const direction = gameControls?.resolveDirection();
   let isWalking = false;
   debugMovementStatus = !direction ? 'no-input'
-    : forestBattle ? 'battle'
+    : battleEncounter.active ? 'battle'
     : activeDialogue ? 'dialogue'
     : state.dialogueOpen ? 'stale-dialogue-state'
     : 'moving';
-  if (direction && !forestBattle && !activeDialogue) {
+  if (direction && !battleEncounter.active && !activeDialogue) {
     const before = { x: state.x, z: state.z };
     const running = gameControls?.isRunning() ?? false;
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
@@ -3085,7 +3076,7 @@ function animate() {
     // staring at the protagonist's previous world position.
     seria.rotation.y = hero.rotation.y;
   }
-  if (forestBattle) {
+  if (battleEncounter.active) {
     forestBeast.position.y = 0.035 + Math.abs(Math.sin(time * 2.2)) * 0.045;
   } else {
     forestBeast.position.y = Math.sin(time * 1.6) * 0.025;
