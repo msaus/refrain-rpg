@@ -2905,6 +2905,7 @@ function animate() {
   performance.clearMarks('game:movement-update:start');
   performance.clearMarks('game:movement-update:end');
   performance.mark('game:movement-update:start');
+  const direction = gameControls?.resolveDirection();
   let isWalking = false;
   debugMovementStatus = !direction ? 'no-input'
     : forestBattle ? 'battle'
