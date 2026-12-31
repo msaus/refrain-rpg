@@ -1,4 +1,6 @@
 import { readFile, appendFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 function stats(values) {
   if (!values.length || values.some((value) => !Number.isFinite(value))) {
@@ -55,6 +57,6 @@ async function main() {
   process.stdout.write(output);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, output, 'utf8');
 }
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   main().catch(error => { process.stderr.write(error.stack + '\n'); process.exitCode = 1; });
 }
