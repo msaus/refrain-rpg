@@ -15,6 +15,13 @@ function stats(values) {
 export function summarizeBenchmarkRuns(runs) {
   if (!Array.isArray(runs) || !runs.length) throw new Error('benchmark runs are required');
   const modes = {};
+  if (new Set(files.map(file => file.commitSha)).size !== 1 || !files[0].commitSha) {
+    throw new Error('all six measurements must use the same checked-out commit SHA');
+  }
+  if (new Set(files.map(file => file.userAgent)).size !== 1 ||
+      new Set(files.map(file => JSON.stringify(file.viewport))).size !== 1) {
+    throw new Error('browser user agent and viewport must remain identical across all measurements');
+  }
   for (const mode of ['caster-on', 'caster-off']) {
     const selected = runs.filter((run) => run.mode === mode);
     if (!selected.length) throw new Error('both modes are required');
