@@ -82,8 +82,6 @@ describe('CI runtime reuse benchmark', () => {
   });
 
   it('runs GHCR consumers as the hosted runner user to avoid root-owned workspace files', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
-
     const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
     expect(action).toContain('--user "$(id -u):$(id -g)"');
     expect(action).toContain('-e HOME="$HOME"');
