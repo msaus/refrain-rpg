@@ -346,11 +346,6 @@ worldLifecycle.registerDisposer(() => {
     renderer.dispose();
   }
 });
-worldLifecycle.registerDisposer(() => {
-  const loaderToDispose = npcKtx2Loader;
-  npcKtx2Loader = null;
-  loaderToDispose?.dispose();
-});
 registerCharacterImageSourceCleanup(worldLifecycle);
 // Specific owners detach and release their resources first. This final scene pass
 // catches remaining static world meshes without revisiting detached owned roots.
