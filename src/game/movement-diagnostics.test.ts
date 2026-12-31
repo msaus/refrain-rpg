@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { formatMovementDiagnosticLog } from './movement-diagnostics';
+import { formatMovementDiagnosticLog, hasRequiredMovementTimingMarks } from './movement-diagnostics';
+
+describe('hasRequiredMovementTimingMarks', () => {
+  it('recognizes the exact frame-loop mark names emitted by the renderer', () => {
+    expect(hasRequiredMovementTimingMarks([
+      'game:movement-update:start',
+      'game:movement-update:end',
+      'game:render:start',
+      'game:render:end'
+    ])).toBe(true);
+  });
+
+  it('rejects an incomplete timing-mark set', () => {
+    expect(hasRequiredMovementTimingMarks([
+      'game:movement-update:start',
+      'game:movement-update:end',
+      'game:render:start'
+    ])).toBe(false);
+  });
+});
 
 describe('formatMovementDiagnosticLog', () => {
   it('emits one structured line without dropping the final frame and movement fields', () => {
