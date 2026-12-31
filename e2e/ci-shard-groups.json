@@ -19,6 +19,7 @@
     "mobile camera zoom controls remain visible and functional",
     "gallery camera controls are enabled only while the gallery is open",
     "renderer performance diagnostics expose finite non-negative counters",
+    "terrain receives shadows without casting a shadow of its own",
     "character gallery accessibility has no critical or serious violations",
     "character gallery zoom-in changes the actual camera distance",
     "character gallery opens with a real pointer tap at mobile viewport",
@@ -28,7 +29,8 @@
     "character gallery view presets and humanoid animation previews remain active",
     "character gallery visual review group 01 captures Leon, Seria and Rize",
     "character gallery visual review group 02 captures Gran and Gear",
-    "character gallery visual review group 03 captures Asha and Zelevan"
+    "character gallery visual review group 03 captures Asha and Zelevan",
+    "DPR=1 diagnostic run repeats the northward movement sequence"
   ],
   "workflowGroups": [
     {
@@ -218,6 +220,11 @@
       "webkitShard": "02"
     },
     {
+      "title": "terrain receives shadows without casting a shadow of its own",
+      "chromiumShard": "09",
+      "webkitShard": "02"
+    },
+    {
       "title": "character gallery accessibility has no critical or serious violations",
       "chromiumShard": "04",
       "webkitShard": "03"
@@ -251,6 +258,11 @@
       "title": "gallery camera diagnostics expose requested and actual pose state",
       "chromiumShard": "02",
       "webkitShard": "01"
+    },
+    {
+      "title": "DPR=1 diagnostic run repeats the northward movement sequence",
+      "chromiumShard": "10",
+      "webkitShard": "02"
     }
   ],
   "plannedWorkflowGroups": [

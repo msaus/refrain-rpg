@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
+import { formatMovementDiagnosticLog, hasRequiredMovementTimingMarks } from '../src/game/movement-diagnostics';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
@@ -120,8 +121,8 @@ async function captureCanvasScreenshot(page: Page, path: string) {
   });
 }
 
-async function startGame(page: Page) {
-  await page.goto('/');
+async function startGame(page: Page, path = '/') {
+  await page.goto(path);
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-next')).toBeAttached();
   // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
@@ -278,9 +279,24 @@ test('first village resident uses the preserved Leon model and matching locomoti
   ).toContain('Running');
 });
 
-test('holding the up direction moves the player north', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
+test('holding the up direction moves the player north', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }, testInfo) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
+  const initialFrameDiagnostics = await page.evaluate(() => (window.__gameDebug!() as any).frameDiagnostics);
+  expect(initialFrameDiagnostics, 'Frame-loop diagnostics should separate scheduling, update, and render costs').toMatchObject({
+    callbackCount: expect.any(Number),
+    lastTimestamp: expect.any(Number),
+    lastInterval: expect.any(Number),
+    callbackDuration: expect.any(Number),
+    movementUpdateDuration: expect.any(Number),
+    renderDuration: expect.any(Number),
+    movementToRenderGap: expect.any(Number),
+    renderStartedAt: expect.any(Number),
+    renderEndedAt: expect.any(Number),
+    rawDelta: expect.any(Number),
+    movementUpdateCount: expect.any(Number),
+    lastMovement: expect.any(Object)
+  });
   const up = page.locator('[data-dir="up"]');
   await expect(up).toBeVisible();
   // Dispatch a deterministic pointer sequence directly to the control. The
@@ -295,7 +311,92 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
   });
   try {
     await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 5000 }).toContain('up');
-    await expect.poll(() => page.evaluate(() => window.__gameDebug!().z), { timeout: 5000 }).toBeLessThan(before);
+    try {
+      await page.waitForFunction(
+        (initialZ) => window.__gameDebug!().z < initialZ,
+        before,
+        { timeout: 5000 }
+      );
+    } catch (error) {
+      // Sample through the failure window while the pointer is still held.
+      // Node-side waits ensure the sampling continues even if the page's rAF loop stalls.
+      const diagnosticSamples = [];
+      for (let sample = 0; sample < 8; sample += 1) {
+        diagnosticSamples.push(await page.evaluate(() => {
+          const debug = window.__gameDebug!();
+          const frame = debug.frameDiagnostics;
+          return {
+            capturedAt: performance.now(),
+            coordinates: { x: debug.x, y: debug.heroY, z: debug.z },
+            heldDirections: [...debug.heldDirections],
+            movementStatus: debug.movementStatus,
+            animationFrames: debug.animationFrames,
+            lastDelta: debug.lastDelta,
+            frameDiagnostics: frame ? {
+              callbackCount: frame.callbackCount,
+              lastTimestamp: frame.lastTimestamp,
+              lastInterval: frame.lastInterval,
+              rawDelta: frame.rawDelta,
+              movementUpdateCount: frame.movementUpdateCount,
+              lastMovement: frame.lastMovement
+            } : null,
+            gates: {
+              dialogueActive: debug.dialogueActive,
+              dialogueOpen: debug.dialogueOpen,
+              battleActive: debug.battleActive,
+              characterGalleryOpen: debug.characterGalleryOpen
+            },
+            viewport: {
+              width: window.innerWidth,
+              height: window.innerHeight,
+              devicePixelRatio: window.devicePixelRatio,
+              canvasWidth: document.querySelector('canvas')?.width ?? null,
+              canvasHeight: document.querySelector('canvas')?.height ?? null,
+              visibilityState: document.visibilityState,
+              hasFocus: document.hasFocus()
+            },
+            rendererInfo: debug.rendererInfo,
+            longTasks: performance.getEntriesByType('longtask').map((entry) => ({
+              startTime: Math.round(entry.startTime),
+              duration: Math.round(entry.duration)
+            })),
+            glbResources: performance.getEntriesByType('resource')
+              .filter((entry): entry is PerformanceResourceTiming =>
+                entry instanceof PerformanceResourceTiming && /\.glb(?:$|\?)/i.test(entry.name)
+              )
+              .map((entry) => ({
+                name: entry.name.split('/').slice(-3).join('/'),
+                startTime: Math.round(entry.startTime),
+                duration: Math.round(entry.duration),
+                transferSize: entry.transferSize,
+                encodedBodySize: entry.encodedBodySize,
+                decodedBodySize: entry.decodedBodySize
+              }))
+          };
+        }));
+        if (sample < 7) await page.waitForTimeout(250);
+      }
+      const diagnostic = diagnosticSamples[diagnosticSamples.length - 1];
+      const failureArtifact = {
+        test: testInfo.title,
+        project: testInfo.project.name,
+        retry: testInfo.retry,
+        initialZ: before,
+        final: diagnostic,
+        samples: diagnosticSamples
+      };
+      await testInfo.attach('frame-diagnostics', {
+        body: Buffer.from(JSON.stringify(failureArtifact, null, 2)),
+        contentType: 'application/json'
+      });
+      // One compact structured line survives in Actions logs and the trace console.
+      console.error(formatMovementDiagnosticLog(failureArtifact));
+      throw new Error(`Player did not move north; sampled movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+    }
+    const timingMarks = await page.evaluate(() => performance.getEntriesByType('mark')
+      .map((entry) => entry.name)
+      .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:')));
+    expect(hasRequiredMovementTimingMarks(timingMarks), JSON.stringify(timingMarks)).toBe(true);
   } finally {
     await up.dispatchEvent('pointerup', {
       pointerId: 1,
@@ -305,6 +406,58 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
       isPrimary: true,
     });
   }
+});
+
+
+test('DPR=1 diagnostic run repeats the northward movement sequence', { tag: ['@chromium-10', '@webkit-02'] }, async ({ page }, testInfo) => {
+  await startGame(page, '/?diagnostic-dpr=1');
+  const before = await page.evaluate(() => window.__gameDebug!().z);
+  const up = page.locator('[data-dir="up"]');
+  await expect(up).toBeVisible();
+  await up.dispatchEvent('pointerdown', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons: 1,
+    isPrimary: true,
+  });
+  let moved = false;
+  try {
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 5000 }).toContain('up');
+    try {
+      await page.waitForFunction((initialZ) => window.__gameDebug!().z < initialZ, before, { timeout: 5000 });
+      moved = true;
+    } catch {
+      moved = false;
+    }
+  } finally {
+    await up.dispatchEvent('pointerup', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    });
+  }
+  const diagnostic = await page.evaluate(() => {
+    const debug = window.__gameDebug!();
+    const canvas = document.querySelector('canvas');
+    return {
+      viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio },
+      canvas: { width: canvas?.width ?? null, height: canvas?.height ?? null },
+      frameDiagnostics: debug.frameDiagnostics,
+      timingMarks: performance.getEntriesByType('mark').map((entry) => entry.name)
+        .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:'))
+    };
+  });
+  await testInfo.attach('dpr-1-frame-diagnostics', {
+    body: Buffer.from(JSON.stringify({ moved, initialZ: before, ...diagnostic }, null, 2)),
+    contentType: 'application/json'
+  });
+  console.log(formatMovementDiagnosticLog({ mode: 'dpr-1', moved, initialZ: before, ...diagnostic }));
+  expect(diagnostic.canvas.width).toBe(diagnostic.viewport.width);
+  expect(diagnostic.canvas.height).toBe(diagnostic.viewport.height);
+  expect(moved, JSON.stringify(diagnostic)).toBe(true);
 });
 
 test('keyboard movement and run controls release cleanly on blur', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
@@ -619,6 +772,15 @@ test('renderer performance diagnostics expose finite non-negative counters', { t
     ];
     return values.every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0);
   }), { timeout: 10000 }).toBe(true);
+});
+
+test('terrain receives shadows without casting a shadow of its own', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
+  await startGame(page);
+  const groundShadow = await page.evaluate(() => {
+    const debug = window.__gameDebug!() as unknown as Record<string, any>;
+    return debug['groundShadow'];
+  });
+  expect(groundShadow).toEqual({ castShadow: false, receiveShadow: true });
 });
 
 test('character gallery accessibility has no critical or serious violations', { tag: ['@chromium-04', '@webkit-03'] }, async ({ page }) => {

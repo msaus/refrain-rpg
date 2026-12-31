@@ -16,6 +16,8 @@ export {
   configureCharacterSceneLifecycle,
   CHARACTER_ASSETS_CONFIGURED,
   configureCharacterAssetLoaders,
+  configureSharedCharacterKTX2Loader,
+  filterAnimationClipForRig,
   cloneCharacterMeshResources,
   cloneCharacterScene,
   classifyCharacterMotion,

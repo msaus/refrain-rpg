@@ -48,16 +48,31 @@ describe('CI runtime reuse benchmark', () => {
     }
     expect(workflow).toContain('npm run test:e2e');
     expect(workflow).toContain('npm run copy:basis');
-    expect(workflow.match(/path: test-results\//g)).toHaveLength(3);
+    expect(workflow.match(/path: test-results\//g)).toHaveLength(2);
+  });
+
+  it('runs GHCR WebKit repetitions serially without reducing non-WebKit concurrency', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const webkitJob = workflow.split('  ghcr-webkit-consumers:\n')[1] ?? '';
+
+    expect(workflow).toContain('  ghcr-consumers:');
+    expect(workflow).toContain('  ghcr-webkit-consumers:');
+    expect(webkitJob).toMatch(/max-parallel: 1/);
+    expect(webkitJob.match(/browser: webkit/g)).toHaveLength(3);
+    expect(webkitJob).toContain("grep: '@webkit-02'");
+    expect(workflow).toContain('name: GHCR image reuse non-WebKit');
+    expect(workflow).toContain('name: GHCR image reuse WebKit serial');
   });
 
   it('records artifact transfer and GHCR image pull durations explicitly', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
     expect(workflow).toContain('ARTIFACT_DOWNLOAD_MILLISECONDS=');
-    expect(workflow).toContain('PULL_MILLISECONDS=');
-    expect(workflow).toContain('docker pull ');
-    expect(workflow).toContain('docker run --rm');
+    const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
+    expect(action).toContain('PULL_MILLISECONDS=');
+    expect(action).toContain('docker pull ');
+    expect(action).toContain('docker_args=(--rm --init --name "$container_name")');
+    expect(action).toContain('docker run "${docker_args[@]}"');
   });
 
   it('uses only supported GitHub contexts in job-level environment values', () => {
@@ -68,12 +83,11 @@ describe('CI runtime reuse benchmark', () => {
   });
 
   it('runs GHCR consumers as the hosted runner user to avoid root-owned workspace files', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
-
-    expect(workflow).toContain('--user "$(id -u):$(id -g)"');
-    expect(workflow).toContain('-e HOME="$HOME"');
-    expect(workflow).toContain('-e npm_config_cache=/tmp/npm-cache');
-    expect(workflow).not.toContain('-v "$HOME/.npm:$HOME/.npm"');
+    const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
+    expect(action).toContain('--user "$(id -u):$(id -g)"');
+    expect(action).toContain('-e HOME="$HOME"');
+    expect(action).toContain('-e npm_config_cache=/tmp/npm-cache');
+    expect(action).not.toContain('-v "$HOME/.npm:$HOME/.npm"');
   });
 
   it('uses distinct artifact names for each benchmark approach', () => {
@@ -122,9 +136,10 @@ describe('CI runtime reuse benchmark', () => {
     const dockerfile = readFileSync(dockerfilePath, 'utf8');
 
     expect(workflow.match(/node-version: 24\.22\.1/g)).toHaveLength(3);
-    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(5);
-    expect(workflow).toContain('node --version');
-    expect(workflow).toContain('npm --version');
+    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(6);
+    const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
+    expect(action).toContain('node --version');
+    expect(action).toContain('npm --version');
     expect(workflow.match(/cache: npm/g)).toHaveLength(2);
     expect(workflow.match(/uses: actions\/cache@v4/g)).toHaveLength(1);
     expect(dockerfile).toContain('ARG NODE_VERSION=24.22.1');
@@ -134,10 +149,11 @@ describe('CI runtime reuse benchmark', () => {
   it('pins GHCR consumers to the published image digest', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('image_ref="$image@$digest"');
-    expect(workflow).toContain('image_ref="$IMAGE_CHROMIUM@$DIGEST_CHROMIUM"');
-    expect(workflow).toContain('image_ref="$IMAGE_WEBKIT@$DIGEST_WEBKIT"');
-    expect(workflow).toContain('docker pull "$image_ref"');
+    const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
+    expect(action).toContain('image_ref="$IMAGE@$DIGEST"');
+    expect(workflow).toContain('digest: ${{ needs.build-ghcr-image.outputs.digest_chromium }}');
+    expect(workflow).toContain('digest: ${{ needs.build-ghcr-image.outputs.digest_webkit }}');
+    expect(action).toContain('docker pull "$image_ref"');
   });
 
   it('resolves the linux/amd64 child manifest before measuring compressed GHCR layers', () => {
@@ -187,4 +203,22 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('docker/build-push-action@v6');
   });
 
+  it('shares GHCR consumer execution through one composite action', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const actionPath = resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml');
+
+    expect(existsSync(actionPath)).toBe(true);
+    const action = readFileSync(actionPath, 'utf8');
+    const nonWebkitJob = workflow.split('  ghcr-consumers:')[1]?.split('  ghcr-webkit-consumers:')[0] ?? '';
+    const webkitJob = workflow.split('  ghcr-webkit-consumers:')[1] ?? '';
+
+    expect(nonWebkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
+    expect(webkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
+    expect(nonWebkitJob).toMatch(/max-parallel: 3/);
+    expect(webkitJob).toMatch(/max-parallel: 1/);
+    expect(action).toContain('docker pull');
+    expect(action).toContain('docker_args=(--rm --init --name "$container_name")');
+    expect(action).toContain('docker run "${docker_args[@]}"');
+    expect(action).toContain('actions/upload-artifact@v7');
+  });
 });

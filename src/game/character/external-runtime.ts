@@ -323,6 +323,31 @@ function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   return request;
 }
 
+/** Returns a clip containing only bindings resolvable by the destination rig. */
+export function filterAnimationClipForRig(
+  clip: THREE.AnimationClip,
+  root: THREE.Object3D
+): THREE.AnimationClip {
+  const nodeNames = new Set<string>();
+  root.traverse((object) => nodeNames.add(object.name));
+  const tracks = clip.tracks.filter((track) => {
+    try {
+      const { nodeName } = THREE.PropertyBinding.parseTrackName(track.name);
+      return nodeNames.has(nodeName);
+    } catch {
+      return false;
+    }
+  });
+  return tracks.length === clip.tracks.length
+    ? clip
+    : new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode);
+}
+
+/** Attach the character runtime's shared KTX2 worker pool to another GLTF loader. */
+export function configureSharedCharacterKTX2Loader(target: GLTFLoader): void {
+  if (ktx2Loader) target.setKTX2Loader(ktx2Loader);
+}
+
 export function classifyCharacterMotion(name: string): CharacterMotion | null {
   if (/idle|stand|breath/i.test(name)) return 'idle';
   if (/walk|walking/i.test(name)) return 'walk';

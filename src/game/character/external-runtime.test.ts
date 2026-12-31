@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { classifyCharacterMotion, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController, CharacterBuildScope, disposeUncommittedCharacterModel } from './external-runtime';
+import { classifyCharacterMotion, filterAnimationClipForRig, cloneCharacterScene, cloneCharacterMeshResources, disposeCharacter, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, getCharacterComponent, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, selectLocomotionMotion, AnimationMixerOwner, CharacterAnimationController, CharacterBuildScope, disposeUncommittedCharacterModel } from './external-runtime';
 import { SceneLifecycle } from '../scene-lifecycle';
 import { disposeObject3DResources } from '../asset-manager';
 import { CharacterComponent } from './component';
@@ -975,5 +975,38 @@ describe('character animation preview lock restoration', () => {
 
     expect(animator.getActiveMotion()).toBe('run');
     animator.dispose();
+  });
+});
+
+
+describe('animation clip rig compatibility', () => {
+  it('keeps only tracks whose target nodes exist in the destination rig', () => {
+    const rig = new THREE.Group();
+    rig.name = 'ResidentRig';
+    const spine = new THREE.Bone();
+    spine.name = 'DEF-spine';
+    rig.add(spine);
+    const clip = new THREE.AnimationClip('Idle', 1, [
+      new THREE.QuaternionKeyframeTrack('DEF-spine.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),
+      new THREE.VectorKeyframeTrack('DEF-hips.position', [0, 1], [0, 0, 0, 0, 1, 0])
+    ]);
+
+    const compatible = filterAnimationClipForRig(clip, rig);
+
+    expect(compatible).not.toBe(clip);
+    expect(compatible.tracks.map((track) => track.name)).toEqual(['DEF-spine.quaternion']);
+    expect(clip.tracks).toHaveLength(2);
+  });
+
+  it('returns an empty compatible clip when none of the source rig nodes exist', () => {
+    const rig = new THREE.Group();
+    rig.name = 'QuaterniusResident';
+    const clip = new THREE.AnimationClip('Walk', 1, [
+      new THREE.QuaternionKeyframeTrack('DEF-spine.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])
+    ]);
+
+    const compatible = filterAnimationClipForRig(clip, rig);
+
+    expect(compatible.tracks).toHaveLength(0);
   });
 });
