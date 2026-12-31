@@ -51,10 +51,10 @@ async function main() {
     lines.push(`| ${label} | ${on.median.toFixed(2)} / ${on.p95.toFixed(2)} | ${off.median.toFixed(2)} / ${off.p95.toFixed(2)} | ${delta.toFixed(2)} | ${on.median === 0 ? 'n/a' : (delta / on.median * 100).toFixed(1) + '%'} |`);
   }
   lines.push('', 'Negative delta means caster-off is lower. Review raw JSON and screenshots before claiming visual equivalence.', '');
-  const output = lines.join('\\n');
+  const output = lines.join('\n');
   process.stdout.write(output);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, output, 'utf8');
 }
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
-  main().catch(error => { process.stderr.write(error.stack + '\\n'); process.exitCode = 1; });
+  main().catch(error => { process.stderr.write(error.stack + '\n'); process.exitCode = 1; });
 }
