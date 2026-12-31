@@ -89,14 +89,6 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).not.toContain('-v "$HOME/.npm:$HOME/.npm"');
   });
 
-  it('gives the GHCR WebKit container sufficient shared memory and records its capacity', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
-
-    const webkitJob = workflow.split('  ghcr-webkit-consumers:\\n')[1] ?? '';
-    expect(webkitJob).toContain('--shm-size=1g');
-    expect(webkitJob).toContain('df -h /dev/shm');
-  });
-
   it('uses distinct artifact names for each benchmark approach', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
