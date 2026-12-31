@@ -20,6 +20,10 @@
 - Require `groundShadow.receiveShadow === true` in both modes.
 - Restore `src/main.ts` and verify no tracked source diff before artifact upload.
 
+## Implementation rulings
+
+- Ruling: Keep the benchmark test in the existing `e2e/smoke.spec.ts` instead of creating a separate spec file — the current architecture integration test intentionally parses that one file as the canonical test-title inventory; keeping the new title there avoids broadening unrelated test-discovery infrastructure. Cost if wrong: the smoke spec becomes slightly larger, but the benchmark is environment-gated and skipped in ordinary runs.
+
 ## Review Focus
 
 - The temporary rewrite must match exactly one `ground.castShadow = false;` line and fail rather than silently benchmarking the wrong source.
@@ -33,14 +37,14 @@
 ### Task 1: Add the gated terrain-shadow benchmark test
 
 **Files:**
-- Create: `e2e/terrain-shadow-benchmark.spec.ts`
+- Modify: `e2e/smoke.spec.ts` (keep the benchmark alongside the existing smoke tests so the established title parser remains authoritative)
 - Modify: `e2e/ci-shard-groups.json`
 
 **Interfaces:**
 - Consumes: `window.__gameDebug()` fields `runtimeReady`, `requestAllPartyAssets`, `characterAssets`, `frameDiagnostics`, `rendererInfo`, and `groundShadow`.
 - Produces: one JSON file per invocation at `TERRAIN_SHADOW_OUTPUT_PATH`, plus a Playwright screenshot attachment and a structured log line.
 
-- [ ] **Step 1: Add the benchmark test**
+- [x] **Step 1: Add the benchmark test**
   - Gate with `test.skip(process.env.TERRAIN_SHADOW_BENCHMARK !== '1')`.
   - Require `TERRAIN_SHADOW_EXPECTED_CAST_SHADOW` to be either `true` or `false`.
   - Open `/?diagnostic-dpr=1`, wait for `runtimeReady`, hide the opening overlay/show the HUD as the existing smoke tests do, and await `requestAllPartyAssets()`.
@@ -49,7 +53,7 @@
   - Record `lastInterval`, `renderDuration`, `callbackDuration`, `movementUpdateDuration`, `rendererInfo.render`, and `rendererInfo.memory`.
   - Assert the observed caster flag equals the expected mode and receiver remains enabled.
   - Attach the raw JSON and a full-page PNG screenshot; write the JSON to the supplied output path.
-- [ ] **Step 2: Register the title in CI shard coverage**
+- [x] **Step 2: Register the title in CI shard coverage**
   - Add the exact test title to `testTitles`.
   - Add a browser assignment using Chromium shard `09` and WebKit shard `02`, with tags `@chromium-09` and `@webkit-02` plus `@terrain-shadow-benchmark`.
 - [ ] **Step 3: Verify test coverage and normal-CI skip behavior**
@@ -67,7 +71,7 @@
 - Consumes: `e2e/terrain-shadow-benchmark.spec.ts`, current checkout's `src/main.ts`, `scripts/ci/collect-runner-resources.mjs`, and the existing Playwright project configuration.
 - Produces: six per-run JSON files and screenshots, resource snapshots, and a job summary with median/p95 comparisons.
 
-- [ ] **Step 1: Add the manual workflow**
+- [x] **Step 1: Add the manual workflow**
   - Trigger only on `workflow_dispatch`; use `ubuntu-24.04`, Node `24.22.1`, `npm ci`, `npm run copy:basis`, and `npx playwright install --with-deps webkit`.
   - Run all six measurements in one job on the same runner.
   - Alternate pair order: repetition 1 caster-on then caster-off; repetition 2 caster-off then caster-on; repetition 3 caster-on then caster-off.
@@ -77,7 +81,7 @@
   - Capture runner resource diagnostics before and after each mode.
   - Restore `src/main.ts` in an `always()` cleanup step and require `git diff --exit-code -- src/main.ts`.
   - Upload JSON, screenshots, and resource diagnostics with 14-day retention.
-- [ ] **Step 2: Add the summary calculation**
+- [x] **Step 2: Add the summary calculation**
   - Read all six JSON outputs.
   - Calculate per-mode median and p95 for frame interval, render duration, callback duration, and renderer counters.
   - Report absolute and percentage differences, sample counts, run SHA, and repetition order to `GITHUB_STEP_SUMMARY`.

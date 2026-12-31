@@ -10,6 +10,8 @@ test('summarizes paired terrain-shadow samples with median, p95 and deltas', () 
   const result = summarizeBenchmarkRuns(runs);
   assert.equal(result.modes['caster-on'].median, 25);
   assert.equal(result.modes['caster-off'].median, 20);
+  assert.equal(result.modes['caster-on'].p95, 40);
+  assert.equal(result.modes['caster-off'].p95, 32);
   assert.equal(result.delta.median, -5);
   assert.equal(result.delta.percent, -20);
 });

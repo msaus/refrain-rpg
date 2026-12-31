@@ -62,12 +62,16 @@ async function main() {
     ['movement update duration (ms)', s => s.movementUpdateDuration],
     ['renderer calls', s => s.rendererInfo.render.calls],
     ['renderer triangles', s => s.rendererInfo.render.triangles],
+    ['renderer points', s => s.rendererInfo.render.points],
+    ['renderer lines', s => s.rendererInfo.render.lines],
     ['renderer geometries', s => s.rendererInfo.memory.geometries],
     ['renderer textures', s => s.rendererInfo.memory.textures]
   ];
   const lines = [
     '## Terrain shadow A/B benchmark', '',
-    'Same commit, same WebKit runner, three paired repetitions; 30 distinct frames per run.', '',
+    `Benchmark commit: ${files[0].commitSha}`,
+    'Same commit, same WebKit runner, three paired repetitions; 30 distinct frames per run.',
+    'Pair order: on/off, off/on, on/off.', '',
     '| Metric | Caster on median / p95 | Caster off median / p95 | Median delta | Delta % |',
     '|---|---:|---:|---:|---:|'
   ];
