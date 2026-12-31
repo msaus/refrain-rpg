@@ -445,10 +445,10 @@ test('DPR=1 diagnostic run repeats the northward movement sequence', { tag: ['@c
     };
   });
   await testInfo.attach('dpr-1-frame-diagnostics', {
-    body: Buffer.from(JSON.stringify({ moved, ...diagnostic }, null, 2)),
+    body: Buffer.from(JSON.stringify({ moved, initialZ: before, ...diagnostic }, null, 2)),
     contentType: 'application/json'
   });
-  console.log(formatMovementDiagnosticLog({ mode: 'dpr-1', moved, ...diagnostic }));
+  console.log(formatMovementDiagnosticLog({ mode: 'dpr-1', moved, initialZ: before, ...diagnostic }));
   expect(diagnostic.canvas.width).toBe(diagnostic.viewport.width);
   expect(diagnostic.canvas.height).toBe(diagnostic.viewport.height);
   expect(moved, JSON.stringify(diagnostic)).toBe(true);
