@@ -8,6 +8,8 @@ interface PointerPosition {
 
 export class CameraZoomSession {
   private readonly pointers = new Map<number, PointerPosition>();
+  private firstPinchPointer: PointerPosition | null = null;
+  private secondPinchPointer: PointerPosition | null = null;
   private pinchStartDistance = 0;
   private pinchStartZoom = 1;
 
@@ -15,10 +17,10 @@ export class CameraZoomSession {
     this.pointers.set(pointerId, { x, y });
 
     if (this.pointers.size === 2) {
-      const [first, second] = this.getFirstTwoPointers();
-      if (!first || !second) return;
+      this.refreshPinchPointers();
+      if (!this.firstPinchPointer || !this.secondPinchPointer) return;
 
-      this.pinchStartDistance = this.distanceBetween(first, second);
+      this.pinchStartDistance = this.distanceBetween(this.firstPinchPointer, this.secondPinchPointer);
       this.pinchStartZoom = currentZoom;
     }
   }
@@ -30,12 +32,9 @@ export class CameraZoomSession {
     pointer.x = x;
     pointer.y = y;
 
-    if (this.pointers.size < 2 || this.pinchStartDistance <= 0) return null;
+    if (!this.firstPinchPointer || !this.secondPinchPointer || this.pinchStartDistance <= 0) return null;
 
-    const [first, second] = this.getFirstTwoPointers();
-    if (!first || !second) return null;
-
-    const distance = this.distanceBetween(first, second);
+    const distance = this.distanceBetween(this.firstPinchPointer, this.secondPinchPointer);
     const nextZoom = distance === 0
       ? MAX_CAMERA_ZOOM
       : this.pinchStartZoom * this.pinchStartDistance / distance;
@@ -45,17 +44,30 @@ export class CameraZoomSession {
 
   endPointer(pointerId: number): void {
     this.pointers.delete(pointerId);
-    if (this.pointers.size < 2) this.pinchStartDistance = 0;
+
+    if (this.pointers.size < 2) {
+      this.resetPinch();
+      return;
+    }
+
+    this.refreshPinchPointers();
   }
 
   clear(): void {
     this.pointers.clear();
-    this.pinchStartDistance = 0;
+    this.resetPinch();
   }
 
-  private getFirstTwoPointers(): [PointerPosition | undefined, PointerPosition | undefined] {
+  private refreshPinchPointers(): void {
     const iterator = this.pointers.values();
-    return [iterator.next().value, iterator.next().value];
+    this.firstPinchPointer = iterator.next().value ?? null;
+    this.secondPinchPointer = iterator.next().value ?? null;
+  }
+
+  private resetPinch(): void {
+    this.firstPinchPointer = null;
+    this.secondPinchPointer = null;
+    this.pinchStartDistance = 0;
   }
 
   private distanceBetween(first: PointerPosition, second: PointerPosition): number {
