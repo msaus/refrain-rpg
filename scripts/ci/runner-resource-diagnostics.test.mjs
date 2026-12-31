@@ -14,6 +14,14 @@ test('GHCR action keeps automatic removal and adds scoped cleanup plus resource 
   for (const value of ['docker run --rm', '--name "$container_name"', 'cleanup-ghcr-container.sh "$container_name"', '--label host-before-container', '--label container-before-test', '--label container-after-test', '--label host-after-container', '.ci-diagnostics/']) assert.ok(action.includes(value), 'missing: ' + value);
   assert.doesNotMatch(action, /docker system prune|pkill|killall/);
 });
+test('GHCR browser containers follow Playwright Docker init and Chromium IPC recommendations', async () => {
+  const action = await readFile(path.join(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
+  const runStep = action.split('name: Run representative E2E test inside pinned image')[1]?.split('    - name: Capture runner resource summary')[0] ?? '';
+  assert.match(runStep, /BROWSER: \$\{\{ inputs\.browser \}\}/, 'browser input must reach the container launch step');
+  assert.match(runStep, /docker_args=\(--rm --init --name "\$container_name"\)/, 'all browser containers must use --init while preserving --rm and scoped naming');
+  assert.match(runStep, /if \[\[ "\$BROWSER" == "chromium" \]\]; then[\s\S]*docker_args\+=\(--ipc=host\)[\s\S]*fi/, '--ipc=host must be conditional on Chromium only');
+  assert.match(runStep, /docker run "\$\{docker_args\[@\]\}"/, 'docker run must consume the tested argument array');
+});
 test('cleanup helper removes only the named container', async () => {
   const dir = await tempDir(), bin = path.join(dir, 'bin'), log = path.join(dir, 'docker.log');
   await mkdir(bin);
