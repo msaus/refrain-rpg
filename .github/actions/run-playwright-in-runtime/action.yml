@@ -1,0 +1,38 @@
+name: Run Playwright in pinned runtime
+description: Run the selected Playwright suite inside an immutable GHCR browser image.
+inputs:
+  image:
+    description: Digest-pinned browser runtime image reference.
+    required: true
+  project:
+    description: Playwright project name.
+    required: true
+  grep:
+    description: Playwright test tag expression.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Pull pinned browser runtime
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: docker pull "$IMAGE"
+    - name: Execute Playwright suite in browser runtime
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        PROJECT: ${{ inputs.project }}
+        GREP: ${{ inputs.grep }}
+      run: |
+        set -euo pipefail
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          -e HOME=/tmp \
+          -e npm_config_cache=/tmp/npm-cache \
+          -e PROJECT="$PROJECT" \
+          -e GREP="$GREP" \
+          -v "$GITHUB_WORKSPACE:/workspace" \
+          -w /workspace \
+          "$IMAGE" \
+          bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
