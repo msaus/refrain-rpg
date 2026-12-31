@@ -48,7 +48,20 @@ describe('CI runtime reuse benchmark', () => {
     }
     expect(workflow).toContain('npm run test:e2e');
     expect(workflow).toContain('npm run copy:basis');
-    expect(workflow.match(/path: test-results\//g)).toHaveLength(3);
+    expect(workflow.match(/path: test-results\//g)).toHaveLength(4);
+  });
+
+  it('runs GHCR WebKit repetitions serially without reducing non-WebKit concurrency', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const webkitJob = workflow.split('  ghcr-webkit-consumers:\n')[1] ?? '';
+
+    expect(workflow).toContain('  ghcr-consumers:');
+    expect(workflow).toContain('  ghcr-webkit-consumers:');
+    expect(webkitJob).toMatch(/max-parallel: 1/);
+    expect(webkitJob.match(/browser: webkit/g)).toHaveLength(3);
+    expect(webkitJob).toContain("grep: '@webkit-02'");
+    expect(workflow).toContain('name: GHCR image reuse non-WebKit');
+    expect(workflow).toContain('name: GHCR image reuse WebKit serial');
   });
 
   it('records artifact transfer and GHCR image pull durations explicitly', () => {
@@ -122,7 +135,7 @@ describe('CI runtime reuse benchmark', () => {
     const dockerfile = readFileSync(dockerfilePath, 'utf8');
 
     expect(workflow.match(/node-version: 24\.22\.1/g)).toHaveLength(3);
-    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(5);
+    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(6);
     expect(workflow).toContain('node --version');
     expect(workflow).toContain('npm --version');
     expect(workflow.match(/cache: npm/g)).toHaveLength(2);
