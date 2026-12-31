@@ -916,20 +916,22 @@ function updateInterior() {
     ? new THREE.Vector3(hero.position.x - activeInterior.x, 0, hero.position.z - activeInterior.z)
       .applyAxisAngle(new THREE.Vector3(0, 1, 0), -activeInterior.rotation)
     : null;
-  const entryCandidate = activeInterior
-    ? null
-    : houseInteriors.map((interior, index) => {
+  let entryCandidate: { id: string; localPosition: { x: number; z: number } } | null = null;
+  if (!activeInterior) {
+    for (let index = 0; index < houseInteriors.length; index += 1) {
+      const interior = houseInteriors[index];
       const local = new THREE.Vector3(hero.position.x - interior.x, 0, hero.position.z - interior.z)
         .applyAxisAngle(new THREE.Vector3(0, 1, 0), -interior.rotation);
-      return { interior, index, local };
-    }).find(({ local }) => Math.abs(local.x) < 2.4 && local.z > 1.2 && local.z < 4.4);
+      if (Math.abs(local.x) < 2.4 && local.z > 1.2 && local.z < 4.4) {
+        entryCandidate = { id: String(index), localPosition: { x: local.x, z: local.z } };
+        break;
+      }
+    }
+  }
   const transition = resolveHouseInteriorTransition(
-    activeInterior ? String(houseInteriors.indexOf(activeInterior)) : null,
+    activeInterior ? 'active' : null,
     activeLocal ? { x: activeLocal.x, z: activeLocal.z } : null,
-    entryCandidate ? {
-      id: String(entryCandidate.index),
-      localPosition: { x: entryCandidate.local.x, z: entryCandidate.local.z }
-    } : null
+    entryCandidate
   );
 
   if (transition.type === 'exit') {
