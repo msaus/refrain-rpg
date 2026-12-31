@@ -271,6 +271,10 @@ window.__gameDebug = (includeBounds = false) => {
     gallerySceneIsolated: characterGalleryOpen && scene.children.every((object) =>
       !object.visible || object === ground || object instanceof THREE.Light || partyActorsForDebug.has(object as THREE.Group)
     ),
+    groundShadow: {
+      castShadow: ground.castShadow,
+      receiveShadow: ground.receiveShadow
+    },
     rendererInfo: {
       render: {
         calls: renderer.info.render.calls,
@@ -523,6 +527,7 @@ const terrainMaterial = new THREE.MeshStandardMaterial({
 });
 const ground = addMesh(terrainGeometry, terrainMaterial, 0, -0.13, 0);
 ground.rotation.x = -Math.PI / 2;
+ground.castShadow = false;
 ground.receiveShadow = true;
 
 // Thousands of instanced grass blades add readable foreground texture at low draw-call cost.
