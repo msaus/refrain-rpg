@@ -28,6 +28,7 @@ runs:
         set -euo pipefail
         docker run --rm \
           --user "$(id -u):$(id -g)" \
+          -e CI=true \
           -e HOME=/tmp \
           -e npm_config_cache=/tmp/npm-cache \
           -e PROJECT="$PROJECT" \
