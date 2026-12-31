@@ -15,6 +15,7 @@ import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle/battle-encounter';
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
+import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
   addEpicWorldBackdrop,
@@ -911,23 +912,38 @@ worldLifecycle.registerDisposer(
 );
 let activeInterior: HouseInterior | null = null;
 function updateInterior() {
-  if (activeInterior) {
-    const local = new THREE.Vector3(hero.position.x - activeInterior.x, 0, hero.position.z - activeInterior.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -activeInterior.rotation);
-    if (Math.abs(local.x) > 5.4 || Math.abs(local.z) > 5.0) {
-      activeInterior.group.visible = false;
-      activeInterior = null;
-      showMessage('家の外に出ました');
+  const activeLocal = activeInterior
+    ? new THREE.Vector3(hero.position.x - activeInterior.x, 0, hero.position.z - activeInterior.z)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), -activeInterior.rotation)
+    : null;
+  let entryCandidate: { id: string; localPosition: { x: number; z: number } } | null = null;
+  if (!activeInterior) {
+    for (let index = 0; index < houseInteriors.length; index += 1) {
+      const interior = houseInteriors[index];
+      const local = new THREE.Vector3(hero.position.x - interior.x, 0, hero.position.z - interior.z)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), -interior.rotation);
+      if (Math.abs(local.x) < 2.4 && local.z > 1.2 && local.z < 4.4) {
+        entryCandidate = { id: String(index), localPosition: { x: local.x, z: local.z } };
+        break;
+      }
     }
-  } else {
-    const found = houseInteriors.find(h => {
-      const local = new THREE.Vector3(hero.position.x - h.x, 0, hero.position.z - h.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -h.rotation);
-      return Math.abs(local.x) < 2.4 && local.z > 1.2 && local.z < 4.4;
-    });
-    if (found) {
-      activeInterior = found;
-      found.group.visible = true;
-      showMessage('家の中に入りました。家具や室内を近くで見られます。');
-    }
+  }
+  const transition = resolveHouseInteriorTransition(
+    activeInterior ? 'active' : null,
+    activeLocal ? { x: activeLocal.x, z: activeLocal.z } : null,
+    entryCandidate
+  );
+
+  if (transition.type === 'exit') {
+    activeInterior!.group.visible = false;
+    activeInterior = null;
+    showMessage('家の外に出ました');
+  } else if (transition.type === 'enter') {
+    const found = houseInteriors[Number(transition.interiorId)];
+    if (!found) return;
+    activeInterior = found;
+    found.group.visible = true;
+    showMessage('家の中に入りました。家具や室内を近くで見られます。');
   }
 }
 
