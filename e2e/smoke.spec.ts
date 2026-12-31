@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
+import { formatMovementDiagnosticLog } from '../src/game/movement-diagnostics';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
@@ -349,7 +350,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
             })),
             glbResources: performance.getEntriesByType('resource')
               .filter((entry): entry is PerformanceResourceTiming =>
-                entry instanceof PerformanceResourceTiming && /\\.glb(?:$|\\?)/i.test(entry.name)
+                entry instanceof PerformanceResourceTiming && /\.glb(?:$|\?)/i.test(entry.name)
               )
               .map((entry) => ({
                 name: entry.name.split('/').slice(-3).join('/'),
@@ -364,16 +365,20 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
         if (sample < 7) await page.waitForTimeout(250);
       }
       const diagnostic = diagnosticSamples[diagnosticSamples.length - 1];
-      await testInfo.attach('webkit-movement-failure-diagnostics.json', {
-        body: Buffer.from(JSON.stringify({
-          test: testInfo.title,
-          project: testInfo.project.name,
-          retry: testInfo.retry,
-          initialZ: before,
-          samples: diagnosticSamples
-        }, null, 2)),
+      const failureArtifact = {
+        test: testInfo.title,
+        project: testInfo.project.name,
+        retry: testInfo.retry,
+        initialZ: before,
+        final: diagnostic,
+        samples: diagnosticSamples
+      };
+      await testInfo.attach('frame-diagnostics', {
+        body: Buffer.from(JSON.stringify(failureArtifact, null, 2)),
         contentType: 'application/json'
       });
+      // One compact structured line survives in Actions logs and the trace console.
+      console.error(formatMovementDiagnosticLog(failureArtifact));
       throw new Error(`Player did not move north; sampled movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
     }
   } finally {
