@@ -2898,7 +2898,7 @@ function animate() {
   let isWalking = false;
   debugMovementStatus = !direction ? 'no-input'
     : battleEncounter.active ? 'battle'
-     : dialogueSession.isActive ? 'dialogue'
+    : dialogueSession.isActive ? 'dialogue'
     : state.dialogueOpen ? 'stale-dialogue-state'
     : 'moving';
   if (direction && !battleEncounter.active && !dialogueSession.isActive) {
