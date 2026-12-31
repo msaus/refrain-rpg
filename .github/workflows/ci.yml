@@ -21,6 +21,8 @@ jobs:
         run: node --test scripts/classify-e2e-changes.test.mjs
       - name: Test GHCR runner resource diagnostics and cleanup
         run: node --test scripts/ci/runner-resource-diagnostics.test.mjs
+      - name: Test terrain-shadow benchmark summary calculations
+        run: node --test scripts/ci/terrain-shadow-benchmark.test.mjs
       - name: Classify changed files
         id: filter
         env:
