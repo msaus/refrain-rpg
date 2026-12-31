@@ -115,8 +115,8 @@ async function captureCanvasScreenshot(page: Page, path: string) {
   });
 }
 
-async function startGame(page: Page) {
-  await page.goto('/');
+async function startGame(page: Page, path = '/') {
+  await page.goto(path);
   await expect.poll(() => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false), { timeout: 75000 }).toBe(true);
   await expect(page.locator('#opening-next')).toBeAttached();
   // Skip the timed cinematic transition in setup; it is covered by the separate intro test.
@@ -277,10 +277,16 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   const initialFrameDiagnostics = await page.evaluate(() => (window.__gameDebug!() as any).frameDiagnostics);
-  expect(initialFrameDiagnostics, 'Frame-loop diagnostics should expose raw timing and movement update data').toMatchObject({
+  expect(initialFrameDiagnostics, 'Frame-loop diagnostics should separate scheduling, update, and render costs').toMatchObject({
     callbackCount: expect.any(Number),
     lastTimestamp: expect.any(Number),
     lastInterval: expect.any(Number),
+    callbackDuration: expect.any(Number),
+    movementUpdateDuration: expect.any(Number),
+    renderDuration: expect.any(Number),
+    movementToRenderGap: expect.any(Number),
+    renderStartedAt: expect.any(Number),
+    renderEndedAt: expect.any(Number),
     rawDelta: expect.any(Number),
     movementUpdateCount: expect.any(Number),
     lastMovement: expect.any(Object)
@@ -305,6 +311,13 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
         before,
         { timeout: 5000 }
       );
+      const timingMarks = await page.evaluate(() => performance.getEntriesByType('mark')
+        .map((entry) => entry.name)
+        .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:')));
+      expect(timingMarks.some((name) => name.startsWith('game:movement-update:start:'))).toBe(true);
+      expect(timingMarks.some((name) => name.startsWith('game:movement-update:end:'))).toBe(true);
+      expect(timingMarks.some((name) => name.startsWith('game:render:start:'))).toBe(true);
+      expect(timingMarks.some((name) => name.startsWith('game:render:end:'))).toBe(true);
     } catch (error) {
       // Sample through the failure window while the pointer is still held.
       // Node-side waits ensure the sampling continues even if the page's rAF loop stalls.
@@ -390,6 +403,58 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
       isPrimary: true,
     });
   }
+});
+
+
+test('DPR=1 diagnostic run repeats the northward movement sequence', { tag: ['@webkit-02'] }, async ({ page }, testInfo) => {
+  await startGame(page, '/?diagnostic-dpr=1');
+  const before = await page.evaluate(() => window.__gameDebug!().z);
+  const up = page.locator('[data-dir="up"]');
+  await expect(up).toBeVisible();
+  await up.dispatchEvent('pointerdown', {
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons: 1,
+    isPrimary: true,
+  });
+  let moved = false;
+  try {
+    await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections), { timeout: 5000 }).toContain('up');
+    try {
+      await page.waitForFunction((initialZ) => window.__gameDebug!().z < initialZ, before, { timeout: 5000 });
+      moved = true;
+    } catch {
+      moved = false;
+    }
+  } finally {
+    await up.dispatchEvent('pointerup', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: 0,
+      isPrimary: true,
+    });
+  }
+  const diagnostic = await page.evaluate(() => {
+    const debug = window.__gameDebug!();
+    const canvas = document.querySelector('canvas');
+    return {
+      viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio },
+      canvas: { width: canvas?.width ?? null, height: canvas?.height ?? null },
+      frameDiagnostics: debug.frameDiagnostics,
+      timingMarks: performance.getEntriesByType('mark').map((entry) => entry.name)
+        .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:'))
+    };
+  });
+  await testInfo.attach('dpr-1-frame-diagnostics', {
+    body: Buffer.from(JSON.stringify({ moved, ...diagnostic }, null, 2)),
+    contentType: 'application/json'
+  });
+  console.log(formatMovementDiagnosticLog({ mode: 'dpr-1', moved, ...diagnostic }));
+  expect(diagnostic.canvas.width).toBe(diagnostic.viewport.width);
+  expect(diagnostic.canvas.height).toBe(diagnostic.viewport.height);
+  expect(moved, JSON.stringify(diagnostic)).toBe(true);
 });
 
 test('keyboard movement and run controls release cleanly on blur', { tag: ['@chromium-03', '@webkit-03'] }, async ({ page }) => {
