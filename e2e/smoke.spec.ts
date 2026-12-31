@@ -272,7 +272,7 @@ test('first village resident uses the preserved Leon model and matching locomoti
   ).toContain('Running');
 });
 
-test('holding the up direction moves the player north', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
+test('holding the up direction moves the player north', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }, testInfo) => {
   await startGame(page);
   const before = await page.evaluate(() => window.__gameDebug!().z);
   const initialFrameDiagnostics = await page.evaluate(() => (window.__gameDebug!() as any).frameDiagnostics);
@@ -305,55 +305,76 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
         { timeout: 5000 }
       );
     } catch (error) {
-      const diagnostic = await page.evaluate(() => {
-        const debug = window.__gameDebug!();
-        return {
-          x: debug.x,
-          y: debug.heroY,
-          z: debug.z,
-          heldDirections: debug.heldDirections,
-          movementStatus: debug.movementStatus,
-          animationFrames: debug.animationFrames,
-          lastDelta: debug.lastDelta,
-          dialogueActive: debug.dialogueActive,
-          dialogueOpen: debug.dialogueOpen,
-          battleActive: debug.battleActive,
-          characterGalleryOpen: debug.characterGalleryOpen,
-          rendererInfo: debug.rendererInfo,
-          viewport: {
-            width: window.innerWidth,
-            height: window.innerHeight,
-            devicePixelRatio: window.devicePixelRatio,
-            canvasWidth: document.querySelector('canvas')?.width ?? null,
-            canvasHeight: document.querySelector('canvas')?.height ?? null,
-            visibilityState: document.visibilityState,
-          },
-          memory: (() => {
-            const performanceWithMemory = performance as Performance & {
-              memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number };
-            };
-            const memory = performanceWithMemory.memory;
-            return memory ? {
-              usedJSHeapSize: memory.usedJSHeapSize,
-              totalJSHeapSize: memory.totalJSHeapSize,
-              jsHeapSizeLimit: memory.jsHeapSizeLimit,
-            } : null;
-          })(),
-          glbResources: performance.getEntriesByType('resource')
-            .filter((entry): entry is PerformanceResourceTiming =>
-              entry instanceof PerformanceResourceTiming && /\.glb(?:$|\?)/i.test(entry.name)
-            )
-            .map((entry) => ({
-              name: entry.name.split('/').slice(-3).join('/'),
+      // Sample through the failure window while the pointer is still held.
+      // Node-side waits ensure the sampling continues even if the page's rAF loop stalls.
+      const diagnosticSamples = [];
+      for (let sample = 0; sample < 8; sample += 1) {
+        diagnosticSamples.push(await page.evaluate(() => {
+          const debug = window.__gameDebug!();
+          const frame = debug.frameDiagnostics;
+          return {
+            capturedAt: performance.now(),
+            coordinates: { x: debug.x, y: debug.heroY, z: debug.z },
+            heldDirections: [...debug.heldDirections],
+            movementStatus: debug.movementStatus,
+            animationFrames: debug.animationFrames,
+            lastDelta: debug.lastDelta,
+            frameDiagnostics: frame ? {
+              callbackCount: frame.callbackCount,
+              lastTimestamp: frame.lastTimestamp,
+              lastInterval: frame.lastInterval,
+              rawDelta: frame.rawDelta,
+              movementUpdateCount: frame.movementUpdateCount,
+              lastMovement: frame.lastMovement
+            } : null,
+            gates: {
+              dialogueActive: debug.dialogueActive,
+              dialogueOpen: debug.dialogueOpen,
+              battleActive: debug.battleActive,
+              characterGalleryOpen: debug.characterGalleryOpen
+            },
+            viewport: {
+              width: window.innerWidth,
+              height: window.innerHeight,
+              devicePixelRatio: window.devicePixelRatio,
+              canvasWidth: document.querySelector('canvas')?.width ?? null,
+              canvasHeight: document.querySelector('canvas')?.height ?? null,
+              visibilityState: document.visibilityState,
+              hasFocus: document.hasFocus()
+            },
+            rendererInfo: debug.rendererInfo,
+            longTasks: performance.getEntriesByType('longtask').map((entry) => ({
               startTime: Math.round(entry.startTime),
-              duration: Math.round(entry.duration),
-              transferSize: entry.transferSize,
-              encodedBodySize: entry.encodedBodySize,
-              decodedBodySize: entry.decodedBodySize,
+              duration: Math.round(entry.duration)
             })),
-        };
+            glbResources: performance.getEntriesByType('resource')
+              .filter((entry): entry is PerformanceResourceTiming =>
+                entry instanceof PerformanceResourceTiming && /\\.glb(?:$|\\?)/i.test(entry.name)
+              )
+              .map((entry) => ({
+                name: entry.name.split('/').slice(-3).join('/'),
+                startTime: Math.round(entry.startTime),
+                duration: Math.round(entry.duration),
+                transferSize: entry.transferSize,
+                encodedBodySize: entry.encodedBodySize,
+                decodedBodySize: entry.decodedBodySize
+              }))
+          };
+        }));
+        if (sample < 7) await page.waitForTimeout(250);
+      }
+      const diagnostic = diagnosticSamples[diagnosticSamples.length - 1];
+      await testInfo.attach('webkit-movement-failure-diagnostics.json', {
+        body: Buffer.from(JSON.stringify({
+          test: testInfo.title,
+          project: testInfo.project.name,
+          retry: testInfo.retry,
+          initialZ: before,
+          samples: diagnosticSamples
+        }, null, 2)),
+        contentType: 'application/json'
       });
-      throw new Error(`Player did not move north; movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
+      throw new Error(`Player did not move north; sampled movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
     }
   } finally {
     await up.dispatchEvent('pointerup', {
