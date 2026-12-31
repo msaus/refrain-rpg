@@ -51,6 +51,7 @@ runs:
         BROWSER: ${{ inputs.browser }}
         PROJECT: ${{ inputs.project }}
         GREP: ${{ inputs.grep }}
+        BROWSER: ${{ inputs.browser }}
       run: |
         set -euo pipefail
         image_ref="$IMAGE@$DIGEST"
