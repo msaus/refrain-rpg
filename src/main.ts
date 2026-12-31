@@ -10,8 +10,8 @@ import { getFollowerTarget } from './game/party';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
 import { EnvironmentComponent } from './game/environment-component';
 import { SceneLifecycle } from './game/scene-lifecycle';
-import { INITIAL_STATE, movePlayer, type Direction, type GameState } from './game/state';
-import { loadGameState, saveGameState } from './app/persistence/local-game-save';
+import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
+import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
@@ -2759,7 +2759,7 @@ const battleActionPanel = new BattleActionPanel({
 });
 worldLifecycle.registerDisposer(() => battleActionPanel.dispose());
 function saveGame(showFeedback = false) {
-  const saved = saveGameState(window.localStorage, { ...state, dialogueOpen: false });
+  const saved = saveGameState(() => window.localStorage, { ...state, dialogueOpen: false });
   if (showFeedback) {
     showMessage(saved
       ? '冒険の記録を保存しました'
@@ -2775,13 +2775,13 @@ document.addEventListener('visibilitychange', () => {
 });
 let autosaveElapsed = 0;
 $('load').addEventListener('click', () => {
+  const raw = readGameSave(window.localStorage);
+  if (!raw) {
+    showMessage('セーブデータがありません');
+    return;
+  }
   try {
-    const saved = loadGameState(window.localStorage);
-    if (!saved) {
-      showMessage('セーブデータがありません');
-      return;
-    }
-    state = { ...saved, dialogueOpen: false };
+    state = { ...deserializeState(raw), dialogueOpen: false };
     activeDialogue = null;
     renderDialogue();
     hero.position.set(state.x, 0, state.z);
