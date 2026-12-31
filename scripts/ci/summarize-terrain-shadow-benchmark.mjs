@@ -15,13 +15,6 @@ function stats(values) {
 export function summarizeBenchmarkRuns(runs) {
   if (!Array.isArray(runs) || !runs.length) throw new Error('benchmark runs are required');
   const modes = {};
-  if (new Set(files.map(file => file.commitSha)).size !== 1 || !files[0].commitSha) {
-    throw new Error('all six measurements must use the same checked-out commit SHA');
-  }
-  if (new Set(files.map(file => file.userAgent)).size !== 1 ||
-      new Set(files.map(file => JSON.stringify(file.viewport))).size !== 1) {
-    throw new Error('browser user agent and viewport must remain identical across all measurements');
-  }
   for (const mode of ['caster-on', 'caster-off']) {
     const selected = runs.filter((run) => run.mode === mode);
     if (!selected.length) throw new Error('both modes are required');
@@ -35,6 +28,13 @@ async function main() {
   const paths = process.argv.slice(2);
   if (paths.length !== 6) throw new Error('expected six benchmark JSON paths');
   const files = await Promise.all(paths.map(async (path) => JSON.parse(await readFile(path, 'utf8'))));
+  if (new Set(files.map(file => file.commitSha)).size !== 1 || !files[0].commitSha) {
+    throw new Error('all six measurements must use the same checked-out commit SHA');
+  }
+  if (new Set(files.map(file => file.userAgent)).size !== 1 ||
+      new Set(files.map(file => JSON.stringify(file.viewport))).size !== 1) {
+    throw new Error('browser user agent and viewport must remain identical across all measurements');
+  }
   if (files.some(file => file.sampleCount !== 30 || file.samples?.length !== 30)) {
     throw new Error('each benchmark repetition must contain exactly 30 frame samples');
   }
