@@ -48,7 +48,7 @@ describe('CI runtime reuse benchmark', () => {
     }
     expect(workflow).toContain('npm run test:e2e');
     expect(workflow).toContain('npm run copy:basis');
-    expect(workflow.match(/path: test-results\//g)).toHaveLength(4);
+    expect(workflow.match(/path: test-results\//g)).toHaveLength(2);
   });
 
   it('runs GHCR WebKit repetitions serially without reducing non-WebKit concurrency', () => {
