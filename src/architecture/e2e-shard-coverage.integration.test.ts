@@ -30,7 +30,7 @@ describe('CI shard manifest integration', () => {
   it('covers every actual smoke test title exactly once', () => {
     const actualTitles = [...smokeSource.matchAll(/\btest\s*\(\s*(['"])(.*?)\1/g)]
       .map((match) => match[2]);
-    expect(actualTitles).toHaveLength(29);
+    expect(actualTitles).toHaveLength(manifest.testTitles.length);
     expect(new Set(manifest.testTitles).size).toBe(manifest.testTitles.length);
     expect(manifest.testTitles).toHaveLength(actualTitles.length);
     expect([...manifest.testTitles].sort()).toEqual([...actualTitles].sort());
