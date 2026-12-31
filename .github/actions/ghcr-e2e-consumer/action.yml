@@ -1,0 +1,67 @@
+name: GHCR Playwright E2E consumer
+description: Pull and execute a pinned Playwright runtime image, then upload E2E diagnostics.
+inputs:
+  image:
+    description: Browser-specific GHCR image name.
+    required: true
+  digest:
+    description: Immutable image digest.
+    required: true
+  browser:
+    description: Playwright browser name.
+    required: true
+  project:
+    description: Playwright project name.
+    required: true
+  grep:
+    description: Playwright grep expression.
+    required: true
+  artifact-name:
+    description: E2E result artifact name.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Pull pinned browser-specific GHCR image and record transfer duration
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        DIGEST: ${{ inputs.digest }}
+        BROWSER: ${{ inputs.browser }}
+      run: |
+        set -euo pipefail
+        image_ref="$IMAGE@$DIGEST"
+        pull_started_ms="$(date +%s%3N)"
+        docker pull "$image_ref"
+        pull_finished_ms="$(date +%s%3N)"
+        pull_ms=$((pull_finished_ms - pull_started_ms))
+        echo "PULL_MILLISECONDS=$pull_ms"
+        echo "- GHCR image pull ($BROWSER): ${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
+    - name: Run representative E2E test inside pinned image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        DIGEST: ${{ inputs.digest }}
+        PROJECT: ${{ inputs.project }}
+        GREP: ${{ inputs.grep }}
+      run: |
+        set -euo pipefail
+        image_ref="$IMAGE@$DIGEST"
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          -e HOME="$HOME" \
+          -e npm_config_cache=/tmp/npm-cache \
+          -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+          -e PROJECT="$PROJECT" \
+          -e GREP="$GREP" \
+          -v "$GITHUB_WORKSPACE:/workspace" \
+          -w /workspace \
+          "$image_ref" \
+          bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: test-results/
+        if-no-files-found: ignore
+        retention-days: 1
