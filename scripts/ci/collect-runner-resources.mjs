@@ -46,10 +46,14 @@ export async function collectRunnerResources(options = {}) {
   const candidates = {
     memoryCurrentBytes: [path.join(v2Dir, 'memory.current'), path.join(v1MemoryDir, 'memory.usage_in_bytes'), path.join(cgroupRoot, 'memory/memory.usage_in_bytes')],
     memoryMaxBytes: [path.join(v2Dir, 'memory.max'), path.join(v1MemoryDir, 'memory.limit_in_bytes'), path.join(cgroupRoot, 'memory/memory.limit_in_bytes')],
-    memoryEvents: [path.join(v2Dir, 'memory.events'), path.join(v1MemoryDir, 'memory.failcnt'), path.join(cgroupRoot, 'memory/memory.failcnt')],
-    memorySwapCurrentBytes: [path.join(v2Dir, 'memory.swap.current'), path.join(v1MemoryDir, 'memory.memsw.usage_in_bytes'), path.join(cgroupRoot, 'memory/memory.memsw.usage_in_bytes')],
-    memorySwapMaxBytes: [path.join(v2Dir, 'memory.swap.max'), path.join(v1MemoryDir, 'memory.memsw.limit_in_bytes'), path.join(cgroupRoot, 'memory/memory.memsw.limit_in_bytes')],
-    cpuStat: [path.join(v2Dir, 'cpu.stat'), path.join(v1CpuDir, 'cpu.stat'), path.join(cgroupRoot, 'cpu/cpu.stat')]
+    memoryPeakBytes: [path.join(v2Dir, 'memory.peak'), path.join(v1MemoryDir, 'memory.max_usage_in_bytes'), path.join(cgroupRoot, 'memory/memory.max_usage_in_bytes')],
+    memoryEvents: [path.join(v2Dir, 'memory.events')],
+    memoryFailCount: [path.join(v1MemoryDir, 'memory.failcnt'), path.join(cgroupRoot, 'memory/memory.failcnt')],
+    memorySwapCurrentBytes: [path.join(v2Dir, 'memory.swap.current')],
+    memorySwapMaxBytes: [path.join(v2Dir, 'memory.swap.max')],
+    cpuStat: [path.join(v2Dir, 'cpu.stat'), path.join(v1CpuDir, 'cpu.stat'), path.join(cgroupRoot, 'cpu/cpu.stat')],
+    cpuPressure: [path.join(v2Dir, 'cpu.pressure')],
+    memoryPressure: [path.join(v2Dir, 'memory.pressure')]
   };
   const cgroup = {};
   for (const [key, files] of Object.entries(candidates)) { const value = await first(files); if (value !== undefined) cgroup[key] = value; }

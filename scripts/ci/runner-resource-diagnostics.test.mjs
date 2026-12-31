@@ -22,6 +22,28 @@ test('cleanup helper removes only the named container', async () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(await readFile(log, 'utf8'), 'container inspect only-this-container\ncontainer rm --force only-this-container\n');
 });
+test('legacy cgroup memory fail counters are not mislabeled as OOM events or swap-only usage', async () => {
+  const dir = await tempDir(), proc = path.join(dir, 'proc'), cgroup = path.join(dir, 'cgroup');
+  const memoryDir = path.join(cgroup, 'memory', 'docker', 'worker');
+  await mkdir(path.join(proc, 'self'), { recursive: true });
+  await mkdir(memoryDir, { recursive: true });
+  await writeFile(path.join(proc, 'self/cgroup'), '5:memory:/docker/worker\n');
+  await writeFile(path.join(memoryDir, 'memory.usage_in_bytes'), '7777\n');
+  await writeFile(path.join(memoryDir, 'memory.limit_in_bytes'), '8888\n');
+  await writeFile(path.join(memoryDir, 'memory.max_usage_in_bytes'), '9999\n');
+  await writeFile(path.join(memoryDir, 'memory.failcnt'), '2\n');
+  const script = path.join(root, 'scripts/ci/collect-runner-resources.mjs');
+  const result = spawnSync('node', [script, '--label', 'legacy', '--proc-root', proc, '--cgroup-root', cgroup], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const snapshot = JSON.parse(result.stdout);
+  assert.equal(snapshot.cgroup.memoryCurrentBytes, '7777');
+  assert.equal(snapshot.cgroup.memoryMaxBytes, '8888');
+  assert.equal(snapshot.cgroup.memoryPeakBytes, '9999');
+  assert.equal(snapshot.cgroup.memoryFailCount, '2');
+  assert.equal(snapshot.cgroup.memoryEvents, undefined);
+  assert.equal(snapshot.cgroup.memorySwapCurrentBytes, undefined);
+});
+
 test('resource collector records memory, swap, cgroup and pressure and tolerates missing files', async () => {
   const dir = await tempDir(), proc = path.join(dir, 'proc'), cgroup = path.join(dir, 'cgroup');
   await mkdir(path.join(proc, 'pressure'), { recursive: true }); await mkdir(cgroup);
@@ -30,12 +52,17 @@ test('resource collector records memory, swap, cgroup and pressure and tolerates
   await writeFile(path.join(proc, 'pressure/memory'), 'some avg10=0.10 avg60=0.20 avg300=0.30 total=10\n');
   await writeFile(path.join(proc, 'pressure/cpu'), 'some avg10=1.10 avg60=1.20 avg300=1.30 total=20\n');
   await writeFile(path.join(cgroup, 'memory.current'), '123456\n'); await writeFile(path.join(cgroup, 'memory.max'), '987654\n');
+  await writeFile(path.join(cgroup, 'memory.peak'), '234567\n');
+  await writeFile(path.join(cgroup, 'memory.pressure'), 'some avg10=0.05 avg60=0.10 avg300=0.15 total=5\n');
+  await writeFile(path.join(cgroup, 'cpu.pressure'), 'some avg10=0.15 avg60=0.20 avg300=0.25 total=8\n');
   await writeFile(path.join(cgroup, 'memory.events'), 'oom 0\noom_kill 0\n'); await writeFile(path.join(cgroup, 'memory.swap.current'), '4096\n');
   const script = path.join(root, 'scripts/ci/collect-runner-resources.mjs');
   const run = spawnSync('node', [script, '--label', 'test', '--proc-root', proc, '--cgroup-root', cgroup], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr); const snapshot = JSON.parse(run.stdout);
   assert.deepEqual(snapshot.memory, { memTotalKb: 8192, memAvailableKb: 4096, swapTotalKb: 2048, swapFreeKb: 1536, pswpin: 11, pswpout: 22, oom_kill: 0 });
   assert.equal(snapshot.cgroup.memoryCurrentBytes, '123456'); assert.equal(snapshot.cgroup.memoryMaxBytes, '987654');
+  assert.equal(snapshot.cgroup.memoryPeakBytes, '234567');
+  assert.match(snapshot.cgroup.memoryPressure, /avg10=0.05/); assert.match(snapshot.cgroup.cpuPressure, /avg10=0.15/);
   assert.equal(snapshot.cgroup.memoryEvents, 'oom 0\noom_kill 0'); assert.equal(snapshot.cgroup.memorySwapCurrentBytes, '4096');
   assert.match(snapshot.pressure.memory, /avg10=0.10/); assert.match(snapshot.pressure.cpu, /avg10=1.10/);
   const missing = spawnSync('node', [script, '--label', 'empty', '--proc-root', path.join(dir, 'missing-proc'), '--cgroup-root', path.join(dir, 'missing-cgroup')], { encoding: 'utf8' });
