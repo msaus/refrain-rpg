@@ -29,6 +29,7 @@ import {
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
+import { CameraZoomSession } from './ui/camera-zoom-session';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createNarrativeScreenComposition } from './ui/narrative';
 import { renderHudPanel } from './ui/hud';
@@ -395,29 +396,17 @@ function setCameraZoom(value: number) {
 function changeCameraZoom(amount: number) {
   setCameraZoom(cameraZoom + amount);
 }
-const zoomPointers = new Map<number, THREE.Vector2>();
-let pinchStartDistance = 0;
-let pinchStartZoom = cameraZoom;
+const cameraZoomSession = new CameraZoomSession();
 renderer.domElement.addEventListener('pointerdown', (event) => {
   if (event.pointerType !== 'touch') return;
-  zoomPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
-  if (zoomPointers.size === 2) {
-    const points = [...zoomPointers.values()];
-    pinchStartDistance = points[0].distanceTo(points[1]);
-    pinchStartZoom = cameraZoom;
-  }
+  cameraZoomSession.beginPointer(event.pointerId, event.clientX, event.clientY, cameraZoom);
 });
 renderer.domElement.addEventListener('pointermove', (event) => {
-  if (!zoomPointers.has(event.pointerId)) return;
-  zoomPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
-  if (zoomPointers.size < 2 || pinchStartDistance <= 0) return;
-  const points = [...zoomPointers.values()];
-  const distance = points[0].distanceTo(points[1]);
-  setCameraZoom(pinchStartZoom * pinchStartDistance / distance);
+  const nextZoom = cameraZoomSession.movePointer(event.pointerId, event.clientX, event.clientY);
+  if (nextZoom !== null) setCameraZoom(nextZoom);
 });
 const releaseZoomPointer = (event: PointerEvent) => {
-  zoomPointers.delete(event.pointerId);
-  if (zoomPointers.size < 2) pinchStartDistance = 0;
+  cameraZoomSession.endPointer(event.pointerId);
 };
 renderer.domElement.addEventListener('pointerup', releaseZoomPointer);
 renderer.domElement.addEventListener('pointercancel', releaseZoomPointer);
