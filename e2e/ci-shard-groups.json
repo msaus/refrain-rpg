@@ -19,6 +19,7 @@
     "mobile camera zoom controls remain visible and functional",
     "gallery camera controls are enabled only while the gallery is open",
     "renderer performance diagnostics expose finite non-negative counters",
+    "terrain receives shadows without casting a shadow of its own",
     "character gallery accessibility has no critical or serious violations",
     "character gallery zoom-in changes the actual camera distance",
     "character gallery opens with a real pointer tap at mobile viewport",
@@ -215,6 +216,11 @@
     },
     {
       "title": "renderer performance diagnostics expose finite non-negative counters",
+      "chromiumShard": "09",
+      "webkitShard": "02"
+    },
+    {
+      "title": "terrain receives shadows without casting a shadow of its own",
       "chromiumShard": "09",
       "webkitShard": "02"
     },
