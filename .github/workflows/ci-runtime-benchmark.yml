@@ -361,63 +361,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Pull pinned browser-specific GHCR image and record transfer duration
-        env:
-          IMAGE_CHROMIUM: ${{ needs.build-ghcr-image.outputs.image_chromium }}
-          DIGEST_CHROMIUM: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
-          IMAGE_WEBKIT: ${{ needs.build-ghcr-image.outputs.image_webkit }}
-          DIGEST_WEBKIT: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
-          BROWSER: ${{ matrix.browser }}
-        run: |
-          set -euo pipefail
-          if [ "$BROWSER" = chromium ]; then
-            image="$IMAGE_CHROMIUM"
-            digest="$DIGEST_CHROMIUM"
-          else
-            image="$IMAGE_WEBKIT"
-            digest="$DIGEST_WEBKIT"
-          fi
-          image_ref="$image@$digest"
-          pull_started_ms="$(date +%s%3N)"
-          docker pull "$image_ref"
-          pull_finished_ms="$(date +%s%3N)"
-          pull_ms=$((pull_finished_ms - pull_started_ms))
-          echo "PULL_MILLISECONDS=$pull_ms"
-          echo "- GHCR image pull ($BROWSER): ${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
-      - name: Run representative E2E test inside pinned image
-        env:
-          IMAGE_CHROMIUM: ${{ needs.build-ghcr-image.outputs.image_chromium }}
-          DIGEST_CHROMIUM: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
-          IMAGE_WEBKIT: ${{ needs.build-ghcr-image.outputs.image_webkit }}
-          DIGEST_WEBKIT: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
-          BROWSER: ${{ matrix.browser }}
-          PROJECT: ${{ matrix.project }}
-          GREP: ${{ matrix.grep }}
-        run: |
-          set -euo pipefail
-          if [ "$BROWSER" = chromium ]; then
-            image_ref="$IMAGE_CHROMIUM@$DIGEST_CHROMIUM"
-          else
-            image_ref="$IMAGE_WEBKIT@$DIGEST_WEBKIT"
-          fi
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -e HOME="$HOME" \
-            -e npm_config_cache=/tmp/npm-cache \
-            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-            -e PROJECT="$PROJECT" \
-            -e GREP="$GREP" \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            "$image_ref" \
-            bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
-      - uses: actions/upload-artifact@v7
-        if: always()
+      - uses: ./.github/actions/ghcr-e2e-consumer
         with:
-          name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 1
+          image: ${{ needs.build-ghcr-image.outputs.image_chromium }}
+          digest: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
+          browser: ${{ matrix.browser }}
+          project: ${{ matrix.project }}
+          grep: ${{ matrix.grep }}
+          artifact-name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
   ghcr-webkit-consumers:
     name: GHCR image reuse WebKit serial (${{ matrix.case }} / repetition ${{ matrix.repetition }})
     needs: build-ghcr-image
@@ -453,60 +404,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Pull pinned browser-specific GHCR image and record transfer duration
-        env:
-          IMAGE_CHROMIUM: ${{ needs.build-ghcr-image.outputs.image_chromium }}
-          DIGEST_CHROMIUM: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
-          IMAGE_WEBKIT: ${{ needs.build-ghcr-image.outputs.image_webkit }}
-          DIGEST_WEBKIT: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
-          BROWSER: ${{ matrix.browser }}
-        run: |
-          set -euo pipefail
-          if [ "$BROWSER" = chromium ]; then
-            image="$IMAGE_CHROMIUM"
-            digest="$DIGEST_CHROMIUM"
-          else
-            image="$IMAGE_WEBKIT"
-            digest="$DIGEST_WEBKIT"
-          fi
-          image_ref="$image@$digest"
-          pull_started_ms="$(date +%s%3N)"
-          docker pull "$image_ref"
-          pull_finished_ms="$(date +%s%3N)"
-          pull_ms=$((pull_finished_ms - pull_started_ms))
-          echo "PULL_MILLISECONDS=$pull_ms"
-          echo "- GHCR image pull ($BROWSER): ${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
-      - name: Run representative E2E test inside pinned image
-        env:
-          IMAGE_CHROMIUM: ${{ needs.build-ghcr-image.outputs.image_chromium }}
-          DIGEST_CHROMIUM: ${{ needs.build-ghcr-image.outputs.digest_chromium }}
-          IMAGE_WEBKIT: ${{ needs.build-ghcr-image.outputs.image_webkit }}
-          DIGEST_WEBKIT: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
-          BROWSER: ${{ matrix.browser }}
-          PROJECT: ${{ matrix.project }}
-          GREP: ${{ matrix.grep }}
-        run: |
-          set -euo pipefail
-          if [ "$BROWSER" = chromium ]; then
-            image_ref="$IMAGE_CHROMIUM@$DIGEST_CHROMIUM"
-          else
-            image_ref="$IMAGE_WEBKIT@$DIGEST_WEBKIT"
-          fi
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -e HOME="$HOME" \
-            -e npm_config_cache=/tmp/npm-cache \
-            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-            -e PROJECT="$PROJECT" \
-            -e GREP="$GREP" \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            "$image_ref" \
-            bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
-      - uses: actions/upload-artifact@v7
-        if: always()
+      - uses: ./.github/actions/ghcr-e2e-consumer
         with:
-          name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 1
+          image: ${{ needs.build-ghcr-image.outputs.image_webkit }}
+          digest: ${{ needs.build-ghcr-image.outputs.digest_webkit }}
+          browser: ${{ matrix.browser }}
+          project: ${{ matrix.project }}
+          grep: ${{ matrix.grep }}
+          artifact-name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
