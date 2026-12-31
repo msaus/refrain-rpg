@@ -768,6 +768,15 @@ test('renderer performance diagnostics expose finite non-negative counters', { t
   }), { timeout: 10000 }).toBe(true);
 });
 
+test('terrain receives shadows without casting a shadow of its own', { tag: ['@chromium-09', '@webkit-02'] }, async ({ page }) => {
+  await startGame(page);
+  const groundShadow = await page.evaluate(() => {
+    const debug = window.__gameDebug!() as unknown as Record<string, any>;
+    return debug['groundShadow'];
+  });
+  expect(groundShadow).toEqual({ castShadow: false, receiveShadow: true });
+});
+
 test('character gallery accessibility has no critical or serious violations', { tag: ['@chromium-04', '@webkit-03'] }, async ({ page }) => {
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
