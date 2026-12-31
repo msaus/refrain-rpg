@@ -77,3 +77,15 @@ test('resource collector records memory, swap, cgroup and pressure and tolerates
   assert.equal(missing.status, 0, missing.stderr); const empty = JSON.parse(missing.stdout);
   assert.deepEqual(empty.memory, {}); assert.deepEqual(empty.pressure, {}); assert.deepEqual(empty.cgroup, {});
 });
+
+test('main CI browser containers use Playwright Docker init and Chromium IPC recommendations', async () => {
+  const action = await readFile(path.join(root, '.github/actions/run-playwright-in-runtime/action.yml'), 'utf8');
+  const runStep = action.split('name: Execute Playwright suite in browser runtime')[1] ?? '';
+  assert.match(action, /browser:[\s\S]*required: true/, 'the browser type must be an explicit action input');
+  assert.match(runStep, /BROWSER: \$\{\{ inputs\.browser \}\}/, 'browser input must reach the container launch step');
+  assert.match(runStep, /docker_args=\(--rm --init --name "\$container_name"\)/, 'all browser containers must use --init, --rm and a unique name');
+  assert.match(runStep, /if \[\[ "\$BROWSER" == "chromium" \]\]; then[\s\S]*docker_args\+=\(--ipc=host\)[\s\S]*fi/, '--ipc=host must be conditional on Chromium only');
+  assert.match(runStep, /docker run "\$\{docker_args\[@\]\}"/, 'docker run must consume the tested argument array');
+  assert.match(runStep, /cleanup-ghcr-container\.sh "\$container_name"/, 'cleanup must be scoped to the named container');
+  assert.match(runStep, /-e CI=true/, 'Playwright must receive the CI environment inside the container');
+});
