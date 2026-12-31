@@ -13,7 +13,8 @@ import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle/battle-encounter';
-import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from './game/dialogue';
+import { type DialogueLine } from './game/dialogue';
+import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
   addEpicWorldBackdrop,
@@ -237,7 +238,7 @@ window.__gameDebug = (includeBounds = false) => {
     ...state,
     inputKeys: [...(gameControls?.keys ?? [])],
     heldDirections: [...(gameControls?.heldDirections ?? [])],
-    dialogueActive: Boolean(activeDialogue),
+    dialogueActive: dialogueSession.isActive,
     battleActive: battleEncounter.active,
     animationFrames: debugAnimationFrames,
     lastDelta: debugLastDelta,
@@ -2525,18 +2526,18 @@ function advanceOpening() {
   }, 900);
 }
 
-let activeDialogue: DialogueSession | null = null;
+const dialogueSession = new DialogueSessionController();
 function renderDialogue() {
-  narrativeScreens.renderDialogue(activeDialogue);
-  state = { ...state, dialogueOpen: Boolean(activeDialogue) };
+  narrativeScreens.renderDialogue(dialogueSession.current);
+  state = { ...state, dialogueOpen: dialogueSession.isActive };
 }
 function showDialogue(lines: DialogueLine[]) {
-  activeDialogue = beginDialogue(lines);
+  dialogueSession.start(lines);
   renderDialogue();
 }
 function advanceDialogueView() {
-  if (!activeDialogue) return;
-  activeDialogue = advanceDialogue(activeDialogue);
+  if (!dialogueSession.isActive) return;
+  dialogueSession.advance();
   renderDialogue();
 }
 
@@ -2558,7 +2559,7 @@ function updateEnemyHud() {
 }
 
 function interact() {
-  if (activeDialogue) {
+  if (dialogueSession.isActive) {
     advanceDialogueView();
     return;
   }
@@ -2653,7 +2654,7 @@ const gameControlsBinding = bindGameControls({
   advanceOpening,
   isCharacterGalleryOpen: () => characterGalleryOpen,
   closeCharacterGallery,
-  isDialogueOpen: () => Boolean(activeDialogue),
+  isDialogueOpen: () => dialogueSession.isActive,
   advanceDialogue: advanceDialogueView,
   interact
 });
@@ -2773,7 +2774,7 @@ $('load').addEventListener('click', () => {
   }
   try {
     state = { ...deserializeState(raw), dialogueOpen: false };
-    activeDialogue = null;
+    dialogueSession.clear();
     renderDialogue();
     hero.position.set(state.x, 0, state.z);
     updateHud();
@@ -2897,10 +2898,10 @@ function animate() {
   let isWalking = false;
   debugMovementStatus = !direction ? 'no-input'
     : battleEncounter.active ? 'battle'
-    : activeDialogue ? 'dialogue'
+     : dialogueSession.isActive ? 'dialogue'
     : state.dialogueOpen ? 'stale-dialogue-state'
     : 'moving';
-  if (direction && !battleEncounter.active && !activeDialogue) {
+  if (direction && !battleEncounter.active && !dialogueSession.isActive) {
     const before = { x: state.x, z: state.z };
     const running = gameControls?.isRunning() ?? false;
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
