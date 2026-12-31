@@ -311,10 +311,6 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
         before,
         { timeout: 5000 }
       );
-      const timingMarks = await page.evaluate(() => performance.getEntriesByType('mark')
-        .map((entry) => entry.name)
-        .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:')));
-      expect(hasRequiredMovementTimingMarks(timingMarks), JSON.stringify(timingMarks)).toBe(true);
     } catch (error) {
       // Sample through the failure window while the pointer is still held.
       // Node-side waits ensure the sampling continues even if the page's rAF loop stalls.
@@ -391,6 +387,10 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
       console.error(formatMovementDiagnosticLog(failureArtifact));
       throw new Error(`Player did not move north; sampled movement diagnostics: ${JSON.stringify(diagnostic)}; ${String(error)}`);
     }
+    const timingMarks = await page.evaluate(() => performance.getEntriesByType('mark')
+      .map((entry) => entry.name)
+      .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:')));
+    expect(hasRequiredMovementTimingMarks(timingMarks), JSON.stringify(timingMarks)).toBe(true);
   } finally {
     await up.dispatchEvent('pointerup', {
       pointerId: 1,
