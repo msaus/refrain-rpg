@@ -77,3 +77,9 @@ test('resource collector records memory, swap, cgroup and pressure and tolerates
   assert.equal(missing.status, 0, missing.stderr); const empty = JSON.parse(missing.stdout);
   assert.deepEqual(empty.memory, {}); assert.deepEqual(empty.pressure, {}); assert.deepEqual(empty.cgroup, {});
 });
+
+test('GHCR WebKit containers preserve Playwright CI worker limits', async () => {
+  const action = await readFile(path.join(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
+  const runStep = action.split('name: Run representative E2E test inside pinned image')[1]?.split('    - name: Capture runner resource summary')[0] ?? '';
+  assert.match(runStep, /docker_args\\+=\\(-e CI=true\\)/, 'the container must receive CI=true so Playwright uses the configured single CI worker');
+});
