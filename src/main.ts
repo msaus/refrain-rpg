@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
-import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, ResidentMovementSpeedTracker, VILLAGER_APPEARANCES, CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, getCharacterModelBounds, normalizeCharacterModel } from './game/character';
+import { CharacterComponent, CHARACTER_DESIGNS, createPartyModel, type CharacterDesignId, updateCharacterLocomotion, ResidentMovementSpeedTracker, VILLAGER_APPEARANCES, CHARACTER_ASSETS_CONFIGURED, configureCharacterAssetLoaders, configureSharedCharacterKTX2Loader, filterAnimationClipForRig, configureCharacterSceneLifecycle, registerCharacterImageSourceCleanup, cloneCharacterMeshResources, cloneCharacterScene, disposeCharacterSourceAsset, disposeCharacterSourceAssets, releaseLateCharacterAssetIfDisposed, AnimationMixerOwner, CharacterBuildScope, disposeUncommittedCharacterModel, failCharacterLoading, getCharacterComponent, loadCharacterIntoGroup, loadStaticCharacterIntoGroup, type CharacterAnimationController, type CharacterMotion, getCharacterModelBounds, normalizeCharacterModel } from './game/character';
 import { isBundledCharacterAsset, isStaticCharacterAsset } from './game/character-assets.generated';
 import { getFollowerTarget } from './game/party';
 import { AssetManager, disposeObject3DInstanceResources, disposeObject3DResources } from './game/asset-manager';
@@ -337,7 +336,6 @@ renderer.toneMappingExposure = 1.12;
 app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-let npcKtx2Loader: KTX2Loader | null = null;
 const worldLifecycle = new SceneLifecycle();
 const messageToast = worldLifecycle.register(new MessageToast($('message')));
 // Register the renderer first so it is disposed last, after every scene resource owner.
@@ -1727,11 +1725,7 @@ const villagers = [
 // use their own design-specific GLBs through external-character-runtime.
 const characterLoader = new GLTFLoader();
 characterLoader.setMeshoptDecoder(MeshoptDecoder);
-npcKtx2Loader = new KTX2Loader()
-  .setTranscoderPath(`${import.meta.env.BASE_URL}basis/`)
-  .setWorkerLimit(2)
-  .detectSupport(renderer);
-characterLoader.setKTX2Loader(npcKtx2Loader);
+configureSharedCharacterKTX2Loader(characterLoader);
 const buildDressedCharacter = (
   headSource: THREE.Object3D,
   outfitSource: THREE.Object3D,
@@ -2013,14 +2007,17 @@ const loadCharacterModels = async () => {
       }
       let residentMixer: THREE.AnimationMixer | undefined;
       let residentAnimator: ResidentAnimator | undefined;
-      if (idleClip) {
+      const compatibleIdleClip = idleClip ? filterAnimationClipForRig(idleClip, resident) : null;
+      if (compatibleIdleClip?.tracks.length) {
         residentMixer = new THREE.AnimationMixer(resident);
         buildScope.trackMixer(residentMixer, resident);
-        const idleAction = residentMixer.clipAction(idleClip);
-        const walkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
-        const runClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
-        const walkAction = walkClip ? residentMixer.clipAction(walkClip) : undefined;
-        const runAction = runClip ? residentMixer.clipAction(runClip) : undefined;
+        const idleAction = residentMixer.clipAction(compatibleIdleClip);
+        const sourceWalkClip = animationAsset.animations.find((clip) => /walk.*loop/i.test(clip.name));
+        const sourceRunClip = animationAsset.animations.find((clip) => /(?:jog|sprint).*loop/i.test(clip.name));
+        const compatibleWalkClip = sourceWalkClip ? filterAnimationClipForRig(sourceWalkClip, resident) : null;
+        const compatibleRunClip = sourceRunClip ? filterAnimationClipForRig(sourceRunClip, resident) : null;
+        const walkAction = compatibleWalkClip?.tracks.length ? residentMixer.clipAction(compatibleWalkClip) : undefined;
+        const runAction = compatibleRunClip?.tracks.length ? residentMixer.clipAction(compatibleRunClip) : undefined;
         idleAction.setLoop(THREE.LoopRepeat, Infinity).play();
         residentAnimator = {
           mixer: residentMixer,
