@@ -67,6 +67,7 @@ runs:
         trap 'exit 143' TERM
         container_diagnostics_file="/workspace/.ci-diagnostics/resources.jsonl"
         docker_args=(--rm --init --name "$container_name")
+        docker_args+=(-e CI=true)
         if [[ "$BROWSER" == "chromium" ]]; then
           docker_args+=(--ipc=host)
         fi
