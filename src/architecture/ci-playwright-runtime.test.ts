@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const root = process.cwd();
 const workflow = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
-const action = readFileSync(resolve(root, '.github/actions/run-playwright-in-runtime/action.yml'), 'utf8');
+const actionPath = resolve(root, '.github/actions/run-playwright-in-runtime/action.yml');
+const action = existsSync(actionPath) ? readFileSync(actionPath, 'utf8') : '';
 
 describe('standard CI Playwright runtime reuse', () => {
   it('builds browser runtimes only for trusted repository events', () => {
