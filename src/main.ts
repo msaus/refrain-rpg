@@ -2708,7 +2708,7 @@ function performPartyAction(action: 'leon' | 'seria' | 'gran' | 'combo') {
   const result = resolvePartyBattleTurn({
     playerHp: state.hp,
     playerMp: state.mp,
-    battleEncounter.enemyHp,
+    enemyHp: battleEncounter.enemyHp,
     enemyMaxHp: battleEncounter.enemyMaxHp,
     turn: battleEncounter.turn
   }, action);
