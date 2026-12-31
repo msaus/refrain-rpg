@@ -28,6 +28,26 @@ async function main() {
   const paths = process.argv.slice(2);
   if (paths.length !== 6) throw new Error('expected six benchmark JSON paths');
   const files = await Promise.all(paths.map(async (path) => JSON.parse(await readFile(path, 'utf8'))));
+  if (files.some(file => file.sampleCount !== 30 || file.samples?.length !== 30)) {
+    throw new Error('each benchmark repetition must contain exactly 30 frame samples');
+  }
+  for (const mode of ['caster-on', 'caster-off']) {
+    if (files.filter(file => file.mode === mode).length !== 3) {
+      throw new Error('each caster mode must contain exactly three repetitions');
+    }
+  }
+  for (let repetition = 1; repetition <= 3; repetition += 1) {
+    for (const mode of ['caster-on', 'caster-off']) {
+      const file = files.find(entry => entry.repetition === repetition && entry.mode === mode);
+      if (!file) throw new Error(`missing repetition ${repetition} for ${mode}`);
+      if (file.expectedCastShadow !== (mode === 'caster-on') || file.receiveShadow !== true) {
+        throw new Error(`shadow-role assertion missing for repetition ${repetition} (${mode})`);
+      }
+      if (new Set(file.samples.map(sample => sample.frameIndex)).size !== 30) {
+        throw new Error(`repetition ${repetition} (${mode}) contains duplicate frame samples`);
+      }
+    }
+  }
   const metrics = [
     ['frame interval (ms)', s => s.lastInterval],
     ['render duration (ms)', s => s.renderDuration],
