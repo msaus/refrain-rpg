@@ -71,7 +71,8 @@ describe('CI runtime reuse benchmark', () => {
     const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
     expect(action).toContain('PULL_MILLISECONDS=');
     expect(action).toContain('docker pull ');
-    expect(action).toContain('docker run --rm');
+    expect(action).toContain('docker_args=(--rm --init --name "$container_name")');
+    expect(action).toContain('docker run "${docker_args[@]}"');
   });
 
   it('uses only supported GitHub contexts in job-level environment values', () => {
@@ -216,7 +217,8 @@ describe('CI runtime reuse benchmark', () => {
     expect(nonWebkitJob).toMatch(/max-parallel: 3/);
     expect(webkitJob).toMatch(/max-parallel: 1/);
     expect(action).toContain('docker pull');
-    expect(action).toContain('docker run --rm');
+    expect(action).toContain('docker_args=(--rm --init --name "$container_name")');
+    expect(action).toContain('docker run "${docker_args[@]}"');
     expect(action).toContain('actions/upload-artifact@v7');
   });
 });
