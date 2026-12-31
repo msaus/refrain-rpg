@@ -241,6 +241,8 @@ jobs:
       digest_webkit: ${{ steps.webkit.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
+      - name: Test GHCR runner resource diagnostics and cleanup
+        run: node --test scripts/ci/runner-resource-diagnostics.test.mjs
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR

@@ -37,6 +37,12 @@ runs:
         pull_ms=$((pull_finished_ms - pull_started_ms))
         echo "PULL_MILLISECONDS=$pull_ms"
         echo "- GHCR image pull ($BROWSER): ${pull_ms} ms" >> "$GITHUB_STEP_SUMMARY"
+    - name: Capture runner resource baseline
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$GITHUB_WORKSPACE/.ci-diagnostics"
+        node scripts/ci/collect-runner-resources.mjs --label host-before-container --output "$GITHUB_WORKSPACE/.ci-diagnostics/resources.jsonl"
     - name: Run representative E2E test inside pinned image
       shell: bash
       env:
@@ -47,21 +53,53 @@ runs:
       run: |
         set -euo pipefail
         image_ref="$IMAGE@$DIGEST"
-        docker run --rm \
+        job_suffix="$(printf '%s' "${GITHUB_JOB:-job}" | tr -c 'a-zA-Z0-9_.-' '-')"
+        container_name="ghcr-e2e-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-${job_suffix}"
+        cleanup_container() {
+          local exit_status=$?
+          trap - EXIT
+          bash scripts/ci/cleanup-ghcr-container.sh "$container_name" || true
+          exit "$exit_status"
+        }
+        trap cleanup_container EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        container_diagnostics_file="/workspace/.ci-diagnostics/resources.jsonl"
+        docker run --rm --name "$container_name" \
           --user "$(id -u):$(id -g)" \
           -e HOME="$HOME" \
           -e npm_config_cache=/tmp/npm-cache \
           -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
           -e PROJECT="$PROJECT" \
           -e GREP="$GREP" \
+          -e DIAGNOSTICS_FILE="$container_diagnostics_file" \
           -v "$GITHUB_WORKSPACE:/workspace" \
           -w /workspace \
           "$image_ref" \
-          bash -lc 'node --version && npm --version && npm ci && npm run copy:basis && /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"'
+          bash -lc 'set -euo pipefail
+            node --version
+            npm --version
+            npm ci
+            npm run copy:basis
+            node scripts/ci/collect-runner-resources.mjs --label container-before-test --output "$DIAGNOSTICS_FILE"
+            set +e
+            /usr/bin/time -f "TEST_SECONDS=%e" npm run test:e2e -- --project="$PROJECT" --grep "$GREP"
+            test_status=$?
+            set -e
+            node scripts/ci/collect-runner-resources.mjs --label container-after-test --output "$DIAGNOSTICS_FILE" || true
+            exit "$test_status"'
+    - name: Capture runner resource summary
+      if: always()
+      shell: bash
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/.ci-diagnostics"
+        node scripts/ci/collect-runner-resources.mjs --label host-after-container --output "$GITHUB_WORKSPACE/.ci-diagnostics/resources.jsonl" || true
     - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: ${{ inputs.artifact-name }}
-        path: test-results/
+        path: |
+          test-results/
+          .ci-diagnostics/
         if-no-files-found: ignore
         retention-days: 1
