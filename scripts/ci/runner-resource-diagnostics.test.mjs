@@ -11,7 +11,7 @@ async function tempDir() { const dir = await mkdtemp(path.join(os.tmpdir(), 'ref
 test.afterEach(async () => Promise.all(temporary.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))));
 test('GHCR action keeps automatic removal and adds scoped cleanup plus resource snapshots', async () => {
   const action = await readFile(path.join(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
-  for (const value of ['docker run --rm', '--name "$container_name"', 'cleanup-ghcr-container.sh "$container_name"', '--label host-before-container', '--label container-before-test', '--label container-after-test', '--label host-after-container', '.ci-diagnostics/']) assert.ok(action.includes(value), 'missing: ' + value);
+  for (const value of ['docker_args=(--rm --init --name "$container_name")', '--name "$container_name"', 'cleanup-ghcr-container.sh "$container_name"', '--label host-before-container', '--label container-before-test', '--label container-after-test', '--label host-after-container', '.ci-diagnostics/']) assert.ok(action.includes(value), 'missing: ' + value);
   assert.doesNotMatch(action, /docker system prune|pkill|killall/);
 });
 test('GHCR browser containers follow Playwright Docker init and Chromium IPC recommendations', async () => {
