@@ -63,6 +63,7 @@ jobs:
             fi
             node scripts/ci/collect-runner-resources.mjs --label "${label}-before" --output ".benchmark-output/resources.jsonl" || return 1
             TERRAIN_SHADOW_BENCHMARK=1 \
+            TERRAIN_SHADOW_COMMIT_SHA="$(git rev-parse HEAD)" \
             TERRAIN_SHADOW_EXPECTED_CAST_SHADOW="$expected" \
             TERRAIN_SHADOW_REPETITION="$repetition" \
             TERRAIN_SHADOW_OUTPUT_PATH=".benchmark-output/${label}.json" \
