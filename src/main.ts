@@ -65,8 +65,15 @@ let debugMovementStatus = 'idle';
 let debugRuntimeReady = false;
 let debugFrameDiagnostics = {
   callbackCount: 0,
+  frameIndex: 0,
   lastTimestamp: 0,
   lastInterval: 0,
+  callbackDuration: 0,
+  movementUpdateDuration: 0,
+  renderDuration: 0,
+  movementToRenderGap: 0,
+  renderStartedAt: 0,
+  renderEndedAt: 0,
   rawDelta: 0,
   movementUpdateCount: 0,
   lastMovement: {
@@ -315,7 +322,10 @@ try {
   throw error;
 }
 const isCompactScreen = window.matchMedia('(max-width: 760px)').matches;
-const renderPixelRatio = Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
+const diagnosticDprOne = new URLSearchParams(window.location.search).get('diagnostic-dpr') === '1';
+const renderPixelRatio = diagnosticDprOne
+  ? 1
+  : Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
 renderer.setPixelRatio(renderPixelRatio);
 configureCharacterAssetLoaders(renderer);
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -2809,8 +2819,9 @@ const personIndexGesture = (person: (typeof villagers)[number], armIndex: number
 };
 
 function animate() {
+  const callbackStartedAt = performance.now();
   debugAnimationFrames += 1;
-  const callbackTimestamp = performance.now();
+  const callbackTimestamp = callbackStartedAt;
   debugFrameDiagnostics = {
     ...debugFrameDiagnostics,
     callbackCount: debugFrameDiagnostics.callbackCount + 1,
@@ -2890,7 +2901,10 @@ function animate() {
       hitEffects.splice(i, 1);
     }
   }
-  const direction = gameControls?.resolveDirection();
+  const movementUpdateStartedAt = performance.now();
+  performance.clearMarks('game:movement-update:start');
+  performance.clearMarks('game:movement-update:end');
+  performance.mark('game:movement-update:start');
   let isWalking = false;
   debugMovementStatus = !direction ? 'no-input'
     : forestBattle ? 'battle'
@@ -2927,6 +2941,8 @@ function animate() {
   } else if (!battleMotions.some((motion) => motion.actor === hero)) {
     hero.position.y = activeInterior ? 0 : getTerrainHeightAt(state.x, state.z);
   }
+  const movementUpdateEndedAt = performance.now();
+  performance.mark('game:movement-update:end');
   residentAnimators.forEach((animator, index) => {
     const person = villagers[index];
     if (!person) return;
@@ -3080,7 +3096,23 @@ function animate() {
   if (!characterGalleryOpen) gear.position.y = getTerrainHeightAt(gear.position.x, gear.position.z) + (gear.visible ? Math.sin(time * 1.4) * 0.035 : 0);
   if (!characterGalleryOpen) asha.position.y = getTerrainHeightAt(asha.position.x, asha.position.z) + (asha.visible ? Math.abs(Math.sin(time * 1.9)) * 0.018 : 0);
   if (!characterGalleryOpen) zelevan.position.y = getTerrainHeightAt(zelevan.position.x, zelevan.position.z) + (zelevan.visible ? Math.sin(time * 1.1) * 0.06 : 0);
+  const renderStartedAt = performance.now();
+  performance.clearMarks('game:render:start');
+  performance.clearMarks('game:render:end');
+  performance.mark('game:render:start');
   renderer.render(scene, camera);
+  const renderEndedAt = performance.now();
+  performance.mark('game:render:end');
+  debugFrameDiagnostics = {
+    ...debugFrameDiagnostics,
+    frameIndex: debugFrameDiagnostics.frameIndex + 1,
+    callbackDuration: renderEndedAt - callbackStartedAt,
+    movementUpdateDuration: movementUpdateEndedAt - movementUpdateStartedAt,
+    renderDuration: renderEndedAt - renderStartedAt,
+    movementToRenderGap: renderStartedAt - movementUpdateEndedAt,
+    renderStartedAt,
+    renderEndedAt
+  };
 }
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
