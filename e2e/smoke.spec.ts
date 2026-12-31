@@ -1,7 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
-import { formatMovementDiagnosticLog } from '../src/game/movement-diagnostics';
+import { formatMovementDiagnosticLog, hasRequiredMovementTimingMarks } from '../src/game/movement-diagnostics';
 
 
 async function waitForGalleryCameraToSettle(page: Page) {
@@ -314,10 +314,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
       const timingMarks = await page.evaluate(() => performance.getEntriesByType('mark')
         .map((entry) => entry.name)
         .filter((name) => name.startsWith('game:movement-update:') || name.startsWith('game:render:')));
-      expect(timingMarks.some((name) => name.startsWith('game:movement-update:start:'))).toBe(true);
-      expect(timingMarks.some((name) => name.startsWith('game:movement-update:end:'))).toBe(true);
-      expect(timingMarks.some((name) => name.startsWith('game:render:start:'))).toBe(true);
-      expect(timingMarks.some((name) => name.startsWith('game:render:end:'))).toBe(true);
+      expect(hasRequiredMovementTimingMarks(timingMarks), JSON.stringify(timingMarks)).toBe(true);
     } catch (error) {
       // Sample through the failure window while the pointer is still held.
       // Node-side waits ensure the sampling continues even if the page's rAF loop stalls.
