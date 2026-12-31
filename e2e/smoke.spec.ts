@@ -406,7 +406,7 @@ test('holding the up direction moves the player north', { tag: ['@chromium-09', 
 });
 
 
-test('DPR=1 diagnostic run repeats the northward movement sequence', { tag: ['@webkit-02'] }, async ({ page }, testInfo) => {
+test('DPR=1 diagnostic run repeats the northward movement sequence', { tag: ['@chromium-10', '@webkit-02'] }, async ({ page }, testInfo) => {
   await startGame(page, '/?diagnostic-dpr=1');
   const before = await page.evaluate(() => window.__gameDebug!().z);
   const up = page.locator('[data-dir="up"]');
