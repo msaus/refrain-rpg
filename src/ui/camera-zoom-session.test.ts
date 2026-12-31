@@ -51,9 +51,10 @@ describe('CameraZoomSession', () => {
     session.endPointer(2);
     session.beginPointer(3, 30, 0, 0.5);
 
-    expect(session.movePointer(3, 40, 0)).toBeNull();
-    session.beginPointer(4, 50, 0, 0.5);
-    expect(session.movePointer(4, 60, 0)).toBe(0.5);
+    expect(session.movePointer(3, 40, 0)).toBe(0.375);
+    session.endPointer(3);
+    session.beginPointer(4, 50, 0, 0.375);
+    expect(session.movePointer(4, 60, 0)).toBe(0.35);
   });
 
   it('clears all active pointers and the previous pinch baseline', () => {
