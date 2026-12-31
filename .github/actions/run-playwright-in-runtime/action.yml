@@ -4,6 +4,9 @@ inputs:
   image:
     description: Digest-pinned browser runtime image reference.
     required: true
+  browser:
+    description: Browser runtime type (chromium or webkit).
+    required: true
   project:
     description: Playwright project name.
     required: true
@@ -22,11 +25,30 @@ runs:
       shell: bash
       env:
         IMAGE: ${{ inputs.image }}
+        BROWSER: ${{ inputs.browser }}
         PROJECT: ${{ inputs.project }}
         GREP: ${{ inputs.grep }}
       run: |
         set -euo pipefail
-        docker run --rm \
+        job_suffix="$(printf '%s' "${GITHUB_JOB:-job}" | tr -c 'a-zA-Z0-9_.-' '-')"
+        container_name="playwright-ci-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-${job_suffix}"
+        cleanup_container() {
+          local exit_status=$?
+          trap - EXIT
+          bash scripts/ci/cleanup-ghcr-container.sh "$container_name" || true
+          exit "$exit_status"
+        }
+        trap cleanup_container EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        docker_args=(--rm --init --name "$container_name")
+        if [[ "$BROWSER" == "chromium" ]]; then
+          docker_args+=(--ipc=host)
+        elif [[ "$BROWSER" != "webkit" ]]; then
+          echo "::error::Unsupported browser runtime: $BROWSER"
+          exit 2
+        fi
+        docker run "${docker_args[@]}" \
           --user "$(id -u):$(id -g)" \
           -e CI=true \
           -e HOME=/tmp \
