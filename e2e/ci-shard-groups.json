@@ -28,7 +28,8 @@
     "character gallery view presets and humanoid animation previews remain active",
     "character gallery visual review group 01 captures Leon, Seria and Rize",
     "character gallery visual review group 02 captures Gran and Gear",
-    "character gallery visual review group 03 captures Asha and Zelevan"
+    "character gallery visual review group 03 captures Asha and Zelevan",
+    "DPR=1 diagnostic run repeats the northward movement sequence"
   ],
   "workflowGroups": [
     {
@@ -251,6 +252,11 @@
       "title": "gallery camera diagnostics expose requested and actual pose state",
       "chromiumShard": "02",
       "webkitShard": "01"
+    },
+    {
+      "title": "DPR=1 diagnostic run repeats the northward movement sequence",
+      "chromiumShard": "10",
+      "webkitShard": "02"
     }
   ],
   "plannedWorkflowGroups": [
