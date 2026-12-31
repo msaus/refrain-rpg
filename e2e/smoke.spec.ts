@@ -1132,6 +1132,7 @@ test('terrain shadow benchmark records 30 distinct WebKit frames for the selecte
     mode: expectedCastShadow ? 'caster-on' : 'caster-off',
     repetition: Number(process.env.TERRAIN_SHADOW_REPETITION ?? 0),
     expectedCastShadow, receiveShadow: true,
+    commitSha: process.env.TERRAIN_SHADOW_COMMIT_SHA ?? null,
     url: page.url(), userAgent: await page.evaluate(() => navigator.userAgent),
     viewport: page.viewportSize(), sampleCount: samples.length, samples
   };
