@@ -215,7 +215,7 @@ describe('createGameUiComposition', () => {
     });
   });
 
-  it('requires every battle action button and reports the missing selector', () => {
+  it('requires every core composition element and reports the missing selector', () => {
     const requiredIds = ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill', 'opening', 'hud', 'era'] as const;
     for (const missingId of requiredIds) {
       const { root } = createFixture();
