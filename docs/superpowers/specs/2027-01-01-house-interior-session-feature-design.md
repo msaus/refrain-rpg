@@ -47,7 +47,7 @@ The application composition/runtime retains:
 
 ## Alternatives considered
 
-1. Move the session module/test into a `house-interior` feature folder and add a narrow barrel — selected to make its ownership explicit while preserving app-layer responsibility.
+1. Move the session module/test into the `house-interior-session` feature folder and add a narrow barrel — selected to make its ownership explicit while preserving app-layer responsibility.
 2. Move the interior geometry, collision and scene cleanup code into this feature — rejected because it would mix Three.js resource ownership with the pure transition policy and broaden the refactor.
 3. Promote it into the pure `src/game/world` package — rejected because the current module is an application session policy, not a game-domain rule independent of application orchestration.
 
