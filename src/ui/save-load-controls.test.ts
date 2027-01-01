@@ -27,33 +27,39 @@ function createButton() {
 }
 
 describe('bindSaveLoadControls', () => {
-  it('dispatches the save callback when the save button is clicked', () => {
+  it('dispatches only the save callback when the save button is clicked', () => {
     const save = createButton();
+    const load = createButton();
     const onSave = vi.fn();
+    const onLoad = vi.fn();
 
     const binding = bindSaveLoadControls(
-      { saveButton: save.button, loadButton: null },
-      { save: onSave, load: vi.fn() }
+      { saveButton: save.button, loadButton: load.button },
+      { save: onSave, load: onLoad }
     );
 
     save.button.click();
 
     expect(onSave).toHaveBeenCalledOnce();
+    expect(onLoad).not.toHaveBeenCalled();
     binding.dispose();
   });
 
-  it('dispatches the load callback when the load button is clicked', () => {
+  it('dispatches only the load callback when the load button is clicked', () => {
+    const save = createButton();
     const load = createButton();
+    const onSave = vi.fn();
     const onLoad = vi.fn();
 
     const binding = bindSaveLoadControls(
-      { saveButton: null, loadButton: load.button },
-      { save: vi.fn(), load: onLoad }
+      { saveButton: save.button, loadButton: load.button },
+      { save: onSave, load: onLoad }
     );
 
     load.button.click();
 
     expect(onLoad).toHaveBeenCalledOnce();
+    expect(onSave).not.toHaveBeenCalled();
     binding.dispose();
   });
 

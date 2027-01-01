@@ -1,6 +1,6 @@
 export interface SaveLoadControlElements {
-  saveButton: HTMLButtonElement | null;
-  loadButton: HTMLButtonElement | null;
+  readonly saveButton: HTMLButtonElement | null;
+  readonly loadButton: HTMLButtonElement | null;
 }
 
 export interface SaveLoadControlActions {
