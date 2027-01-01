@@ -9,5 +9,5 @@ export {
   createProceduralTreeMaterials,
   hasRenderableFoliageCanopy,
   normalizeTreeModel
-} from './trees/tree-asset-runtime';
-export type { FoliageCanopyOptions, ProceduralTreeMaterials } from './trees/tree-asset-runtime';
+} from './trees';
+export type { FoliageCanopyOptions, ProceduralTreeMaterials } from './trees';
