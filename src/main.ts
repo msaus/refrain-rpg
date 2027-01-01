@@ -27,9 +27,8 @@ import {
   normalizeTreeModel
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
-import { calculateGalleryCameraFraming } from './ui/character-gallery';
+import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
-import { bindCharacterGalleryControls } from './ui/character-gallery/controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
@@ -1636,7 +1635,7 @@ function closeCharacterGallery() {
   gallerySavedMotions.clear();
   characterGalleryOpen = false;
   galleryPanel.hidden = true;
-  $('character-gallery-toggle').focus();
+  characterGalleryPanelElements.openButton.focus();
 }
 const characterGalleryControls = bindCharacterGalleryControls({
   characterButtons: characterGalleryPanelElements.characterButtons.map(({ characterId, element }) => ({
