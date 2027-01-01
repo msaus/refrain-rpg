@@ -9,7 +9,7 @@ Move the concrete wiring of existing narrative and battle-status UI elements out
 
 ## Current findings
 
-- `src/main.ts` currently owns the DOM lookup helper and constructs `createNarrativeScreenComposition` from seven existing element IDs at module scope.
+- `src/main.ts` currently owns the DOM lookup helper and constructs `createNarrativeScreenComposition` from eight existing narrative element IDs.
 - The same file separately resolves five battle-status element IDs and passes that object to `renderBattleStatusPanel` from battle update/finish flows.
 - `src/ui/narrative` already owns narrative rendering and exposes a composition API that accepts element references.
 - `src/ui/battle` already owns battle-status rendering and accepts element references.
@@ -46,6 +46,7 @@ Move the concrete wiring of existing narrative and battle-status UI elements out
 ## Acceptance
 
 - Contract tests prove the factory requests the expected IDs and returns references wired to the existing UI APIs.
+- Missing elements remain `null` without introducing a startup exception.
 - Existing narrative and battle UI behavior remains unchanged.
 - No new dependency direction from `ui` to `app` is introduced.
 - The diff is limited to the new composition factory/test and the corresponding `main.ts` wiring.
