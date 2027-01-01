@@ -218,7 +218,6 @@ function createBindingFixture() {
   };
 }
 
-
 function stubLegacyBrowserGlobals(fixture: ReturnType<typeof createBindingFixture>): void {
   const elements = new Map<string, HTMLButtonElement>([
     ['run-toggle', fixture.elements.runButton],
