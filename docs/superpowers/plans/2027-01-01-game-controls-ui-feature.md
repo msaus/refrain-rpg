@@ -57,8 +57,8 @@
 - Move: `src/ui/game-controls.ts` → `src/ui/game-controls/game-controls.ts`
 - Move: `src/ui/game-controls.test.ts` → `src/ui/game-controls/game-controls.test.ts`
 - Create: `src/ui/game-controls/index.ts`
-- Modify: `src/main.ts`
-- Modify: `src/app/composition/create-game-ui.ts`
+- Verify: `src/main.ts`
+- Verify: `src/app/composition/create-game-ui.ts`
 
 **Interfaces:**
 - Public runtime exports: `bindGameControls`, `GameControlsState`.
@@ -75,8 +75,8 @@
   - Do not export `handleGameKeyDown` unless repository-wide search finds an external production consumer.
 
 - [ ] **Step 3: Update consumers**
-  - Change `src/main.ts` to import `bindGameControls` and `GameControlsState` from `./ui/game-controls`.
-  - Change `src/app/composition/create-game-ui.ts` to import `GameControlsElements` from `../../ui/game-controls`.
+  - Both consumers already use the desired directory specifiers (`./ui/game-controls` and `../../ui/game-controls`). Keep those imports unchanged; after deleting the root-level file, TypeScript resolves them to the new `index.ts`.
+  - Verify both imports resolve to the public entry point through the architecture contract.
   - Do not change call sites, dependency objects, event targets, or runtime behavior.
 
 - [ ] **Step 4: Verify GREEN**
