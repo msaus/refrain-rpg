@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import { GameControlsState, handleGameKeyDown } from './game-controls';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bindGameControls, GameControlsState, handleGameKeyDown } from './game-controls';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function createActions(overrides: Partial<{
   isOpening: () => boolean;
@@ -155,5 +159,168 @@ describe('game keyboard routing', () => {
     handleGameKeyDown(keyEvent('W'), controls, actions);
     expect(controls.keys.has('w')).toBe(true);
     expect(actions.interact).not.toHaveBeenCalled();
+  });
+});
+
+
+class TestGameControlButton extends EventTarget {
+  readonly tagName = 'BUTTON';
+  readonly classList = {
+    add: vi.fn(),
+    remove: vi.fn(),
+    toggle: vi.fn()
+  };
+  readonly dataset: { dir?: string };
+  readonly setAttribute = vi.fn();
+  readonly hasPointerCapture = vi.fn(() => false);
+  readonly setPointerCapture = vi.fn();
+  readonly releasePointerCapture = vi.fn();
+  textContent = '';
+
+  constructor(direction?: string) {
+    super();
+    this.dataset = direction ? { dir: direction } : {};
+  }
+}
+
+class TestVisibilityTarget extends EventTarget {
+  hidden = false;
+}
+
+function createBindingFixture() {
+  const runButton = new TestGameControlButton();
+  const interactButton = new TestGameControlButton();
+  const dialogueNextButton = new TestGameControlButton();
+  const openingNextButton = new TestGameControlButton();
+  const directionButton = new TestGameControlButton('up');
+  const keyboardTarget = new EventTarget();
+  const blurTarget = new EventTarget();
+  const visibilityTarget = new TestVisibilityTarget();
+  const actions = createActions();
+  const elements = {
+    runButton: runButton as unknown as HTMLButtonElement,
+    interactButton: interactButton as unknown as HTMLButtonElement,
+    dialogueNextButton: dialogueNextButton as unknown as HTMLButtonElement,
+    openingNextButton: openingNextButton as unknown as HTMLButtonElement,
+    directionButtons: [directionButton as unknown as HTMLButtonElement]
+  };
+  const eventTargets = { keyboardTarget, blurTarget, visibilityTarget };
+
+  return {
+    runButton,
+    interactButton,
+    directionButton,
+    keyboardTarget,
+    blurTarget,
+    visibilityTarget,
+    actions,
+    elements,
+    eventTargets
+  };
+}
+
+
+function stubLegacyBrowserGlobals(fixture: ReturnType<typeof createBindingFixture>): void {
+  const elements = new Map<string, HTMLButtonElement>([
+    ['run-toggle', fixture.elements.runButton],
+    ['interact', fixture.elements.interactButton],
+    ['dialogue-next', fixture.elements.dialogueNextButton],
+    ['opening-next', fixture.elements.openingNextButton]
+  ]);
+  const documentTarget = Object.assign(new EventTarget(), {
+    hidden: false,
+    getElementById: (id: string) => elements.get(id) ?? null,
+    querySelectorAll: () => fixture.elements.directionButtons
+  });
+  const windowTarget = new EventTarget();
+
+  vi.stubGlobal('HTMLButtonElement', TestGameControlButton);
+  vi.stubGlobal('document', documentTarget);
+  vi.stubGlobal('window', windowTarget);
+}
+
+const bindInjectedGameControls = bindGameControls as unknown as (
+  elements: ReturnType<typeof createBindingFixture>['elements'] & ReturnType<typeof createActions>,
+  eventTargets: ReturnType<typeof createBindingFixture>['eventTargets'],
+  actions: ReturnType<typeof createActions>
+) => ReturnType<typeof bindGameControls>;
+
+describe('bindGameControls injected dependencies', () => {
+  it('registers keyboard listeners on the injected keyboard target', () => {
+    const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
+    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    const keydown = Object.assign(new Event('keydown'), { key: 'W' });
+    const keyup = Object.assign(new Event('keyup'), { key: 'W' });
+
+    fixture.keyboardTarget.dispatchEvent(keydown);
+    expect(binding.state.keys.has('w')).toBe(true);
+    fixture.keyboardTarget.dispatchEvent(keyup);
+    expect(binding.state.keys.has('w')).toBe(false);
+
+    binding.dispose();
+  });
+
+  it('releases keyboard and pointer state and resets the run toggle on injected blur', () => {
+    const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
+    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    fixture.runButton.dispatchEvent(new Event('click'));
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+    fixture.directionButton.dispatchEvent(Object.assign(new Event('pointerdown'), {
+      pointerId: 1,
+      pointerType: 'touch',
+      button: 0,
+      preventDefault: vi.fn()
+    }));
+
+    fixture.blurTarget.dispatchEvent(new Event('blur'));
+
+    expect(binding.state.keys.size).toBe(0);
+    expect(binding.state.heldDirections.size).toBe(0);
+    expect(binding.state.isRunEnabled()).toBe(false);
+    expect(fixture.directionButton.classList.remove).toHaveBeenCalledWith('pressed');
+    binding.dispose();
+  });
+
+  it('releases all input when the injected visibility target becomes hidden', () => {
+    const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
+    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    binding.state.pressKey('w');
+    fixture.visibilityTarget.hidden = true;
+
+    fixture.visibilityTarget.dispatchEvent(new Event('visibilitychange'));
+
+    expect(binding.state.keys.size).toBe(0);
+    expect(binding.state.isRunEnabled()).toBe(false);
+    binding.dispose();
+  });
+
+  it('rejects direction buttons with an invalid data-dir value', () => {
+    const fixture = createBindingFixture();
+    fixture.elements.directionButtons = [new TestGameControlButton('diagonal') as unknown as HTMLButtonElement];
+    stubLegacyBrowserGlobals(fixture);
+
+    expect(() => bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions))
+      .toThrow('Unknown direction control value: diagonal');
+  });
+
+  it('removes listeners from every injected target and is safe to dispose twice', () => {
+    const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
+    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+    expect(binding.state.keys.has('w')).toBe(true);
+
+    binding.dispose();
+    binding.dispose();
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'e' }));
+    fixture.interactButton.dispatchEvent(new Event('click'));
+    fixture.runButton.dispatchEvent(new Event('click'));
+
+    expect(fixture.actions.interact).not.toHaveBeenCalled();
+    expect(binding.state.keys.size).toBe(0);
+    expect(binding.state.isRunEnabled()).toBe(false);
   });
 });
