@@ -401,6 +401,45 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('keeps Party fallback model assembly behind Party and depends one-way on Character', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
+
+    expect(partyImport).toBeDefined();
+    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'party/index.ts'));
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './game/character/party-models'
+    );
+
+    const characterEntry = resolve(gameRoot, 'character/index.ts');
+    const characterEntryReferences = collectModuleReferences(
+      readFileSync(characterEntry, 'utf8'),
+      characterEntry
+    );
+    expect(characterEntryReferences.map(({ specifier }) => specifier)).not.toContain('./party-models');
+
+    const partyModelsFile = resolve(gameRoot, 'party/party-models.ts');
+    const partyReferences = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
+    const characterImport = partyReferences.find((reference) => reference.specifier === '../character');
+    expect(characterImport).toBeDefined();
+    expect(resolveModule(characterImport!.specifier, partyModelsFile)).toBe(characterEntry);
+    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/designs');
+    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/leon-protagonist');
+
+    const characterProductionFiles = listTypeScriptFiles(resolve(gameRoot, 'character'))
+      .filter((file) => !file.endsWith('.test.ts'));
+    const reverseDependencies = characterProductionFiles.flatMap((file) =>
+      collectModuleReferences(readFileSync(file, 'utf8'), file)
+        .map((reference) => resolveModule(reference.specifier, file))
+        .filter((resolved): resolved is string => Boolean(resolved))
+        .filter((resolved) => isWithin(resolve(gameRoot, 'party'), resolved))
+        .map((resolved) => relative(projectRoot, file) + ' imports ' + relative(projectRoot, resolved))
+    );
+    expect(reverseDependencies).toEqual([]);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
   it('keeps the Party feature behind its public directory entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
