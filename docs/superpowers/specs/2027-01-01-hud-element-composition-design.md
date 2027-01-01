@@ -5,8 +5,8 @@ Complete the existing HUD presentation boundary by moving repeated DOM element r
 
 ## Goals
 - Resolve `#hp`, `#mp`, `#memory`, `#objective`, and `#interact` through the app composition root.
-- Reuse the existing `HudPanelElements` contract for the four rendered status fields.
-- Expose the interaction label element as a typed composition reference.
+- Reuse the existing `HudPanelElements` presentation contract for the four rendered status fields.
+- Expose the interaction label element as a nullable typed composition reference.
 - Preserve the current presentation text, proximity calculations, and update cadence.
 
 ## Non-goals
@@ -17,15 +17,16 @@ Complete the existing HUD presentation boundary by moving repeated DOM element r
 
 ## Approaches
 1. **Resolve DOM elements on each HUD update:** rejected because it repeats lookup work and leaves DOM ownership in application orchestration.
-2. **Resolve typed HUD elements once in app composition and inject them into the existing renderer:** selected. The current `HudPanelElements` already models this boundary and requires no new domain layer.
+2. **Resolve nullable typed HUD elements once in app composition and inject them into the existing renderer:** selected. Missing DOM nodes remain `null`; rendering skips only the missing targets. Reuse the existing renderer and do not add a domain layer.
 3. **Move HUD state and proximity logic into a UI controller:** rejected because those decisions depend on game state and world positions.
 
 ## Design
-- Extend `GameUiComposition` with `HudPanelElements` and the interaction-label text element.
-- Resolve the five existing IDs exactly once in `createGameUiComposition`.
-- In `main.ts`, pass the stable references to `renderHudPanel` and update the interaction label through the composed element.
+- Extend `GameUiComposition` with nullable references for the five existing IDs.
+- Resolve each ID exactly once in `createGameUiComposition`.
+- Make the existing `HudPanelElements` fields nullable and make `renderHudPanel` update each present element independently; add focused tests for all-present, all-missing, and partial-missing inputs.
+- In `main.ts`, pass the stable references to `renderHudPanel` and update the interaction label only when its element exists.
 - Preserve the existing world marker visibility updates in `updateHud`; they are not UI composition.
-- Add composition tests for lookup order/count and element identity.
+- Missing HUD elements are safe no-ops; the presence of one missing field must not suppress updates to other fields.
 
 ## Constraints
 - Queue implementation after Issues #262 and #263 to avoid concurrent edits to `create-game-ui.ts` and `main.ts`.
