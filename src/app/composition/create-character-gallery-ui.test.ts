@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { createCharacterGalleryUiComposition } from './create-character-gallery-ui';
+
+type FakeButton = {
+  dataset: Record<string, string | undefined>;
+  disabled: boolean;
+  setAttribute(name: string, value: string): void;
+};
+
+function createButton(dataKey: string, value: string): FakeButton {
+  return {
+    dataset: { [dataKey]: value },
+    disabled: false,
+    setAttribute() {}
+  };
+}
+
+function createRoot(options: {
+  missingSelector?: string;
+  motionButtons?: FakeButton[];
+  characterButtons?: FakeButton[];
+  viewButtons?: FakeButton[];
+} = {}) {
+  const queried: string[] = [];
+  const elements = new Map<string, { textContent: string | null; hidden: boolean }>([
+    ['#character-gallery-selected-name', { textContent: '', hidden: false }],
+    ['#character-gallery-selected-role', { textContent: '', hidden: false }],
+    ['#character-gallery-load-status', { textContent: '', hidden: false }],
+    ['#character-gallery-static-note', { textContent: '', hidden: true }]
+  ]);
+  const groups = new Map<string, FakeButton[]>([
+    ['[data-gallery-motion]', options.motionButtons ?? [
+      createButton('galleryMotion', 'idle'),
+      createButton('galleryMotion', 'walk')
+    ]],
+    ['[data-gallery-character]', options.characterButtons ?? [
+      createButton('galleryCharacter', 'leon'),
+      createButton('galleryCharacter', 'seria')
+    ]],
+    ['[data-gallery-view]', options.viewButtons ?? [
+      createButton('galleryView', 'front'),
+      createButton('galleryView', 'back')
+    ]]
+  ]);
+
+  return {
+    queried,
+    root: {
+      querySelector<T extends Element>(selector: string): T | null {
+        queried.push(selector);
+        if (selector === options.missingSelector) return null;
+        return (elements.get(selector) ?? null) as T | null;
+      },
+      querySelectorAll<T extends Element>(selector: string): NodeListOf<T> {
+        queried.push(selector);
+        return (groups.get(selector) ?? []) as unknown as NodeListOf<T>;
+      }
+    }
+  };
+}
+
+describe('createCharacterGalleryUiComposition', () => {
+  it('resolves the existing gallery elements and maps button data in document order', () => {
+    const { root, queried } = createRoot();
+
+    const elements = createCharacterGalleryUiComposition(root);
+
+    expect(queried).toEqual([
+      '#character-gallery-selected-name',
+      '#character-gallery-selected-role',
+      '#character-gallery-load-status',
+      '#character-gallery-static-note',
+      '[data-gallery-motion]',
+      '[data-gallery-character]',
+      '[data-gallery-view]'
+    ]);
+    expect(elements.motionButtons.map(({ motion }) => motion)).toEqual(['idle', 'walk']);
+    expect(elements.characterButtons.map(({ characterId }) => characterId)).toEqual(['leon', 'seria']);
+    expect(elements.viewButtons.map(({ view }) => view)).toEqual(['front', 'back']);
+  });
+
+  it('throws a descriptive error when a required scalar element is missing', () => {
+    const { root } = createRoot({ missingSelector: '#character-gallery-load-status' });
+
+    expect(() => createCharacterGalleryUiComposition(root))
+      .toThrow('Missing required character gallery element: #character-gallery-load-status');
+  });
+
+  it('keeps empty button groups as empty arrays', () => {
+    const { root } = createRoot({ motionButtons: [], characterButtons: [], viewButtons: [] });
+
+    const elements = createCharacterGalleryUiComposition(root);
+
+    expect(elements.motionButtons).toEqual([]);
+    expect(elements.characterButtons).toEqual([]);
+    expect(elements.viewButtons).toEqual([]);
+  });
+
+  it('throws a descriptive error when a gallery button has no matching data attribute', () => {
+    const { root } = createRoot({
+      motionButtons: [createButton('other', 'idle')]
+    });
+
+    expect(() => createCharacterGalleryUiComposition(root))
+      .toThrow('Missing data-gallery-motion value on character gallery button at index 0');
+  });
+});
