@@ -157,3 +157,125 @@ describe('game keyboard routing', () => {
     expect(actions.interact).not.toHaveBeenCalled();
   });
 });
+
+
+class TestGameControlButton extends EventTarget {
+  readonly classList = {
+    add: vi.fn(),
+    remove: vi.fn(),
+    toggle: vi.fn()
+  };
+  readonly dataset: { dir?: string };
+  readonly setAttribute = vi.fn();
+  readonly hasPointerCapture = vi.fn(() => false);
+  readonly setPointerCapture = vi.fn();
+  readonly releasePointerCapture = vi.fn();
+  textContent = '';
+
+  constructor(direction?: string) {
+    super();
+    this.dataset = direction ? { dir: direction } : {};
+  }
+}
+
+class TestVisibilityTarget extends EventTarget {
+  hidden = false;
+}
+
+function createBindingFixture() {
+  const runButton = new TestGameControlButton();
+  const interactButton = new TestGameControlButton();
+  const dialogueNextButton = new TestGameControlButton();
+  const openingNextButton = new TestGameControlButton();
+  const directionButton = new TestGameControlButton('up');
+  const keyboardTarget = new EventTarget();
+  const blurTarget = new EventTarget();
+  const visibilityTarget = new TestVisibilityTarget();
+  const actions = createActions();
+  const elements = {
+    runButton: runButton as unknown as HTMLButtonElement,
+    interactButton: interactButton as unknown as HTMLButtonElement,
+    dialogueNextButton: dialogueNextButton as unknown as HTMLButtonElement,
+    openingNextButton: openingNextButton as unknown as HTMLButtonElement,
+    directionButtons: [directionButton as unknown as HTMLButtonElement]
+  };
+  const eventTargets = { keyboardTarget, blurTarget, visibilityTarget };
+
+  return {
+    runButton,
+    interactButton,
+    directionButton,
+    keyboardTarget,
+    blurTarget,
+    visibilityTarget,
+    actions,
+    elements,
+    eventTargets
+  };
+}
+
+describe('bindGameControls injected dependencies', () => {
+  it('registers keyboard listeners on the injected keyboard target', () => {
+    const fixture = createBindingFixture();
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
+    const keydown = Object.assign(new Event('keydown'), { key: 'W' });
+    const keyup = Object.assign(new Event('keyup'), { key: 'W' });
+
+    fixture.keyboardTarget.dispatchEvent(keydown);
+    expect(binding.state.keys.has('w')).toBe(true);
+    fixture.keyboardTarget.dispatchEvent(keyup);
+    expect(binding.state.keys.has('w')).toBe(false);
+
+    binding.dispose();
+  });
+
+  it('releases keyboard and pointer state and resets the run toggle on injected blur', () => {
+    const fixture = createBindingFixture();
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
+    fixture.runButton.dispatchEvent(new Event('click'));
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+    fixture.directionButton.dispatchEvent(Object.assign(new Event('pointerdown'), {
+      pointerId: 1,
+      pointerType: 'touch',
+      button: 0,
+      isTrusted: false,
+      preventDefault: vi.fn()
+    }));
+
+    fixture.blurTarget.dispatchEvent(new Event('blur'));
+
+    expect(binding.state.keys.size).toBe(0);
+    expect(binding.state.heldDirections.size).toBe(0);
+    expect(binding.state.isRunEnabled()).toBe(false);
+    expect(fixture.directionButton.classList.remove).toHaveBeenCalledWith('pressed');
+    binding.dispose();
+  });
+
+  it('releases all input when the injected visibility target becomes hidden', () => {
+    const fixture = createBindingFixture();
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+    fixture.visibilityTarget.hidden = true;
+
+    fixture.visibilityTarget.dispatchEvent(new Event('visibilitychange'));
+
+    expect(binding.state.keys.size).toBe(0);
+    expect(binding.state.isRunEnabled()).toBe(false);
+    binding.dispose();
+  });
+
+  it('removes listeners from every injected target and is safe to dispose twice', () => {
+    const fixture = createBindingFixture();
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
+
+    binding.dispose();
+    binding.dispose();
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'e' }));
+    fixture.interactButton.dispatchEvent(new Event('click'));
+    fixture.runButton.dispatchEvent(new Event('click'));
+
+    expect(fixture.actions.interact).not.toHaveBeenCalled();
+    expect(binding.state.keys.size).toBe(0);
+    expect(binding.state.isRunEnabled()).toBe(false);
+  });
+});
