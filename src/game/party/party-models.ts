@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { createLeonProtagonist } from './leon-protagonist';
-import type { CharacterDesignId } from './designs';
+import { createLeonProtagonist, type CharacterDesignId } from '../character';
 
 const mat = (color: string, roughness = 0.72, metalness = 0.04) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });

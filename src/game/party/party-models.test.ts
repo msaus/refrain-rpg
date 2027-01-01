@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createPartyModel, type CharacterDesignId } from './index';
+import { createPartyModel } from './index';
+import type { CharacterDesignId } from '../character';
 
 const partyIds: CharacterDesignId[] = ['leon', 'seria', 'rize', 'gran', 'gear', 'asha', 'zelevan'];
 
