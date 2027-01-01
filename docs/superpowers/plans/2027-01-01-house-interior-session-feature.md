@@ -76,3 +76,11 @@ Steps:
 - `main.ts` import specifier remains unchanged: `./app/world/house-interior-session`. With the old root module removed, module resolution selects the same-named directory's `index.ts`.
 - PR #315 still owns the shared architecture test; add the main → World public-index assertion after #315 merges. No shared architecture test or `main.ts` edit is part of this branch.
 - Full exact-head CI after the move is pending; no GREEN claim is made yet.
+
+
+## Post-#315 architecture guard (2027-01-01)
+
+- PR #315 merged to main at `f4c24ba016dd0b935740498d4fb86176b91a1d49`; the House Interior branch was updated with that main commit.
+- Added `src/app/world/house-interior-session` to the architecture `featureEntrypoints` and added a regression test ensuring the unchanged `main.ts` import resolves to `src/app/world/house-interior-session/index.ts`, not the implementation module.
+- This is a post-move regression contract. The original TDD RED (TS2307 missing `./index`) remains the only RED checkpoint.
+- A new exact-head CI run is required after this architecture test update.
