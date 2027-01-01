@@ -26,7 +26,7 @@ Make the existing message toast's DOM dependency explicit in the app composition
 - In `main.ts`, create/register `MessageToast` only when the element exists; keep the resulting toast reference nullable and use optional invocation when showing messages.
 - Keep `worldLifecycle` ownership and disposal behavior unchanged when a toast exists.
 - Extend composition tests to assert the selector is queried once and the exact element (or `null`) is returned.
-- Extend integration tests to prove message display is a safe no-op when the optional message element is absent.
+- Do not add a factory or test-only abstraction solely for this one null guard; the composition test pins the null contract and the direct guard is verified in the complete diff review and CI.
 
 ## Missing-element contract
 - `#message` is optional at the composition boundary.

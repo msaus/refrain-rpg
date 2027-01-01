@@ -6,6 +6,7 @@ import type { BattleActionPanelElements, BattleStatusPanelElements } from '../..
 import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
 import type { SaveLoadControlElements } from '../../ui/save-load-controls';
 import type { HudPanelElements } from '../../ui/hud';
+import type { MessageToastElement } from '../../ui/message-toast';
 
 export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
@@ -17,6 +18,7 @@ export interface GameUiComposition {
   readonly battleActionPanelElements: BattleActionPanelElements;
   readonly hudPanelElements: HudPanelElements;
   readonly interactionLabelElement: HTMLElement | null;
+  readonly messageToastElement: MessageToastElement | null;
 }
 
 export interface GameUiCompositionRoot {
@@ -89,6 +91,7 @@ export function createGameUiComposition(
     objective: root.getElementById('objective')
   };
   const interactionLabelElement = root.getElementById('interact');
+  const messageToastElement = root.getElementById('message');
 
   return {
     narrativeScreens,
@@ -97,6 +100,7 @@ export function createGameUiComposition(
     saveLoadControls,
     battleActionPanelElements,
     hudPanelElements,
-    interactionLabelElement
+    interactionLabelElement,
+    messageToastElement
   };
 }
