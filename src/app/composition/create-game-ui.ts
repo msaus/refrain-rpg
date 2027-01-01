@@ -3,7 +3,7 @@ import {
   type NarrativeScreenComposition
 } from '../../ui/narrative';
 import type { BattleActionPanelElements, BattleStatusPanelElements } from '../../ui/battle';
-import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
+import type { CameraZoomControlElements } from '../../ui/camera-zoom';
 import type { SaveLoadControlElements } from '../../ui/save-load-controls';
 import type { HudPanelElements } from '../../ui/hud';
 import type { MessageToastElement } from '../../ui/message-toast';
