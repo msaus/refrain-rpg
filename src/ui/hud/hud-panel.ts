@@ -10,10 +10,10 @@ export interface HudPanelPresentation {
 }
 
 export interface HudPanelElements {
-  readonly hp: HudPanelTextElement;
-  readonly mp: HudPanelTextElement;
-  readonly memory: HudPanelTextElement;
-  readonly objective: HudPanelTextElement;
+  readonly hp: HudPanelTextElement | null;
+  readonly mp: HudPanelTextElement | null;
+  readonly memory: HudPanelTextElement | null;
+  readonly objective: HudPanelTextElement | null;
 }
 
 /** Renders already-computed HUD text without owning game state or DOM lookup. */
@@ -21,8 +21,8 @@ export function renderHudPanel(
   presentation: HudPanelPresentation,
   elements: HudPanelElements
 ): void {
-  elements.hp.textContent = presentation.hp;
-  elements.mp.textContent = presentation.mp;
-  elements.memory.textContent = presentation.memory;
-  elements.objective.textContent = presentation.objective;
+  if (elements.hp) elements.hp.textContent = presentation.hp;
+  if (elements.mp) elements.mp.textContent = presentation.mp;
+  if (elements.memory) elements.memory.textContent = presentation.memory;
+  if (elements.objective) elements.objective.textContent = presentation.objective;
 }
