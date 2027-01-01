@@ -27,15 +27,15 @@
 
 ### Task 1: Specify composition contract (RED)
 **Files:** `src/app/composition/create-game-ui.test.ts`
-- [ ] Add lookup-count and identity assertions for all five HUD elements.
-- [ ] Assert missing fields remain `null`.
-- [ ] Verify RED in GitHub Actions.
+- [x] Add lookup-count and identity assertions for all five HUD elements.
+- [x] Assert missing fields remain `null`.
+- [x] Verify RED in GitHub Actions run `53115546199` on test-only head `77b604c9`: `tsc -b` reports the intentionally absent `hudPanelElements` / `interactionLabelElement` fields (TS2339); the two new composition tests fail for those missing fields.
 
 ### Task 2: Specify nullable renderer behavior (RED)
 **Files:** `src/ui/hud/hud-panel.test.ts`
-- [ ] Test all HUD targets missing.
-- [ ] Test each individual target missing while the other three still update.
-- [ ] Verify RED in GitHub Actions.
+- [x] Test all HUD targets missing.
+- [x] Test each individual target missing while the other three still update.
+- [x] Verify RED in GitHub Actions run `53115546199`: `HudPanelElements` does not yet allow `null` (TS2322), and the five new nullable-renderer tests fail as expected. Existing present-element renderer test passes.
 
 ### Task 3: Implement composition and renderer (GREEN)
 **Files:**
