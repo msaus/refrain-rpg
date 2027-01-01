@@ -1,4 +1,4 @@
-import type { CharacterGalleryPanelElements } from '../../ui/character-gallery/panel';
+import type { CharacterGalleryPanelElements } from '../../ui/character-gallery';
 
 export interface CharacterGalleryUiCompositionRoot {
   querySelector<T extends Element>(selectors: string): T | null;
