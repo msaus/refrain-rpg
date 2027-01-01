@@ -16,3 +16,11 @@ export {
   normalizeTreeModel
 } from './trees';
 export type { FoliageCanopyOptions, ProceduralTreeMaterials } from './trees';
+export {
+  VILLAGE_HOUSE_LAYOUT,
+  createVillageHouseShellCollisionCircles,
+  createVillageHouseInteriorCollisionCircles,
+  getVillageHouseLocalPosition
+} from './buildings';
+export type { VillageHousePlacement, WorldCollisionCircle, WorldPosition } from './buildings';
+

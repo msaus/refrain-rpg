@@ -52,6 +52,9 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'world/terrain'),
   entry: resolve(gameRoot, 'world/terrain/index.ts')
 }, {
+  directory: resolve(gameRoot, 'world/buildings'),
+  entry: resolve(gameRoot, 'world/buildings/index.ts')
+}, {
   directory: resolve(sourceRoot, 'app/world/house-interior-session'),
   entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
 }, {
@@ -856,6 +859,35 @@ describe('architecture dependency boundaries', () => {
     expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./terrain/height');
     expect(findFeatureDeepImports()).toEqual([]);
   });
+
+  it('uses authored house IDs for interior transitions instead of array positions', () => {
+    const mainText = readFileSync(resolve(sourceRoot, 'main.ts'), 'utf8');
+
+    expect(mainText).toContain('type HouseInterior = { id: string;');
+    expect(mainText).toContain('houseInteriors.push({ id: placement.id,');
+    expect(mainText).toContain('entryCandidate = { id: interior.id,');
+    expect(mainText).toContain('houseInteriors.find((interior) => interior.id === transition.interiorId)');
+    expect(mainText).not.toContain('String(index)');
+    expect(mainText).not.toContain('Number(transition.interiorId)');
+  });
+
+  it('routes World Buildings through its nested public feature entry point', () => {
+    const worldFile = resolve(gameRoot, 'world/index.ts');
+    const worldReferences = collectModuleReferences(readFileSync(worldFile, 'utf8'), worldFile);
+    const buildingsImport = worldReferences.find((reference) => reference.specifier === './buildings');
+
+    expect(buildingsImport).toBeDefined();
+    expect(resolveModule(buildingsImport!.specifier, worldFile)).toBe(
+      resolve(gameRoot, 'world/buildings/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'world/buildings'),
+      entry: resolve(gameRoot, 'world/buildings/index.ts')
+    });
+    expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./buildings/layout');
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
 
   it('routes Dialogue Session through its public application feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
