@@ -50,7 +50,8 @@ const {
   saveLoadControls,
   battleActionPanelElements,
   hudPanelElements,
-  interactionLabelElement
+  interactionLabelElement,
+  messageToastElement
 } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
@@ -337,7 +338,9 @@ const renderPixelRatio = resolveRenderPixelRatio({ devicePixelRatio: window.devi
 
 const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
-const messageToast = worldLifecycle.register(new MessageToast($('message')));
+const messageToast = messageToastElement
+  ? worldLifecycle.register(new MessageToast(messageToastElement))
+  : null;
 // Register the renderer first so it is disposed last, after every scene resource owner.
 worldLifecycle.registerDisposer(() => {
   try {
@@ -2525,7 +2528,7 @@ function advanceDialogueView() {
 }
 
 function showMessage(message: string) {
-  messageToast.show(message);
+  messageToast?.show(message);
 }
 function updateEnemyHud() {
   const labels: Record<EnemyIntent, string> = {
