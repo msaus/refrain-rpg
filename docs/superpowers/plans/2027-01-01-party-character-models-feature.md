@@ -1,0 +1,70 @@
+# Party Character Models Feature Boundary Implementation Plan
+
+> **For agentic workers:** Execute in sequence with Superpowers test-driven-development, debugging, and verification-before-completion workflows.
+
+**Goal:** Rehome party-specific 3D model construction from the Character feature to Party with no visual/runtime changes.
+
+**Architecture:** Party composes playable member models and depends one-way on Character's public design/type and canonical Leon model APIs. Character retains definitions, canonical Leon, loading, motion, normalization, and lifecycle.
+
+**Tech Stack:** TypeScript, Three.js, Vitest, existing architecture-boundary tests, GitHub Actions.
+
+**Spec:** `docs/superpowers/specs/2027-01-01-party-character-models-feature-design.md`
+
+## Global constraints
+
+- Preserve all geometry, material, transform, naming, signature-part, root/userData, and locomotion-pivot values.
+- Do not duplicate or relocate the canonical Leon fallback source.
+- No GLB/VRM loading, animation, grounding, gameplay, or save changes.
+- No artificial DDD layers, extra abstractions, or dependencies.
+- PR #310 owns the architecture test during its current TDD cycle. Wait until it merges before touching shared architecture tests.
+
+## Task 1 — Architecture contracts (TDD RED)
+
+Files:
+- Modify `src/architecture/dependency-boundaries.test.ts`
+- Existing Party implementation: `src/game/character/party-models.ts`
+- Existing tests: `src/game/character/party-models.test.ts`
+- Public entries: `src/game/character/index.ts`, `src/game/party/index.ts`
+
+Steps:
+1. Confirm PR #310 has merged and refresh current main/CI.
+2. Add tests requiring `main.ts` to import `createPartyModel` from `./game/party`.
+3. Add tests requiring Party internals to import `CharacterDesignId` and `createLeonProtagonist` via `../character` and reject Character deep imports.
+4. Add tests ensuring Character does not re-export `createPartyModel` and no Character module imports Party.
+5. Verify expected RED in GitHub Actions before any implementation changes.
+
+## Task 2 — Move model builder and tests (GREEN)
+
+Files:
+- Move `src/game/character/party-models.ts` → `src/game/party/party-models.ts`
+- Move `src/game/character/party-models.test.ts` → `src/game/party/party-models.test.ts`
+- Update `src/game/character/index.ts`
+- Update `src/game/party/index.ts`
+- Update `src/main.ts`
+
+Steps:
+1. Move implementation and tests. Preserve test content; modify only required public-entry import specifiers.
+2. Change the implementation's Character dependencies to public `../character` imports.
+3. Export `createLeonProtagonist` from Character's public entry point.
+4. Export `createPartyModel` from Party's public entry point.
+5. Remove `createPartyModel` from Character's exports.
+6. Update `main.ts` so party visual models come from `./game/party`; keep Character types imported from Character.
+7. Confirm Character does not import Party, and there is no dependency cycle.
+
+## Task 3 — Verification and review
+
+1. Search all imports/references to the old path and `createPartyModel`.
+2. Verify Git detects pure renames with only intentional import adjustments.
+3. Run focused Party model tests, architecture tests, full typecheck/unit/build, E2E, and visual review.
+4. Confirm exact-head Cloudflare Preview deployment.
+5. Self-review Critical / Important / Minor, validate findings, and resolve all valid review threads.
+6. Merge only with exact-head CI green, Preview deployed, PR mergeable, and zero unresolved threads.
+7. Update Issue #311 and parent Issue #125 with exact evidence.
+
+## Completion criteria
+
+- Party owns `createPartyModel` and its tests.
+- Character owns canonical Leon and design definitions.
+- Party depends on Character only through its public entry point.
+- Character has no reverse Party dependency.
+- Seven party models are behaviorally and visually unchanged.
