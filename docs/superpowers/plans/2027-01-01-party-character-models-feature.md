@@ -101,9 +101,9 @@ Steps:
   - `main.ts` imports `createPartyModel` from `./game/party` and retains Character-owned types/definitions from `./game/character`.
   - Character's public API test now asserts canonical Leon is exposed and Party model assembly is not exposed by Character.
 - GitHub compare identifies both implementation and test as renames with only the necessary import-path changes. Original/moved blobs: implementation `81597b8fa5f98cd3ec1d02ba267289ccb8d5f493` → `342e7b0aa23218424bf0d6df6107ea5fcba43613`; test `7f6a4db0407a577dae2b554617270d4dda26dc85` → `cd44dc8d4c8a6f2f088c0c64154f655bffb5a105`.
-- A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. The explicit automated architecture contract is still deferred until PR #310 merges, as planned.
+- A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. After PR #310 merged, the explicit automated architecture contract was added: main → Party public entry, Party → Character public entry, no Character → Party reverse dependency, and no feature deep imports.
 - The first post-move CI run #53149566279 failed because the pre-existing canonical-Leon architecture test still opened the deleted `src/game/character/party-models.ts` path. The seven Party model tests passed; only the stale file-path assertion failed (55 test files passed; 438 tests passed, 1 failed). The stale path was corrected above and the Party public-boundary regression guard was added.
-- The replacement PR #315 current HEAD `409bc11c26dbf5ee99da490163efc22ea8c26e02` has exact-head CI run #53150880628 queued/running; this run does not yet include the latest architecture fix in this commit, so a fresh run is required after pushing.
+- The replacement PR #315 began at HEAD `409bc11c26dbf5ee99da490163efc22ea8c26e02`. Its run #53150880628 was an intermediate-head run before the canonical-path regression assertion was corrected and before the Party architecture guard was added; it is not final verification evidence.
 
 
 ## Current-main rebase and architecture guard (2027-01-01)
@@ -120,4 +120,12 @@ Steps:
 - Fresh current-main-based branch: `feat/issue-311-party-models-boundary`, based on `759c62064fd8b7c2ce727755bfbeb1be7c3ba201` (PR #310 merge).
 - Party model implementation/test, Character and Party public exports, `main.ts`, and design/plan were replayed onto this base. Old Character model source/test paths were deleted.
 - Added `src/architecture/dependency-boundaries.test.ts` guard for main → Party public entry, Party → Character public entry, and no Character → Party production dependency.
-- This current rebased implementation is PR #315. Exact-head CI run #53150711546 is queued/running; no GREEN result claimed yet.
+- This current rebased implementation is PR #315. After review fixes, exact HEAD is `2d2234e88285a234842935ab6cb253f2675e0a8a`; exact-head CI run #53151071300 is queued. No GREEN result is claimed until that run is fully complete.
+
+
+## Review follow-up (2027-01-01)
+
+- Important review finding #5117002325 was valid. PR #315 now includes automated architecture guards for Party's public entry, Party → Character public dependency, no Character → Party dependency, and no deep imports.
+- CI failure #53149566279 was investigated from the full job log. Root cause: the existing canonical-Leon test still read the deleted `src/game/character/party-models.ts`, producing ENOENT. The Party model test file itself passed 7/7. The assertion now inspects Character's public index and canonical `leon-protagonist.ts` instead.
+- Minor review finding was valid: duplicate fallback constraint wording has been removed from the design document.
+- Exact-head verification on PR #315 HEAD `2d2234e88285a234842935ab6cb253f2675e0a8a` is run #53151071300; status is queued at the last check.
