@@ -21,7 +21,7 @@ Place the existing local-game-save storage adapter and its focused tests behind 
 - Move focused test to `src/app/persistence/local-game-save/local-game-save.test.ts`.
 - Add `src/app/persistence/local-game-save/index.ts` exporting `GAME_SAVE_STORAGE_KEY`, `GameSaveStorage`, `readGameSave`, and `saveGameState`.
 - Keep the `main.ts` import specifier unchanged; after deleting the root file it resolves to the same-named folder's `index.ts`.
-- Change the focused test import from `./local-game-save` to `./index`.
+- Change the focused test adapter import from `./local-game-save` to `./index` and update its `INITIAL_STATE` import from `../../game/state` to `../../../game/state` to account for the additional directory level.
 - After PR #315 integrates, add the public-entry assertion to `src/architecture/dependency-boundaries.test.ts`; current work deliberately avoids that shared file.
 
 ## Ownership and behavior constraints
