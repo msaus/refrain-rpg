@@ -18,7 +18,7 @@ export interface GameUiComposition {
   readonly saveLoadControls: SaveLoadControlElements;
   readonly battleActionPanelElements: BattleActionPanelElements;
   readonly hudPanelElements: HudPanelElements;
-  readonly interactionLabelElement: HTMLElement | null;
+  readonly interactionLabelElement: HTMLButtonElement;
   readonly messageToastElement: MessageToastElement | null;
   readonly openingElement: HTMLElement;
   readonly hudElement: HTMLElement;
