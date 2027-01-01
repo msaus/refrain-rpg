@@ -26,10 +26,10 @@ File: src/app/narrative/dialogue-session.test.ts
 
 ## Task 3 — Architecture regression guard
 
-1. Wait until PR #320 (Persistence) and PR #330 (World Trees/Props) integrate.
-2. Refresh main and register app/narrative/dialogue-session/index.ts in featureEntrypoints.
-3. Assert main.ts resolves ./app/narrative/dialogue-session to index.ts and findFeatureDeepImports() remains empty.
-4. Do not edit the shared architecture test while #320 or #330 owns it.
+1. PR #320 (Persistence) and PR #330 (World Trees/Props) are merged into main at `ad355f0a1cac9ebebc42a28d69638cf4a6ac6854`.
+2. Add a RED test requiring the Dialogue Session feature registration and asserting main.ts resolves the public import to index.ts.
+3. Verify RED in exact-head GitHub Actions before adding the registration.
+4. Add app/narrative/dialogue-session/index.ts to featureEntrypoints without modifying the test, then verify GREEN and the global deep-import scan.
 
 ## Task 4 — Verification and review
 
@@ -46,3 +46,7 @@ File: src/app/narrative/dialogue-session.test.ts
 - Keep domain rules in src/game/dialogue and DOM rendering in src/ui/narrative.
 - No new dependencies or speculative DDD abstractions.
 - No local tests or physical iPhone Safari verification are claimed.
+
+## Main synchronization update (2027-01-02)
+- Current base: `ad355f0a1cac9ebebc42a28d69638cf4a6ac6854` (includes #320 Persistence and #330 World nested-entry guards).
+- Dialogue Session can now take ownership of `src/architecture/dependency-boundaries.test.ts` for its own final feature-entry guard; the prior shared-file blockers are clear.

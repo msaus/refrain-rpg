@@ -23,7 +23,7 @@ Place the existing application-level DialogueSessionController and its focused t
 - Add index.ts exporting only DialogueSessionController.
 - Keep main.ts import specifier unchanged; after moving the root file, the specifier resolves to the directory index.ts.
 - Update the moved implementation's relative game/dialogue import to account for one extra folder level and the test import to ./index.
-- After the current architecture-test PRs #320 and #330 merge, add this directory to featureEntrypoints and assert the public entry resolution in the shared architecture test.
+- PR #320 (Persistence) and PR #330 (nested World Trees/Props) have merged. Add this directory to featureEntrypoints and assert the public entry resolution in the shared architecture test in this PR.
 
 ## Ownership and behavior constraints
 
@@ -42,3 +42,7 @@ Use a test-only RED checkpoint first. Keep production source unchanged while the
 ## Verification
 
 Run exact-head GitHub Actions for expected RED and GREEN checkpoints. On GREEN, verify focused controller tests, full TypeScript/unit/build jobs, applicable E2E/visual checks, and Cloudflare Preview. Self-review Critical/Important/Minor and resolve valid review threads. No local execution or physical iPhone Safari verification is claimed.
+
+## Main synchronization update (2027-01-02)
+- Synced current main at `ad355f0a1cac9ebebc42a28d69638cf4a6ac6854`, which includes the Persistence entry and nested World Trees/Props architecture guards.
+- The Dialogue Session feature entry now has no shared-test blocker; add the architecture regression guard in this PR after test-first verification.
