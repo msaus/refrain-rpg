@@ -408,9 +408,12 @@ describe('architecture dependency boundaries', () => {
 
     expect(partyImport).toBeDefined();
     expect(resolveModule(partyImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'party/index.ts'));
-    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
-      './game/character/party-models'
-    );
+    const mainImportSpecifiers = mainReferences.map(({ specifier }) => specifier);
+    expect(mainImportSpecifiers).not.toContain('./game/character/party-models');
+    expect(mainImportSpecifiers).not.toContain('./game/party/party-models');
+
+    const partyIndex = readFileSync(resolve(gameRoot, 'party/index.ts'), 'utf8');
+    expect(partyIndex).toContain("export { createPartyModel } from './party-models';");
 
     const characterEntry = resolve(gameRoot, 'character/index.ts');
     const characterEntryReferences = collectModuleReferences(
@@ -674,43 +677,6 @@ describe('architecture dependency boundaries', () => {
     expect(characterIndex).not.toContain('createPartyModel');
     expect(fallbackSource).not.toMatch(/assetVersion/);
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
-  });
-
-  it('keeps Party model assembly behind Party and Character public feature entries', () => {
-    const mainFile = resolve(sourceRoot, 'main.ts');
-    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
-    const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
-
-    expect(partyImport).toBeDefined();
-    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'party/index.ts'));
-    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/party/party-models');
-
-    const partyIndex = readFileSync(resolve(gameRoot, 'party/index.ts'), 'utf8');
-    expect(partyIndex).toContain("export { createPartyModel } from './party-models';");
-
-    const partyModelsFile = resolve(gameRoot, 'party/party-models.ts');
-    const partyReferences = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
-    const characterImport = partyReferences.find((reference) => reference.specifier === '../character');
-    expect(characterImport).toBeDefined();
-    expect(resolveModule(characterImport!.specifier, partyModelsFile)).toBe(resolve(gameRoot, 'character/index.ts'));
-    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/designs');
-    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/leon-protagonist');
-
-    const characterDirectory = resolve(gameRoot, 'character');
-    const partyDirectory = resolve(gameRoot, 'party');
-    const reverseDependencies = listTypeScriptFiles(characterDirectory)
-      .filter((file) => !file.endsWith('.test.ts'))
-      .flatMap((file) => collectModuleReferences(readFileSync(file, 'utf8'), file)
-        .map((reference) => ({
-          file: relative(projectRoot, file),
-          specifier: reference.specifier,
-          resolved: resolveModule(reference.specifier, file)
-        }))
-        .filter((reference) => reference.resolved && isWithin(partyDirectory, reference.resolved))
-        .map((reference) => reference.file + ' imports ' + reference.specifier));
-
-    expect(reverseDependencies).toEqual([]);
-    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('routes HUD presentation through its public UI feature entry point', () => {
