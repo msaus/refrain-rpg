@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layout } from './index';
+import { VILLAGE_PROP_LAYOUT } from './index';
 import type { VillagePropPlacement } from './index';
 
 describe('village prop layout', () => {
