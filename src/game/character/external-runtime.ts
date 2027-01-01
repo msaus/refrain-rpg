@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { normalizeCharacterModel } from './model-bounds';
+import { normalizeCharacterModel, type CharacterForwardAxis } from './model-bounds';
 import { closeImageSourceOnce } from '../asset-manager';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -148,6 +148,10 @@ export function configureCharacterSceneLifecycle(lifecycle: SceneLifecycle): voi
 export const CHARACTER_ASSETS_CONFIGURED = true;
 const TARGET_HEIGHT: Record<PartyCharacterId, number> = {
   leon: 2.42, seria: 1.92, rize: 1.48, gran: 2.18, gear: 1.55, asha: 1.82, zelevan: 2.08
+};
+// Keep source-axis metadata per static character; future static assets must declare their authored forward axis here.
+const STATIC_CHARACTER_FORWARD_AXIS: Readonly<Record<'gear', CharacterForwardAxis>> = {
+  gear: '+X'
 };
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -678,7 +682,7 @@ export async function loadStaticCharacterIntoGroup(
 
   try {
     model.scale.setScalar(1);
-    normalizeCharacterModel(model, TARGET_HEIGHT[id]);
+    normalizeCharacterModel(model, TARGET_HEIGHT[id], { forwardAxis: STATIC_CHARACTER_FORWARD_AXIS[id] });
     model.userData.baseY = model.position.y;
   } catch (error) {
     disposeCharacter(model);
