@@ -21,11 +21,12 @@ Make the opening container, HUD container, and era label explicit dependencies o
 3. **Move the full opening transition into a new UI controller:** rejected because the transition coordinates narrative progression, character placement, dialogue, gallery, and HUD orchestration, which remain application/runtime responsibilities.
 
 ## Design
-- Add composition fields for the opening screen container, HUD container, and era label.
+- Add nullable composition fields: `openingElement: HTMLElement | null`, `hudElement: HTMLElement | null`, and `eraLabelElement: HTMLElement | null`.
 - Resolve the three IDs exactly once via the existing `GameUiCompositionRoot.getElementById`.
 - In `main.ts`, use those references in `advanceOpening`, the `bindGameControls` `isOpening` callback, and startup visibility setup.
 - Keep all existing operations and their order in `main.ts`.
 - Tests assert lookup order/count and exact reference identity; missing-element behavior follows the existing composition contract.
+- The runtime replacement points are the nine direct selector expressions currently at `main.ts` lines 2489, 2496, 2498–2500, 2641, 3105–3106, and 3113 (line numbers are an audit snapshot and must be rechecked at implementation time).
 
 ## Constraints
 - Implementation is queued behind Issues #262–#266 because they modify the same composition/runtime files.
