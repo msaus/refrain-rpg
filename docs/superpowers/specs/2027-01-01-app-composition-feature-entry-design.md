@@ -33,7 +33,7 @@ Expose the current application UI DOM-composition functions through one stable f
 - Do not move DOM lookup, rendering, UI event handling, or Three.js ownership into a new layer.
 - Do not change IDs, selectors, lookup order, required/optional policies, error messages, data mapping, or result object shape.
 - Do not add services, dependency containers, dependencies, or generic frameworks.
-- Do not edit shared architecture tests until this feature has integrated.
+- Do not modify the shared architecture test while PR #316 is active. After #316 integrated, add the Composition registration and public-entry assertions in this PR.
 
 ## Behavior invariants
 
@@ -47,6 +47,6 @@ Expose the current application UI DOM-composition functions through one stable f
 
 ## Verification
 
-Use TDD: point both focused test modules to ./index; use GameUiComposition, GameUiCompositionRoot, and CharacterGalleryUiCompositionRoot through the public contract before creating the barrel; capture only the expected missing-module TS2307. Then add a minimal index and update the two main.ts imports into one ./app/composition import. Run focused tests, typecheck, full unit suite, production build, and exact-head Actions including E2E/visual checks because main.ts changes. Self-review Critical / Important / Minor and resolve valid comments.
+Use TDD: point both focused test modules to ./index; use GameUiComposition, GameUiCompositionRoot, and CharacterGalleryUiCompositionRoot through the public contract before creating the barrel; capture only the expected missing-module TS2307. Then add a minimal index and update the two main.ts imports into one ./app/composition import. Run focused tests, typecheck, full unit suite, production build, and exact-head Actions including E2E/visual checks because main.ts changes. Register `src/app/composition/index.ts` in `featureEntrypoints` and assert `main.ts` resolves `./app/composition` to that index. Keep existing `./app/battle` and `./app/bootstrap` public imports intact. Self-review Critical / Important / Minor and resolve valid comments.
 
 No local execution or physical iPhone Safari verification is claimed.
