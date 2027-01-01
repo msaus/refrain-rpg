@@ -327,8 +327,8 @@ function loadGLTF(id: PartyCharacterId): Promise<GLTF> {
   return request;
 }
 
-/** Returns a clip containing only bindings resolvable by the destination rig. */
-exporxport function configureSharedCharacterKTX2Loader(target: GLTFLoader): void {
+/** Attach the character runtime's shared KTX2 worker pool to another GLTF loader. */
+export function configureSharedCharacterKTX2Loader(target: GLTFLoader): void {
   if (ktx2Loader) target.setKTX2Loader(ktx2Loader);
 }
 
