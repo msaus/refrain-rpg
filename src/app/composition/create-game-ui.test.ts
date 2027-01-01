@@ -198,7 +198,7 @@ describe('createGameUiComposition', () => {
       memory: null,
       objective: null
     });
-    expect(composition.interactionLabelElement).toBeNull();
+    expect(composition.interactionLabelElement).toBe(requiredButtons.get('interact'));
     expect(composition.messageToastElement).toBeNull();
   });
 
