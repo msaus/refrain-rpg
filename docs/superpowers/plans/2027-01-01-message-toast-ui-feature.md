@@ -16,7 +16,7 @@
 - Preserve visible-class/text updates and all disposal behavior.
 - Keep message selection, DOM lookup/composition, and lifecycle ownership in the application layer.
 - Do not add timer abstractions, dependencies, or extra UI controllers.
-- Link all work to Issue #308 and PR #310 (superseding docs-only PR #310).
+- Link all work to Issue #308 and implementation PR #310; PR #309 was the superseded docs-only planning PR.
 - Do not modify the current MessageToast implementation before the expected TDD RED is observed.
 
 ## Task 1 — Architecture contract (TDD RED)
