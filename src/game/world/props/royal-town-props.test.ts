@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layout } from './index';
+import { ROYAL_TOWN_PROP_LAYOUT } from './index';
 import type { RoyalTownPropPlacement } from './index';
 
 describe('royal town street dressing', () => {
