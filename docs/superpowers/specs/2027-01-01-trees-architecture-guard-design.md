@@ -1,7 +1,7 @@
 # Nested Trees Architecture Guard Design
 
 Date: 2027-01-01
-Issue: #321
+Issue: #329
 Parent: #125
 Related implementation: merged PR #318
 
@@ -35,11 +35,11 @@ This is test-only architecture hardening:
 
 ## Parallel-work constraint
 
-PR #316 currently owns `src/architecture/dependency-boundaries.test.ts` for the House Interior Session public-entry assertion. Add this guard only after #316 merges and refresh main, avoiding simultaneous edits to the shared architecture test.
+PR #326 currently owns `src/architecture/dependency-boundaries.test.ts` for the House Interior Session public-entry assertion. Add this guard only after #316 merges and refresh main, avoiding simultaneous edits to the shared architecture test.
 
 ## Verification
 
-After #316 merges:
+After #326 merges:
 1. Assert the nested Trees feature entry is registered.
 2. Assert World `./trees` resolves to the nested `index.ts`.
 3. Assert no direct import of `./trees/tree-asset-runtime` from the parent facade.
