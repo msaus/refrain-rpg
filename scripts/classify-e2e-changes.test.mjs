@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { classifyChangedPaths } from './classify-e2e-changes.mjs';
 
@@ -70,4 +71,21 @@ test('mixed changes enable browser suites if any runtime input changes', () => {
     'src/architecture/dependency-boundaries.test.ts',
     'src/game/model-bounds.ts'
   ]), { runCore: true, runE2E: true });
+});
+
+
+test('pull request CI includes stacked pull requests targeting non-main branches', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const pullRequestBlock = workflow.match(/^  pull_request:(?:\\r?\\n((?:    .*(?:\\r?\\n|$))*)?)/m);
+
+  assert.ok(pullRequestBlock, 'CI workflow must define a pull_request event');
+  assert.doesNotMatch(pullRequestBlock[0], /^\\s+branches:/m);
+});
+
+test('push CI remains restricted to main', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const pushBlock = workflow.match(/^  push:(?:\\r?\\n((?:    .*(?:\\r?\\n|$))*)?)/m);
+
+  assert.ok(pushBlock, 'CI workflow must define a push event');
+  assert.match(pushBlock[0], /^\\s+branches: \\[main\\]$/m);
 });
