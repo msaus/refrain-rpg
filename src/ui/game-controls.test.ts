@@ -202,8 +202,7 @@ function createBindingFixture() {
     interactButton: interactButton as unknown as HTMLButtonElement,
     dialogueNextButton: dialogueNextButton as unknown as HTMLButtonElement,
     openingNextButton: openingNextButton as unknown as HTMLButtonElement,
-    directionButtons: [directionButton as unknown as HTMLButtonElement],
-    ...actions
+    directionButtons: [directionButton as unknown as HTMLButtonElement]
   };
   const eventTargets = { keyboardTarget, blurTarget, visibilityTarget };
 
