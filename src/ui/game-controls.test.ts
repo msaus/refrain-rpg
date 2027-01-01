@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bindGameControls, GameControlsState, handleGameKeyDown } from './game-controls';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-import { bindGameControls, GameControlsState, handleGameKeyDown } from './game-controls';
 
 function createActions(overrides: Partial<{
   isOpening: () => boolean;
@@ -202,7 +202,8 @@ function createBindingFixture() {
     interactButton: interactButton as unknown as HTMLButtonElement,
     dialogueNextButton: dialogueNextButton as unknown as HTMLButtonElement,
     openingNextButton: openingNextButton as unknown as HTMLButtonElement,
-    directionButtons: [directionButton as unknown as HTMLButtonElement]
+    directionButtons: [directionButton as unknown as HTMLButtonElement],
+    ...actions
   };
   const eventTargets = { keyboardTarget, blurTarget, visibilityTarget };
 
