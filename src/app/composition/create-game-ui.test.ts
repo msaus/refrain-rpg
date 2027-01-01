@@ -41,7 +41,8 @@ function createFixture() {
     'mp',
     'memory',
     'objective',
-    'interact'
+    'interact',
+    'message'
   ] as const;
   const elements = new Map<string, HTMLElement>(
     ids.map((id) => [
@@ -100,7 +101,8 @@ describe('createGameUiComposition', () => {
       'mp',
       'memory',
       'objective',
-      'interact'
+      'interact',
+      'message'
     ]);
     expect(composition.zoomControls).toEqual({
       zoomInButton: elements.get('zoom-in'),
@@ -131,6 +133,7 @@ describe('createGameUiComposition', () => {
       objective: elements.get('objective')
     });
     expect(composition.interactionLabelElement).toBe(elements.get('interact'));
+    expect(composition.messageToastElement).toBe(elements.get('message'));
   });
 
   it('preserves null results when optional DOM elements are missing', () => {
@@ -170,6 +173,7 @@ describe('createGameUiComposition', () => {
       objective: null
     });
     expect(composition.interactionLabelElement).toBeNull();
+    expect(composition.messageToastElement).toBeNull();
   });
 
   it('preserves a missing save button without losing the load button', () => {
