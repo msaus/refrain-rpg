@@ -8,10 +8,26 @@ export interface GameRendererTarget {
   toneMappingExposure: number;
 }
 
+export interface RenderPixelRatioOptions {
+  devicePixelRatio: number;
+  isCompactScreen: boolean;
+  diagnosticDprOne: boolean;
+}
+
+export function resolveRenderPixelRatio({
+  devicePixelRatio,
+  isCompactScreen,
+  diagnosticDprOne
+}: RenderPixelRatioOptions): number {
+  return diagnosticDprOne
+    ? 1
+    : Math.min(devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
+}
+
 export interface CreateGameRendererOptions<T extends GameRendererTarget> {
   createRenderer: () => T;
   boot: { textContent: string | null };
-  app: { prepend(element: EventTarget): void };
+  app: { prepend(element: T['domElement']): void };
   width: number;
   height: number;
   devicePixelRatio: number;
@@ -45,10 +61,7 @@ export function createGameRenderer<T extends GameRendererTarget>({
     throw error;
   }
 
-  const pixelRatio = diagnosticDprOne
-    ? 1
-    : Math.min(devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
-  renderer.setPixelRatio(pixelRatio);
+  renderer.setPixelRatio(resolveRenderPixelRatio({ devicePixelRatio, isCompactScreen, diagnosticDprOne }));
   configureAssets(renderer);
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = true;
