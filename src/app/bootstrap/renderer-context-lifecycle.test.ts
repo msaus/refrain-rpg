@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { registerRendererContextLifecycle } from './renderer-context-lifecycle';
+import { registerRendererContextLifecycle } from './index';
+import type { RendererContextLifecycleTarget } from './index';
 
 describe('registerRendererContextLifecycle', () => {
   it('stops the render loop and reports a lost WebGL context', () => {
     const domElement = new EventTarget();
     const setAnimationLoop = vi.fn();
+    const renderer: RendererContextLifecycleTarget = { domElement, setAnimationLoop };
     const showMessage = vi.fn();
     const animate = () => {};
 
     registerRendererContextLifecycle(
-      { domElement, setAnimationLoop },
+      renderer,
       animate,
       showMessage
     );
