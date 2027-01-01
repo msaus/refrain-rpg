@@ -56,9 +56,9 @@
 
 - [x] Add the minimum typed composition fields and selector resolution; `zoomLevel` is explicitly nullable.
 - [x] Add the minimum typed binding with idempotent cleanup, attaching/removing listeners only when the corresponding button exists.
-- [ ] Replace inline zoom button listeners with injected callbacks using the existing deltas.
-- [ ] Replace the readout lookup in `setCameraZoom` with the composition-resolved element.
-- [ ] Register the disposer with `worldLifecycle`.
+- [x] Replace inline zoom button listeners with injected callbacks using the existing deltas.
+- [x] Replace the readout lookup in `setCameraZoom` with the composition-resolved element.
+- [x] Register the disposer with `worldLifecycle`.
 - [ ] Verify all relevant tests GREEN and full project CI.
 
 ### Task 4: Dependency/reference audit and review
