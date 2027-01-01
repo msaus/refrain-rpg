@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bindGameControls, GameControlsState, handleGameKeyDown } from './game-controls';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function createActions(overrides: Partial<{
   isOpening: () => boolean;
