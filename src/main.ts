@@ -35,6 +35,7 @@ import { createNarrativeScreenComposition } from './ui/narrative';
 import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
+import { registerRendererContextLifecycle } from './app/bootstrap/renderer-context-lifecycle';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const narrativeScreens = createNarrativeScreenComposition({
@@ -3130,13 +3131,6 @@ renderer.setAnimationLoop(animate);
 debugRuntimeReady = true;
 $('opening').hidden = false;
 
-renderer.domElement.addEventListener('webglcontextlost', (event) => {
-  event.preventDefault();
-  renderer.setAnimationLoop(null);
-  showMessage('3D描画が一時停止しました。端末の状態を確認しています。');
-});
-renderer.domElement.addEventListener('webglcontextrestored', () => {
-  renderer.setAnimationLoop(animate);
-  showMessage('3D描画を再開しました。');
-});
+const disposeRendererContextLifecycle = registerRendererContextLifecycle(renderer, animate, showMessage);
+window.addEventListener('pagehide', disposeRendererContextLifecycle, { once: true });
 // The earlier pagehide listener disposes the complete scene scope in dependency order.
