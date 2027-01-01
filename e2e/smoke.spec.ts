@@ -1033,8 +1033,9 @@ test('character gallery view presets and humanoid animation previews remain acti
   ), { timeout: 30_000 }).toBe(true);
   const before = await page.evaluate(() => {
     const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    // rootY is animated (idle breathing/bobbing); compare only stable placement fields.
     return {
-      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
+      x: leon?.rootX, z: leon?.rootZ,
       rotationY: leon?.rotationY, visible: leon?.visible
     };
   });
