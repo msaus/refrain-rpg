@@ -3,8 +3,8 @@ import { VILLAGE_PROP_LAYOUT } from './index';
 import type { VillagePropPlacement } from './index';
 
 describe('village prop layout', () => {
+  const layout: readonly VillagePropPlacement[] = VILLAGE_PROP_LAYOUT;
   it('adds varied market and plaza dressing with stable unique identities', () => {
-    const layout: readonly VillagePropPlacement[] = VILLAGE_PROP_LAYOUT;
     expect(layout.length).toBeGreaterThanOrEqual(8);
     expect(new Set(layout.map((item) => item.id)).size).toBe(layout.length);
     expect(new Set(layout.map((item) => item.kind)).size).toBeGreaterThanOrEqual(5);
