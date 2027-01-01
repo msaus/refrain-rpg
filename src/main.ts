@@ -32,6 +32,7 @@ import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
 import { bindCameraZoomControls } from './ui/camera-zoom-controls';
+import { bindSaveLoadControls } from './ui/save-load-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createGameUiComposition } from './app/composition/create-game-ui';
 import { createCharacterGalleryUiComposition } from './app/composition/create-character-gallery-ui';
@@ -42,7 +43,7 @@ import { registerRendererContextLifecycle } from './app/bootstrap/renderer-conte
 import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const { narrativeScreens, battleStatusPanelElements, zoomControls } = createGameUiComposition();
+const { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
 const app = $('app');
@@ -2740,30 +2741,32 @@ function saveGame(showFeedback = false) {
   }
   return saved;
 }
-$('save').addEventListener('click', () => saveGame(true));
+worldLifecycle.registerDisposer(bindSaveLoadControls(saveLoadControls, {
+  save: () => saveGame(true),
+  load: () => {
+    const raw = readGameSave(window.localStorage);
+    if (!raw) {
+      showMessage('セーブデータがありません');
+      return;
+    }
+    try {
+      state = { ...deserializeState(raw), dialogueOpen: false };
+      dialogueSession.clear();
+      renderDialogue();
+      hero.position.set(state.x, 0, state.z);
+      updateHud();
+      showMessage('冒険の記録を読み込みました');
+    } catch {
+      showMessage('セーブデータを読み込めませんでした');
+    }
+  }
+}).dispose);
 // Preserve progress if Safari is closed, backgrounded, or the page is reloaded.
 window.addEventListener('pagehide', () => saveGame());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveGame();
 });
 let autosaveElapsed = 0;
-$('load').addEventListener('click', () => {
-  const raw = readGameSave(window.localStorage);
-  if (!raw) {
-    showMessage('セーブデータがありません');
-    return;
-  }
-  try {
-    state = { ...deserializeState(raw), dialogueOpen: false };
-    dialogueSession.clear();
-    renderDialogue();
-    hero.position.set(state.x, 0, state.z);
-    updateHud();
-    showMessage('冒険の記録を読み込みました');
-  } catch {
-    showMessage('セーブデータを読み込めませんでした');
-  }
-});
 
 const clock = new THREE.Clock();
 const personIndexGesture = (person: (typeof villagers)[number], armIndex: number, now: number) => {
