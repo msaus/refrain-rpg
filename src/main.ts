@@ -24,7 +24,9 @@ import {
   createFoliageCanopy,
   createProceduralTreeMaterials,
   hasRenderableFoliageCanopy,
-  normalizeTreeModel
+  normalizeTreeModel,
+  VILLAGE_RESIDENT_INTERACTIONS,
+  findNearestVillageResidentIndex
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
@@ -2411,37 +2413,18 @@ function isBlocked(x: number, z: number): boolean {
   });
 }
 
-function nearestVillager() {
-  let nearest: (typeof villagers)[number] | undefined;
-  let nearestDistance = 2.8;
-  for (const person of villagers) {
-    const distance = hero.position.distanceTo(person.group.position);
-    if (distance < nearestDistance) {
-      nearest = person;
-      nearestDistance = distance;
-    }
-  }
-  return nearest;
-}
-const villagerNames = ['商人', '鍛冶職人', '配達人', '薬師', '大工', 'パン職人', '学者', '衛兵'];
-const villagerDialogue = [
-  '商人「森の霧が濃くなってから、旅人がめっきり減ったよ。早く元に戻るといいね」',
-  '鍛冶職人「剣は振るう者の心を映す。焦らず、足元を見て戦うんだ」',
-  '配達人「南の道の先で、青い光が一瞬だけ空に昇るのを見たんだ」',
-  '薬師「時の乱れに触れた人は、古い記憶を夢に見ることがあるそうよ」',
-  '大工「遺跡の石は妙に冷たい。近づくと、木々まで静かになるんだ」',
-  'パン職人「焼きたてを食べていきなよ。旅の前には腹ごしらえが大事さ」',
-  '学者「村の古文書には『時環』という言葉がある。まだ解読の途中だよ」',
-  '衛兵「森へ向かうなら気をつけて。霧の中では、距離の感覚が狂うからな」'
-];
+
 function updateInteractLabel() {
   const nearElder = hero.position.distanceTo(elder.position) < 3.8;
   const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
   const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
   const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
-  const villager = nearestVillager();
-  const villagerIndex = villager ? villagers.indexOf(villager) : -1;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
+  const villagerIndex = findNearestVillageResidentIndex(
+    hero.position,
+    villagers.map(({ group }) => group.position)
+  );
+  const villager = villagerIndex >= 0 ? VILLAGE_RESIDENT_INTERACTIONS[villagerIndex] : undefined;
+  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villager.name}と話す` : '調べる';
   interactionLabelElement.textContent = label;
 }
 
@@ -2621,13 +2604,21 @@ function interact() {
   } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
     state = { ...state, chapterStage: 8 };
     showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
-  } else if (nearestVillager()) {
-    const person = nearestVillager()!;
-    const index = villagers.indexOf(person);
-    showDialogue([{ speaker: villagerNames[index] ?? '村人', text: villagerDialogue[index] ?? 'この村に、また穏やかな時間が戻りますように。' }]);
   } else {
-    const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
-    showMessage(target);
+    const residentIndex = findNearestVillageResidentIndex(
+      hero.position,
+      villagers.map(({ group }) => group.position)
+    );
+    if (residentIndex >= 0) {
+      const resident = VILLAGE_RESIDENT_INTERACTIONS[residentIndex];
+      showDialogue([{
+        speaker: resident?.name ?? '村人',
+        text: resident?.dialogue ?? 'この村に、また穏やかな時間が戻りますように。'
+      }]);
+    } else {
+      const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
+      showMessage(target);
+    }
   }
   updateHud();
 }
