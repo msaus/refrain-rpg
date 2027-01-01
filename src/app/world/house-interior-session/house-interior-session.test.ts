@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveHouseInteriorTransition } from './house-interior-session';
+import { resolveHouseInteriorTransition } from './index';
 
 describe('resolveHouseInteriorTransition', () => {
   it('does not enter when no doorway candidate is nearby', () => {
