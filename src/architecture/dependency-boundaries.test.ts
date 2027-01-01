@@ -56,6 +56,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/game-controls'),
   entry: resolve(sourceRoot, 'ui/game-controls/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/save-load-controls'),
+  entry: resolve(sourceRoot, 'ui/save-load-controls/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -437,6 +440,23 @@ describe('architecture dependency boundaries', () => {
 
   it('keeps the production source dependency graph acyclic', () => {
     expect(findDependencyCycles(buildProductionDependencyGraph())).toEqual([]);
+  });
+
+  it('routes Save/Load controls through their public UI feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const saveLoadImport = mainReferences.find(
+      (reference) => reference.specifier === './ui/save-load-controls'
+    );
+
+    expect(saveLoadImport).toBeDefined();
+    expect(resolveModule(saveLoadImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/save-load-controls/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './ui/save-load-controls/save-load-controls'
+    );
+    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('routes browser game controls through the public UI feature entry point', () => {
