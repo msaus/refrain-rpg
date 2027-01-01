@@ -4,7 +4,7 @@
 
 **Goal:** Remove direct opening/HUD/era DOM lookup from `main.ts` while preserving the existing opening transition behavior.
 
-**Architecture:** `createGameUiComposition` resolves `#opening`, `#hud`, and `#era`. The runtime retains transition state and orchestration and consumes the composed references.
+**Architecture:** `createGameUiComposition` resolves `#opening`, `#hud`, and `#era` once as nullable `openingElement`, `hudElement`, and `eraLabelElement` fields. The runtime retains transition state and orchestration and consumes the composed references.
 
 **Spec:** `docs/superpowers/specs/2027-01-01-opening-transition-composition-design.md`
 
@@ -26,9 +26,9 @@
 
 ### Task 1: Specify composition contract (RED)
 **Files:** `src/app/composition/create-game-ui.test.ts`
-- [ ] Add fixture elements for `opening`, `hud`, and `era`.
-- [ ] Assert each selector is requested exactly once and the exact element reference is returned.
-- [ ] Assert missing elements remain `null` under the existing composition contract.
+- [x] Add fixture elements for `opening`, `hud`, and `era` (PR #295).
+- [x] Assert each selector is requested exactly once and the exact element reference is returned (PR #295; exact ordered ID list and identity assertions).
+- [x] Assert missing elements remain `null` under the existing composition contract (PR #295).
 - [ ] Verify RED in GitHub Actions before production changes.
 
 ### Task 2: Implement composition (GREEN)
