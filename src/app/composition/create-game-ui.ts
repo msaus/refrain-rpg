@@ -7,6 +7,7 @@ import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
 import type { SaveLoadControlElements } from '../../ui/save-load-controls';
 import type { HudPanelElements } from '../../ui/hud';
 import type { MessageToastElement } from '../../ui/message-toast';
+import type { GameControlsElements } from '../../ui/game-controls';
 
 export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
@@ -17,15 +18,17 @@ export interface GameUiComposition {
   readonly saveLoadControls: SaveLoadControlElements;
   readonly battleActionPanelElements: BattleActionPanelElements;
   readonly hudPanelElements: HudPanelElements;
-  readonly interactionLabelElement: HTMLElement | null;
+  readonly interactionLabelElement: HTMLButtonElement;
   readonly messageToastElement: MessageToastElement | null;
   readonly openingElement: HTMLElement;
   readonly hudElement: HTMLElement;
   readonly eraLabelElement: HTMLElement;
+  readonly gameControlsElements: GameControlsElements;
 }
 
 export interface GameUiCompositionRoot {
   getElementById(id: string): HTMLElement | null;
+  querySelectorAll(selector: string): Iterable<Element>;
 }
 
 /** Resolves the existing UI DOM contract and composes the current presentation APIs. */
@@ -54,18 +57,26 @@ export function createGameUiComposition(
     return element ? element as HTMLButtonElement : null;
   };
 
+  const openingSpeaker = $('opening-speaker');
+  const openingText = $('opening-text');
+  const openingProgress = $('opening-progress');
+  const openingNextButton = getRequiredButton('opening-next');
+  const dialoguePanel = $('dialogue');
+  const dialogueSpeaker = $('dialogue-speaker');
+  const dialogueText = $('dialogue-text');
+  const dialogueProgress = $('dialogue-progress');
   const narrativeScreens = createNarrativeScreenComposition({
     opening: {
-      speaker: $('opening-speaker'),
-      text: $('opening-text'),
-      progress: $('opening-progress'),
-      nextButton: $('opening-next')
+      speaker: openingSpeaker,
+      text: openingText,
+      progress: openingProgress,
+      nextButton: openingNextButton
     },
     dialogue: {
-      panel: $('dialogue'),
-      speaker: $('dialogue-speaker'),
-      text: $('dialogue-text'),
-      progress: $('dialogue-progress')
+      panel: dialoguePanel,
+      speaker: dialogueSpeaker,
+      text: dialogueText,
+      progress: dialogueProgress
     }
   });
 
@@ -101,11 +112,26 @@ export function createGameUiComposition(
     memory: root.getElementById('memory'),
     objective: root.getElementById('objective')
   };
-  const interactionLabelElement = root.getElementById('interact');
+  const interactionLabelElement = getRequiredButton('interact');
   const messageToastElement = root.getElementById('message');
   const openingElement = getRequiredElement('opening');
   const hudElement = getRequiredElement('hud');
   const eraLabelElement = getRequiredElement('era');
+  const runButton = getRequiredButton('run-toggle');
+  const dialogueNextButton = getRequiredButton('dialogue-next');
+  const directionButtons = [...root.querySelectorAll('[data-dir]')].map((element) => {
+    if (!(element instanceof HTMLButtonElement)) {
+      throw new Error('createGameUiComposition requires button elements matching "[data-dir]".');
+    }
+    return element;
+  });
+  const gameControlsElements: GameControlsElements = {
+    runButton,
+    interactButton: interactionLabelElement,
+    dialogueNextButton,
+    openingNextButton,
+    directionButtons
+  };
 
   return {
     narrativeScreens,
@@ -118,6 +144,7 @@ export function createGameUiComposition(
     messageToastElement,
     openingElement,
     hudElement,
-    eraLabelElement
+    eraLabelElement,
+    gameControlsElements
   };
 }

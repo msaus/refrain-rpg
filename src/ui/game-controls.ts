@@ -85,31 +85,45 @@ export function handleGameKeyDown(
   }
 }
 
+export interface GameControlsElements {
+  readonly runButton: HTMLButtonElement;
+  readonly interactButton: HTMLButtonElement;
+  readonly dialogueNextButton: HTMLButtonElement;
+  readonly openingNextButton: HTMLButtonElement;
+  readonly directionButtons: readonly HTMLButtonElement[];
+}
+
+type GameControlsEventTarget = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
+
+export interface GameControlsEventTargets {
+  readonly keyboardTarget: GameControlsEventTarget;
+  readonly blurTarget: GameControlsEventTarget;
+  readonly visibilityTarget: GameControlsEventTarget & Pick<Document, 'hidden'>;
+}
+
 export interface BoundGameControls {
   state: GameControlsState;
   releaseAll: () => void;
   dispose: () => void;
 }
 
-function requireButton(id: string): HTMLButtonElement {
-  const element = document.getElementById(id);
-  if (!(element instanceof HTMLButtonElement)) {
-    throw new Error(`Required game control button "#${id}" was not found.`);
-  }
-  return element;
-}
-
 function isDirection(value: string | undefined): value is Direction {
   return value === 'up' || value === 'down' || value === 'left' || value === 'right';
 }
 
-export function bindGameControls(actions: GameControlsActions): BoundGameControls {
+export function bindGameControls(
+  elements: GameControlsElements,
+  eventTargets: GameControlsEventTargets,
+  actions: GameControlsActions
+): BoundGameControls {
   const state = new GameControlsState();
-  const runButton = requireButton('run-toggle');
-  const interactButton = requireButton('interact');
-  const dialogueNextButton = requireButton('dialogue-next');
-  const openingNextButton = requireButton('opening-next');
-  const directionButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-dir]')];
+  const {
+    runButton,
+    interactButton,
+    dialogueNextButton,
+    openingNextButton,
+    directionButtons
+  } = elements;
 
   const renderRunButton = (): void => {
     const enabled = state.isRunEnabled();
@@ -123,21 +137,24 @@ export function bindGameControls(actions: GameControlsActions): BoundGameControl
   };
   const handleRunToggle = (): void => setRunEnabled(!state.isRunEnabled());
 
-  const handleKeyDown = (event: KeyboardEvent): void => handleGameKeyDown(event, state, actions);
-  const handleKeyUp = (event: KeyboardEvent): void => state.releaseKey(event.key);
+  const handleKeyDown = (event: Event): void => handleGameKeyDown(event as KeyboardEvent, state, actions);
+  const handleKeyUp = (event: Event): void => state.releaseKey((event as KeyboardEvent).key);
   const releaseAll = (): void => {
     state.releaseAll();
     renderRunButton();
     directionButtons.forEach((button) => button.classList.remove('pressed'));
   };
   const handleVisibilityChange = (): void => {
-    if (document.hidden) releaseAll();
+    if (eventTargets.visibilityTarget.hidden) releaseAll();
   };
 
-  const directionListeners = directionButtons.map((button) => {
+  const validatedDirections = directionButtons.map((button) => {
     const value = button.dataset.dir;
     if (!isDirection(value)) throw new Error(`Unknown direction control value: ${String(value)}`);
-    const direction = value;
+    return { button, direction: value };
+  });
+
+  const directionListeners = validatedDirections.map(({ button, direction }) => {
     const down = (event: PointerEvent): void => {
       event.preventDefault();
       if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -164,21 +181,24 @@ export function bindGameControls(actions: GameControlsActions): BoundGameControl
   });
 
   runButton.addEventListener('click', handleRunToggle);
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('keyup', handleKeyUp);
-  window.addEventListener('blur', releaseAll);
-  document.addEventListener('visibilitychange', handleVisibilityChange);
+  eventTargets.keyboardTarget.addEventListener('keydown', handleKeyDown);
+  eventTargets.keyboardTarget.addEventListener('keyup', handleKeyUp);
+  eventTargets.blurTarget.addEventListener('blur', releaseAll);
+  eventTargets.visibilityTarget.addEventListener('visibilitychange', handleVisibilityChange);
   interactButton.addEventListener('click', actions.interact);
   dialogueNextButton.addEventListener('click', actions.advanceDialogue);
   openingNextButton.addEventListener('click', actions.advanceOpening);
   renderRunButton();
 
+  let disposed = false;
   const dispose = (): void => {
+    if (disposed) return;
+    disposed = true;
     runButton.removeEventListener('click', handleRunToggle);
-    window.removeEventListener('keydown', handleKeyDown);
-    window.removeEventListener('keyup', handleKeyUp);
-    window.removeEventListener('blur', releaseAll);
-    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    eventTargets.keyboardTarget.removeEventListener('keydown', handleKeyDown);
+    eventTargets.keyboardTarget.removeEventListener('keyup', handleKeyUp);
+    eventTargets.blurTarget.removeEventListener('blur', releaseAll);
+    eventTargets.visibilityTarget.removeEventListener('visibilitychange', handleVisibilityChange);
     interactButton.removeEventListener('click', actions.interact);
     dialogueNextButton.removeEventListener('click', actions.advanceDialogue);
     openingNextButton.removeEventListener('click', actions.advanceOpening);
