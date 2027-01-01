@@ -148,10 +148,13 @@ export function bindGameControls(
     if (eventTargets.visibilityTarget.hidden) releaseAll();
   };
 
-  const directionListeners = directionButtons.map((button) => {
+  const validatedDirections = directionButtons.map((button) => {
     const value = button.dataset.dir;
     if (!isDirection(value)) throw new Error(`Unknown direction control value: ${String(value)}`);
-    const direction = value;
+    return { button, direction: value };
+  });
+
+  const directionListeners = validatedDirections.map(({ button, direction }) => {
     const down = (event: PointerEvent): void => {
       event.preventDefault();
       if (event.pointerType === 'mouse' && event.button !== 0) return;
