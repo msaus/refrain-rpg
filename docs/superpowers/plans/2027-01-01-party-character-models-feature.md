@@ -2,9 +2,9 @@
 
 > **For agentic workers:** Execute in sequence with Superpowers test-driven-development, debugging, and verification-before-completion workflows.
 
-**Goal:** Rehome party-specific 3D model construction from the Character feature to Party with no visual/runtime changes.
+**Goal:** Rehome the existing Party-specific initial fallback model construction from Character to Party with no visual/runtime changes.
 
-**Architecture:** Party composes playable member models and depends one-way on Character's public design/type and canonical Leon model APIs. Character retains definitions, canonical Leon, loading, motion, normalization, and lifecycle.
+**Architecture:** Party owns initial roster fallback model construction and depends one-way on Character's public design/type and canonical Leon model APIs. Character retains definitions, canonical Leon, GLB loading/replacement, motion, normalization, and lifecycle.
 
 **Tech Stack:** TypeScript, Three.js, Vitest, existing architecture-boundary tests, GitHub Actions.
 
@@ -12,7 +12,7 @@
 
 ## Global constraints
 
-- Preserve all geometry, material, transform, naming, signature-part, root/userData, and locomotion-pivot values.
+- Preserve all existing fallback geometry, material, transform, naming, signature-part, root/userData, and locomotion-pivot values. Do not add primitive geometry; bundled GLB loading/replacement remains the final character asset path.
 - Do not duplicate or relocate the canonical Leon fallback source.
 - No GLB/VRM loading, animation, grounding, gameplay, or save changes.
 - No artificial DDD layers, extra abstractions, or dependencies.
