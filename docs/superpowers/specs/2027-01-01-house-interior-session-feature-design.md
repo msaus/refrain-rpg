@@ -19,7 +19,7 @@ Place the house-interior transition policy and its focused tests behind one feat
 
 - Move `house-interior-session.ts` and its test into `src/app/world/house-interior/`.
 - Add `index.ts` exporting `resolveHouseInteriorTransition` and the existing public types.
-- Change the main import from `./app/world/house-interior-session` to `./app/world/house-interior`.
+- Keep the main import specifier `./app/world/house-interior-session` unchanged. Once the root-level `house-interior-session.ts` is deleted, TypeScript resolves the same specifier to the same-named folder's `index.ts`, avoiding a runtime/composition change and avoiding a concurrent `main.ts` edit with PR #315.
 - Add an architecture assertion ensuring main resolves the directory specifier to `index.ts`, not the implementation path.
 - Keep implementation and test contents unchanged where possible so Git detects pure renames.
 
@@ -53,6 +53,6 @@ The application composition/runtime retains:
 
 ## Verification
 
-After PR #310 integrates, use TDD: add the architecture assertion first and verify the expected RED on GitHub Actions, then move implementation/test and add the barrel. Confirm both the original transition tests and the new public-entry boundary test pass. Verify typecheck, full unit suite, production build, relevant Chromium/WebKit E2E, exact-head preview deployment, and self-review. Merge only with green exact-head CI, preview deployed for the final HEAD, mergeable PR, and zero unresolved review threads.
+After PR #315 integrates, add the architecture assertion for the unchanged main import resolving to the new folder `index.ts` and verify that regression contract in GitHub Actions. In the current parallel slice, the moved focused test imports `./index` first; verify its expected RED before moving the production implementation and adding the barrel. Confirm both the original transition tests and the public-entry boundary test pass. Verify typecheck, full unit suite, production build, relevant Chromium/WebKit E2E, exact-head preview deployment, and self-review. Merge only with green exact-head CI, preview deployed for the final HEAD, mergeable PR, and zero unresolved review threads.
 
 No local execution or physical iPhone Safari verification is claimed.
