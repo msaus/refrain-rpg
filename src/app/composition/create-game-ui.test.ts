@@ -36,7 +36,12 @@ function createFixture() {
     'battle-action',
     'seria-skill',
     'gran-skill',
-    'combo-skill'
+    'combo-skill',
+    'hp',
+    'mp',
+    'memory',
+    'objective',
+    'interact'
   ] as const;
   const elements = new Map<string, HTMLElement>(
     ids.map((id) => [
@@ -90,7 +95,12 @@ describe('createGameUiComposition', () => {
       'battle-action',
       'seria-skill',
       'gran-skill',
-      'combo-skill'
+      'combo-skill',
+      'hp',
+      'mp',
+      'memory',
+      'objective',
+      'interact'
     ]);
     expect(composition.zoomControls).toEqual({
       zoomInButton: elements.get('zoom-in'),
@@ -114,6 +124,13 @@ describe('createGameUiComposition', () => {
       granButton: elements.get('gran-skill'),
       comboButton: elements.get('combo-skill')
     });
+    expect(composition.hudPanelElements).toEqual({
+      hp: elements.get('hp'),
+      mp: elements.get('mp'),
+      memory: elements.get('memory'),
+      objective: elements.get('objective')
+    });
+    expect(composition.interactionLabelElement).toBe(elements.get('interact'));
   });
 
   it('preserves null results when optional DOM elements are missing', () => {
@@ -146,6 +163,13 @@ describe('createGameUiComposition', () => {
       saveButton: null,
       loadButton: null
     });
+    expect(composition.hudPanelElements).toEqual({
+      hp: null,
+      mp: null,
+      memory: null,
+      objective: null
+    });
+    expect(composition.interactionLabelElement).toBeNull();
   });
 
   it('preserves a missing save button without losing the load button', () => {
