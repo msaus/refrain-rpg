@@ -85,4 +85,53 @@ describe('bindCharacterGalleryControls', () => {
     expect(actions.openGallery).not.toHaveBeenCalled();
     expect(actions.closeGallery).not.toHaveBeenCalled();
   });
+  it('binds every button in a group and safely handles empty groups', () => {
+    const first = new FakeButton();
+    const second = new FakeButton();
+    const open = new FakeButton();
+    const close = new FakeButton();
+    const actions = {
+      selectCharacter: vi.fn(),
+      selectView: vi.fn(),
+      selectMotion: vi.fn(),
+      openGallery: vi.fn(),
+      closeGallery: vi.fn()
+    };
+
+    const binding = bindCharacterGalleryControls({
+      characterButtons: [
+        { characterId: 'leon', element: first },
+        { characterId: 'seria', element: second }
+      ],
+      viewButtons: [],
+      motionButtons: [],
+      openButton: open,
+      closeButton: close
+    }, actions);
+
+    first.click();
+    second.click();
+    expect(actions.selectCharacter.mock.calls).toEqual([['leon'], ['seria']]);
+    expect(actions.selectView).not.toHaveBeenCalled();
+    expect(actions.selectMotion).not.toHaveBeenCalled();
+
+    binding.dispose();
+  });
+
+  it('allows action errors to propagate to the event caller', () => {
+    const elements = createElements();
+    const failure = new Error('gallery action failed');
+    const actions = {
+      selectCharacter: vi.fn(() => { throw failure; }),
+      selectView: vi.fn(),
+      selectMotion: vi.fn(),
+      openGallery: vi.fn(),
+      closeGallery: vi.fn()
+    };
+
+    bindCharacterGalleryControls(elements, actions);
+
+    expect(() => elements.buttons.character.click()).toThrow(failure);
+  });
+
 });
