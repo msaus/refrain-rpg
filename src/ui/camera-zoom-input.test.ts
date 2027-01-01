@@ -55,7 +55,7 @@ describe('bindCameraZoomInput', () => {
     target.dispatchEvent(zoomIn);
 
     expect(zoomIn.defaultPrevented).toBe(true);
-    expect(changeZoom).toHaveBeenCalledWith(0.08 * -1);
+    expect(changeZoom).toHaveBeenCalledWith(0.08);
     cleanup();
   });
 
