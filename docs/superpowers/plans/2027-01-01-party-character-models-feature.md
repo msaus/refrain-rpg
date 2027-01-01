@@ -129,3 +129,9 @@ Steps:
 - CI failure #53149566279 was investigated from the full job log. Root cause: the existing canonical-Leon test still read the deleted `src/game/character/party-models.ts`, producing ENOENT. The Party model test file itself passed 7/7. The assertion now inspects Character's public index and canonical `leon-protagonist.ts` instead.
 - Minor review finding was valid: duplicate fallback constraint wording has been removed from the design document.
 - This SHA/run pair is historical only. Verify the current PR #315 HEAD and its linked Actions run before making any GREEN claim.
+
+
+## Review consolidation (2027-01-01)
+
+- Minor review #5117108683 was valid in principle: the Party-specific dependency contract and the generic Party directory-entry assertion repeated the main → Party resolution check. Consolidated this by having the Party-specific contract also assert that Party's directory/index pair is registered in `featureEntrypoints`, then removed the standalone duplicate route test. The remaining Party contract now protects main → public Party, Party → public Character, public export ownership, no reverse dependency, and no feature deep imports without repeating the same route test.
+- The Task 0 history now clearly distinguishes the original test path under Character from the current moved test destination under Party. Current verification references are intentionally fetched live rather than hardcoded in the plan.
