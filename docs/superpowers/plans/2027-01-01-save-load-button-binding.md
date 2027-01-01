@@ -54,11 +54,11 @@
 - [x] Implement typed nullable listener binding and idempotent disposer.
 - [x] Wire save with `() => saveGame(true)`; keep the existing load workflow in `main.ts` behind the injected callback.
 - [x] Register cleanup with `worldLifecycle`.
-- [ ] Verify the relevant tests and full CI (run `53110546230` for commit `4d73ac81070100ed53d13fb5a58d93d6580d2d83` pending).
+- [x] Verify the relevant tests and full CI (run `53110572642` for exact HEAD `210f7df9231fde2c1a3e45b3f4cee94e752d6840`: all 19 jobs succeeded, including typecheck, unit tests, production build, Chromium/WebKit E2E, and character gallery visual review).
 
 ### Task 4: Audit and review
-- [ ] Search selectors and all related tests, fixtures, mocks, snapshots, exports, and E2E references.
-- [ ] Inspect the complete diff; classify Critical / Important / Minor.
-- [ ] Fix Critical and Important findings with TDD.
-- [ ] Resolve every review thread.
-- [ ] Merge only with exact-head required CI green, mergeable PR, resolved threads, and unchanged head SHA.
+- [x] Search selectors and all related tests, fixtures, mocks, snapshots, exports, and E2E references; verified the two selectors in `index.html` and the composition/binding test coverage.
+- [x] Inspect the complete diff; classify Critical / Important / Minor. Self-review found no Critical or Important issues; no Minor issues requiring deferral.
+- [x] Fix Critical and Important findings with TDD (none found).
+- [x] Resolve every review thread (zero threads returned).
+- [x] Merge only with exact-head required CI green, mergeable PR, resolved threads, and unchanged head SHA.
