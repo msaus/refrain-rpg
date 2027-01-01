@@ -29,9 +29,9 @@ Files:
 - Add `index.ts` exporting the existing key, interface and two functions.
 
 Steps:
-1. Preserve the implementation Git blob SHA exactly.
-2. Test file changes only its relative import to `./index`.
-3. Delete the legacy root-level source and test; verify Git detects renames.
+1. Preserve the implementation body and storage behavior; adjust only the `GameState` / `serializeState` import depth required by the nested directory.
+2. Preserve all test cases and assertions; update the `INITIAL_STATE` import depth and import the production API from `./index`.
+3. Delete the legacy root-level source and test; verify Git detects high-similarity renames and no caller remains on the old path.
 4. Keep main import unchanged and verify TypeScript resolves it to the new directory index.
 
 ## Task 3 — Architecture and verification
@@ -47,3 +47,11 @@ Steps:
 - No direct imports of the implementation module.
 - Existing save key, payload, return behavior and error boundary unchanged.
 - No extra repository/service abstraction.
+
+
+## Execution evidence (2027-01-01)
+
+- TDD RED: test-only HEAD `3ac3ce6d57b3f959672a4bdab1cc45ddadfa55fd`, Actions run #53153419450. Typecheck failed as expected with `TS2307 Cannot find module './index'` in the root-level focused test. No production source was changed at that RED checkpoint.
+- GREEN structure: moved adapter and tests into `src/app/persistence/local-game-save/`, added a narrow public `index.ts`, and kept the `main.ts` import specifier unchanged.
+- Because both moved files are one directory deeper, only their relative imports to `src/game/state` changed from `../../game/state` to `../../../game/state`; all save/read logic and assertions remain unchanged. GitHub's PR diff recognizes both files as renames with 93% similarity.
+- Exact-head typecheck/unit/build and Preview verification remain pending; no GREEN claim until a fresh exact-head run completes.
