@@ -33,6 +33,7 @@ import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createGameUiComposition } from './app/composition/create-game-ui';
+import { createCharacterGalleryUiComposition } from './app/composition/create-character-gallery-ui';
 import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
@@ -41,6 +42,7 @@ import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/cre
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const { narrativeScreens, battleStatusPanelElements } = createGameUiComposition();
+const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };
@@ -1460,18 +1462,7 @@ function updateGalleryStatus() {
     selectedView: galleryView,
     selectedMotion: galleryMotion,
     availableMotions
-  }, {
-    selectedName: $('character-gallery-selected-name'),
-    selectedRole: $('character-gallery-selected-role'),
-    loadStatus: $('character-gallery-load-status'),
-    staticNote: $('character-gallery-static-note'),
-    motionButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]')]
-      .map((element) => ({ motion: element.dataset.galleryMotion ?? '', element })),
-    characterButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]')]
-      .map((element) => ({ characterId: element.dataset.galleryCharacter ?? '', element })),
-    viewButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]')]
-      .map((element) => ({ view: element.dataset.galleryView ?? '', element }))
-  });
+  }, characterGalleryPanelElements);
 }
 function updateGalleryCamera() {
   lastGalleryCameraFraming = null;
