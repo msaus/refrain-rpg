@@ -166,6 +166,14 @@ describe('createGameUiComposition', () => {
       saveButton: null,
       loadButton: null
     });
+    expect(composition.hudPanelElements).toEqual({
+      hp: null,
+      mp: null,
+      memory: null,
+      objective: null
+    });
+    expect(composition.interactionLabelElement).toBeNull();
+    expect(composition.messageToastElement).toBeNull();
   });
 
   it('preserves a missing save button without losing the load button', () => {
