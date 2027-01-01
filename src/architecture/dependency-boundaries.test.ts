@@ -472,7 +472,9 @@ describe('architecture dependency boundaries', () => {
     );
     const stateImport = implementationReferences.find((reference) => reference.specifier === '../../game/state');
     expect(stateImport).toBeDefined();
-    expect(resolveModule(stateImport!.specifier, implementationFile)).toBe(featureEntrypoints[2].entry);
+    expect(resolveModule(stateImport!.specifier, implementationFile)).toBe(
+      resolve(sourceRoot, 'game/state/index.ts')
+    );
     expect(mainText).not.toMatch(/window\.addEventListener\(['"]keydown['"]/);
     expect(mainText).not.toMatch(/querySelectorAll<HTMLButtonElement>\(['"]\[data-dir\]['"]\)/);
     expect(findFeatureDeepImports()).toEqual([]);
