@@ -59,6 +59,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/save-load-controls'),
   entry: resolve(sourceRoot, 'ui/save-load-controls/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/message-toast'),
+  entry: resolve(sourceRoot, 'ui/message-toast/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -455,6 +458,42 @@ describe('architecture dependency boundaries', () => {
     );
     expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
       './ui/save-load-controls/save-load-controls'
+    );
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('routes MessageToast runtime through its public UI feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const toastImport = mainReferences.find(
+      (reference) => reference.specifier === './ui/message-toast'
+    );
+
+    expect(toastImport).toBeDefined();
+    expect(resolveModule(toastImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/message-toast/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './ui/message-toast/message-toast'
+    );
+  });
+
+  it('routes the MessageToastElement type through its public UI feature entry point', () => {
+    const compositionFile = resolve(sourceRoot, 'app/composition/create-game-ui.ts');
+    const compositionReferences = collectModuleReferences(
+      readFileSync(compositionFile, 'utf8'),
+      compositionFile
+    );
+    const toastImport = compositionReferences.find(
+      (reference) => reference.specifier === '../../ui/message-toast'
+    );
+
+    expect(toastImport).toBeDefined();
+    expect(resolveModule(toastImport!.specifier, compositionFile)).toBe(
+      resolve(sourceRoot, 'ui/message-toast/index.ts')
+    );
+    expect(compositionReferences.map(({ specifier }) => specifier)).not.toContain(
+      '../../ui/message-toast/message-toast'
     );
     expect(findFeatureDeepImports()).toEqual([]);
   });
