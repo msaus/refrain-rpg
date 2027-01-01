@@ -23,7 +23,7 @@
 - Consumers accidentally keep importing the old root file or an implementation deep path: architecture test must assert the public entry point for both consumers.
 - A barrel omits an existing exported type used in public signatures: export all current public types alongside `bindGameControls` and `GameControlsState`.
 - The test file's relative import changes incorrectly during move: retain its local `./game-controls` import after moving beside implementation.
-- The move changes implementation/test contents unintentionally: compare old and moved Git blob SHAs.
+- The move changes implementation/test contents unintentionally: verify the focused test retains its original Git blob SHA and inspect the implementation diff; only its relative `game/state` import should change from `../game/state` to `../../game/state`.
 - Existing feature deep-import detection misses the new folder: register the new folder in `featureEntrypoints` and assert no deep imports.
 
 ---
