@@ -12,7 +12,7 @@ import { EnvironmentComponent } from './game/environment-component';
 import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
-import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle/battle-encounter';
+import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle';
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
@@ -37,8 +37,7 @@ import { createCharacterGalleryUiComposition } from './app/composition/create-ch
 import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
-import { registerRendererContextLifecycle } from './app/bootstrap/renderer-context-lifecycle';
-import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
+import { createGameRenderer, registerRendererContextLifecycle, resolveRenderPixelRatio } from './app/bootstrap';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const {
