@@ -36,7 +36,7 @@ Steps:
 - The TypeScript/unit/build job failed at the intended missing Party API: `TS2305: Module './index' has no exported member 'createPartyModel'`. The related TS7006 implicit-any diagnostics arise because the imported factory has no type until the Party export is added.
 - Vitest ran the relocated Party test file and all seven cases failed at the missing implementation export; the existing Character test file's seven cases still passed. This is the planned RED, not a regression in the existing builder.
 - The docs-only follow-up head `de78186b7d3f2b61446191c287eb7656c35a924a` also confirms the same expected typecheck failure in run #53149042700.
-- Production source and `src/architecture/dependency-boundaries.test.ts` remain unchanged. Move implementation and add the architecture contracts only after PR #310 merges.
+- Production source and `src/architecture/dependency-boundaries.test.ts` remained unchanged at the original RED checkpoint. Implementation and the explicit architecture guard were added only after PR #310 merged.
 
 ## Task 1 — Public boundary enforcement (post-move architecture guard)
 
@@ -111,3 +111,11 @@ Steps:
 - Added a post-move architecture regression test that verifies: main consumes Party through `game/party/index.ts`; Party model imports Character through `game/character/index.ts` only; Character's public index does not re-export Party model construction; and production Character modules have no reverse dependency into Party.
 - This architecture guard is a follow-on boundary lock, not a claimed TDD RED cycle. The genuine TDD RED already observed for the missing Party `createPartyModel` export remains documented in Task 0.
 - Fresh main-base exact-head CI and Cloudflare Preview must both be checked before merging. No current-main-based GREEN result is claimed yet.
+
+
+## Current rebased checkpoint (2027-01-01)
+
+- Fresh current-main-based branch: `feat/issue-311-party-models-boundary`, based on `759c62064fd8b7c2ce727755bfbeb1be7c3ba201` (PR #310 merge).
+- Party model implementation/test, Character and Party public exports, `main.ts`, and design/plan were replayed onto this base. Old Character model source/test paths were deleted.
+- Added `src/architecture/dependency-boundaries.test.ts` guard for main → Party public entry, Party → Character public entry, and no Character → Party production dependency.
+- This current rebased implementation is PR #315. Exact-head CI run #53150711546 is queued/running; no GREEN result claimed yet.
