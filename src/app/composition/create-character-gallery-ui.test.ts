@@ -70,6 +70,8 @@ describe('createCharacterGalleryUiComposition', () => {
       '#character-gallery-selected-role',
       '#character-gallery-load-status',
       '#character-gallery-static-note',
+      '#character-gallery-toggle',
+      '#character-gallery-close',
       '[data-gallery-motion]',
       '[data-gallery-character]',
       '[data-gallery-view]'
@@ -77,6 +79,21 @@ describe('createCharacterGalleryUiComposition', () => {
     expect(elements.motionButtons.map(({ motion }) => motion)).toEqual(['idle', 'walk']);
     expect(elements.characterButtons.map(({ characterId }) => characterId)).toEqual(['leon', 'seria']);
     expect(elements.viewButtons.map(({ view }) => view)).toEqual(['front', 'back']);
+  });
+
+  it('resolves the gallery open and close controls from the composition root', () => {
+    const { root, queried } = createRoot();
+    const elements = createCharacterGalleryUiComposition(root);
+    expect(queried).toContain('#character-gallery-toggle');
+    expect(queried).toContain('#character-gallery-close');
+    expect(elements.openButton).toBeDefined();
+    expect(elements.closeButton).toBeDefined();
+  });
+
+  it.each(['#character-gallery-toggle', '#character-gallery-close'])('throws a descriptive error when required control %s is missing', (selector) => {
+    const { root } = createRoot({ missingSelector: selector });
+    expect(() => createCharacterGalleryUiComposition(root))
+      .toThrow(`Missing required character gallery element: ${selector}`);
   });
 
   it('throws a descriptive error when a required scalar element is missing', () => {
