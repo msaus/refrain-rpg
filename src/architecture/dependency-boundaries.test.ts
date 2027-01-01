@@ -39,6 +39,12 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'world'),
   entry: resolve(gameRoot, 'world/index.ts')
 }, {
+  directory: resolve(gameRoot, 'world/trees'),
+  entry: resolve(gameRoot, 'world/trees/index.ts')
+}, {
+  directory: resolve(gameRoot, 'world/props'),
+  entry: resolve(gameRoot, 'world/props/index.ts')
+}, {
   directory: resolve(sourceRoot, 'app/world/house-interior-session'),
   entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
 }, {
@@ -769,5 +775,42 @@ describe('architecture dependency boundaries', () => {
     expect(galleryStatus).not.toContain('.setAttribute("aria-pressed"');
     expect(findFeatureDeepImports()).toEqual([]);
   });
+
+  it('routes World Trees through its nested public feature entry point', () => {
+    const worldFile = resolve(gameRoot, 'world/index.ts');
+    const worldReferences = collectModuleReferences(readFileSync(worldFile, 'utf8'), worldFile);
+    const treesImport = worldReferences.find((reference) => reference.specifier === './trees');
+
+    expect(treesImport).toBeDefined();
+    expect(resolveModule(treesImport!.specifier, worldFile)).toBe(
+      resolve(gameRoot, 'world/trees/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'world/trees'),
+      entry: resolve(gameRoot, 'world/trees/index.ts')
+    });
+    expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./trees/tree-asset-runtime');
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('routes World Props through its nested public feature entry point', () => {
+    const worldFile = resolve(gameRoot, 'world/index.ts');
+    const worldReferences = collectModuleReferences(readFileSync(worldFile, 'utf8'), worldFile);
+    const propsImport = worldReferences.find((reference) => reference.specifier === './props');
+
+    expect(propsImport).toBeDefined();
+    expect(resolveModule(propsImport!.specifier, worldFile)).toBe(
+      resolve(gameRoot, 'world/props/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'world/props'),
+      entry: resolve(gameRoot, 'world/props/index.ts')
+    });
+    const worldSpecifiers = worldReferences.map(({ specifier }) => specifier);
+    expect(worldSpecifiers).not.toContain('./props/village-props');
+    expect(worldSpecifiers).not.toContain('./props/royal-town-props');
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
 
 });
