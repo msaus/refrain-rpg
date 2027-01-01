@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGameUiComposition } from './create-game-ui';
+import { createGameUiComposition } from './index';
+import type { GameUiComposition, GameUiCompositionRoot } from './index';
 
 class TestButton extends EventTarget {
   readonly tagName = 'BUTTON';
@@ -88,8 +89,9 @@ function createFixture() {
 describe('createGameUiComposition', () => {
   it('wires existing narrative and battle status elements by their DOM ids', () => {
     const { elements, requestedIds, requestedSelectors, directionButtons, root } = createFixture();
+    const compositionRoot: GameUiCompositionRoot = root;
 
-    const composition = createGameUiComposition(root);
+    const composition: GameUiComposition = createGameUiComposition(compositionRoot);
 
     expect(requestedIds).toEqual([
       'opening-speaker',
