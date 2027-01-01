@@ -43,7 +43,15 @@ import { registerRendererContextLifecycle } from './app/bootstrap/renderer-conte
 import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls, battleActionPanelElements, hudPanelElements, interactionLabelElement } = createGameUiComposition();
+const {
+  narrativeScreens,
+  battleStatusPanelElements,
+  zoomControls,
+  saveLoadControls,
+  battleActionPanelElements,
+  hudPanelElements,
+  interactionLabelElement
+} = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
 const app = $('app');
