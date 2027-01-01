@@ -1,6 +1,7 @@
 export {
   BattleActionPanel,
   type BattleActionPanelActions,
+  type BattleActionPanelElements,
   type BattleActionPanelVisibility
 } from './battle-action-panel';
 
