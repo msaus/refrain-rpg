@@ -53,6 +53,6 @@ The application composition/runtime retains:
 
 ## Verification
 
-After PR #315 integrates, add the architecture assertion for the unchanged main import resolving to the new folder `index.ts` and verify that regression contract in GitHub Actions. In the current parallel slice, the moved focused test imports `./index` first; verify its expected RED before moving the production implementation and adding the barrel. Confirm both the original transition tests and the public-entry boundary test pass. Verify typecheck, full unit suite, production build, relevant Chromium/WebKit E2E, exact-head preview deployment, and self-review. Merge only with green exact-head CI, preview deployed for the final HEAD, mergeable PR, and zero unresolved review threads.
+The moved focused test imports `./index` first; verify its expected TS2307 RED before moving the production implementation and adding the barrel. PR #315 has since merged, and this branch now includes the post-merge architecture assertion ensuring the unchanged main import resolves to the new folder `index.ts`. Confirm both the original transition tests and that public-entry boundary test pass on the exact current head. Verify typecheck, full unit suite, production build, relevant Chromium/WebKit E2E, exact-head preview deployment, and self-review. Merge only with green exact-head CI, preview deployed for the final HEAD, mergeable PR, and zero unresolved review threads.
 
 No local execution or physical iPhone Safari verification is claimed.
