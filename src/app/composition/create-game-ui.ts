@@ -119,7 +119,12 @@ export function createGameUiComposition(
   const eraLabelElement = getRequiredElement('era');
   const runButton = getRequiredButton('run-toggle');
   const dialogueNextButton = getRequiredButton('dialogue-next');
-  const directionButtons = [...root.querySelectorAll('[data-dir]')] as HTMLButtonElement[];
+  const directionButtons = [...root.querySelectorAll('[data-dir]')].map((element) => {
+    if (!(element instanceof HTMLButtonElement)) {
+      throw new Error('createGameUiComposition requires button elements matching "[data-dir]".');
+    }
+    return element;
+  });
   const gameControlsElements: GameControlsElements = {
     runButton,
     interactButton: interactionLabelElement,
