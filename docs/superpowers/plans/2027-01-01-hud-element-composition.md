@@ -37,6 +37,9 @@
 - [x] Test each individual target missing while the other three still update.
 - [x] Verify RED in GitHub Actions run `53115546199`: `HudPanelElements` does not yet allow `null` (TS2322), and the five new nullable-renderer tests fail as expected. Existing present-element renderer test passes.
 
+## Execution notes
+- The first GREEN candidate (head `f34b8657`) passed the focused composition and renderer tests plus production bundle, but TypeScript correctly identified four pre-existing all-present test assertions that needed null narrowing after `HudPanelElements` became nullable (TS18047). Updated those assertions to use optional chaining; exact-head CI is rerunning on the follow-up commit. No production behavior change was needed for this test-only correction.
+
 ### Task 3: Implement composition and renderer (GREEN)
 **Files:**
 - `src/app/composition/create-game-ui.ts`
