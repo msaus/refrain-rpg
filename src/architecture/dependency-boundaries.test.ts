@@ -50,6 +50,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/hud'),
   entry: resolve(sourceRoot, 'ui/hud/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/camera-zoom'),
+  entry: resolve(sourceRoot, 'ui/camera-zoom/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -442,6 +445,35 @@ describe('architecture dependency boundaries', () => {
     expect(resolveModule(controlsImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/game-controls.ts'));
     expect(mainText).not.toMatch(/window\.addEventListener\(['"]keydown['"]/);
     expect(mainText).not.toMatch(/querySelectorAll<HTMLButtonElement>\(['"]\[data-dir\]['"]\)/);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('routes camera zoom UI through its public feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const cameraZoomImport = mainReferences.find((reference) => reference.specifier === './ui/camera-zoom');
+
+    expect(cameraZoomImport).toBeDefined();
+    expect(resolveModule(cameraZoomImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/camera-zoom/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/camera-zoom-session');
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/camera-zoom-input');
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/camera-zoom-controls');
+
+    const compositionFile = resolve(sourceRoot, 'app/composition/create-game-ui.ts');
+    const compositionReferences = collectModuleReferences(readFileSync(compositionFile, 'utf8'), compositionFile);
+    const compositionImport = compositionReferences.find(
+      (reference) => reference.specifier === '../../ui/camera-zoom'
+    );
+
+    expect(compositionImport).toBeDefined();
+    expect(resolveModule(compositionImport!.specifier, compositionFile)).toBe(
+      resolve(sourceRoot, 'ui/camera-zoom/index.ts')
+    );
+    expect(compositionReferences.map(({ specifier }) => specifier)).not.toContain(
+      '../../ui/camera-zoom-controls'
+    );
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
