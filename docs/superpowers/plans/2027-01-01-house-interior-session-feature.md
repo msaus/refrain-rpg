@@ -15,7 +15,7 @@
 - Preserve strict entry and exit comparisons and transition result shapes.
 - Do not move geometry, Three.js objects, collision/resource lifecycle, messages, or scene visibility.
 - No new dependencies, repositories, entities, managers, or extra layers.
-- Link all work to Issue #311 and its implementation PR.
+- Link all work to Issue #313 and its implementation PR.
 - PR #310 owns the shared architecture test currently; wait for it to integrate before code changes here.
 
 ## Task 1 — Public boundary contract (TDD RED)
