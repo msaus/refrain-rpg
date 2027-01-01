@@ -37,6 +37,7 @@ import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
 import { registerRendererContextLifecycle } from './app/bootstrap/renderer-context-lifecycle';
+import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const narrativeScreens = createNarrativeScreenComposition({
@@ -324,27 +325,23 @@ window.__gameDebug = (includeBounds = false) => {
   };
 };
 
-let renderer: THREE.WebGLRenderer;
-try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-} catch (error) {
-  boot.textContent = `3D表示を開始できませんでした。SafariのWebGL設定を確認してください。 ${String(error)}`;
-  throw error;
-}
 const isCompactScreen = window.matchMedia('(max-width: 760px)').matches;
 const diagnosticDprOne = new URLSearchParams(window.location.search).get('diagnostic-dpr') === '1';
-const renderPixelRatio = diagnosticDprOne
-  ? 1
-  : Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
-renderer.setPixelRatio(renderPixelRatio);
-configureCharacterAssetLoaders(renderer);
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-app.prepend(renderer.domElement);
+const renderer = createGameRenderer({
+  createRenderer: () => new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }),
+  boot,
+  app,
+  width: window.innerWidth,
+  height: window.innerHeight,
+  devicePixelRatio: window.devicePixelRatio || 1,
+  isCompactScreen,
+  diagnosticDprOne,
+  configureAssets: configureCharacterAssetLoaders,
+  shadowMapType: THREE.PCFSoftShadowMap,
+  outputColorSpace: THREE.SRGBColorSpace,
+  toneMapping: THREE.ACESFilmicToneMapping
+});
+const renderPixelRatio = resolveRenderPixelRatio({ devicePixelRatio: window.devicePixelRatio || 1, isCompactScreen, diagnosticDprOne });
 
 const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
