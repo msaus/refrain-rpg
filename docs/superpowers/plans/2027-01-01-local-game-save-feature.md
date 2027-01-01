@@ -35,8 +35,8 @@ Steps:
 4. Keep main import unchanged and verify TypeScript resolves it to the new directory index.
 
 ## Task 3 — Architecture and verification
-1. PR #326's Composition guard has integrated. The RED Persistence public-entry assertion is now present; add its featureEntrypoints registration without changing the failing test.
-2. Verify all existing storage tests, including write failures, blocked storage, empty/missing read, and propagated getItem error.
+1. PR #326's Composition guard has integrated. The RED Persistence public-entry assertion was verified in run #53183597490; add the featureEntrypoints registration without changing the failing test.
+2. Verify all existing storage tests, including write failures, blocked storage, empty/missing read, and propagated getItem error; verify main resolves the same import specifier to the nested index.
 3. Run exact-head typecheck, full unit suite, production build and relevant CI.
 4. Verify exact-head Cloudflare Preview.
 5. Perform self-review Critical / Important / Minor; resolve valid review threads.

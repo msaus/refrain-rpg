@@ -22,7 +22,7 @@ Place the existing local-game-save storage adapter and its focused tests behind 
 - Add `src/app/persistence/local-game-save/index.ts` exporting `GAME_SAVE_STORAGE_KEY`, `GameSaveStorage`, `readGameSave`, and `saveGameState`.
 - Keep the `main.ts` import specifier unchanged; after deleting the root file it resolves to the same-named folder's `index.ts`.
 - Change the focused test adapter import from `./local-game-save` to `./index` and update its `INITIAL_STATE` import from `../../game/state` to `../../../game/state` to account for the additional directory level.
-- PR #326 merged at `c256526820b40394e0e5621110d593c712d6bbaf`. This PR now adds the Persistence entry registration and regression assertion to the shared architecture test.
+- PR #326 merged at `c256526820b40394e0e5621110d593c712d6bbaf`. This PR now adds the Persistence entry registration and regression assertion to the shared architecture test; after this merges, PR #330 can add the nested World guards.
 
 ## Ownership and behavior constraints
 
