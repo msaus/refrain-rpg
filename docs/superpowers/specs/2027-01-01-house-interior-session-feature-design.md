@@ -17,7 +17,7 @@ Place the house-interior transition policy and its focused tests behind one feat
 
 ## Selected design
 
-- Move `house-interior-session.ts` and its test into `src/app/world/house-interior/`.
+- Move `house-interior-session.ts` and its test into `src/app/world/house-interior-session/`.
 - Add `index.ts` exporting `resolveHouseInteriorTransition` and the existing public types.
 - Keep the main import specifier `./app/world/house-interior-session` unchanged. Once the root-level `house-interior-session.ts` is deleted, TypeScript resolves the same specifier to the same-named folder's `index.ts`, avoiding a runtime/composition change and avoiding a concurrent `main.ts` edit with PR #315.
 - Add an architecture assertion ensuring main resolves the directory specifier to `index.ts`, not the implementation path.
