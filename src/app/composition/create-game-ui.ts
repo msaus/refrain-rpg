@@ -5,6 +5,7 @@ import {
 import type { BattleActionPanelElements, BattleStatusPanelElements } from '../../ui/battle';
 import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
 import type { SaveLoadControlElements } from '../../ui/save-load-controls';
+import type { HudPanelElements } from '../../ui/hud';
 
 export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
@@ -14,6 +15,8 @@ export interface GameUiComposition {
   };
   readonly saveLoadControls: SaveLoadControlElements;
   readonly battleActionPanelElements: BattleActionPanelElements;
+  readonly hudPanelElements: HudPanelElements;
+  readonly interactionLabelElement: HTMLElement | null;
 }
 
 export interface GameUiCompositionRoot {
@@ -72,6 +75,14 @@ export function createGameUiComposition(
     loadButton: getOptionalButton('load')
   };
 
+  const hudPanelElements: HudPanelElements = {
+    hp: root.getElementById('hp'),
+    mp: root.getElementById('mp'),
+    memory: root.getElementById('memory'),
+    objective: root.getElementById('objective')
+  };
+  const interactionLabelElement = root.getElementById('interact');
+
   const battleActionPanelElements: BattleActionPanelElements = {
     leonButton: getRequiredButton('battle-action'),
     seriaButton: getRequiredButton('seria-skill'),
@@ -84,6 +95,8 @@ export function createGameUiComposition(
     battleStatusPanelElements,
     zoomControls,
     saveLoadControls,
-    battleActionPanelElements
+    battleActionPanelElements,
+    hudPanelElements,
+    interactionLabelElement
   };
 }
