@@ -209,6 +209,8 @@ function createBindingFixture() {
   return {
     runButton,
     interactButton,
+    dialogueNextButton,
+    openingNextButton,
     directionButton,
     keyboardTarget,
     blurTarget,
