@@ -11,3 +11,5 @@ export {
   normalizeTreeModel
 } from './trees';
 export type { FoliageCanopyOptions, ProceduralTreeMaterials } from './trees';
+
+export { getTerrainHeightAt } from './terrain';

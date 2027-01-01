@@ -45,6 +45,9 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'world/props'),
   entry: resolve(gameRoot, 'world/props/index.ts')
 }, {
+  directory: resolve(gameRoot, 'world/terrain'),
+  entry: resolve(gameRoot, 'world/terrain/index.ts')
+}, {
   directory: resolve(sourceRoot, 'app/world/house-interior-session'),
   entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
 }, {
@@ -812,6 +815,23 @@ describe('architecture dependency boundaries', () => {
     const worldSpecifiers = worldReferences.map(({ specifier }) => specifier);
     expect(worldSpecifiers).not.toContain('./props/village-props');
     expect(worldSpecifiers).not.toContain('./props/royal-town-props');
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('routes World Terrain through its nested public feature entry point', () => {
+    const worldFile = resolve(gameRoot, 'world/index.ts');
+    const worldReferences = collectModuleReferences(readFileSync(worldFile, 'utf8'), worldFile);
+    const terrainImport = worldReferences.find((reference) => reference.specifier === './terrain');
+
+    expect(terrainImport).toBeDefined();
+    expect(resolveModule(terrainImport!.specifier, worldFile)).toBe(
+      resolve(gameRoot, 'world/terrain/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'world/terrain'),
+      entry: resolve(gameRoot, 'world/terrain/index.ts')
+    });
+    expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./terrain/height');
     expect(findFeatureDeepImports()).toEqual([]);
   });
 

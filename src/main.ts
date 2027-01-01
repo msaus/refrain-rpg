@@ -24,7 +24,8 @@ import {
   createFoliageCanopy,
   createProceduralTreeMaterials,
   hasRenderableFoliageCanopy,
-  normalizeTreeModel
+  normalizeTreeModel,
+  getTerrainHeightAt
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
@@ -100,15 +101,6 @@ declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => R
     lastRequest: typeof lastGalleryCameraRequest;
     controlsActive: boolean;
   } | null; rendererInfo: { render: { calls: number; triangles: number; points: number; lines: number }; memory: { geometries: number; textures: number } } } } }
-function getTerrainHeightAt(worldX: number, worldZ: number): number {
-  // PlaneGeometry is rotated -90 degrees around X, so its local Z is -world Z.
-  const terrainZ = -worldZ;
-  const broad = Math.sin(worldX * 0.105 + Math.cos(terrainZ * 0.08)) * 0.11
-    + Math.cos(terrainZ * 0.13 - worldX * 0.04) * 0.07;
-  const detail = Math.sin(worldX * 0.48 + terrainZ * 0.31)
-    * Math.cos(terrainZ * 0.39 - worldX * 0.22) * 0.025;
-  return -0.13 + broad + detail;
-}
 
 window.__gameDebug = (includeBounds = false) => {
   const heroModel = hero.userData.glbModel as THREE.Object3D | undefined;
