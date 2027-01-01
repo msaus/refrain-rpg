@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { VILLAGE_PROP_LAYOUT } from './village-props';
+import { layout } from './index';
+import type { VillagePropPlacement } from './index';
 
 describe('village prop layout', () => {
   it('adds varied market and plaza dressing with stable unique identities', () => {
-    expect(VILLAGE_PROP_LAYOUT.length).toBeGreaterThanOrEqual(8);
-    expect(new Set(VILLAGE_PROP_LAYOUT.map((item) => item.id)).size).toBe(VILLAGE_PROP_LAYOUT.length);
-    expect(new Set(VILLAGE_PROP_LAYOUT.map((item) => item.kind)).size).toBeGreaterThanOrEqual(5);
-    for (const item of VILLAGE_PROP_LAYOUT) {
+    const layout: readonly VillagePropPlacement[] = VILLAGE_PROP_LAYOUT;
+    expect(layout.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(layout.map((item) => item.id)).size).toBe(layout.length);
+    expect(new Set(layout.map((item) => item.kind)).size).toBeGreaterThanOrEqual(5);
+    for (const item of layout) {
       expect(Number.isFinite(item.x)).toBe(true);
       expect(Number.isFinite(item.z)).toBe(true);
       expect(item.radius).toBeGreaterThan(0);
@@ -14,8 +16,8 @@ describe('village prop layout', () => {
   });
 
   it('keeps stalls and benches to the sides of the central road', () => {
-    const stalls = VILLAGE_PROP_LAYOUT.filter((item) => item.kind === 'stall');
-    const benches = VILLAGE_PROP_LAYOUT.filter((item) => item.kind === 'bench');
+    const stalls = layout.filter((item) => item.kind === 'stall');
+    const benches = layout.filter((item) => item.kind === 'bench');
     expect(stalls).toHaveLength(2);
     expect(benches).toHaveLength(2);
     expect(stalls.every((item) => Math.abs(item.x) > 5)).toBe(true);
@@ -23,7 +25,7 @@ describe('village prop layout', () => {
   });
 
   it('preserves every public placement and collision radius', () => {
-    expect(VILLAGE_PROP_LAYOUT.map(({ id, kind, x, z, rotation, radius }) => ({
+    expect(layout.map(({ id, kind, x, z, rotation, radius }) => ({
       id, kind, x, z, rotation, radius
     }))).toEqual([
       { id: 'west-market-stall', kind: 'stall', x: -6.4, z: -8.4, rotation: 0.12, radius: 1.55 },
