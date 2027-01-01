@@ -23,7 +23,7 @@
 
 Files:
 - Add `src/game/party/party-models.test.ts`
-- Existing tests: `src/game/party/party-models.test.ts`
+- Original test source before the Party move: `src/game/character/party-models.test.ts`
 
 Steps:
 1. Copy the focused Party model tests into the Party feature and change imports to Party's public index plus Character's public design types.
@@ -120,7 +120,7 @@ Steps:
 - Fresh current-main-based branch: `feat/issue-311-party-models-boundary`, based on `759c62064fd8b7c2ce727755bfbeb1be7c3ba201` (PR #310 merge).
 - Party model implementation/test, Character and Party public exports, `main.ts`, and design/plan were replayed onto this base. Old Character model source/test paths were deleted.
 - Added `src/architecture/dependency-boundaries.test.ts` guard for main → Party public entry, Party → Character public entry, and no Character → Party production dependency.
-- This current rebased implementation is PR #315. After review fixes, exact HEAD is `2d2234e88285a234842935ab6cb253f2675e0a8a`; exact-head CI run #53151071300 is queued. No GREEN result is claimed until that run is fully complete.
+- This current rebased implementation is PR #315. The SHA/run pair recorded in this paragraph is a historical checkpoint, not current verification evidence. Use the live PR #315 HEAD and linked Actions run for current status.
 
 
 ## Review follow-up (2027-01-01)
@@ -128,4 +128,4 @@ Steps:
 - Important review finding #5117002325 was valid. PR #315 now includes automated architecture guards for Party's public entry, Party → Character public dependency, no Character → Party dependency, and no deep imports.
 - CI failure #53149566279 was investigated from the full job log. Root cause: the existing canonical-Leon test still read the deleted `src/game/character/party-models.ts`, producing ENOENT. The Party model test file itself passed 7/7. The assertion now inspects Character's public index and canonical `leon-protagonist.ts` instead.
 - Minor review finding was valid: duplicate fallback constraint wording has been removed from the design document.
-- Exact-head verification on PR #315 HEAD `2d2234e88285a234842935ab6cb253f2675e0a8a` is run #53151071300; status is queued at the last check.
+- This SHA/run pair is historical only. Verify the current PR #315 HEAD and its linked Actions run before making any GREEN claim.
