@@ -42,7 +42,9 @@
 - [x] Test zoom-in delegates exactly once to the injected zoom-in callback.
 - [x] Test zoom-out delegates exactly once to the injected zoom-out callback.
 - [x] Test dispose removes both listeners and repeated disposal is safe.
-- [x] Verify RED in GitHub Actions before adding production code — the missing binding import produced TS2307 in run `53104900505`.
+- [x] Add a nullable-composition contract test ensuring missing buttons can be bound/disposed safely; production behavior remains pending RED confirmation.
+- [x] Verify initial RED in GitHub Actions before adding production code — the missing binding import produced TS2307 in run `53104900505`.
+- [ ] Verify the additional nullable-control test fails against the current non-null binding before adjusting production types/behavior.
 
 ### Task 3: Implement composition and binding (GREEN)
 **Files**
