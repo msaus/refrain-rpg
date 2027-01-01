@@ -75,6 +75,13 @@ export function createGameUiComposition(
     loadButton: getOptionalButton('load')
   };
 
+  const battleActionPanelElements: BattleActionPanelElements = {
+    leonButton: getRequiredButton('battle-action'),
+    seriaButton: getRequiredButton('seria-skill'),
+    granButton: getRequiredButton('gran-skill'),
+    comboButton: getRequiredButton('combo-skill')
+  };
+
   const hudPanelElements: HudPanelElements = {
     hp: root.getElementById('hp'),
     mp: root.getElementById('mp'),
@@ -82,13 +89,6 @@ export function createGameUiComposition(
     objective: root.getElementById('objective')
   };
   const interactionLabelElement = root.getElementById('interact');
-
-  const battleActionPanelElements: BattleActionPanelElements = {
-    leonButton: getRequiredButton('battle-action'),
-    seriaButton: getRequiredButton('seria-skill'),
-    granButton: getRequiredButton('gran-skill'),
-    comboButton: getRequiredButton('combo-skill')
-  };
 
   return {
     narrativeScreens,
