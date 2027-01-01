@@ -297,6 +297,8 @@ describe('bindGameControls injected dependencies', () => {
     const fixture = createBindingFixture();
     stubLegacyBrowserGlobals(fixture);
     const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
+    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+    expect(binding.state.keys.has('w')).toBe(true);
 
     binding.dispose();
     binding.dispose();
