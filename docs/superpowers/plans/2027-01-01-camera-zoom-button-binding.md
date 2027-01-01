@@ -44,7 +44,7 @@
 - [x] Test dispose removes both listeners and repeated disposal is safe.
 - [x] Add binding tests for both buttons missing and for one missing button; production behavior remains pending RED confirmation.
 - [x] Verify initial RED in GitHub Actions before adding production code — the missing binding import produced TS2307 in run `53104900505`.
-- [ ] Verify the new nullable-control tests fail against the current non-null binding before adjusting production types/behavior.
+- [x] Verify nullable-control RED before implementation — run `53105847344`, job `164448940320`, failed exactly at test call sites with TS2322 (`null` not assignable to `CameraZoomControlButton`) and both new Vitest cases failed against the non-null binding.
 
 ### Task 3: Implement composition and binding (GREEN)
 **Files**
@@ -54,8 +54,8 @@
 - Create/modify: `src/ui/index.ts` only if the existing public export convention requires it.
 - Modify: `src/main.ts`
 
-- [ ] Add the minimum typed composition fields and selector resolution.
-- [ ] Add the minimum typed binding with idempotent cleanup.
+- [x] Add the minimum typed composition fields and selector resolution; `zoomLevel` is explicitly nullable.
+- [x] Add the minimum typed binding with idempotent cleanup, attaching/removing listeners only when the corresponding button exists.
 - [ ] Replace inline zoom button listeners with injected callbacks using the existing deltas.
 - [ ] Replace the readout lookup in `setCameraZoom` with the composition-resolved element.
 - [ ] Register the disposer with `worldLifecycle`.
