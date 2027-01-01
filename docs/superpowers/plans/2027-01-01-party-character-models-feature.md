@@ -17,12 +17,13 @@
 - No GLB/VRM loading, animation, grounding, gameplay, or save changes.
 - No artificial DDD layers, extra abstractions, or dependencies.
 - PR #310 merged into main at `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`. This branch is based on that main and includes the merged UI architecture boundaries.
+- The shared architecture test changes below are now part of this Party slice; no other open PR owns the same file.
 
 ## Task 0 — Party-side test placement contract (test-only RED)
 
 Files:
 - Add `src/game/party/party-models.test.ts`
-- Existing tests: `src/game/character/party-models.test.ts`
+- Existing tests: `src/game/party/party-models.test.ts`
 
 Steps:
 1. Copy the focused Party model tests into the Party feature and change imports to Party's public index plus Character's public design types.
@@ -42,16 +43,16 @@ Steps:
 
 Files:
 - Modify `src/architecture/dependency-boundaries.test.ts`
-- Existing Party implementation: `src/game/character/party-models.ts`
-- Existing tests: `src/game/character/party-models.test.ts`
+- Party implementation: `src/game/party/party-models.ts`
+- Party tests: `src/game/party/party-models.test.ts`
 - Public entries: `src/game/character/index.ts`, `src/game/party/index.ts`
 
 Steps:
-1. Confirm PR #310 has merged and refresh current main/CI.
-2. Add tests requiring `main.ts` to import `createPartyModel` from `./game/party`.
-3. Add tests requiring Party internals to import `CharacterDesignId` and `createLeonProtagonist` via `../character` and reject Character deep imports.
-4. Add tests ensuring Character does not re-export `createPartyModel` and no Character module imports Party.
-5. Verify expected RED in GitHub Actions before any implementation changes.
+1. Confirm PR #310 merged and refresh current main/CI — completed.
+2. Require `main.ts` to import `createPartyModel` from `./game/party` and assert Party's index exports the factory — added in the current regression guard.
+3. Require Party implementation to import Character APIs through `../character` and reject Character deep imports — added.
+4. Require Character's public index not to re-export `createPartyModel` and no Character production module to import Party — added.
+5. Run the complete architecture/unit suite after this post-move guard. This is a regression-contract addition after the original RED/GREEN move, not a second TDD RED cycle.
 
 ## Task 2 — Move model builder and tests (GREEN; completed before final rebase)
 
@@ -101,7 +102,8 @@ Steps:
   - Character's public API test now asserts canonical Leon is exposed and Party model assembly is not exposed by Character.
 - GitHub compare identifies both implementation and test as renames with only the necessary import-path changes. Original/moved blobs: implementation `81597b8fa5f98cd3ec1d02ba267289ccb8d5f493` → `342e7b0aa23218424bf0d6df6107ea5fcba43613`; test `7f6a4db0407a577dae2b554617270d4dda26dc85` → `cd44dc8d4c8a6f2f088c0c64154f655bffb5a105`.
 - A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. The explicit automated architecture contract is still deferred until PR #310 merges, as planned.
-- The exact-head implementation CI run has been triggered; no GREEN claim is made until its typecheck/unit/build/E2E/visual jobs complete. The previous Cloudflare failure belongs to the test-only RED checkpoint and is not final-head deployment evidence.
+- The first post-move CI run #53149566279 failed because the pre-existing canonical-Leon architecture test still opened the deleted `src/game/character/party-models.ts` path. The seven Party model tests passed; only the stale file-path assertion failed (55 test files passed; 438 tests passed, 1 failed). The stale path was corrected above and the Party public-boundary regression guard was added.
+- The replacement PR #315 current HEAD `409bc11c26dbf5ee99da490163efc22ea8c26e02` has exact-head CI run #53150880628 queued/running; this run does not yet include the latest architecture fix in this commit, so a fresh run is required after pushing.
 
 
 ## Current-main rebase and architecture guard (2027-01-01)
