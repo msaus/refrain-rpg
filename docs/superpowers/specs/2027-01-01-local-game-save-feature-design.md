@@ -22,7 +22,7 @@ Place the existing local-game-save storage adapter and its focused tests behind 
 - Add `src/app/persistence/local-game-save/index.ts` exporting `GAME_SAVE_STORAGE_KEY`, `GameSaveStorage`, `readGameSave`, and `saveGameState`.
 - Keep the `main.ts` import specifier unchanged; after deleting the root file it resolves to the same-named folder's `index.ts`.
 - Change the focused test adapter import from `./local-game-save` to `./index` and update its `INITIAL_STATE` import from `../../game/state` to `../../../game/state` to account for the additional directory level.
-- After PR #315 integrates, add the public-entry assertion to `src/architecture/dependency-boundaries.test.ts`; current work deliberately avoids that shared file.
+- After PR #316's shared architecture-test update integrates, add the Persistence public-entry assertion in a separate follow-up; do not edit the shared file concurrently.
 
 ## Ownership and behavior constraints
 
@@ -44,6 +44,6 @@ Keep JSON deserialization, validation, UI error messaging, autosave/button inter
 
 ## Verification
 
-Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #315 integrates, add and verify the shared architecture boundary assertion. Self-review Critical / Important / Minor and resolve valid review threads before merging.
+Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #316's shared architecture-test update integrates, add and verify the Persistence architecture boundary assertion in a separate follow-up. Self-review Critical / Important / Minor and resolve valid review threads before merging.
 
 No local execution or physical iPhone Safari verification is claimed.
