@@ -65,11 +65,11 @@
 - Modify: `src/app/composition/create-game-ui.test.ts`
 - Modify: `src/ui/game-controls.test.ts`
 
-- [ ] Add the typed game-controls element contract and resolve the existing selectors once.
-- [ ] Update `bindGameControls` to consume the supplied elements and narrow event targets; remove internal global element lookups.
-- [ ] Update `main.ts` to pass the composed elements and real browser event targets.
-- [ ] Preserve the existing returned state/release/dispose API and lifecycle registration.
-- [ ] Run focused tests and verify GREEN.
+- [x] Add the typed game-controls element contract and resolve the existing selectors once.
+- [x] Update `bindGameControls` to consume the supplied elements and narrow event targets; remove internal global element lookups.
+- [x] Update `main.ts` to pass the composed elements and real browser event targets.
+- [x] Preserve the existing returned state/release/dispose API and lifecycle registration.
+- [x] Verify focused suite GREEN in run `53132160462` on exact head `a3e76e4448bba27523faa14e0b808b17b98b1c4a`; typecheck, unit tests, production build and pinned Playwright runtime image all succeeded. The added partial-listener regression test passed after RED was confirmed in run `53132034957`.
 
 ### Task 4: Audit, review, and verify
 
