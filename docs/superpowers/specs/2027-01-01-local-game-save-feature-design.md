@@ -22,7 +22,7 @@ Place the existing local-game-save storage adapter and its focused tests behind 
 - Add `src/app/persistence/local-game-save/index.ts` exporting `GAME_SAVE_STORAGE_KEY`, `GameSaveStorage`, `readGameSave`, and `saveGameState`.
 - Keep the `main.ts` import specifier unchanged; after deleting the root file it resolves to the same-named folder's `index.ts`.
 - Change the focused test adapter import from `./local-game-save` to `./index` and update its `INITIAL_STATE` import from `../../game/state` to `../../../game/state` to account for the additional directory level.
-- After PR #316's shared architecture-test update integrates, add the Persistence public-entry assertion in a separate follow-up; do not edit the shared file concurrently.
+- PR #316 has merged and PR #326 currently owns the shared architecture-test file while adding the Composition public-entry assertion. After #326 integrates, add the Persistence public-entry assertion in this PR's follow-up implementation step; do not edit the shared file concurrently.
 
 ## Ownership and behavior constraints
 
@@ -44,6 +44,13 @@ Keep JSON deserialization, validation, UI error messaging, autosave/button inter
 
 ## Verification
 
-Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #316's shared architecture-test update integrates, add and verify the Persistence architecture boundary assertion in a separate follow-up. Self-review Critical / Important / Minor and resolve valid review threads before merging.
+Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #326's Composition architecture-test update integrates, add and verify the Persistence architecture boundary assertion in this PR before merge. Self-review Critical / Important / Minor and resolve valid review threads before merging.
 
 No local execution or physical iPhone Safari verification is claimed.
+
+
+## Parallel branch synchronization (2027-01-02)
+- Main is now at `1546cbb30fab119456b1c7945502eacd93c979e1`, including merged PR #316 (House Interior Session) and PR #328 (World Props).
+- Persistence branch sync merge commit: `02ff2de1678651c4e46f30144df2187a2f9aa9db`.
+- Compared with current main, the branch contains only the five intended Persistence files; main's House Interior, Props, Battle and other feature updates are retained.
+- PR #326 currently owns the shared architecture test. Persistence's architecture entry assertion will be added after #326 merges.

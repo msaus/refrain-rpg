@@ -11,7 +11,7 @@
 ## Global constraints
 - Preserve key `refrain-ch1`, serializer call, return values, exception boundaries, and public types.
 - Keep `main.ts` import specifier unchanged; directory resolution should select the new index after root-file deletion.
-- Do not edit `src/architecture/dependency-boundaries.test.ts` until PR #315 merges.
+- Do not edit `src/architecture/dependency-boundaries.test.ts` while PR #326 owns the shared architecture update.
 
 ## Task 1 — TDD RED
 Files:
@@ -35,7 +35,7 @@ Steps:
 4. Keep main import unchanged and verify TypeScript resolves it to the new directory index.
 
 ## Task 3 — Architecture and verification
-1. After PR #316's shared architecture-test update integrates, add the Persistence public-entry assertion in a separate follow-up; do not edit the shared file concurrently.
+1. After PR #326's Composition public-entry update integrates, add the Persistence public-entry assertion in this PR; do not edit the shared file concurrently.
 2. Verify all existing storage tests, including write failures, blocked storage, empty/missing read, and propagated getItem error.
 3. Run exact-head typecheck, full unit suite, production build and relevant CI.
 4. Verify exact-head Cloudflare Preview.
@@ -57,3 +57,10 @@ Steps:
 - Exact-head CI run #53155537156 on HEAD `360f9589e808fbf195dd234af853210602387969` completed successfully: Detect Changes and TypeScript/unit/production build passed; Playwright runtime, E2E, and visual jobs were correctly skipped by the path filter for this Persistence-only refactor.
 - Exact-head Cloudflare Preview run #53155998040 deployed `preview-dist-320` for this same HEAD at https://refrain-rpg-pr-320.mspipi.workers.dev.
 - Review comment #5117122011 about test import-depth documentation was corrected and its thread resolved.
+
+
+## Parallel branch synchronization (2027-01-02)
+- Main baseline includes merged PR #316 and PR #328; sync merge commit is `02ff2de1678651c4e46f30144df2187a2f9aa9db`.
+- Compare against current main shows exactly the five intended Persistence paths (two docs, one public index, and the implementation/test rename files); no unrelated source is part of this PR diff.
+- The review's earlier plan/spec path-depth comment (#5117122011) is corrected and resolved.
+- PR #326 is the current owner of `src/architecture/dependency-boundaries.test.ts`; add the Persistence feature registration and main import assertion after #326 merges, before closing this PR.
