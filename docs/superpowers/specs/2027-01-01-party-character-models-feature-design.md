@@ -8,7 +8,7 @@ Parent: #125
 
 Move the visual construction of the seven playable party models into the Party feature, where that behavior belongs, while preserving Character ownership of character definitions and the canonical Leon fallback model.
 
-## Current state
+## Baseline before this migration
 
 - `src/game/character/party-models.ts` exports `createPartyModel(id)` for Leon, Seria, Rize, Gran, Gear, Asha, and Zelevan.
 - The module creates initial Three.js fallback roots, signature geometry, per-character proportions, material construction, and walk arm/leg pivots while the bundled party GLBs load. `main.ts` starts `ensurePartyAsset(hero)` immediately; `CharacterComponent`/Character asset loading replaces the fallback when the external model is ready.
@@ -50,6 +50,6 @@ Preserve all existing fallback geometry, material values, names, positions, scal
 
 ## Verification
 
-Initial TDD RED for the missing Party public `createPartyModel` export was confirmed in run #53148909895 before production code moved. After PR #310 merged, the code was replayed onto current main and explicit architecture regression assertions were added to lock the desired one-way dependency: `main.ts` uses Party's public entry; Party imports Character through `../character`; Character does not import Party or re-export Party assembly. This follow-on assertion is not described as a second RED cycle. Git should recognize the moved files as renames with only necessary import-path changes. Verify feature boundaries, dependency cycles, typecheck, full unit tests, build, relevant E2E/visuals, and exact-head CI.
+Initial TDD RED for the missing Party public `createPartyModel` export was confirmed in run #53148909895 before production code moved. After PR #310 merged at `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`, the code was replayed onto current main and explicit architecture regression assertions were added to lock the desired one-way dependency: `main.ts` uses Party's public entry; Party imports Character through `../character`; Character does not import Party or re-export Party assembly. This follow-on assertion is not described as a second RED cycle. Git should recognize the moved files as renames with only necessary import-path changes. Verify feature boundaries, dependency cycles, typecheck, full unit tests, build, relevant E2E/visuals, and exact-head CI.
 
 No local execution or physical iPhone Safari verification is claimed.
