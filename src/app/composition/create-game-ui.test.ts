@@ -18,7 +18,9 @@ function createFixture() {
     'enemy-intent',
     'zoom-in',
     'zoom-out',
-    'zoom-level'
+    'zoom-level',
+    'save',
+    'load'
   ] as const;
   const elements = new Map<string, HTMLElement>(
     ids.map((id) => [
@@ -63,7 +65,9 @@ describe('createGameUiComposition', () => {
       'enemy-intent',
       'zoom-in',
       'zoom-out',
-      'zoom-level'
+      'zoom-level',
+      'save',
+      'load'
     ]);
     expect(composition.zoomControls).toEqual({
       zoomInButton: elements.get('zoom-in'),
@@ -76,6 +80,10 @@ describe('createGameUiComposition', () => {
       hpLabel: elements.get('enemy-hp'),
       hpFill: elements.get('enemy-hp-fill'),
       intentLabel: elements.get('enemy-intent')
+    });
+    expect(composition.saveLoadControls).toEqual({
+      saveButton: elements.get('save'),
+      loadButton: elements.get('load')
     });
   });
 
@@ -98,6 +106,34 @@ describe('createGameUiComposition', () => {
       hpLabel: null,
       hpFill: null,
       intentLabel: null
+    });
+    expect(composition.saveLoadControls).toEqual({
+      saveButton: null,
+      loadButton: null
+    });
+  });
+
+  it('preserves a missing save button without losing the load button', () => {
+    const { elements, root } = createFixture();
+    const composition = createGameUiComposition({
+      getElementById: (id) => id === 'save' ? null : root.getElementById(id)
+    });
+
+    expect(composition.saveLoadControls).toEqual({
+      saveButton: null,
+      loadButton: elements.get('load')
+    });
+  });
+
+  it('preserves a missing load button without losing the save button', () => {
+    const { elements, root } = createFixture();
+    const composition = createGameUiComposition({
+      getElementById: (id) => id === 'load' ? null : root.getElementById(id)
+    });
+
+    expect(composition.saveLoadControls).toEqual({
+      saveButton: elements.get('save'),
+      loadButton: null
     });
   });
 
