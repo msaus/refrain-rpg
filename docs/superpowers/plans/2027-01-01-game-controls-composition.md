@@ -37,9 +37,9 @@
 - Produces a typed `gameControlsElements` object containing `runButton`, `interactButton`, `dialogueNextButton`, `openingNextButton`, and ordered `directionButtons`.
 - Required button resolution retains selector-specific errors; direction buttons are resolved from `[data-dir]`.
 
-- [ ] Add tests that each selector is resolved once and the exact element references are returned.
-- [ ] Add tests for each missing required button and confirm the selector-specific error.
-- [ ] Add tests for an empty direction-button collection.
+- [x] Add tests that each selector is resolved once and the exact element references are returned (test-only PR #286).
+- [x] Add tests for each missing required button and confirm the selector-specific error (test-only PR #286).
+- [x] Add tests for an empty direction-button collection (test-only PR #286).
 - [ ] Run the focused composition tests and verify RED before implementation.
 
 ### Task 2: Specify injected event-target binding (RED)
@@ -51,9 +51,9 @@
 - `bindGameControls(elements, eventTargets, actions)` returns the existing `BoundGameControls` shape.
 - Event targets expose only the add/remove listener methods and event names needed by the binding.
 
-- [ ] Test keyboard, blur, and visibility listeners are registered on the injected targets, not ambient globals.
-- [ ] Test keydown/up and blur/visibility behavior remains unchanged.
-- [ ] Test dispose removes every registered listener and remains idempotent.
+- [x] Test keyboard, blur, and visibility listeners are registered on the injected targets, not ambient globals (test-only PR #286).
+- [x] Test keydown/up and blur/visibility behavior remains unchanged (test-only PR #286).
+- [x] Test dispose removes every registered listener and remains idempotent (test-only PR #286).
 - [ ] Verify RED in GitHub Actions before changing production code.
 
 ### Task 3: Implement the minimum dependency injection
