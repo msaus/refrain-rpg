@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGameRenderer, resolveRenderPixelRatio } from './create-game-renderer';
+import { createGameRenderer, resolveRenderPixelRatio } from './index';
+import type { CreateGameRendererOptions, GameRendererTarget, RenderPixelRatioOptions } from './index';
 
 describe('resolveRenderPixelRatio', () => {
   it('caps compact screens at 1.2', () => {
-    expect(resolveRenderPixelRatio({ devicePixelRatio: 3, isCompactScreen: true, diagnosticDprOne: false })).toBe(1.2);
+    const options: RenderPixelRatioOptions = { devicePixelRatio: 3, isCompactScreen: true, diagnosticDprOne: false };
+    expect(resolveRenderPixelRatio(options)).toBe(1.2);
   });
 
   it('caps non-compact screens at 1.5', () => {
@@ -22,7 +24,7 @@ describe('resolveRenderPixelRatio', () => {
 describe('createGameRenderer', () => {
   it('configures and mounts the renderer using the compact-screen pixel ratio', () => {
     const canvas = new EventTarget();
-    const renderer = {
+    const renderer: GameRendererTarget = {
       domElement: canvas,
       setPixelRatio: vi.fn(),
       setSize: vi.fn(),
@@ -36,7 +38,7 @@ describe('createGameRenderer', () => {
     const configureAssets = vi.fn();
     const createRenderer = vi.fn(() => renderer);
 
-    const result = createGameRenderer({
+    const options: CreateGameRendererOptions<typeof renderer> = {
       createRenderer,
       boot,
       app,
@@ -49,7 +51,8 @@ describe('createGameRenderer', () => {
       shadowMapType: 7,
       outputColorSpace: 'srgb',
       toneMapping: 9
-    });
+    };
+    const result = createGameRenderer(options);
 
     expect(result).toBe(renderer);
     expect(createRenderer).toHaveBeenCalledOnce();
