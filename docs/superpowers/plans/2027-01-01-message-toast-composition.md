@@ -31,14 +31,9 @@
 - [ ] Add a fixture entry for `message`.
 - [ ] Assert the `message` selector is requested exactly once.
 - [ ] Assert composition returns the exact fixture element and returns `null` when absent.
-- [ ] Verify RED in GitHub Actions.
+- [x] Verify RED in GitHub Actions (run `53117761624`: TypeScript TS2339 on both missing `messageToastElement` assertions; the two composition tests fail as expected).
 
-### Task 2: Missing-element integration test (RED)
-**Files:** `src/app/composition/create-game-ui.test.ts`, relevant runtime test seam
-- [ ] Test that absent message markup does not construct or invoke a toast.
-- [ ] Verify RED in GitHub Actions.
-
-### Task 3: Minimal implementation (GREEN)
+### Task 2: Minimal implementation (GREEN)
 **Files:**
 - `src/app/composition/create-game-ui.ts`
 - `src/app/composition/create-game-ui.test.ts`
@@ -50,7 +45,7 @@
 - [ ] Preserve lifecycle registration and all toast behavior.
 - [ ] Verify full CI.
 
-### Task 4: Audit and review
+### Task 3: Audit and review
 - [ ] Search all `#message` references and inspect tests, fixtures, mocks, snapshots, exports, and E2E selectors.
 - [ ] Review the complete diff; classify Critical / Important / Minor.
 - [ ] Fix Critical and Important findings using TDD.
