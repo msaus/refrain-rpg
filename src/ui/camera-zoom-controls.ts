@@ -4,8 +4,8 @@ export interface CameraZoomControlButton {
 }
 
 export interface CameraZoomControlElements {
-  readonly zoomInButton: CameraZoomControlButton;
-  readonly zoomOutButton: CameraZoomControlButton;
+  readonly zoomInButton: CameraZoomControlButton | null;
+  readonly zoomOutButton: CameraZoomControlButton | null;
 }
 
 export interface CameraZoomControlActions {
@@ -21,16 +21,16 @@ export function bindCameraZoomControls(
   const onZoomIn = (): void => actions.zoomIn();
   const onZoomOut = (): void => actions.zoomOut();
 
-  elements.zoomInButton.addEventListener('click', onZoomIn);
-  elements.zoomOutButton.addEventListener('click', onZoomOut);
+  elements.zoomInButton?.addEventListener('click', onZoomIn);
+  elements.zoomOutButton?.addEventListener('click', onZoomOut);
 
   let disposed = false;
   return {
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      elements.zoomInButton.removeEventListener('click', onZoomIn);
-      elements.zoomOutButton.removeEventListener('click', onZoomOut);
+      elements.zoomInButton?.removeEventListener('click', onZoomIn);
+      elements.zoomOutButton?.removeEventListener('click', onZoomOut);
     }
   };
 }
