@@ -678,7 +678,7 @@ export async function loadStaticCharacterIntoGroup(
 
   try {
     model.scale.setScalar(1);
-    normalizeCharacterModel(model, TARGET_HEIGHT[id]);
+    normalizeCharacterModel(model, TARGET_HEIGHT[id], { forwardAxis: '+X' });
     model.userData.baseY = model.position.y;
   } catch (error) {
     disposeCharacter(model);
