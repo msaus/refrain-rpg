@@ -137,7 +137,7 @@ describe('animation clip rig compatibility', () => {
     const compatible = filterAnimationClipForRig(clip, rig);
 
     expect(compatible).not.toBe(clip);
-    expect(compatible.tracks.map((track) => track.name)).toEqual(['DEF-spine.quaternion']);
+    expect(compatible.tracks.map((track: THREE.KeyframeTrack) => track.name)).toEqual(['DEF-spine.quaternion']);
     expect(clip.tracks).toHaveLength(2);
   });
 
