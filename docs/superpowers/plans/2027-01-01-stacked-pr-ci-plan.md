@@ -45,7 +45,7 @@
 - [x] Remove only `branches: [main]` under `pull_request`.
 - [x] Leave `push.branches: [main]` unchanged.
 - [x] Do not modify job-level permissions, fork conditions, cache, or change classification.
-- [ ] Verify the regression test passes in GitHub Actions.
+- [x] Verify the regression test passes in GitHub Actions (run `53117264520`, Detect relevant changes: all 9 Node tests passed, 0 failed).
 
 ### Task 3: Verify behavior and review
 
