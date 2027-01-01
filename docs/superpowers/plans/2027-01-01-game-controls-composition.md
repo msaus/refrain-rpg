@@ -51,9 +51,9 @@
 - `bindGameControls(elements, eventTargets, actions)` returns the existing `BoundGameControls` shape.
 - Event targets expose only the add/remove listener methods and event names needed by the binding.
 
-- [ ] Test keyboard, blur, and visibility listeners are registered on the injected targets, not ambient globals.
-- [ ] Test keydown/up and blur/visibility behavior remains unchanged.
-- [ ] Test dispose removes every registered listener and remains idempotent.
+- [x] Test keyboard, blur, and visibility listeners are registered on the injected targets, not ambient globals (PR #296).
+- [x] Test keydown/up and blur/visibility behavior remains unchanged (PR #296).
+- [x] Test dispose removes every registered listener and remains idempotent (PR #296).
 - [ ] Verify RED in GitHub Actions before changing production code.
 
 ### Task 3: Implement the minimum dependency injection
