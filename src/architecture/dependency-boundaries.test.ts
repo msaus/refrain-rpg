@@ -401,12 +401,49 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
-  it('keeps the Party feature behind its public directory entry point', () => {
+  it('keeps Party fallback model assembly behind Party and depends one-way on Character', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
     const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
+
     expect(partyImport).toBeDefined();
-    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(featureEntrypoints[4].entry);
+    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'party/index.ts'));
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'party'),
+      entry: resolve(gameRoot, 'party/index.ts')
+    });
+    const mainImportSpecifiers = mainReferences.map(({ specifier }) => specifier);
+    expect(mainImportSpecifiers).not.toContain('./game/character/party-models');
+    expect(mainImportSpecifiers).not.toContain('./game/party/party-models');
+
+    const partyIndex = readFileSync(resolve(gameRoot, 'party/index.ts'), 'utf8');
+    expect(partyIndex).toContain("export { createPartyModel } from './party-models';");
+
+    const characterEntry = resolve(gameRoot, 'character/index.ts');
+    const characterEntryReferences = collectModuleReferences(
+      readFileSync(characterEntry, 'utf8'),
+      characterEntry
+    );
+    expect(characterEntryReferences.map(({ specifier }) => specifier)).not.toContain('./party-models');
+
+    const partyModelsFile = resolve(gameRoot, 'party/party-models.ts');
+    const partyReferences = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
+    const characterImport = partyReferences.find((reference) => reference.specifier === '../character');
+    expect(characterImport).toBeDefined();
+    expect(resolveModule(characterImport!.specifier, partyModelsFile)).toBe(characterEntry);
+    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/designs');
+    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/leon-protagonist');
+
+    const characterProductionFiles = listTypeScriptFiles(resolve(gameRoot, 'character'))
+      .filter((file) => !file.endsWith('.test.ts'));
+    const reverseDependencies = characterProductionFiles.flatMap((file) =>
+      collectModuleReferences(readFileSync(file, 'utf8'), file)
+        .map((reference) => resolveModule(reference.specifier, file))
+        .filter((resolved): resolved is string => Boolean(resolved))
+        .filter((resolved) => isWithin(resolve(gameRoot, 'party'), resolved))
+        .map((resolved) => relative(projectRoot, file) + ' imports ' + relative(projectRoot, resolved))
+    );
+    expect(reverseDependencies).toEqual([]);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
@@ -627,15 +664,12 @@ describe('architecture dependency boundaries', () => {
   });
 
   it('keeps the canonical Leon fallback model inside the Character feature with unversioned naming', () => {
-    const partyModelsFile = resolve(gameRoot, 'character/party-models.ts');
     const fallbackFile = resolve(gameRoot, 'character/leon-protagonist.ts');
-    const references = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
-    const leonFallback = references.find(({ specifier }) => specifier === './leon-protagonist');
     const fallbackSource = readFileSync(fallbackFile, 'utf8');
+    const characterIndex = readFileSync(resolve(gameRoot, 'character/index.ts'), 'utf8');
 
-    expect(leonFallback).toBeDefined();
-    expect(resolveModule(leonFallback!.specifier, partyModelsFile)).toBe(fallbackFile);
-    expect(references.map(({ specifier }) => specifier)).not.toContain('./leon-v2-protagonist');
+    expect(characterIndex).toContain("export { createLeonProtagonist } from './leon-protagonist';");
+    expect(characterIndex).not.toContain('createPartyModel');
     expect(fallbackSource).not.toMatch(/assetVersion/);
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
   });
