@@ -77,8 +77,10 @@ Steps:
 - Task 2 (GREEN move) completed on the active branch. The implementation and focused test were moved without content edits; original blob SHAs remain `760f51a52797f9f6dd5767fef0a4b38f97f44992` and `a94a8f66f73cdd9f6a6fba90af3bc2f254846aa2`. GitHub identifies both as 100% similarity renames and the old root paths are absent.
 - Added `src/ui/message-toast/index.ts` exporting `MessageToast` and `MessageToastElement`. Both existing consumers keep their original import specifiers; TypeScript module resolution now selects the public index.
 - The plan's active PR reference is Issue #308 / PR #310; #309 is only the superseded docs-only planning predecessor.
-- Final current HEAD: `01d32effad2213e6680bd69574594e60af5e47af`.
-- Exact-head CI run `#53148084053`: Detect relevant changes and TypeScript/unit/build succeeded; Playwright runtime image build is in progress; E2E and visual checks have not completed yet.
-- Cloudflare Workers Builds succeeded for the same HEAD. The bot has not yet posted a separate deployed preview URL for this final HEAD, so do not claim that preview deployment is complete.
+- Source move + barrel were committed on `c756234673e7970b3f68c65e11a992719689092a`; the active plan PR-number correction followed on `e2c300c5fe0685e4561f705cc6bf9a5d4630ccc2`.
+- Current branch HEAD is `ab4e06e7c6d6fd081beeb01863645c01fb529007`; the latest commit only adds this progress record.
+- The prior source-move run `#53148084053` for `01d32effad2213e6680bd69574594e60af5e47af` confirmed TypeScript/unit/build and Playwright image build success; E2E and visual jobs were queued when checked.
+- The current-head run `#53148508378` for `ab4e06e7c6d6fd081beeb01863645c01fb529007` has been created and is currently queued at `Detect relevant changes`; no current-head CI conclusion is claimed.
+- Cloudflare Preview `https://f560864a-refrain-rpg.mspipi.workers.dev` is deployed for `01d32effad2213e6680bd69574594e60af5e47af`, not the latest `ab4e06e7` head. A new exact-head Preview result is still required.
 - Review threads: zero unresolved. The Minor PR-number thread was corrected and resolved.
-- Do not merge until all exact-head CI jobs and the final-head Cloudflare preview are verified.
+- Do not merge until all exact-head CI jobs and the final-head Cloudflare Preview are verified.
