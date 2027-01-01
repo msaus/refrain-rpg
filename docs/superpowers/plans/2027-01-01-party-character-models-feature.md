@@ -16,7 +16,7 @@
 - Do not duplicate or relocate the canonical Leon fallback source.
 - No GLB/VRM loading, animation, grounding, gameplay, or save changes.
 - No artificial DDD layers, extra abstractions, or dependencies.
-- PR #310 owns the architecture test during its current TDD cycle. Wait until it merges before touching shared architecture tests.
+- PR #310 merged into main at `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`. This branch is based on that main and includes the merged UI architecture boundaries.
 
 ## Task 0 — Party-side test placement contract (test-only RED)
 
@@ -38,7 +38,7 @@ Steps:
 - The docs-only follow-up head `de78186b7d3f2b61446191c287eb7656c35a924a` also confirms the same expected typecheck failure in run #53149042700.
 - Production source and `src/architecture/dependency-boundaries.test.ts` remain unchanged. Move implementation and add the architecture contracts only after PR #310 merges.
 
-## Task 1 — Architecture contracts (TDD RED)
+## Task 1 — Public boundary enforcement (post-move architecture guard)
 
 Files:
 - Modify `src/architecture/dependency-boundaries.test.ts`
@@ -53,7 +53,7 @@ Steps:
 4. Add tests ensuring Character does not re-export `createPartyModel` and no Character module imports Party.
 5. Verify expected RED in GitHub Actions before any implementation changes.
 
-## Task 2 — Move model builder and tests (GREEN)
+## Task 2 — Move model builder and tests (GREEN; completed before final rebase)
 
 Files:
 - Move `src/game/character/party-models.ts` → `src/game/party/party-models.ts`
@@ -102,3 +102,12 @@ Steps:
 - GitHub compare identifies both implementation and test as renames with only the necessary import-path changes. Original/moved blobs: implementation `81597b8fa5f98cd3ec1d02ba267289ccb8d5f493` → `342e7b0aa23218424bf0d6df6107ea5fcba43613`; test `7f6a4db0407a577dae2b554617270d4dda26dc85` → `cd44dc8d4c8a6f2f088c0c64154f655bffb5a105`.
 - A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. The explicit automated architecture contract is still deferred until PR #310 merges, as planned.
 - The exact-head implementation CI run has been triggered; no GREEN claim is made until its typecheck/unit/build/E2E/visual jobs complete. The previous Cloudflare failure belongs to the test-only RED checkpoint and is not final-head deployment evidence.
+
+
+## Current-main rebase and architecture guard (2027-01-01)
+
+- PR #310 was merged as `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`. The Party branch was recreated from that main commit as `feat/issue-311-party-models-boundary`; it is no longer based on the pre-#310 main.
+- The Party model source/test, public exports, and `main.ts` consumer changes were replayed onto the fresh main branch. The legacy Character source/test paths were deleted.
+- Added a post-move architecture regression test that verifies: main consumes Party through `game/party/index.ts`; Party model imports Character through `game/character/index.ts` only; Character's public index does not re-export Party model construction; and production Character modules have no reverse dependency into Party.
+- This architecture guard is a follow-on boundary lock, not a claimed TDD RED cycle. The genuine TDD RED already observed for the missing Party `createPartyModel` export remains documented in Task 0.
+- Fresh main-base exact-head CI and Cloudflare Preview must both be checked before merging. No current-main-based GREEN result is claimed yet.
