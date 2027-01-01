@@ -9,7 +9,7 @@ export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
   readonly battleStatusPanelElements: BattleStatusPanelElements;
   readonly zoomControls: CameraZoomControlElements & {
-    readonly zoomLevel: HTMLElement;
+    readonly zoomLevel: HTMLElement | null;
   };
 }
 
