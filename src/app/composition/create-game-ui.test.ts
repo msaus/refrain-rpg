@@ -15,7 +15,10 @@ function createFixture() {
     'enemy-name',
     'enemy-hp',
     'enemy-hp-fill',
-    'enemy-intent'
+    'enemy-intent',
+    'zoom-in',
+    'zoom-out',
+    'zoom-level'
   ] as const;
   const elements = new Map<string, HTMLElement>(
     ids.map((id) => [
@@ -57,8 +60,16 @@ describe('createGameUiComposition', () => {
       'enemy-name',
       'enemy-hp',
       'enemy-hp-fill',
-      'enemy-intent'
+      'enemy-intent',
+      'zoom-in',
+      'zoom-out',
+      'zoom-level'
     ]);
+    expect(composition.zoomControls).toEqual({
+      zoomInButton: elements.get('zoom-in'),
+      zoomOutButton: elements.get('zoom-out'),
+      zoomLevel: elements.get('zoom-level')
+    });
     expect(composition.battleStatusPanelElements).toEqual({
       panel: elements.get('enemy-status'),
       enemyName: elements.get('enemy-name'),
@@ -76,6 +87,11 @@ describe('createGameUiComposition', () => {
     expect(() => createGameUiComposition(root)).not.toThrow();
 
     const composition = createGameUiComposition(root);
+    expect(composition.zoomControls).toEqual({
+      zoomInButton: null,
+      zoomOutButton: null,
+      zoomLevel: null
+    });
     expect(composition.battleStatusPanelElements).toEqual({
       panel: null,
       enemyName: null,
