@@ -39,6 +39,9 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'world'),
   entry: resolve(gameRoot, 'world/index.ts')
 }, {
+  directory: resolve(sourceRoot, 'app/world/house-interior-session'),
+  entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
+}, {
   directory: resolve(sourceRoot, 'ui/character-gallery'),
   entry: resolve(sourceRoot, 'ui/character-gallery/index.ts')
 }, {
@@ -453,6 +456,23 @@ describe('architecture dependency boundaries', () => {
     const worldImport = mainReferences.find((reference) => reference.specifier === './game/world');
     expect(worldImport).toBeDefined();
     expect(resolveModule(worldImport!.specifier, mainFile)).toBe(featureEntrypoints[5].entry);
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('routes House Interior Session through its public application feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const sessionImport = mainReferences.find(
+      (reference) => reference.specifier === './app/world/house-interior-session'
+    );
+
+    expect(sessionImport).toBeDefined();
+    expect(resolveModule(sessionImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './app/world/house-interior-session/house-interior-session'
+    );
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
