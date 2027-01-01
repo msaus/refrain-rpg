@@ -30,6 +30,14 @@ Steps:
 3. Verify the expected RED: Party's public index does not yet export `createPartyModel`.
 4. Record the RED run before production implementation.
 
+## Task 0 RED evidence (2027-01-01)
+
+- Test-only checkpoint HEAD: `ff3e180409d0fe6f04bcdafa9c1122d15de1fa52`; exact-head GitHub run #53148909895.
+- The TypeScript/unit/build job failed at the intended missing Party API: `TS2305: Module './index' has no exported member 'createPartyModel'`. The related TS7006 implicit-any diagnostics arise because the imported factory has no type until the Party export is added.
+- Vitest ran the relocated Party test file and all seven cases failed at the missing implementation export; the existing Character test file's seven cases still passed. This is the planned RED, not a regression in the existing builder.
+- The docs-only follow-up head `de78186b7d3f2b61446191c287eb7656c35a924a` also confirms the same expected typecheck failure in run #53149042700.
+- Production source and `src/architecture/dependency-boundaries.test.ts` remain unchanged. Move implementation and add the architecture contracts only after PR #310 merges.
+
 ## Task 1 — Architecture contracts (TDD RED)
 
 Files:
