@@ -28,9 +28,9 @@
 
 ### Task 1: Composition contract tests (RED)
 **Files:** `src/app/composition/create-game-ui.test.ts`
-- [ ] Add a fixture entry for `message`.
-- [ ] Assert the `message` selector is requested exactly once.
-- [ ] Assert composition returns the exact fixture element and returns `null` when absent.
+- [x] Add a fixture entry for `message`.
+- [x] Assert the `message` selector is requested exactly once.
+- [x] Assert composition returns the exact fixture element and returns `null` when absent.
 - [x] Verify RED in GitHub Actions (run `53117761624`: TypeScript TS2339 on both missing `messageToastElement` assertions; the two composition tests fail as expected).
 
 ### Task 2: Minimal implementation (GREEN)
@@ -39,10 +39,10 @@
 - `src/app/composition/create-game-ui.test.ts`
 - `src/main.ts`
 
-- [ ] Add the nullable typed composition field and resolve `#message`.
-- [ ] Construct/register MessageToast only when the element is present.
-- [ ] Make message display a no-op when no toast exists.
-- [ ] Preserve lifecycle registration and all toast behavior.
+- [x] Add the nullable typed composition field and resolve `#message`.
+- [x] Construct/register MessageToast only when the element is present.
+- [x] Make message display a no-op when no toast exists.
+- [x] Preserve lifecycle registration and all toast behavior.
 - [ ] Verify full CI.
 
 ### Task 3: Audit and review
