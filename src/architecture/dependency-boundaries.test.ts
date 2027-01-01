@@ -478,6 +478,31 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('composes character gallery DOM elements outside the main runtime module', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainText = readFileSync(mainFile, 'utf8');
+    const mainReferences = collectModuleReferences(mainText, mainFile);
+    const compositionImport = mainReferences.find(
+      (reference) => reference.specifier === './app/composition/create-character-gallery-ui'
+    );
+
+    expect(compositionImport).toBeDefined();
+    expect(resolveModule(compositionImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'app/composition/create-character-gallery-ui.ts')
+    );
+    expect(mainText).toContain('createCharacterGalleryUiComposition()');
+
+    const galleryStatusStart = mainText.indexOf('function updateGalleryStatus()');
+    const galleryCameraStart = mainText.indexOf('function updateGalleryCamera()', galleryStatusStart);
+    expect(galleryStatusStart).toBeGreaterThanOrEqual(0);
+    expect(galleryCameraStart).toBeGreaterThan(galleryStatusStart);
+    const galleryStatus = mainText.slice(galleryStatusStart, galleryCameraStart);
+    expect(galleryStatus).toContain('characterGalleryPanelElements');
+    expect(galleryStatus).not.toContain('document.querySelectorAll');
+    expect(galleryStatus).not.toContain("$('character-gallery-");
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
   it('keeps the canonical Leon fallback model inside the Character feature with unversioned naming', () => {
     const partyModelsFile = resolve(gameRoot, 'character/party-models.ts');
     const fallbackFile = resolve(gameRoot, 'character/leon-protagonist.ts');
