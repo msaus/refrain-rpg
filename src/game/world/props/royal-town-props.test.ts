@@ -3,8 +3,8 @@ import { ROYAL_TOWN_PROP_LAYOUT } from './index';
 import type { RoyalTownPropPlacement } from './index';
 
 describe('royal town street dressing', () => {
+  const layout: readonly RoyalTownPropPlacement[] = ROYAL_TOWN_PROP_LAYOUT;
   it('provides varied props with unique stable identities', () => {
-    const layout: readonly RoyalTownPropPlacement[] = ROYAL_TOWN_PROP_LAYOUT;
     expect(layout.length).toBeGreaterThanOrEqual(10);
     expect(new Set(layout.map((prop) => prop.id)).size).toBe(layout.length);
     expect(new Set(layout.map((prop) => prop.kind)).size).toBeGreaterThanOrEqual(6);
