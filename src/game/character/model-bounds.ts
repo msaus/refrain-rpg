@@ -51,6 +51,19 @@ export interface CharacterNormalizationResult {
   readonly bounds: THREE.Box3;
 }
 
+export type CharacterForwardAxis = '+Z' | '+X' | '-Z' | '-X';
+
+export interface CharacterNormalizationOptions {
+  readonly forwardAxis?: CharacterForwardAxis;
+}
+
+const FORWARD_AXIS_ROTATION: Readonly<Record<CharacterForwardAxis, number>> = {
+  '+Z': 0,
+  '+X': -Math.PI / 2,
+  '-Z': Math.PI,
+  '-X': Math.PI / 2
+};
+
 /**
  * Applies the shared character-space contract to an unattached model root:
  * skinned bind/current-pose bounds, target world height, X/Z centering and
@@ -61,12 +74,19 @@ export interface CharacterNormalizationResult {
  */
 export function normalizeCharacterModel(
   root: THREE.Object3D,
-  targetHeight: number
+  targetHeight: number,
+  options: CharacterNormalizationOptions = {}
 ): CharacterNormalizationResult {
   if (!Number.isFinite(targetHeight) || targetHeight <= 0) {
     throw new Error(`Character target height must be a positive finite number: ${targetHeight}`);
   }
 
+  const forwardAxis = options.forwardAxis ?? '+Z';
+  if (!Object.prototype.hasOwnProperty.call(FORWARD_AXIS_ROTATION, forwardAxis)) {
+    throw new Error(`Unsupported character forward axis: ${String(forwardAxis)}`);
+  }
+
+  root.rotateY(FORWARD_AXIS_ROTATION[forwardAxis]);
   root.updateMatrixWorld(true);
   const sourceBounds = getCharacterModelBounds(root);
   const sourceSize = sourceBounds.getSize(new THREE.Vector3());
