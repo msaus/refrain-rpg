@@ -261,8 +261,14 @@ describe('createGameUiComposition', () => {
       querySelectorAll: () => []
     });
 
-    expect(composition.gameControlsElements.directionButtons).toEqual([]);
-    expect(composition.gameControlsElements.runButton).toBe(elements.get('run-toggle'));
+    const gameControlsElements = (composition as unknown as {
+      gameControlsElements?: {
+        directionButtons?: HTMLButtonElement[];
+        runButton?: HTMLButtonElement;
+      };
+    }).gameControlsElements;
+    expect(gameControlsElements?.directionButtons).toEqual([]);
+    expect(gameControlsElements?.runButton).toBe(elements.get('run-toggle'));
   });
 
   it('forwards opening and dialogue rendering through the existing narrative composition', () => {
