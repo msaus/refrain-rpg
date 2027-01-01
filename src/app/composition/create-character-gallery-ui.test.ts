@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createCharacterGalleryUiComposition } from './create-character-gallery-ui';
+import { createCharacterGalleryUiComposition } from './index';
+import type { CharacterGalleryUiCompositionRoot } from './index';
+import type { CharacterGalleryPanelElements } from '../../ui/character-gallery';
 
 type FakeButton = {
   dataset: Record<string, string | undefined>;
@@ -70,8 +72,12 @@ function createRoot(options: {
 describe('createCharacterGalleryUiComposition', () => {
   it('resolves the existing gallery elements and maps button data in document order', () => {
     const { root, queried } = createRoot();
+    const compositionRoot: CharacterGalleryUiCompositionRoot = root;
 
-    const elements = createCharacterGalleryUiComposition(root);
+    const elements: CharacterGalleryPanelElements & {
+      readonly openButton: HTMLButtonElement;
+      readonly closeButton: HTMLButtonElement;
+    } = createCharacterGalleryUiComposition(compositionRoot);
 
     expect(queried).toEqual([
       '#character-gallery-selected-name',

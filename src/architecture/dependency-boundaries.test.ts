@@ -42,6 +42,9 @@ const featureEntrypoints = [{
   directory: resolve(sourceRoot, 'app/world/house-interior-session'),
   entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
 }, {
+  directory: resolve(sourceRoot, 'app/composition'),
+  entry: resolve(sourceRoot, 'app/composition/index.ts')
+}, {
   directory: resolve(sourceRoot, 'ui/character-gallery'),
   entry: resolve(sourceRoot, 'ui/character-gallery/index.ts')
 }, {
@@ -630,11 +633,11 @@ describe('architecture dependency boundaries', () => {
     const mainText = readFileSync(mainFile, 'utf8');
     const mainReferences = collectModuleReferences(mainText, mainFile);
     const appCompositionImport = mainReferences.find(
-      (reference) => reference.specifier === './app/composition/create-game-ui'
+      (reference) => reference.specifier === './app/composition'
     );
     expect(appCompositionImport).toBeDefined();
     expect(resolveModule(appCompositionImport!.specifier, mainFile)).toBe(
-      resolve(sourceRoot, 'app/composition/create-game-ui.ts')
+      resolve(sourceRoot, 'app/composition/index.ts')
     );
 
     const compositionFile = resolve(sourceRoot, 'app/composition/create-game-ui.ts');
@@ -663,12 +666,12 @@ describe('architecture dependency boundaries', () => {
     const mainText = readFileSync(mainFile, 'utf8');
     const mainReferences = collectModuleReferences(mainText, mainFile);
     const compositionImport = mainReferences.find(
-      (reference) => reference.specifier === './app/composition/create-character-gallery-ui'
+      (reference) => reference.specifier === './app/composition'
     );
 
     expect(compositionImport).toBeDefined();
     expect(resolveModule(compositionImport!.specifier, mainFile)).toBe(
-      resolve(sourceRoot, 'app/composition/create-character-gallery-ui.ts')
+      resolve(sourceRoot, 'app/composition/index.ts')
     );
     expect(mainText).toContain('createCharacterGalleryUiComposition()');
 
