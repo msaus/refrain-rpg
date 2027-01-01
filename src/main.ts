@@ -1639,9 +1639,18 @@ function closeCharacterGallery() {
   $('character-gallery-toggle').focus();
 }
 const characterGalleryControls = bindCharacterGalleryControls({
-  characterButtons: characterGalleryPanelElements.characterButtons,
-  viewButtons: characterGalleryPanelElements.viewButtons,
-  motionButtons: characterGalleryPanelElements.motionButtons,
+  characterButtons: characterGalleryPanelElements.characterButtons.map(({ characterId, element }) => ({
+    characterId,
+    element: element as HTMLButtonElement
+  })),
+  viewButtons: characterGalleryPanelElements.viewButtons.map(({ view, element }) => ({
+    view,
+    element: element as HTMLButtonElement
+  })),
+  motionButtons: characterGalleryPanelElements.motionButtons.map(({ motion, element }) => ({
+    motion,
+    element: element as HTMLButtonElement
+  })),
   openButton: characterGalleryPanelElements.openButton,
   closeButton: characterGalleryPanelElements.closeButton
 }, {
