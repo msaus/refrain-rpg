@@ -33,7 +33,7 @@ Group the existing browser game-control state and event-binding behavior behind 
   - `handleGameKeyDown` only if a current external consumer exists; otherwise keep it internal to the feature.
 - Update `src/main.ts` and `src/app/composition/create-game-ui.ts` to import from their directory entry point.
 - Update `src/architecture/dependency-boundaries.test.ts` so the public feature entry point is registered and the consumers are prohibited from importing implementation files directly.
-- Preserve implementation behavior and test assertions. The move should be byte-identical for the implementation and focused test unless an import path must change.
+- Preserve implementation behavior and test assertions. The focused test remains byte-identical; the implementation changes only its relative `game/state` import from `../game/state` to `../../game/state` to account for the additional directory depth.
 - Do not add a controller, adapter, generic input abstraction, or new dependency.
 
 ## Ownership and behavior constraints
