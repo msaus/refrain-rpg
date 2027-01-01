@@ -20,14 +20,20 @@ function createRoot(options: {
   motionButtons?: FakeButton[];
   characterButtons?: FakeButton[];
   viewButtons?: FakeButton[];
+  openButton?: FakeButton;
+  closeButton?: FakeButton;
 } = {}) {
   const queried: string[] = [];
-  const elements = new Map<string, { textContent: string | null; hidden: boolean }>([
+  const elements = new Map<string, object>([
     ['#character-gallery-selected-name', { textContent: '', hidden: false }],
     ['#character-gallery-selected-role', { textContent: '', hidden: false }],
     ['#character-gallery-load-status', { textContent: '', hidden: false }],
     ['#character-gallery-static-note', { textContent: '', hidden: true }]
   ]);
+  const openButton = options.openButton ?? createButton('id', 'character-gallery-toggle');
+  const closeButton = options.closeButton ?? createButton('id', 'character-gallery-close');
+  elements.set('#character-gallery-toggle', openButton);
+  elements.set('#character-gallery-close', closeButton);
   const groups = new Map<string, FakeButton[]>([
     ['[data-gallery-motion]', options.motionButtons ?? [
       createButton('galleryMotion', 'idle'),
@@ -45,11 +51,13 @@ function createRoot(options: {
 
   return {
     queried,
+    openButton,
+    closeButton,
     root: {
       querySelector<T extends Element>(selector: string): T | null {
         queried.push(selector);
         if (selector === options.missingSelector) return null;
-        return (elements.get(selector) ?? null) as T | null;
+        return (elements.get(selector) as T | undefined) ?? null;
       },
       querySelectorAll<T extends Element>(selector: string): NodeListOf<T> {
         queried.push(selector);
@@ -70,6 +78,8 @@ describe('createCharacterGalleryUiComposition', () => {
       '#character-gallery-selected-role',
       '#character-gallery-load-status',
       '#character-gallery-static-note',
+      '#character-gallery-toggle',
+      '#character-gallery-close',
       '[data-gallery-motion]',
       '[data-gallery-character]',
       '[data-gallery-view]'
@@ -77,6 +87,21 @@ describe('createCharacterGalleryUiComposition', () => {
     expect(elements.motionButtons.map(({ motion }) => motion)).toEqual(['idle', 'walk']);
     expect(elements.characterButtons.map(({ characterId }) => characterId)).toEqual(['leon', 'seria']);
     expect(elements.viewButtons.map(({ view }) => view)).toEqual(['front', 'back']);
+  });
+
+  it('resolves the gallery open and close controls from the composition root', () => {
+    const { root, queried, openButton, closeButton } = createRoot();
+    const elements = createCharacterGalleryUiComposition(root);
+    expect(queried.filter((selector) => selector === '#character-gallery-toggle')).toHaveLength(1);
+    expect(queried.filter((selector) => selector === '#character-gallery-close')).toHaveLength(1);
+    expect(elements.openButton).toBe(openButton);
+    expect(elements.closeButton).toBe(closeButton);
+  });
+
+  it.each(['#character-gallery-toggle', '#character-gallery-close'])('throws a descriptive error when required control %s is missing', (selector) => {
+    const { root } = createRoot({ missingSelector: selector });
+    expect(() => createCharacterGalleryUiComposition(root))
+      .toThrow(`Missing required character gallery element: ${selector}`);
   });
 
   it('throws a descriptive error when a required scalar element is missing', () => {

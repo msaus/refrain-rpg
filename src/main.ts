@@ -27,7 +27,7 @@ import {
   normalizeTreeModel
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
-import { calculateGalleryCameraFraming } from './ui/character-gallery';
+import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
@@ -1635,23 +1635,35 @@ function closeCharacterGallery() {
   gallerySavedMotions.clear();
   characterGalleryOpen = false;
   galleryPanel.hidden = true;
-  $('character-gallery-toggle').focus();
+  characterGalleryPanelElements.openButton.focus();
 }
-document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]').forEach((button) => {
-  button.addEventListener('click', () => selectGalleryCharacter(button.dataset.galleryCharacter as CharacterDesignId));
-});
-document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]').forEach((button) => {
-  button.addEventListener('click', () => {
-    galleryView = button.dataset.galleryView as typeof galleryView;
+const characterGalleryControls = bindCharacterGalleryControls({
+  characterButtons: characterGalleryPanelElements.characterButtons.map(({ characterId, element }) => ({
+    characterId,
+    element: element as HTMLButtonElement
+  })),
+  viewButtons: characterGalleryPanelElements.viewButtons.map(({ view, element }) => ({
+    view,
+    element: element as HTMLButtonElement
+  })),
+  motionButtons: characterGalleryPanelElements.motionButtons.map(({ motion, element }) => ({
+    motion,
+    element: element as HTMLButtonElement
+  })),
+  openButton: characterGalleryPanelElements.openButton,
+  closeButton: characterGalleryPanelElements.closeButton
+}, {
+  selectCharacter: (characterId) => selectGalleryCharacter(characterId as CharacterDesignId),
+  selectView: (view) => {
+    galleryView = view as typeof galleryView;
     updateGalleryStatus();
     updateGalleryCamera();
-  });
+  },
+  selectMotion: (motion) => setGalleryMotion(motion as CharacterMotion),
+  openGallery: openCharacterGallery,
+  closeGallery: closeCharacterGallery
 });
-document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]').forEach((button) => {
-  button.addEventListener('click', () => setGalleryMotion(button.dataset.galleryMotion as CharacterMotion));
-});
-$('character-gallery-toggle').addEventListener('click', openCharacterGallery);
-$('character-gallery-close').addEventListener('click', closeCharacterGallery);
+worldLifecycle.registerDisposer(characterGalleryControls.dispose);
 
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
 addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);

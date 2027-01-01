@@ -8,7 +8,10 @@ export interface CharacterGalleryUiCompositionRoot {
 /** Resolves the existing gallery panel DOM contract once for the UI renderer. */
 export function createCharacterGalleryUiComposition(
   root: CharacterGalleryUiCompositionRoot = document
-): CharacterGalleryPanelElements {
+): CharacterGalleryPanelElements & {
+  readonly openButton: HTMLButtonElement;
+  readonly closeButton: HTMLButtonElement;
+} {
   const required = <T extends Element>(selector: string): T => {
     const element = root.querySelector<T>(selector);
     if (!element) {
@@ -36,6 +39,8 @@ export function createCharacterGalleryUiComposition(
     selectedRole: required<HTMLElement>('#character-gallery-selected-role'),
     loadStatus: required<HTMLElement>('#character-gallery-load-status'),
     staticNote: required<HTMLElement>('#character-gallery-static-note'),
+    openButton: required<HTMLButtonElement>('#character-gallery-toggle'),
+    closeButton: required<HTMLButtonElement>('#character-gallery-close'),
     motionButtons: mapButtons(
       '[data-gallery-motion]',
       (element) => element.dataset.galleryMotion,
