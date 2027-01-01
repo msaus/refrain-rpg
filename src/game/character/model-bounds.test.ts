@@ -78,7 +78,7 @@ describe('shared character model normalization', () => {
     const bounds = getStaticModelBounds(root);
     const size = bounds.getSize(new THREE.Vector3());
 
-    expect(result.normalizedHeight).toBeCloseTo(2);
+    expect(result.targetHeight).toBeCloseTo(2);
     expect(size.z).toBeGreaterThan(size.x);
     expect(bounds.min.y).toBeCloseTo(0);
   });
