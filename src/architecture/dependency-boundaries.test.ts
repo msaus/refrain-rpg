@@ -838,4 +838,12 @@ describe('architecture dependency boundaries', () => {
   });
 
 
+
+  it('uses composed HUD elements instead of direct DOM lookups in main', () => {
+    const mainSource = readFileSync(resolve(sourceRoot, 'main.ts'), 'utf8');
+
+    expect(mainSource).not.toMatch(/\$\(['"](?:hp|mp|memory|objective|interact)['"]\)/);
+  });
+
+
 });

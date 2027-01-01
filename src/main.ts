@@ -2573,7 +2573,7 @@ function interact() {
       combo: state.chapterStage < 5
     });
     updateEnemyHud();
-    $('objective').textContent = '時蝕の獣を倒す';
+    hudPanelElements.objective!.textContent = '時蝕の獣を倒す';
     showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
   } else if (state.chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8) {
     state = { ...state, chapterStage: 3, memory: 2 };
@@ -2613,7 +2613,7 @@ function interact() {
     forestBeast.visible = true;
     battleActionPanel.setVisibility({ leon: false, seria: false, gran: false, combo: false });
     updateEnemyHud();
-    $('objective').textContent = '時環の守護獣を3人で倒す';
+    hudPanelElements.objective!.textContent = '時環の守護獣を3人で倒す';
     showDialogue([
       { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
       { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
