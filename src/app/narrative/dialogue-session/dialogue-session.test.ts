@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DialogueSessionController } from './dialogue-session';
+import { DialogueSessionController } from './index';
 
 describe('DialogueSessionController', () => {
   it('starts a copied session at the first line', () => {

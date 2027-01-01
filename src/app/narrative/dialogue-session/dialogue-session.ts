@@ -1,4 +1,4 @@
-import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from '../../game/dialogue';
+import { beginDialogue, advanceDialogue, type DialogueLine, type DialogueSession } from '../../../game/dialogue';
 
 export class DialogueSessionController {
   private session: DialogueSession | null = null;
