@@ -4,6 +4,7 @@ import {
 } from '../../ui/narrative';
 import type { BattleStatusPanelElements } from '../../ui/battle';
 import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
+import type { SaveLoadControlElements } from '../../ui/save-load-controls';
 
 export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
@@ -11,6 +12,7 @@ export interface GameUiComposition {
   readonly zoomControls: CameraZoomControlElements & {
     readonly zoomLevel: HTMLElement | null;
   };
+  readonly saveLoadControls: SaveLoadControlElements;
 }
 
 export interface GameUiCompositionRoot {
@@ -22,6 +24,10 @@ export function createGameUiComposition(
   root: GameUiCompositionRoot = document
 ): GameUiComposition {
   const $ = <T extends HTMLElement>(id: string) => root.getElementById(id) as T;
+  const getOptionalButton = (id: string): HTMLButtonElement | null => {
+    const element = root.getElementById(id);
+    return element ? element as HTMLButtonElement : null;
+  };
 
   const narrativeScreens = createNarrativeScreenComposition({
     opening: {
@@ -52,5 +58,10 @@ export function createGameUiComposition(
     zoomLevel: $('zoom-level')
   };
 
-  return { narrativeScreens, battleStatusPanelElements, zoomControls };
+  const saveLoadControls: SaveLoadControlElements = {
+    saveButton: getOptionalButton('save'),
+    loadButton: getOptionalButton('load')
+  };
+
+  return { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls };
 }
