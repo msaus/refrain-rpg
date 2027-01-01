@@ -50,3 +50,8 @@ File: src/app/narrative/dialogue-session.test.ts
 ## Main synchronization update (2027-01-02)
 - Current base: `ad355f0a1cac9ebebc42a28d69638cf4a6ac6854` (includes #320 Persistence and #330 World nested-entry guards).
 - Dialogue Session can now take ownership of `src/architecture/dependency-boundaries.test.ts` for its own final feature-entry guard; the prior shared-file blockers are clear.
+
+
+## TDD evidence (2027-01-02)
+- RED run #53185085964: the test confirmed `main.ts` resolves the public feature import to `index.ts`; exactly one assertion failed because the feature was not in `featureEntrypoints`. 445/446 tests passed.
+- GREEN adds only the Dialogue Session feature entry next to the other application feature entries. The RED test is unchanged; the existing controller implementation and four focused tests are otherwise untouched.

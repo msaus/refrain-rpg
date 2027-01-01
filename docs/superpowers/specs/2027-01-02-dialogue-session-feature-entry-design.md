@@ -46,3 +46,8 @@ Run exact-head GitHub Actions for expected RED and GREEN checkpoints. On GREEN, 
 ## Main synchronization update (2027-01-02)
 - Synced current main at `ad355f0a1cac9ebebc42a28d69638cf4a6ac6854`, which includes the Persistence entry and nested World Trees/Props architecture guards.
 - The Dialogue Session feature entry now has no shared-test blocker; add the architecture regression guard in this PR after test-first verification.
+
+
+## Architecture TDD GREEN record (2027-01-02)
+- Exact RED run #53185085964 on HEAD `040e80a0147d7da9c4951e5a387338acdf7e3a4e` failed only at the missing `app/narrative/dialogue-session` feature registration. The public import resolved to `index.ts`; 445 tests passed and one architecture assertion failed.
+- GREEN registers `src/app/narrative/dialogue-session/index.ts` in `featureEntrypoints`; the test remains unchanged. No controller/game/UI behavior changed.

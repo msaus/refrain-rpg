@@ -54,6 +54,9 @@ const featureEntrypoints = [{
   directory: resolve(sourceRoot, 'app/persistence/local-game-save'),
   entry: resolve(sourceRoot, 'app/persistence/local-game-save/index.ts')
 }, {
+  directory: resolve(sourceRoot, 'app/narrative/dialogue-session'),
+  entry: resolve(sourceRoot, 'app/narrative/dialogue-session/index.ts')
+}, {
   directory: resolve(sourceRoot, 'ui/character-gallery'),
   entry: resolve(sourceRoot, 'ui/character-gallery/index.ts')
 }, {
