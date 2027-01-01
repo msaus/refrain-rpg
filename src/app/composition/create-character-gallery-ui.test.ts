@@ -96,9 +96,22 @@ describe('createCharacterGalleryUiComposition', () => {
     expect(elements.viewButtons).toEqual([]);
   });
 
-  it('throws a descriptive error when a gallery button has no matching data attribute', () => {
+  it.each([
+    ['motionButtons', 'data-gallery-motion'],
+    ['characterButtons', 'data-gallery-character'],
+    ['viewButtons', 'data-gallery-view']
+  ] as const)('throws a descriptive error when %s has no matching data attribute', (group, attributeName) => {
     const { root } = createRoot({
-      motionButtons: [createButton('other', 'idle')]
+      [group]: [createButton('other', 'value')]
+    });
+
+    expect(() => createCharacterGalleryUiComposition(root))
+      .toThrow(`Missing ${attributeName} value on character gallery button at index 0`);
+  });
+
+  it.each(['', '   '])('rejects a %j data attribute value', (value) => {
+    const { root } = createRoot({
+      motionButtons: [createButton('galleryMotion', value)]
     });
 
     expect(() => createCharacterGalleryUiComposition(root))
