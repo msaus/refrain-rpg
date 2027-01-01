@@ -35,7 +35,7 @@ Steps:
 4. Keep main import unchanged and verify TypeScript resolves it to the new directory index.
 
 ## Task 3 — Architecture and verification
-1. After PR #315 integrates, add the Persistence public-entry assertion to the shared architecture tests.
+1. After PR #316's shared architecture-test update integrates, add the Persistence public-entry assertion in a separate follow-up; do not edit the shared file concurrently.
 2. Verify all existing storage tests, including write failures, blocked storage, empty/missing read, and propagated getItem error.
 3. Run exact-head typecheck, full unit suite, production build and relevant CI.
 4. Verify exact-head Cloudflare Preview.
@@ -54,4 +54,6 @@ Steps:
 - TDD RED: test-only HEAD `3ac3ce6d57b3f959672a4bdab1cc45ddadfa55fd`, Actions run #53153419450. Typecheck failed as expected with `TS2307 Cannot find module './index'` in the root-level focused test. No production source was changed at that RED checkpoint.
 - GREEN structure: moved adapter and tests into `src/app/persistence/local-game-save/`, added a narrow public `index.ts`, and kept the `main.ts` import specifier unchanged.
 - Because both moved files are one directory deeper, only their relative imports to `src/game/state` changed from `../../game/state` to `../../../game/state`; all save/read logic and assertions remain unchanged. GitHub's PR diff recognizes both files as renames with 93% similarity.
-- Exact-head typecheck/unit/build and Preview verification remain pending; no GREEN claim until a fresh exact-head run completes.
+- Exact-head CI run #53155537156 on HEAD `360f9589e808fbf195dd234af853210602387969` completed successfully: Detect Changes and TypeScript/unit/production build passed; Playwright runtime, E2E, and visual jobs were correctly skipped by the path filter for this Persistence-only refactor.
+- Exact-head Cloudflare Preview run #53155998040 deployed `preview-dist-320` for this same HEAD at https://refrain-rpg-pr-320.mspipi.workers.dev.
+- Review comment #5117122011 about test import-depth documentation was corrected and its thread resolved.
