@@ -33,7 +33,7 @@ Steps:
 
 Files:
 - Add `src/app/bootstrap/index.ts`.
-- Update `src/main.ts` to import the existing five? public symbols through `./app/bootstrap` rather than both implementation files.
+- Update `src/main.ts` to import the existing three functions and four public types through `./app/bootstrap` rather than both implementation files.
 
 Steps:
 1. Export `createGameRenderer` and `resolveRenderPixelRatio` plus `CreateGameRendererOptions`, `GameRendererTarget`, and `RenderPixelRatioOptions`.
