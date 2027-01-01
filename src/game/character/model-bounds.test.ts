@@ -117,6 +117,25 @@ describe('shared character model normalization', () => {
     })).toThrow(/Unsupported character forward axis/);
   });
 
+  it('centers and grounds asymmetric +X-forward geometry after rotation', () => {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    body.position.set(3, 4, -2);
+    body.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1), new THREE.MeshBasicMaterial()));
+    root.add(body);
+
+    normalizeCharacterModel(root, 2, { forwardAxis: '+X' });
+
+    const bounds = getStaticModelBounds(root);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    expect(size.y).toBeCloseTo(2);
+    expect(bounds.min.y).toBeCloseTo(0);
+    expect(center.x).toBeCloseTo(0);
+    expect(center.z).toBeCloseTo(0);
+    expect(size.z).toBeGreaterThan(size.x);
+  });
+
   it('preserves +Z-forward orientation when no forward axis is specified', () => {
     const root = new THREE.Group();
     root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 4), new THREE.MeshBasicMaterial()));
