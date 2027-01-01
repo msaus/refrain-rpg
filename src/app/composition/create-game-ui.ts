@@ -2,7 +2,7 @@ import {
   createNarrativeScreenComposition,
   type NarrativeScreenComposition
 } from '../../ui/narrative';
-import type { BattleStatusPanelElements } from '../../ui/battle';
+import type { BattleActionPanelElements, BattleStatusPanelElements } from '../../ui/battle';
 import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
 import type { SaveLoadControlElements } from '../../ui/save-load-controls';
 
@@ -13,6 +13,7 @@ export interface GameUiComposition {
     readonly zoomLevel: HTMLElement | null;
   };
   readonly saveLoadControls: SaveLoadControlElements;
+  readonly battleActionPanelElements: BattleActionPanelElements;
 }
 
 export interface GameUiCompositionRoot {
@@ -24,6 +25,14 @@ export function createGameUiComposition(
   root: GameUiCompositionRoot = document
 ): GameUiComposition {
   const $ = <T extends HTMLElement>(id: string) => root.getElementById(id) as T;
+  const getRequiredButton = (id: string): HTMLButtonElement => {
+    const element = root.getElementById(id);
+    if (!(element instanceof HTMLButtonElement)) {
+      throw new Error(`createGameUiComposition requires button element "#${id}".`);
+    }
+    return element;
+  };
+
   const getOptionalButton = (id: string): HTMLButtonElement | null => {
     const element = root.getElementById(id);
     return element ? element as HTMLButtonElement : null;
@@ -63,5 +72,18 @@ export function createGameUiComposition(
     loadButton: getOptionalButton('load')
   };
 
-  return { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls };
+  const battleActionPanelElements: BattleActionPanelElements = {
+    leonButton: getRequiredButton('battle-action'),
+    seriaButton: getRequiredButton('seria-skill'),
+    granButton: getRequiredButton('gran-skill'),
+    comboButton: getRequiredButton('combo-skill')
+  };
+
+  return {
+    narrativeScreens,
+    battleStatusPanelElements,
+    zoomControls,
+    saveLoadControls,
+    battleActionPanelElements
+  };
 }

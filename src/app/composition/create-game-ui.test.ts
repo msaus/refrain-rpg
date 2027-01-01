@@ -1,5 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGameUiComposition } from './create-game-ui';
+
+class TestButton extends EventTarget {
+  readonly tagName = 'BUTTON';
+}
+
+beforeEach(() => {
+  vi.stubGlobal('HTMLButtonElement', TestButton);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function createFixture() {
   const ids = [
@@ -20,16 +32,23 @@ function createFixture() {
     'zoom-out',
     'zoom-level',
     'save',
-    'load'
+    'load',
+    'battle-action',
+    'seria-skill',
+    'gran-skill',
+    'combo-skill'
   ] as const;
   const elements = new Map<string, HTMLElement>(
     ids.map((id) => [
       id,
-      {
-        textContent: '',
-        hidden: id === 'dialogue' || id === 'enemy-status',
-        style: { width: '' }
-      } as unknown as HTMLElement
+      ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'].includes(id)
+        ? new TestButton() as unknown as HTMLElement
+        : {
+            textContent: '',
+            hidden: id === 'dialogue' || id === 'enemy-status',
+            style: { width: '' },
+            tagName: 'DIV'
+          } as unknown as HTMLElement
     ])
   );
   const requestedIds: string[] = [];
@@ -67,7 +86,11 @@ describe('createGameUiComposition', () => {
       'zoom-out',
       'zoom-level',
       'save',
-      'load'
+      'load',
+      'battle-action',
+      'seria-skill',
+      'gran-skill',
+      'combo-skill'
     ]);
     expect(composition.zoomControls).toEqual({
       zoomInButton: elements.get('zoom-in'),
@@ -85,11 +108,23 @@ describe('createGameUiComposition', () => {
       saveButton: elements.get('save'),
       loadButton: elements.get('load')
     });
+    expect(composition.battleActionPanelElements).toEqual({
+      leonButton: elements.get('battle-action'),
+      seriaButton: elements.get('seria-skill'),
+      granButton: elements.get('gran-skill'),
+      comboButton: elements.get('combo-skill')
+    });
   });
 
-  it('preserves null results when every requested DOM element is missing', () => {
+  it('preserves null results when optional DOM elements are missing', () => {
+    const requiredButtons = new Map<string, HTMLElement>(
+      ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'].map((id) => [
+        id,
+        new TestButton() as unknown as HTMLElement
+      ])
+    );
     const root = {
-      getElementById: () => null
+      getElementById: (id: string) => requiredButtons.get(id) ?? null
     };
 
     expect(() => createGameUiComposition(root)).not.toThrow();
@@ -135,6 +170,22 @@ describe('createGameUiComposition', () => {
       saveButton: elements.get('save'),
       loadButton: null
     });
+  });
+
+  it('requires every battle action button and reports the missing selector', () => {
+    const requiredIds = ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'] as const;
+    for (const missingId of requiredIds) {
+      const { root } = createFixture();
+      expect(() => createGameUiComposition({
+        getElementById: (id) => id === missingId ? null : root.getElementById(id)
+      })).toThrow(`#${missingId}`);
+    }
+  });
+
+  it('rejects a battle action element that is not a button', () => {
+    const { elements, root } = createFixture();
+    elements.set('gran-skill', { tagName: 'DIV' } as unknown as HTMLElement);
+    expect(() => createGameUiComposition(root)).toThrow('#gran-skill');
   });
 
   it('forwards opening and dialogue rendering through the existing narrative composition', () => {

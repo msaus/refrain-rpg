@@ -43,7 +43,7 @@ import { registerRendererContextLifecycle } from './app/bootstrap/renderer-conte
 import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls } = createGameUiComposition();
+const { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls, battleActionPanelElements } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
 const app = $('app');
@@ -2730,7 +2730,7 @@ const battleActionPanel = new BattleActionPanel({
   seria: () => performPartyAction('seria'),
   gran: () => performPartyAction('gran'),
   combo: () => performPartyAction('combo')
-});
+}, battleActionPanelElements);
 worldLifecycle.registerDisposer(() => battleActionPanel.dispose());
 function saveGame(showFeedback = false) {
   const saved = saveGameState(() => window.localStorage, { ...state, dialogueOpen: false });
