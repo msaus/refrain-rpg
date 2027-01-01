@@ -74,18 +74,35 @@ test('mixed changes enable browser suites if any runtime input changes', () => {
 });
 
 
+
 test('pull request CI includes stacked pull requests targeting non-main branches', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const pullRequestBlock = workflow.match(/^  pull_request:(?:\\r?\\n((?:    .*(?:\\r?\\n|$))*)?)/m);
+  const lines = workflow.split('\n');
+  const eventStart = lines.indexOf('  pull_request:');
 
-  assert.ok(pullRequestBlock, 'CI workflow must define a pull_request event');
-  assert.doesNotMatch(pullRequestBlock[0], /^\\s+branches:/m);
+  assert.notEqual(eventStart, -1, 'CI workflow must define a pull_request event');
+  const eventLines = [];
+  for (const line of lines.slice(eventStart + 1)) {
+    if (/^  [A-Za-z0-9_-]+:/.test(line)) break;
+    eventLines.push(line);
+  }
+  assert.equal(
+    eventLines.some((line) => line.trimStart().startsWith('branches:')),
+    false,
+    'pull_request must not restrict base branches'
+  );
 });
 
 test('push CI remains restricted to main', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const pushBlock = workflow.match(/^  push:(?:\\r?\\n((?:    .*(?:\\r?\\n|$))*)?)/m);
+  const lines = workflow.split('\n');
+  const eventStart = lines.indexOf('  push:');
 
-  assert.ok(pushBlock, 'CI workflow must define a push event');
-  assert.match(pushBlock[0], /^\\s+branches: \\[main\\]$/m);
+  assert.notEqual(eventStart, -1, 'CI workflow must define a push event');
+  const eventLines = [];
+  for (const line of lines.slice(eventStart + 1)) {
+    if (/^  [A-Za-z0-9_-]+:/.test(line)) break;
+    eventLines.push(line);
+  }
+  assert.ok(eventLines.some((line) => line.trim() === 'branches: [main]'));
 });
