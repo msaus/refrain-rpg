@@ -1,4 +1,4 @@
-import type { Direction } from '../game/state';
+import type { Direction } from '../../game/state';
 
 export interface GameControlsActions {
   isOpening: () => boolean;
