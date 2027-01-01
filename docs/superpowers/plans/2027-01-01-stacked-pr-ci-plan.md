@@ -32,19 +32,19 @@
 - Modify: `scripts/classify-e2e-changes.test.mjs`
 - Test: `scripts/classify-e2e-changes.test.mjs`
 
-- [ ] Import `readFileSync` from `node:fs`.
-- [ ] Add a test that reads `.github/workflows/ci.yml` relative to the test file.
-- [ ] Extract the top-level `pull_request` event block and assert it does not contain a `branches` filter.
-- [ ] Run the existing `node --test scripts/classify-e2e-changes.test.mjs` in GitHub Actions and verify the new assertion fails against the current `branches: [main]` configuration.
+- [x] Import `readFileSync` from `node:fs`.
+- [x] Add a test that reads `.github/workflows/ci.yml` relative to the test file.
+- [x] Extract the top-level `pull_request` event block and assert it does not contain a `branches` filter.
+- [x] Run the existing `node --test scripts/classify-e2e-changes.test.mjs` in GitHub Actions and verify the new assertion fails against the current `branches: [main]` configuration (PR #292 RED run `53117179650`: 8 passed, 1 failed exactly on the missing stacked-PR trigger).
 
 ### Task 2: Apply the minimal workflow change (GREEN)
 
 **Files:**
 - Modify: `.github/workflows/ci.yml`
 
-- [ ] Remove only `branches: [main]` under `pull_request`.
-- [ ] Leave `push.branches: [main]` unchanged.
-- [ ] Do not modify job-level permissions, fork conditions, cache, or change classification.
+- [x] Remove only `branches: [main]` under `pull_request`.
+- [x] Leave `push.branches: [main]` unchanged.
+- [x] Do not modify job-level permissions, fork conditions, cache, or change classification.
 - [ ] Verify the regression test passes in GitHub Actions.
 
 ### Task 3: Verify behavior and review
