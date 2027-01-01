@@ -32,3 +32,7 @@ Make the opening container, HUD container, and era label explicit dependencies o
 - Follow Superpowers TDD: add tests, observe expected RED in GitHub Actions, then implement.
 - Inspect every selector reference and relevant tests, fixtures, mocks, snapshots, exports, and E2E selectors.
 - Verify exact-head CI; do not claim local test execution or physical iPhone Safari verification.
+
+
+## Review correction (2027-01-01)
+The three elements are required application shell elements, not optional enhancements. Missing `#opening`, `#hud`, or `#era` now fails during `createGameUiComposition` with a selector-specific error. Runtime consumers use the validated non-null references without non-null assertions. This avoids both a misleading nullable type and scattered guards around operations the application cannot safely omit.

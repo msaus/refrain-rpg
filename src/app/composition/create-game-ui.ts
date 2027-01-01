@@ -19,6 +19,9 @@ export interface GameUiComposition {
   readonly hudPanelElements: HudPanelElements;
   readonly interactionLabelElement: HTMLElement | null;
   readonly messageToastElement: MessageToastElement | null;
+  readonly openingElement: HTMLElement;
+  readonly hudElement: HTMLElement;
+  readonly eraLabelElement: HTMLElement;
 }
 
 export interface GameUiCompositionRoot {
@@ -30,6 +33,14 @@ export function createGameUiComposition(
   root: GameUiCompositionRoot = document
 ): GameUiComposition {
   const $ = <T extends HTMLElement>(id: string) => root.getElementById(id) as T;
+  const getRequiredElement = (id: string): HTMLElement => {
+    const element = root.getElementById(id);
+    if (!element) {
+      throw new Error(`createGameUiComposition requires element "#${id}".`);
+    }
+    return element;
+  };
+
   const getRequiredButton = (id: string): HTMLButtonElement => {
     const element = root.getElementById(id);
     if (!(element instanceof HTMLButtonElement)) {
@@ -92,6 +103,9 @@ export function createGameUiComposition(
   };
   const interactionLabelElement = root.getElementById('interact');
   const messageToastElement = root.getElementById('message');
+  const openingElement = getRequiredElement('opening');
+  const hudElement = getRequiredElement('hud');
+  const eraLabelElement = getRequiredElement('era');
 
   return {
     narrativeScreens,
@@ -101,6 +115,9 @@ export function createGameUiComposition(
     battleActionPanelElements,
     hudPanelElements,
     interactionLabelElement,
-    messageToastElement
+    messageToastElement,
+    openingElement,
+    hudElement,
+    eraLabelElement
   };
 }
