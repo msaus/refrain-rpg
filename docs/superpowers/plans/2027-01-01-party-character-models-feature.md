@@ -16,7 +16,7 @@
 - Do not duplicate or relocate the canonical Leon fallback source.
 - No GLB/VRM loading, animation, grounding, gameplay, or save changes.
 - No artificial DDD layers, extra abstractions, or dependencies.
-- PR #310 owns the architecture test during its current TDD cycle. Wait until it merges before touching shared architecture tests.
+- PR #310 has merged. The current Party boundary slice now owns the shared architecture assertions added after that merge.
 
 ## Task 0 — Party-side test placement contract (test-only RED)
 
@@ -47,11 +47,11 @@ Files:
 - Public entries: `src/game/character/index.ts`, `src/game/party/index.ts`
 
 Steps:
-1. Confirm PR #310 has merged and refresh current main/CI.
-2. Add tests requiring `main.ts` to import `createPartyModel` from `./game/party`.
-3. Add tests requiring Party internals to import `CharacterDesignId` and `createLeonProtagonist` via `../character` and reject Character deep imports.
-4. Add tests ensuring Character does not re-export `createPartyModel` and no Character module imports Party.
-5. Verify expected RED in GitHub Actions before any implementation changes.
+1. Confirm PR #310 merged and refresh current main/CI — completed at main `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`.
+2. Add tests requiring `main.ts` to import Party models through `./game/party` — completed.
+3. Add tests requiring Party internals to import Character through `../character` and reject deep imports — completed.
+4. Add tests ensuring Character does not re-export `createPartyModel` and no Character production module imports Party — completed.
+5. Run the new assertions in exact-head GitHub Actions and verify GREEN after fixing the stale canonical-Leon path assertion.
 
 ## Task 2 — Move model builder and tests (GREEN)
 
@@ -63,7 +63,7 @@ Files:
 - Update `src/main.ts`
 
 Steps:
-1. Move implementation and tests. Preserve test content; modify only required public-entry import specifiers.
+1. Move implementation and tests. Preserve test content; modify only required public-entry import specifiers. — completed before PR #310 merged to avoid overlapping file edits.
 2. Change the implementation's Character dependencies to public `../character` imports.
 3. Export `createLeonProtagonist` from Character's public entry point.
 4. Export `createPartyModel` from Party's public entry point.
@@ -92,6 +92,10 @@ Steps:
 
 ## Implementation progress (2027-01-01)
 
+- PR #310 merged to main at `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`. Its architecture-test changes are now incorporated into this branch's architecture test file.
+- Review comment #5117002325 was factually correct: the Party boundary assertions were missing and the old canonical-Leon test still opened the deleted `character/party-models.ts` path. Added the Party public-entry route, Party → Character public import, no deep imports, no Character → Party reverse dependency, and Character export-ownership assertions. Updated the canonical-Leon test to inspect the Character-owned source rather than the moved Party file.
+- The review's Minor duplicate sentence was also removed from the design spec.
+
 - Test-first RED was recorded on test-only HEAD `ff3e180409d0fe6f04bcdafa9c1122d15de1fa52`, run #53148909895. TypeScript reports the expected missing `createPartyModel` export from Party's public index (TS2305); the related TS7006 diagnostics follow from that unresolved factory. The new Party-side 7 tests fail at the missing public export; the original Character-side 7 tests still pass.
 - The implementation/test move and consumer/public-entry updates are now committed on branch HEAD `037e1eb9932103d706fb5f19ad7f27453b8436c7`:
   - `party-models.ts` moved to `src/game/party/party-models.ts`; only the two Character-local imports were replaced with the Character public entry import `../character`.
@@ -100,5 +104,6 @@ Steps:
   - `main.ts` imports `createPartyModel` from `./game/party` and retains Character-owned types/definitions from `./game/character`.
   - Character's public API test now asserts canonical Leon is exposed and Party model assembly is not exposed by Character.
 - GitHub compare identifies both implementation and test as renames with only the necessary import-path changes. Original/moved blobs: implementation `81597b8fa5f98cd3ec1d02ba267289ccb8d5f493` → `342e7b0aa23218424bf0d6df6107ea5fcba43613`; test `7f6a4db0407a577dae2b554617270d4dda26dc85` → `cd44dc8d4c8a6f2f088c0c64154f655bffb5a105`.
-- A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. The explicit automated architecture contract is still deferred until PR #310 merges, as planned.
-- The exact-head implementation CI run has been triggered; no GREEN claim is made until its typecheck/unit/build/E2E/visual jobs complete. The previous Cloudflare failure belongs to the test-only RED checkpoint and is not final-head deployment evidence.
+- A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports; the new automated architecture test now protects that constraint.
+- The first implementation CI run #53149566279 failed because the pre-existing canonical-Leon architecture test still opened the moved `src/game/character/party-models.ts` path. The Party model tests themselves passed 7/7. This was a stale test-path failure, not a model implementation failure. The stale assertion was updated, and the new Party boundary tests were added in commit `2e029b00263e2c1d0df6e4413619bf82e78d5db3`.
+- The exact-head CI run for the updated architecture assertions is now pending; no GREEN claim is made until it completes.
