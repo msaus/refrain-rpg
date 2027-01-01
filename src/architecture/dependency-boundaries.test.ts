@@ -479,6 +479,27 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('routes local game save through its public Persistence feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const persistenceImport = mainReferences.find(
+      (reference) => reference.specifier === './app/persistence/local-game-save'
+    );
+
+    expect(persistenceImport).toBeDefined();
+    expect(resolveModule(persistenceImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'app/persistence/local-game-save/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(sourceRoot, 'app/persistence/local-game-save'),
+      entry: resolve(sourceRoot, 'app/persistence/local-game-save/index.ts')
+    });
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './app/persistence/local-game-save/local-game-save'
+    );
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
   it('routes World backdrop and tree runtime consumers through the public entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
