@@ -2446,7 +2446,7 @@ function updateInteractLabel() {
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
   const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
-  if (interactionLabelElement) interactionLabelElement.textContent = label;
+  interactionLabelElement.textContent = label;
 }
 
 function updateHud() {
