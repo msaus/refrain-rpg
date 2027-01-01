@@ -49,6 +49,7 @@ Files:
 - [x] Resolve and validate each button once in `createGameUiComposition`, preserving selector-specific errors.
 - [x] Change `BattleActionPanel` constructor to accept the injected element contract; remove its internal Document lookup and ID list.
 - [x] Pass `battleActionPanelElements` from `main.ts` to the panel constructor; keep callbacks and lifecycle registration unchanged.
+- [x] Route the composition type through the public `src/ui/battle` barrel. Run `53114121248` on head `8cd1b0c` exposed an architecture test failure for a deep import; `src/ui/battle/index.ts` now exports `BattleActionPanelElements`, and composition imports it from the public barrel.
 - [ ] Confirm focused tests and full CI are green.
 
 ## Task 4 — Audit and review
