@@ -24,7 +24,7 @@ function createRoot(options: {
   closeButton?: FakeButton;
 } = {}) {
   const queried: string[] = [];
-  const elements = new Map<string, { textContent: string | null; hidden: boolean }>([
+  const elements = new Map<string, unknown>([
     ['#character-gallery-selected-name', { textContent: '', hidden: false }],
     ['#character-gallery-selected-role', { textContent: '', hidden: false }],
     ['#character-gallery-load-status', { textContent: '', hidden: false }],
@@ -32,8 +32,8 @@ function createRoot(options: {
   ]);
   const openButton = options.openButton ?? createButton('id', 'character-gallery-toggle');
   const closeButton = options.closeButton ?? createButton('id', 'character-gallery-close');
-  elements.set('#character-gallery-toggle', openButton as unknown as { textContent: string | null; hidden: boolean });
-  elements.set('#character-gallery-close', closeButton as unknown as { textContent: string | null; hidden: boolean });
+  elements.set('#character-gallery-toggle', openButton);
+  elements.set('#character-gallery-close', closeButton);
   const groups = new Map<string, FakeButton[]>([
     ['[data-gallery-motion]', options.motionButtons ?? [
       createButton('galleryMotion', 'idle'),
@@ -57,7 +57,7 @@ function createRoot(options: {
       querySelector<T extends Element>(selector: string): T | null {
         queried.push(selector);
         if (selector === options.missingSelector) return null;
-        return (elements.get(selector) ?? null) as T | null;
+        return (elements.get(selector) as T | undefined) ?? null;
       },
       querySelectorAll<T extends Element>(selector: string): NodeListOf<T> {
         queried.push(selector);
