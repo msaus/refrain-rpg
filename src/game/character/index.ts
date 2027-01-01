@@ -9,6 +9,12 @@ export type { CharacterLifecycleState, CharacterComponentOptions } from './compo
 export { getCharacterModelBounds, normalizeCharacterModel } from './model-bounds';
 export type { CharacterNormalizationResult } from './model-bounds';
 export {
+  filterAnimationClipForRig,
+  classifyCharacterMotion,
+  selectLocomotionMotion,
+  CharacterAnimationController
+} from './animation-runtime';
+export {
   releaseLateCharacterAssetIfDisposed,
   disposeCharacterSourceAssets,
   disposeCharacterSourceAsset,
@@ -17,14 +23,10 @@ export {
   CHARACTER_ASSETS_CONFIGURED,
   configureCharacterAssetLoaders,
   configureSharedCharacterKTX2Loader,
-  filterAnimationClipForRig,
   cloneCharacterMeshResources,
   cloneCharacterScene,
-  classifyCharacterMotion,
-  selectLocomotionMotion,
   disposeCharacterResources,
   disposeCharacter,
-  CharacterAnimationController,
   getCharacterComponent,
   failCharacterLoading,
   loadPartyCharacters,
@@ -32,7 +34,8 @@ export {
   disposeUncommittedCharacterModel,
   CharacterBuildScope
 } from './external-runtime';
-export type { PartyCharacterId, CharacterMotion } from './external-runtime';
+export type { PartyCharacterId } from './external-runtime';
+export type { CharacterMotion } from './animation-runtime';
 export { loadCharacterIntoGroup, loadStaticCharacterIntoGroup } from './external-runtime';
 
 export { ResidentMovementSpeedTracker } from './resident-movement-speed';
