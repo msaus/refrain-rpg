@@ -3,10 +3,14 @@ import {
   type NarrativeScreenComposition
 } from '../../ui/narrative';
 import type { BattleStatusPanelElements } from '../../ui/battle';
+import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
 
 export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
   readonly battleStatusPanelElements: BattleStatusPanelElements;
+  readonly zoomControls: CameraZoomControlElements & {
+    readonly zoomLevel: HTMLElement;
+  };
 }
 
 export interface GameUiCompositionRoot {
@@ -42,5 +46,11 @@ export function createGameUiComposition(
     intentLabel: $('enemy-intent')
   };
 
-  return { narrativeScreens, battleStatusPanelElements };
+  const zoomControls: GameUiComposition['zoomControls'] = {
+    zoomInButton: $('zoom-in'),
+    zoomOutButton: $('zoom-out'),
+    zoomLevel: $('zoom-level')
+  };
+
+  return { narrativeScreens, battleStatusPanelElements, zoomControls };
 }
