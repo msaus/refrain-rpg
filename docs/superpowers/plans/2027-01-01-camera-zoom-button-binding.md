@@ -31,18 +31,18 @@
 **Files**
 - Modify: `src/app/composition/create-game-ui.test.ts`
 
-- [ ] Add tests asserting zoom-in, zoom-out, and zoom-level selectors are resolved exactly once.
-- [ ] Assert returned composition preserves the exact element references.
-- [ ] Verify RED in GitHub Actions before implementation.
+- [x] Add tests asserting zoom-in, zoom-out, and zoom-level selectors are resolved exactly once.
+- [x] Assert returned composition preserves the supplied zoom element references.
+- [x] Verify RED in GitHub Actions before implementation — run `53104900505`, job `164445860386`, failed typecheck with expected TS2339 missing `zoomControls` and TS2307 missing `camera-zoom-controls`; Vitest also reported the two new composition contract tests failing.
 
 ### Task 2: Specify typed button binding (RED)
 **Files**
 - Create: `src/ui/camera-zoom-controls.test.ts`
 
-- [ ] Test zoom-in delegates exactly once to the injected zoom-in callback.
-- [ ] Test zoom-out delegates exactly once to the injected zoom-out callback.
-- [ ] Test dispose removes both listeners and repeated disposal is safe.
-- [ ] Verify RED in GitHub Actions before adding production code.
+- [x] Test zoom-in delegates exactly once to the injected zoom-in callback.
+- [x] Test zoom-out delegates exactly once to the injected zoom-out callback.
+- [x] Test dispose removes both listeners and repeated disposal is safe.
+- [x] Verify RED in GitHub Actions before adding production code — the missing binding import produced TS2307 in run `53104900505`.
 
 ### Task 3: Implement composition and binding (GREEN)
 **Files**
