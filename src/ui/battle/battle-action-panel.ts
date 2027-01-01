@@ -13,14 +13,12 @@ export interface BattleActionPanelVisibility {
   readonly combo: boolean;
 }
 
-type BattleActionButtonId = 'battle-action' | 'seria-skill' | 'gran-skill' | 'combo-skill';
-
-const BUTTON_IDS: readonly BattleActionButtonId[] = [
-  'battle-action',
-  'seria-skill',
-  'gran-skill',
-  'combo-skill'
-];
+export interface BattleActionPanelElements {
+  readonly leonButton: HTMLButtonElement;
+  readonly seriaButton: HTMLButtonElement;
+  readonly granButton: HTMLButtonElement;
+  readonly comboButton: HTMLButtonElement;
+}
 
 /** Owns battle action button presentation and listener lifecycle, not battle rules. */
 export class BattleActionPanel {
@@ -33,21 +31,13 @@ export class BattleActionPanel {
 
   constructor(
     actions: BattleActionPanelActions,
-    root: Pick<Document, 'getElementById'> = document
+    elements: BattleActionPanelElements
   ) {
-    const elements = BUTTON_IDS.map((id) => {
-      const element = root.getElementById(id);
-      if (!(element instanceof HTMLButtonElement)) {
-        throw new Error(`BattleActionPanel requires button element "#${id}".`);
-      }
-      return element;
-    });
-
     this.buttons = {
-      leon: elements[0],
-      seria: elements[1],
-      gran: elements[2],
-      combo: elements[3]
+      leon: elements.leonButton,
+      seria: elements.seriaButton,
+      gran: elements.granButton,
+      combo: elements.comboButton
     };
 
     const bindings: Array<[keyof BattleActionPanelActions, () => void]> = [

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BattleActionPanel, type BattleActionPanelActions } from './battle-action-panel';
 
 const buttonIds = ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'] as const;
@@ -11,12 +11,9 @@ function createPanelFixture() {
   const buttons = new Map<string, TestButton>(
     buttonIds.map((id) => [id, new TestButton()])
   );
-  const elements = {
-    leonButton: buttons.get('battle-action')! as unknown as HTMLButtonElement,
-    seriaButton: buttons.get('seria-skill')! as unknown as HTMLButtonElement,
-    granButton: buttons.get('gran-skill')! as unknown as HTMLButtonElement,
-    comboButton: buttons.get('combo-skill')! as unknown as HTMLButtonElement
-  };
+  const root = {
+    getElementById: (id: string) => buttons.get(id) as unknown as HTMLElement | null ?? null
+  } as Pick<Document, 'getElementById'>;
   const actions: BattleActionPanelActions = {
     leon: vi.fn(),
     seria: vi.fn(),
@@ -24,20 +21,26 @@ function createPanelFixture() {
     combo: vi.fn()
   };
 
+  vi.stubGlobal('HTMLButtonElement', TestButton);
+
   return {
     buttons,
-    elements,
     actions,
+    root,
     click(id: typeof buttonIds[number]) {
       buttons.get(id)!.dispatchEvent(new Event('click'));
     }
   };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('BattleActionPanel', () => {
-  it('routes each injected button click only to its matching action', () => {
+  it('routes each button click only to its matching action', () => {
     const fixture = createPanelFixture();
-    const panel = new BattleActionPanel(fixture.actions, fixture.elements);
+    const panel = new BattleActionPanel(fixture.actions, fixture.root);
 
     fixture.click('battle-action');
     fixture.click('seria-skill');
@@ -52,9 +55,9 @@ describe('BattleActionPanel', () => {
     panel.dispose();
   });
 
-  it('updates each injected button visibility independently across transitions', () => {
+  it('updates each button visibility independently across transitions', () => {
     const fixture = createPanelFixture();
-    const panel = new BattleActionPanel(fixture.actions, fixture.elements);
+    const panel = new BattleActionPanel(fixture.actions, fixture.root);
 
     panel.setVisibility({ leon: false, seria: true, gran: false, combo: true });
     expect(fixture.buttons.get('battle-action')!.hidden).toBe(false);
@@ -71,9 +74,26 @@ describe('BattleActionPanel', () => {
     panel.dispose();
   });
 
+  it('throws an error naming a missing required button', () => {
+    const fixture = createPanelFixture();
+    fixture.buttons.delete('gran-skill');
+
+    expect(() => new BattleActionPanel(fixture.actions, fixture.root))
+      .toThrow('gran-skill');
+  });
+
+  it('throws an error naming a required element that is not a button', () => {
+    const fixture = createPanelFixture();
+    const nonButton = new EventTarget();
+    fixture.buttons.set('seria-skill', nonButton as TestButton);
+
+    expect(() => new BattleActionPanel(fixture.actions, fixture.root))
+      .toThrow('seria-skill');
+  });
+
   it('removes click listeners on dispose and allows dispose to be called twice', () => {
     const fixture = createPanelFixture();
-    const panel = new BattleActionPanel(fixture.actions, fixture.elements);
+    const panel = new BattleActionPanel(fixture.actions, fixture.root);
 
     panel.dispose();
     panel.dispose();
