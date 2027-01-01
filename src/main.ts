@@ -26,6 +26,7 @@ import {
   hasRenderableFoliageCanopy,
   normalizeTreeModel
 } from './game/world';
+import { HOUSE_LAYOUTS, getHouseWallBlockerCircles, getHouseInteriorBlockerCircles, type HouseLayout } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
@@ -725,7 +726,8 @@ void loadTreeEnvironmentAssets().catch((error) => {
   console.warn('Optional environment tree assets could not be loaded; using procedural trees.', error);
 });
 
-function addHouse(x: number, z: number, wallColor: string, roofColor: string, rotation: number) {
+function addHouse(layout: HouseLayout) {
+  const { x, z, wallColor, roofColor, rotation } = layout;
   const house = new THREE.Group();
   house.position.set(x, 0, z);
   house.rotation.y = rotation;
@@ -734,12 +736,7 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   houses.push(house);
   // Block the outer walls while leaving a real doorway open. Transform local wall
   // positions so collision remains aligned with each house's rotation.
-  const addHouseBlocker = (lx: number, lz: number, radius: number) => {
-    const p = new THREE.Vector3(lx * house.scale.x, 0, lz * house.scale.z).applyEuler(house.rotation).add(house.position);
-    collisionCircles.push({ x: p.x, z: p.z, radius: radius * house.scale.x });
-  };
-  const houseBlockers: Array<[number, number, number]> = [[-2.15, -1.75, 0.72], [2.15, -1.75, 0.72], [-2.15, 1.75, 0.72], [2.15, 1.75, 0.72], [-2.35, 0, 0.72], [2.35, 0, 0.72], [0, -2.05, 0.75], [-1.45, 2.05, 0.62], [1.45, 2.05, 0.62]];
-  houseBlockers.forEach(([bx, bz, radius]) => addHouseBlocker(bx, bz, radius));
+  collisionCircles.push(...getHouseWallBlockerCircles(layout));
 
   const stone = material('#827d70');
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.55 });
@@ -827,30 +824,20 @@ function addHouse(x: number, z: number, wallColor: string, roofColor: string, ro
   }
   return house;
 }
-addHouse(-10, -2, '#d7bc94', '#765047', -0.12);
-addHouse(10, -5, '#b8c4ad', '#526d65', 0.18);
-addHouse(-11, 9, '#c99f7d', '#76534b', 0.1);
-addHouse(12, 10, '#d8c8a6', '#8a6848', -0.2);
+HOUSE_LAYOUTS.forEach(addHouse);
 
-type HouseInterior = { x: number; z: number; rotation: number; radius: number; group: THREE.Group; roofParts: THREE.Object3D[] };
+type HouseInterior = { interiorId: string; x: number; z: number; rotation: number; radius: number; group: THREE.Group; roofParts: THREE.Object3D[] };
 const houseInteriors: HouseInterior[] = [];
-function registerInterior(x: number, z: number, rotation: number) {
+function registerInterior(layout: HouseLayout) {
+  const { interiorId, x, z, rotation } = layout;
   const group = new THREE.Group();
   group.position.set(x, 0.9, z);
   group.rotation.y = rotation;
   scene.add(group);
   // Warm timber floor, rug, bed, table, chairs, shelves and fireplace.
   addBox(0, 0.02, 0, 6.5, 0.08, 5.9, '#9a7654', group);
-  const addFurnitureBlocker = (lx: number, lz: number, radius: number) => {
-    const p = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation).add(new THREE.Vector3(x, 0, z));
-    collisionCircles.push({ x: p.x, z: p.z, radius });
-  };
   // Keep the doorway clear while preventing the player from walking through furniture.
-  addFurnitureBlocker(-1.65, -1.55, 0.92);
-  addFurnitureBlocker(1.25, -0.35, 0.78);
-  addFurnitureBlocker(2.45, -1.7, 0.48);
-  addFurnitureBlocker(-2.55, 1.5, 0.52);
-  addFurnitureBlocker(2.55, 1.55, 0.35);
+  collisionCircles.push(...getHouseInteriorBlockerCircles(layout));
   addBox(0, 0.09, 0.35, 3.1, 0.035, 2.2, '#9b5650', group);
   addBox(-1.65, 0.55, -1.55, 1.65, 0.85, 2.0, '#76523e', group);
   addBox(-1.65, 1.02, -1.55, 1.7, 0.16, 2.05, '#e5d7b9', group);
@@ -864,12 +851,9 @@ function registerInterior(x: number, z: number, rotation: number) {
   addMesh(new THREE.CylinderGeometry(0.18, 0.24, 0.9, 10), material('#756050'), 2.55, 0.48, 1.55, group);
   addMesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: '#ffd58a', emissive: '#e99b42', emissiveIntensity: 0.9 }), 2.55, 1.12, 1.55, group);
   group.visible = false;
-  houseInteriors.push({ x, z, rotation, radius: 5.2, group, roofParts: [] });
+  houseInteriors.push({ interiorId, x, z, rotation, radius: 5.2, group, roofParts: [] });
 }
-registerInterior(-10, -2, -0.12);
-registerInterior(10, -5, 0.18);
-registerInterior(-11, 9, 0.1);
-registerInterior(12, 10, -0.2);
+HOUSE_LAYOUTS.forEach(registerInterior);
 worldLifecycle.registerDisposer(() => {
   const ownedRoots: THREE.Object3D[] = [...houses, ...houseInteriors.map((interior) => interior.group)];
   try {
@@ -894,7 +878,7 @@ function updateInterior() {
       const local = new THREE.Vector3(hero.position.x - interior.x, 0, hero.position.z - interior.z)
         .applyAxisAngle(new THREE.Vector3(0, 1, 0), -interior.rotation);
       if (Math.abs(local.x) < 2.4 && local.z > 1.2 && local.z < 4.4) {
-        entryCandidate = { id: String(index), localPosition: { x: local.x, z: local.z } };
+        entryCandidate = { id: interior.interiorId, localPosition: { x: local.x, z: local.z } };
         break;
       }
     }
@@ -910,7 +894,7 @@ function updateInterior() {
     activeInterior = null;
     showMessage('家の外に出ました');
   } else if (transition.type === 'enter') {
-    const found = houseInteriors[Number(transition.interiorId)];
+    const found = houseInteriors.find((interior) => interior.interiorId === transition.interiorId);
     if (!found) return;
     activeInterior = found;
     found.group.visible = true;
