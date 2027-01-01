@@ -23,7 +23,7 @@ export function createCharacterGalleryUiComposition(
     attributeName: string
   ) => Array.from(root.querySelectorAll<T>(selector)).map((element, index) => {
     const value = readValue(element);
-    if (!value || value.trim().length === 0) {
+    if (!value) {
       throw new Error(
         `Missing ${attributeName} value on character gallery button at index ${index}`
       );
