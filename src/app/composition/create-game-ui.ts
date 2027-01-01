@@ -57,19 +57,26 @@ export function createGameUiComposition(
     return element ? element as HTMLButtonElement : null;
   };
 
+  const openingSpeaker = $('opening-speaker');
+  const openingText = $('opening-text');
+  const openingProgress = $('opening-progress');
   const openingNextButton = getRequiredButton('opening-next');
+  const dialoguePanel = $('dialogue');
+  const dialogueSpeaker = $('dialogue-speaker');
+  const dialogueText = $('dialogue-text');
+  const dialogueProgress = $('dialogue-progress');
   const narrativeScreens = createNarrativeScreenComposition({
     opening: {
-      speaker: $('opening-speaker'),
-      text: $('opening-text'),
-      progress: $('opening-progress'),
+      speaker: openingSpeaker,
+      text: openingText,
+      progress: openingProgress,
       nextButton: openingNextButton
     },
     dialogue: {
-      panel: $('dialogue'),
-      speaker: $('dialogue-speaker'),
-      text: $('dialogue-text'),
-      progress: $('dialogue-progress')
+      panel: dialoguePanel,
+      speaker: dialogueSpeaker,
+      text: dialogueText,
+      progress: dialogueProgress
     }
   });
 
