@@ -14,7 +14,7 @@
 - Keep both implementation modules unchanged.
 - Do not move rendering, event handling, or UI feature ownership.
 - No service/container/DI framework or new dependencies.
-- Do not edit shared architecture tests until this PR integrates.
+- After PR #316 merged, this branch incorporated the latest main architecture test; the Composition feature registry and public-entry assertions are included in this PR.
 
 ## Task 1 — Public entry contract (TDD RED)
 
@@ -48,7 +48,7 @@ Steps:
 2. Verify focused tests, typecheck, full unit suite, production build, and exact-head E2E/visual CI.
 3. Verify exact-head Cloudflare Preview.
 4. Self-review Critical / Important / Minor; validate review comments and resolve fixed threads.
-5. After this PR integrates, add the Composition public-entry architecture assertion in a follow-up without overlapping other edits.
+5. The Composition public-entry architecture assertion is included here: register app/composition/index.ts and verify main.ts imports through ./app/composition. Keep the shared assertion synchronized when later DDD slices merge.
 6. Update Issue #325 and parent Issue #125 with exact evidence.
 
 ## Completion criteria
@@ -58,3 +58,4 @@ Steps:
 - Public entry exports only the existing APIs/types.
 - The two implementation blobs remain unchanged.
 - Exact-head required CI and Preview pass; no unresolved valid review threads remain.
+- main.ts retains the already-integrated ./app/battle and ./app/bootstrap public imports.
