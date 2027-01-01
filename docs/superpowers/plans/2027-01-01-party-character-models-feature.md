@@ -88,3 +88,17 @@ Steps:
 - Party depends on Character only through its public entry point.
 - Character has no reverse Party dependency.
 - Seven party models are behaviorally and visually unchanged.
+
+
+## Implementation progress (2027-01-01)
+
+- Test-first RED was recorded on test-only HEAD `ff3e180409d0fe6f04bcdafa9c1122d15de1fa52`, run #53148909895. TypeScript reports the expected missing `createPartyModel` export from Party's public index (TS2305); the related TS7006 diagnostics follow from that unresolved factory. The new Party-side 7 tests fail at the missing public export; the original Character-side 7 tests still pass.
+- The implementation/test move and consumer/public-entry updates are now committed on branch HEAD `037e1eb9932103d706fb5f19ad7f27453b8436c7`:
+  - `party-models.ts` moved to `src/game/party/party-models.ts`; only the two Character-local imports were replaced with the Character public entry import `../character`.
+  - The focused test moved to `src/game/party/party-models.test.ts`; only its public import paths changed (Party's `./index` and Character's `../character`).
+  - Party's public index now exports `createPartyModel`; Character's public index now exports `createLeonProtagonist` and no longer exports `createPartyModel`.
+  - `main.ts` imports `createPartyModel` from `./game/party` and retains Character-owned types/definitions from `./game/character`.
+  - Character's public API test now asserts canonical Leon is exposed and Party model assembly is not exposed by Character.
+- GitHub compare identifies both implementation and test as renames with only the necessary import-path changes. Original/moved blobs: implementation `81597b8fa5f98cd3ec1d02ba267289ccb8d5f493` → `342e7b0aa23218424bf0d6df6107ea5fcba43613`; test `7f6a4db0407a577dae2b554617270d4dda26dc85` → `cd44dc8d4c8a6f2f088c0c64154f655bffb5a105`.
+- A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. The explicit automated architecture contract is still deferred until PR #310 merges, as planned.
+- The exact-head implementation CI run has been triggered; no GREEN claim is made until its typecheck/unit/build/E2E/visual jobs complete. The previous Cloudflare failure belongs to the test-only RED checkpoint and is not final-head deployment evidence.
