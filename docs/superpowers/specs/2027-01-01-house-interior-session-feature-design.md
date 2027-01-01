@@ -1,7 +1,7 @@
 # House Interior Session Feature Boundary Design
 
 Date: 2027-01-01
-Issue: #311
+Issue: #313
 Parent: #125
 
 ## Intent
