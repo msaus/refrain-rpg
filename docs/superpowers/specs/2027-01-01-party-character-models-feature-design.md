@@ -11,7 +11,7 @@ Move the visual construction of the seven playable party models into the Party f
 ## Current state
 
 - `src/game/character/party-models.ts` exports `createPartyModel(id)` for Leon, Seria, Rize, Gran, Gear, Asha, and Zelevan.
-- The module creates Three.js roots, signature geometry, per-character proportions, material construction, and walk arm/leg pivots.
+- The module creates initial Three.js fallback roots, signature geometry, per-character proportions, material construction, and walk arm/leg pivots while the bundled party GLBs load. `main.ts` starts `ensurePartyAsset(hero)` immediately; `CharacterComponent`/Character asset loading replaces the fallback when the external model is ready.
 - `src/game/character/party-models.test.ts` covers the party model list, independent roots, walk pivots, face features, signature geometry, Gear's mechanical silhouette, and torso geometry.
 - `src/game/character/index.ts` currently re-exports `createPartyModel`.
 - `src/game/party/index.ts` currently re-exports only follower rules.
@@ -39,7 +39,7 @@ Party owns:
 - Construction of the seven party-member visual model roots.
 - Party-specific geometry, proportions, mesh names, signature parts, and locomotion pivot layout.
 
-Preserve all geometry, material values, names, positions, scales, rotations, userData fields, shadow flags, root names, limb pivots, and return contracts. No gameplay or runtime behavior changes.
+Preserve all existing fallback geometry, material values, names, positions, scales, rotations, userData fields, shadow flags, root names, limb pivots, and return contracts. Do not add primitive geometry or change fallback visibility/load timing; bundled GLB loading and replacement remain unchanged. This is a structural ownership change only, not an endorsement of procedural meshes as final production character assets.
 
 ## Alternatives considered
 
