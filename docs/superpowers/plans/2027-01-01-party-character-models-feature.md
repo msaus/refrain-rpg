@@ -1,0 +1,104 @@
+# Party Character Models Feature Boundary Implementation Plan
+
+> **For agentic workers:** Execute in sequence with Superpowers test-driven-development, debugging, and verification-before-completion workflows.
+
+**Goal:** Rehome the existing Party-specific initial fallback model construction from Character to Party with no visual/runtime changes.
+
+**Architecture:** Party owns initial roster fallback model construction and depends one-way on Character's public design/type and canonical Leon model APIs. Character retains definitions, canonical Leon, GLB loading/replacement, motion, normalization, and lifecycle.
+
+**Tech Stack:** TypeScript, Three.js, Vitest, existing architecture-boundary tests, GitHub Actions.
+
+**Spec:** `docs/superpowers/specs/2027-01-01-party-character-models-feature-design.md`
+
+## Global constraints
+
+- Preserve all existing fallback geometry, material, transform, naming, signature-part, root/userData, and locomotion-pivot values. Do not add primitive geometry; bundled GLB loading/replacement remains the final character asset path.
+- Do not duplicate or relocate the canonical Leon fallback source.
+- No GLB/VRM loading, animation, grounding, gameplay, or save changes.
+- No artificial DDD layers, extra abstractions, or dependencies.
+- PR #310 owns the architecture test during its current TDD cycle. Wait until it merges before touching shared architecture tests.
+
+## Task 0 — Party-side test placement contract (test-only RED)
+
+Files:
+- Add `src/game/party/party-models.test.ts`
+- Existing tests: `src/game/character/party-models.test.ts`
+
+Steps:
+1. Copy the focused Party model tests into the Party feature and change imports to Party's public index plus Character's public design types.
+2. Do not change production source or the architecture boundary test.
+3. Verify the expected RED: Party's public index does not yet export `createPartyModel`.
+4. Record the RED run before production implementation.
+
+## Task 0 RED evidence (2027-01-01)
+
+- Test-only checkpoint HEAD: `ff3e180409d0fe6f04bcdafa9c1122d15de1fa52`; exact-head GitHub run #53148909895.
+- The TypeScript/unit/build job failed at the intended missing Party API: `TS2305: Module './index' has no exported member 'createPartyModel'`. The related TS7006 implicit-any diagnostics arise because the imported factory has no type until the Party export is added.
+- Vitest ran the relocated Party test file and all seven cases failed at the missing implementation export; the existing Character test file's seven cases still passed. This is the planned RED, not a regression in the existing builder.
+- The docs-only follow-up head `de78186b7d3f2b61446191c287eb7656c35a924a` also confirms the same expected typecheck failure in run #53149042700.
+- Production source and `src/architecture/dependency-boundaries.test.ts` remain unchanged. Move implementation and add the architecture contracts only after PR #310 merges.
+
+## Task 1 — Architecture contracts (TDD RED)
+
+Files:
+- Modify `src/architecture/dependency-boundaries.test.ts`
+- Existing Party implementation: `src/game/character/party-models.ts`
+- Existing tests: `src/game/character/party-models.test.ts`
+- Public entries: `src/game/character/index.ts`, `src/game/party/index.ts`
+
+Steps:
+1. Confirm PR #310 has merged and refresh current main/CI.
+2. Add tests requiring `main.ts` to import `createPartyModel` from `./game/party`.
+3. Add tests requiring Party internals to import `CharacterDesignId` and `createLeonProtagonist` via `../character` and reject Character deep imports.
+4. Add tests ensuring Character does not re-export `createPartyModel` and no Character module imports Party.
+5. Verify expected RED in GitHub Actions before any implementation changes.
+
+## Task 2 — Move model builder and tests (GREEN)
+
+Files:
+- Move `src/game/character/party-models.ts` → `src/game/party/party-models.ts`
+- Move `src/game/character/party-models.test.ts` → `src/game/party/party-models.test.ts`
+- Update `src/game/character/index.ts`
+- Update `src/game/party/index.ts`
+- Update `src/main.ts`
+
+Steps:
+1. Move implementation and tests. Preserve test content; modify only required public-entry import specifiers.
+2. Change the implementation's Character dependencies to public `../character` imports.
+3. Export `createLeonProtagonist` from Character's public entry point.
+4. Export `createPartyModel` from Party's public entry point.
+5. Remove `createPartyModel` from Character's exports.
+6. Update `main.ts` so party visual models come from `./game/party`; keep Character types imported from Character.
+7. Confirm Character does not import Party, and there is no dependency cycle.
+
+## Task 3 — Verification and review
+
+1. Search all imports/references to the old path and `createPartyModel`.
+2. Verify Git detects pure renames with only intentional import adjustments.
+3. Run focused Party model tests, architecture tests, full typecheck/unit/build, E2E, and visual review.
+4. Confirm exact-head Cloudflare Preview deployment.
+5. Self-review Critical / Important / Minor, validate findings, and resolve all valid review threads.
+6. Merge only with exact-head CI green, Preview deployed, PR mergeable, and zero unresolved threads.
+7. Update Issue #311 and parent Issue #125 with exact evidence.
+
+## Completion criteria
+
+- Party owns `createPartyModel` and its tests.
+- Character owns canonical Leon and design definitions.
+- Party depends on Character only through its public entry point.
+- Character has no reverse Party dependency.
+- Seven party models are behaviorally and visually unchanged.
+
+
+## Implementation progress (2027-01-01)
+
+- Test-first RED was recorded on test-only HEAD `ff3e180409d0fe6f04bcdafa9c1122d15de1fa52`, run #53148909895. TypeScript reports the expected missing `createPartyModel` export from Party's public index (TS2305); the related TS7006 diagnostics follow from that unresolved factory. The new Party-side 7 tests fail at the missing public export; the original Character-side 7 tests still pass.
+- The implementation/test move and consumer/public-entry updates are now committed on branch HEAD `037e1eb9932103d706fb5f19ad7f27453b8436c7`:
+  - `party-models.ts` moved to `src/game/party/party-models.ts`; only the two Character-local imports were replaced with the Character public entry import `../character`.
+  - The focused test moved to `src/game/party/party-models.test.ts`; only its public import paths changed (Party's `./index` and Character's `../character`).
+  - Party's public index now exports `createPartyModel`; Character's public index now exports `createLeonProtagonist` and no longer exports `createPartyModel`.
+  - `main.ts` imports `createPartyModel` from `./game/party` and retains Character-owned types/definitions from `./game/character`.
+  - Character's public API test now asserts canonical Leon is exposed and Party model assembly is not exposed by Character.
+- GitHub compare identifies both implementation and test as renames with only the necessary import-path changes. Original/moved blobs: implementation `81597b8fa5f98cd3ec1d02ba267289ccb8d5f493` → `342e7b0aa23218424bf0d6df6107ea5fcba43613`; test `7f6a4db0407a577dae2b554617270d4dda26dc85` → `cd44dc8d4c8a6f2f088c0c64154f655bffb5a105`.
+- A source inventory of all production files in `src/game/character/` found no reverse Character → Party imports. The explicit automated architecture contract is still deferred until PR #310 merges, as planned.
+- The exact-head implementation CI run has been triggered; no GREEN claim is made until its typecheck/unit/build/E2E/visual jobs complete. The previous Cloudflare failure belongs to the test-only RED checkpoint and is not final-head deployment evidence.
