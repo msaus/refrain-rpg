@@ -292,6 +292,15 @@ describe('bindGameControls injected dependencies', () => {
     binding.dispose();
   });
 
+  it('rejects direction buttons with an invalid data-dir value', () => {
+    const fixture = createBindingFixture();
+    fixture.elements.directionButtons = [new TestGameControlButton('diagonal') as unknown as HTMLButtonElement];
+    stubLegacyBrowserGlobals(fixture);
+
+    expect(() => bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions))
+      .toThrow('Unknown direction control value: diagonal');
+  });
+
   it('removes listeners from every injected target and is safe to dispose twice', () => {
     const fixture = createBindingFixture();
     stubLegacyBrowserGlobals(fixture);
