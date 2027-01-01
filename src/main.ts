@@ -12,7 +12,7 @@ import { EnvironmentComponent } from './game/environment-component';
 import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
-import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle/battle-encounter';
+import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle';
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
