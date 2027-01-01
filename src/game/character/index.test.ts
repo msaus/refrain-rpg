@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CharacterComponent, createPartyModel, type CharacterLifecycleState, type CharacterComponentOptions } from './index';
+import { CharacterComponent, createLeonProtagonist, type CharacterLifecycleState, type CharacterComponentOptions } from './index';
+import * as CharacterFeature from './index';
 import {
   CHARACTER_DESIGNS,
   updateCharacterLocomotion,
@@ -51,9 +52,9 @@ describe('Character definition catalogue public contract', () => {
   });
 
 
-  it('exposes the seven party presentation models through the Character feature entry point', () => {
-    const partyIds: CharacterDesignId[] = [...expectedPlayableIds];
-    expect(partyIds.map((id) => createPartyModel(id).userData.characterId)).toEqual(expectedPlayableIds);
+  it('exposes canonical Leon while keeping Party model assembly out of Character', () => {
+    expect(createLeonProtagonist).toBeTypeOf('function');
+    expect(CharacterFeature).not.toHaveProperty('createPartyModel');
   });
 
   it('exposes the existing catalogue types through the feature entry point', () => {
