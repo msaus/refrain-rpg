@@ -44,6 +44,6 @@ Keep JSON deserialization, validation, UI error messaging, autosave/button inter
 
 ## Verification
 
-Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve source blob SHA; test should differ only in its import. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #315 integrates, add and verify the shared architecture boundary assertion. Self-review Critical / Important / Minor and resolve valid review threads before merging.
+Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #315 integrates, add and verify the shared architecture boundary assertion. Self-review Critical / Important / Minor and resolve valid review threads before merging.
 
 No local execution or physical iPhone Safari verification is claimed.
