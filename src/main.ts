@@ -51,7 +51,10 @@ const {
   battleActionPanelElements,
   hudPanelElements,
   interactionLabelElement,
-  messageToastElement
+  messageToastElement,
+  openingElement,
+  hudElement,
+  eraLabelElement
 } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
@@ -2486,18 +2489,18 @@ function renderOpening() {
   narrativeScreens.renderOpening(openingIndex, openingLines);
 }
 function advanceOpening() {
-  if (gameUiComposition.openingElement!.hidden || openingTransitioning) return;
+  if (openingElement!.hidden || openingTransitioning) return;
   if (openingIndex < openingLines.length - 1) {
     openingIndex += 1;
     renderOpening();
     return;
   }
   openingTransitioning = true;
-  gameUiComposition.openingElement!.classList.add('warping');
+  openingElement!.classList.add('warping');
   window.setTimeout(() => {
-    gameUiComposition.openingElement!.hidden = true;
-    gameUiComposition.hudElement!.hidden = false;
-    gameUiComposition.eraLabelElement!.textContent = '騎士の世界';
+    openingElement!.hidden = true;
+    hudElement!.hidden = false;
+    eraLabelElement!.textContent = '騎士の世界';
     seria.visible = true;
     seria.position.set(hero.position.x + 1.25, 0, hero.position.z + 1.15);
     showDialogue([
@@ -2638,7 +2641,7 @@ worldLifecycle.registerDisposer(bindCameraZoomControls(zoomControls, {
 }).dispose);
 
 const gameControlsBinding = bindGameControls({
-  isOpening: () => !gameUiComposition.openingElement!.hidden,
+  isOpening: () => !openingElement!.hidden,
   advanceOpening,
   isCharacterGalleryOpen: () => characterGalleryOpen,
   closeCharacterGallery,
@@ -3102,15 +3105,15 @@ window.addEventListener('resize', () => {
   if (characterGalleryOpen) updateGalleryCamera();
 });
 boot.remove();
-gameUiComposition.hudElement!.hidden = true;
-gameUiComposition.openingElement!.hidden = true;
+hudElement!.hidden = true;
+openingElement!.hidden = true;
 renderOpening();
 updateHud();
 renderer.setAnimationLoop(animate);
 // Reveal the opening only after all controls and the render loop are ready.
 // This prevents taps during module startup from being silently discarded.
 debugRuntimeReady = true;
-gameUiComposition.openingElement!.hidden = false;
+openingElement!.hidden = false;
 
 const disposeRendererContextLifecycle = registerRendererContextLifecycle(renderer, animate, showMessage);
 window.addEventListener('pagehide', disposeRendererContextLifecycle, { once: true });
