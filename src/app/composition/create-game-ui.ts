@@ -2,10 +2,9 @@ import {
   createNarrativeScreenComposition,
   type NarrativeScreenComposition
 } from '../../ui/narrative';
-import type { BattleStatusPanelElements } from '../../ui/battle';
+import type { BattleActionPanelElements, BattleStatusPanelElements } from '../../ui/battle';
 import type { CameraZoomControlElements } from '../../ui/camera-zoom-controls';
 import type { SaveLoadControlElements } from '../../ui/save-load-controls';
-import type { BattleActionPanelElements } from '../../ui/battle/battle-action-panel';
 
 export interface GameUiComposition {
   readonly narrativeScreens: NarrativeScreenComposition;
