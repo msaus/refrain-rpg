@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameControlsState, handleGameKeyDown } from './game-controls';
+import { bindGameControls, GameControlsState, handleGameKeyDown } from './game-controls';
 
 function createActions(overrides: Partial<{
   isOpening: () => boolean;
