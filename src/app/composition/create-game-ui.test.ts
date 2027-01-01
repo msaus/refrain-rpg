@@ -158,15 +158,7 @@ describe('createGameUiComposition', () => {
     const requiredInteractionButton: HTMLButtonElement = composition.interactionLabelElement;
     expect(requiredInteractionButton).toBe(elements.get('interact'));
     expect(composition.messageToastElement).toBe(elements.get('message'));
-    const gameControlsElements = (composition as unknown as {
-      gameControlsElements?: {
-        runButton?: HTMLButtonElement;
-        interactButton?: HTMLButtonElement;
-        dialogueNextButton?: HTMLButtonElement;
-        openingNextButton?: HTMLButtonElement;
-        directionButtons?: HTMLButtonElement[];
-      };
-    }).gameControlsElements;
+    const gameControlsElements = composition.gameControlsElements;
     expect(gameControlsElements).toEqual({
       runButton: elements.get('run-toggle'),
       interactButton: elements.get('interact'),
@@ -282,6 +274,16 @@ describe('createGameUiComposition', () => {
     expect(() => createGameUiComposition(root)).toThrow('#run-toggle');
   });
 
+  it('rejects non-button elements matched by the direction selector', () => {
+    const { root } = createFixture();
+    const nonButton = { dataset: { dir: 'up' } } as unknown as Element;
+
+    expect(() => createGameUiComposition({
+      getElementById: (id) => root.getElementById(id),
+      querySelectorAll: () => [nonButton]
+    })).toThrow('[data-dir]');
+  });
+
   it('returns an empty direction-button collection when no direction controls exist', () => {
     const { elements, root } = createFixture();
     const rootWithoutDirectionButtons = {
@@ -290,12 +292,7 @@ describe('createGameUiComposition', () => {
     };
     const composition = createGameUiComposition(rootWithoutDirectionButtons);
 
-    const gameControlsElements = (composition as unknown as {
-      gameControlsElements?: {
-        directionButtons?: HTMLButtonElement[];
-        runButton?: HTMLButtonElement;
-      };
-    }).gameControlsElements;
+    const gameControlsElements = composition.gameControlsElements;
     expect(gameControlsElements?.directionButtons).toEqual([]);
     expect(gameControlsElements?.runButton).toBe(elements.get('run-toggle'));
   });
