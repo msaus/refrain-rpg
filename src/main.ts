@@ -31,6 +31,7 @@ import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './u
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
+import { bindCameraZoomControls } from './ui/camera-zoom-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createGameUiComposition } from './app/composition/create-game-ui';
 import { createCharacterGalleryUiComposition } from './app/composition/create-character-gallery-ui';
@@ -41,7 +42,7 @@ import { registerRendererContextLifecycle } from './app/bootstrap/renderer-conte
 import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const { narrativeScreens, battleStatusPanelElements } = createGameUiComposition();
+const { narrativeScreens, battleStatusPanelElements, zoomControls } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
 const app = $('app');
@@ -371,8 +372,7 @@ const MAX_CAMERA_ZOOM = 2.5;
 function setCameraZoom(value: number) {
   cameraZoom = THREE.MathUtils.clamp(value, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM);
   if (characterGalleryOpen) updateGalleryCamera();
-  const readout = $('zoom-level');
-  if (readout) readout.textContent = `${Math.round(cameraZoom * 100)}%`;
+  if (zoomControls.zoomLevel) zoomControls.zoomLevel.textContent = `${Math.round(cameraZoom * 100)}%`;
 }
 function changeCameraZoom(amount: number) {
   setCameraZoom(cameraZoom + amount);
@@ -2625,8 +2625,10 @@ function interact() {
   updateHud();
 }
 
-$('zoom-in').addEventListener('click', () => changeCameraZoom(-0.12));
-$('zoom-out').addEventListener('click', () => changeCameraZoom(0.12));
+worldLifecycle.registerDisposer(bindCameraZoomControls(zoomControls, {
+  zoomIn: () => changeCameraZoom(-0.12),
+  zoomOut: () => changeCameraZoom(0.12)
+}).dispose);
 
 const gameControlsBinding = bindGameControls({
   isOpening: () => !$('opening').hidden,
