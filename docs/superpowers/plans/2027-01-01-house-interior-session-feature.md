@@ -16,7 +16,7 @@
 - Do not move geometry, Three.js objects, collision/resource lifecycle, messages, or scene visibility.
 - No new dependencies, repositories, entities, managers, or extra layers.
 - Link all work to Issue #313 and its implementation PR.
-- PR #310 owns the shared architecture test currently; wait for it to integrate before code changes here.
+- PR #315 currently owns `src/architecture/dependency-boundaries.test.ts`; defer this slice's architecture assertion until #315 integrates. The House Interior implementation/test relocation can proceed independently without editing that shared file.
 
 ## Task 1 — Public boundary contract (TDD RED)
 
@@ -37,7 +37,7 @@ Files:
 - Move `src/app/world/house-interior-session.ts` → `src/app/world/house-interior/house-interior-session.ts`
 - Move `src/app/world/house-interior-session.test.ts` → `src/app/world/house-interior/house-interior-session.test.ts`
 - Add `src/app/world/house-interior/index.ts`
-- Update the `main.ts` import to `./app/world/house-interior`.
+- Keep the `main.ts` import specifier `./app/world/house-interior-session` unchanged; after deleting the root-level `.ts` file, TypeScript resolves that path to `src/app/world/house-interior-session/index.ts`.
 
 Steps:
 1. Move the existing implementation and tests unchanged and preserve their original blob SHAs.
@@ -49,7 +49,7 @@ Steps:
 ## Task 3 — Integration and review
 
 1. Search all old module paths and all consumers.
-2. Verify the original transition suite unchanged (5 cases) and architecture boundary assertion.
+2. Verify the original transition suite unchanged (5 cases); add the architecture boundary assertion after PR #315 merges.
 3. Verify typecheck, complete unit tests, production build, Chromium Desktop, WebKit Mobile, and visual review.
 4. Confirm Cloudflare Preview is deployed for exact final HEAD.
 5. Self-review Critical / Important / Minor; validate comments and resolve all valid threads.
