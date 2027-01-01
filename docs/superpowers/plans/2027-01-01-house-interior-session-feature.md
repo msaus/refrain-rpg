@@ -16,20 +16,18 @@
 - Do not move geometry, Three.js objects, collision/resource lifecycle, messages, or scene visibility.
 - No new dependencies, repositories, entities, managers, or extra layers.
 - Link all work to Issue #313 and its implementation PR.
-- PR #315 currently owns `src/architecture/dependency-boundaries.test.ts`; defer this slice's architecture assertion until #315 integrates. The House Interior implementation/test relocation can proceed independently without editing that shared file.
+- PR #315 has merged. This PR now owns the House Interior Session public-entry assertion in `src/architecture/dependency-boundaries.test.ts`; keep that assertion scoped to this feature and avoid unrelated changes to the shared file.
 
 ## Task 1 — Public boundary contract (TDD RED)
 
 Files:
-- Modify `src/architecture/dependency-boundaries.test.ts`
-- Existing implementation/test: `src/app/world/house-interior-session.ts`, `src/app/world/house-interior-session.test.ts`
-- Consumer: `src/main.ts`
+- `src/app/world/house-interior-session.test.ts`
 
 Steps:
-1. Re-read current main and verify PR #310 has integrated.
-2. Register `src/app/world/house-interior-session/index.ts` in the feature-entrypoint inventory.
-3. Add an architecture test asserting `main.ts` resolves `./app/world/house-interior-session` to the public index and not a direct implementation path.
-4. Push the test-only checkpoint and verify the expected RED on GitHub Actions. Do not move production source before that evidence is recorded.
+1. Change the focused test import from `./house-interior-session` to `./index`.
+2. Keep the root-level production implementation unchanged and do not create the folder barrel.
+3. Push the test-only checkpoint and confirm the expected TS2307 missing `./index`.
+4. Record the RED evidence before moving production source.
 
 ## Task 2 — Move the existing module/test (GREEN)
 
@@ -49,7 +47,7 @@ Steps:
 ## Task 3 — Integration and review
 
 1. Search all old module paths and all consumers.
-2. Verify the original transition suite unchanged (5 cases); add the architecture boundary assertion after PR #315 merges.
+2. Verify the original transition suite unchanged (5 cases) and validate the post-#315 architecture boundary assertion already added to the shared test.
 3. Verify typecheck, complete unit tests, production build, Chromium Desktop, WebKit Mobile, and visual review.
 4. Confirm Cloudflare Preview is deployed for exact final HEAD.
 5. Self-review Critical / Important / Minor; validate comments and resolve all valid threads.
@@ -74,7 +72,7 @@ Steps:
 - Original focused test blob: `3299cf72c308184530b6bcf9a4f1c32f9572ecdb`; moved test blob: `574820325279eb1a3f97e68ac89c357e9e5fc24b`. Only the import changed from `./house-interior-session` to `./index`.
 - GitHub compare identifies both implementation and test as renames. The old root-level implementation/test paths are deleted; the new directory contains implementation, test, and barrel.
 - `main.ts` import specifier remains unchanged: `./app/world/house-interior-session`. With the old root module removed, module resolution selects the same-named directory's `index.ts`.
-- PR #315 still owns the shared architecture test; add the main → World public-index assertion after #315 merges. No shared architecture test or `main.ts` edit is part of this branch.
+- Historical note: the initial parallel plan deferred the shared architecture test while PR #315 owned that file. PR #315 later merged, after which this branch added the House Interior Session entry to `featureEntrypoints` and a regression test for the unchanged main import.
 - Full exact-head CI after the move is pending; no GREEN claim is made yet.
 
 
@@ -83,4 +81,4 @@ Steps:
 - PR #315 merged to main at `f4c24ba016dd0b935740498d4fb86176b91a1d49`; the House Interior branch was updated with that main commit.
 - Added `src/app/world/house-interior-session` to the architecture `featureEntrypoints` and added a regression test ensuring the unchanged `main.ts` import resolves to `src/app/world/house-interior-session/index.ts`, not the implementation module.
 - This is a post-move regression contract. The original TDD RED (TS2307 missing `./index`) remains the only RED checkpoint.
-- A new exact-head CI run is required after this architecture test update.
+- The exact-head Actions run must validate this architecture assertion before merge; do not use an earlier pre-assertion run as evidence.
