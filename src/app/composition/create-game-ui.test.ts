@@ -254,6 +254,13 @@ describe('createGameUiComposition', () => {
     }
   });
 
+  it('rejects a non-button game control element', () => {
+    const { elements, root } = createFixture();
+    elements.set('run-toggle', { tagName: 'DIV' } as unknown as HTMLElement);
+
+    expect(() => createGameUiComposition(root)).toThrow('#run-toggle');
+  });
+
   it('returns an empty direction-button collection when no direction controls exist', () => {
     const { elements, root } = createFixture();
     const composition = createGameUiComposition({
