@@ -15,3 +15,12 @@ export type {
   CharacterGalleryPanelPresentation,
   CharacterGalleryPanelElements
 } from './panel';
+
+export {
+  bindCharacterGalleryControls
+} from './controls';
+export type {
+  CharacterGalleryControlButton,
+  CharacterGalleryControlElements,
+  CharacterGalleryControlActions
+} from './controls';
