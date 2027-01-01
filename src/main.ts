@@ -43,7 +43,7 @@ import { registerRendererContextLifecycle } from './app/bootstrap/renderer-conte
 import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls, battleActionPanelElements } = createGameUiComposition();
+const { narrativeScreens, battleStatusPanelElements, zoomControls, saveLoadControls, battleActionPanelElements, hudPanelElements, interactionLabelElement } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
 const app = $('app');
@@ -2431,7 +2431,7 @@ function updateInteractLabel() {
   const villager = nearestVillager();
   const villagerIndex = villager ? villagers.indexOf(villager) : -1;
   const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villagerNames[villagerIndex]}と話す` : '調べる';
-  $('interact').textContent = label;
+  if (interactionLabelElement) interactionLabelElement.textContent = label;
 }
 
 function updateHud() {
@@ -2450,12 +2450,7 @@ function updateHud() {
       '時環を調べて次の時代へ',
       '第1章クリア'
     ][state.chapterStage]
-  }, {
-    hp: $('hp'),
-    mp: $('mp'),
-    memory: $('memory'),
-    objective: $('objective')
-  });
+  }, hudPanelElements);
   updateInteractLabel();
   forestMarker.group.visible = state.chapterStage === 1;
   ruinMarker.group.visible = state.chapterStage === 2;
