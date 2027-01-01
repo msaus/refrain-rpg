@@ -1,45 +1,51 @@
-# Nested Trees Architecture Guard Implementation Plan
+# Nested World Feature Entry Architecture Guards — Implementation Plan
 
-> Follow Superpowers writing-plans, test-driven-development, systematic-debugging, and verification-before-completion.
+> Follow Superpowers test-driven-development, executing-plans, requesting-code-review, and verification-before-completion.
 
-**Goal:** Add a focused regression guard for the nested World/Trees public entry point without changing production behavior.
+Goal: Add test-only regression guards for nested World/Trees and World/Props public entry points without changing runtime code.
 
-**Architecture:** `src/game/world/trees/index.ts` is the nested feature entry. The parent `src/game/world/index.ts` remains the consumer-facing World facade and must re-export through `./trees`. Tree runtime ownership, Three.js resources, loading, normalization, and disposal remain unchanged.
+Architecture: src/game/world/index.ts is the parent consumer-facing World facade. It must re-export nested Trees and Props only via ./trees and ./props. Each nested feature owns a narrow index.ts. Shared architecture registration prevents other modules from importing implementation files directly.
 
-**Design:** `docs/superpowers/specs/2027-01-01-trees-architecture-guard-design.md`
+Design: docs/superpowers/specs/2027-01-01-trees-architecture-guard-design.md
 
-## Task 1 — Establish the failing architecture contract (TDD RED)
+## Dependency order
 
-File: `src/architecture/dependency-boundaries.test.ts`
+1. PR #326 integrates the Composition entry guard.
+2. PR #320 integrates the Persistence entry guard.
+3. Refresh main and begin this World nested-entry guard. Do not edit src/architecture/dependency-boundaries.test.ts while #326 or #320 owns it.
 
-1. Add a focused test for the World/Trees nested public entry contract.
-2. Read `src/game/world/index.ts` and collect its module references.
-3. Assert that the `./trees` reference exists and resolves to `src/game/world/trees/index.ts`.
-4. Assert that the parent World facade does not import `./trees/tree-asset-runtime` directly.
-5. Assert that nested Trees is present in `featureEntrypoints`.
-6. Run the exact-head Typecheck/Unit/Build CI and verify the expected failing assertion is limited to the missing nested feature registration. Do not infer RED from the code shape alone.
+## Task 1 — TDD RED
 
-## Task 2 — Register the nested feature (GREEN)
+File: src/architecture/dependency-boundaries.test.ts
 
-File: `src/architecture/dependency-boundaries.test.ts`
+1. Add a test requiring both resolve(gameRoot, 'world/trees') / world/trees/index.ts and resolve(gameRoot, 'world/props') / world/props/index.ts to be present in featureEntrypoints.
+2. Add focused assertions that src/game/world/index.ts imports ./trees and ./props and resolves them to the corresponding index.ts files.
+3. Reject direct World-facade imports to ./trees/tree-asset-runtime, ./props/village-props, and ./props/royal-town-props.
+4. Run exact-head GitHub Typecheck/Unit/Build and confirm RED is caused by missing nested feature registrations only. Do not infer RED from source shape.
 
-1. Add `{ directory: resolve(gameRoot, 'world/trees'), entry: resolve(gameRoot, 'world/trees/index.ts') }` to `featureEntrypoints`.
-2. Keep the focused test from Task 1 unchanged.
-3. Verify the new test passes and the existing global deep-import check continues to pass.
-4. Do not modify `src/game/world/index.ts`, `src/game/world/trees/index.ts`, `src/main.ts`, or any Tree implementation/test files.
+## Task 2 — GREEN
 
-## Task 3 — Full verification and review
+File: src/architecture/dependency-boundaries.test.ts
+
+1. Add both nested entries to featureEntrypoints.
+2. Keep all RED assertions unchanged.
+3. Verify findFeatureDeepImports() reports no external implementation deep imports.
+4. Do not modify src/game/world/index.ts, src/game/world/trees/index.ts, src/game/world/props/index.ts, src/main.ts, or runtime/test implementation files.
+
+## Task 3 — Verification and review
 
 1. Run exact-head typecheck, unit tests, and production build.
-2. Verify all applicable E2E/visual jobs and Cloudflare Preview status from the exact same HEAD; record skipped jobs as skipped, not passed.
-3. Self-review Critical / Important / Minor, verify findings against the code, and resolve valid review threads.
-4. Keep the PR Draft until exact-head checks, Preview, mergeability, and review gates are satisfied.
-5. After merge, verify the merge SHA, main CI, and deployment status.
+2. Verify applicable E2E/visual jobs and Workers Build; accurately record path-filtered skips.
+3. Verify exact-head Cloudflare Preview.
+4. Self-review Critical/Important/Minor and validate all review findings. Resolve valid threads only after the fix is on the verified HEAD.
+5. Keep Draft until all CI, Preview, mergeability, and review gates pass.
+6. After merge, verify merge SHA, main push CI, and production deployment.
 
 ## Constraints
 
-- No production source or test changes.
-- Preserve tree material, canopy defaults/seeds/transforms, normalization, error semantics, loading, collisions, scene ownership, and disposal.
+- No production-source or focused-test changes.
+- Preserve Tree materials, canopy defaults/seeds/transforms, normalization, loading/error semantics, collisions, scene ownership, and disposal.
+- Preserve Props placement IDs/coordinates/rotation/radius, geometry, collision registration, and disposal.
 - No new dependencies, service classes, generic layers, or abstractions.
 - No local test execution or physical iPhone Safari verification is claimed when unavailable.
-- Keep the design summary and this plan path in Issue #329 so the implementation rationale is traceable from the Issue.
+- Keep Issue #329 synchronized with this design and plan.
