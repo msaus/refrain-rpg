@@ -11,7 +11,7 @@
 - [x] Confirm `main.ts` imports all three modules separately.
 - [x] Confirm `create-game-ui.ts` imports `CameraZoomControlElements` directly from the controls module.
 - [x] Compare the target with existing public UI feature folders.
-- [ ] Confirm the exact latest main SHA and check active PR overlap before implementation.
+- [x] Confirm latest integrated main base: PR #298 merged as `a683cfcaed9c26456da77c6565535da6e9de3b19`. PR #301 / Issue #277 remains active and touches `main.ts` plus game-controls composition; camera-zoom implementation stays deferred until that shared-file work is integrated.
 
 ## Task 2: Add the public feature entry point
 - [ ] Move the three implementation modules and their focused tests into `src/ui/camera-zoom/`.
