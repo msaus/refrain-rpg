@@ -3,6 +3,9 @@ export type { VillagePropPlacement } from './props';
 export { addRoyalTownStreetProps, ROYAL_TOWN_PROP_LAYOUT } from './props';
 export type { RoyalTownPropPlacement } from './props';
 
+export { VILLAGE_RESIDENT_INTERACTIONS, findNearestVillageResidentIndex } from './residents';
+export type { ResidentWorldPosition, VillageResidentInteraction } from './residents';
+
 export { addEpicWorldBackdrop } from './backdrop';
 export {
   createFoliageCanopy,
