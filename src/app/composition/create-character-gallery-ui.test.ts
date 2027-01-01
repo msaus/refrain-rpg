@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacterGalleryUiComposition } from './index';
 import type { CharacterGalleryUiCompositionRoot } from './index';
+import type { CharacterGalleryPanelElements } from '../../ui/character-gallery';
 
 type FakeButton = {
   dataset: Record<string, string | undefined>;
@@ -73,7 +74,10 @@ describe('createCharacterGalleryUiComposition', () => {
     const { root, queried } = createRoot();
     const compositionRoot: CharacterGalleryUiCompositionRoot = root;
 
-    const elements = createCharacterGalleryUiComposition(compositionRoot);
+    const elements: CharacterGalleryPanelElements & {
+      readonly openButton: HTMLButtonElement;
+      readonly closeButton: HTMLButtonElement;
+    } = createCharacterGalleryUiComposition(compositionRoot);
 
     expect(queried).toEqual([
       '#character-gallery-selected-name',
@@ -86,9 +90,9 @@ describe('createCharacterGalleryUiComposition', () => {
       '[data-gallery-character]',
       '[data-gallery-view]'
     ]);
-    expect(elements.motionButtons.map((entry: { motion: string; element: HTMLButtonElement }) => entry.motion)).toEqual(['idle', 'walk']);
-    expect(elements.characterButtons.map((entry: { characterId: string; element: HTMLButtonElement }) => entry.characterId)).toEqual(['leon', 'seria']);
-    expect(elements.viewButtons.map((entry: { view: string; element: HTMLButtonElement }) => entry.view)).toEqual(['front', 'back']);
+    expect(elements.motionButtons.map(({ motion }) => motion)).toEqual(['idle', 'walk']);
+    expect(elements.characterButtons.map(({ characterId }) => characterId)).toEqual(['leon', 'seria']);
+    expect(elements.viewButtons.map(({ view }) => view)).toEqual(['front', 'back']);
   });
 
   it('resolves the gallery open and close controls from the composition root', () => {
