@@ -155,6 +155,8 @@ describe('createGameUiComposition', () => {
       objective: elements.get('objective')
     });
     expect(composition.interactionLabelElement).toBe(elements.get('interact'));
+    const requiredInteractionButton: HTMLButtonElement = composition.interactionLabelElement;
+    expect(requiredInteractionButton).toBe(elements.get('interact'));
     expect(composition.messageToastElement).toBe(elements.get('message'));
     const gameControlsElements = (composition as unknown as {
       gameControlsElements?: {
@@ -176,7 +178,7 @@ describe('createGameUiComposition', () => {
     expect(requestedSelectors).toEqual(['[data-dir]']);
   });
 
-  it('preserves null results when optional DOM elements are missing', () => {
+  it('preserves null results for optional DOM elements', () => {
     const requiredButtons = new Map<string, HTMLElement>(
       ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill', 'opening', 'hud', 'era', 'run-toggle', 'interact', 'dialogue-next', 'opening-next'].map((id) => [
         id,
