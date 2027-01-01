@@ -216,8 +216,8 @@ describe('createGameUiComposition', () => {
   it('preserves a missing save button without losing the load button', () => {
     const { elements, root } = createFixture();
     const composition = createGameUiComposition({
-      getElementById: (id) => id === 'save' ? null : root.getElementById(id),
-      querySelectorAll: (selector) => root.querySelectorAll(selector)
+      getElementById: (id: string) => id === 'save' ? null : root.getElementById(id),
+      querySelectorAll: (selector: string) => root.querySelectorAll(selector)
     });
 
     expect(composition.saveLoadControls).toEqual({
@@ -229,8 +229,8 @@ describe('createGameUiComposition', () => {
   it('preserves a missing load button without losing the save button', () => {
     const { elements, root } = createFixture();
     const composition = createGameUiComposition({
-      getElementById: (id) => id === 'load' ? null : root.getElementById(id),
-      querySelectorAll: (selector) => root.querySelectorAll(selector)
+      getElementById: (id: string) => id === 'load' ? null : root.getElementById(id),
+      querySelectorAll: (selector: string) => root.querySelectorAll(selector)
     });
 
     expect(composition.saveLoadControls).toEqual({
@@ -244,8 +244,8 @@ describe('createGameUiComposition', () => {
     for (const missingId of requiredIds) {
       const { root } = createFixture();
       expect(() => createGameUiComposition({
-        getElementById: (id) => id === missingId ? null : root.getElementById(id),
-        querySelectorAll: (selector) => root.querySelectorAll(selector)
+        getElementById: (id: string) => id === missingId ? null : root.getElementById(id),
+        querySelectorAll: (selector: string) => root.querySelectorAll(selector)
       })).toThrow(`#${missingId}`);
     }
   });
@@ -281,7 +281,7 @@ describe('createGameUiComposition', () => {
     const nonButton = { dataset: { dir: 'up' } } as unknown as Element;
 
     expect(() => createGameUiComposition({
-      getElementById: (id) => root.getElementById(id),
+      getElementById: (id: string) => root.getElementById(id),
       querySelectorAll: () => [nonButton]
     })).toThrow('[data-dir]');
   });
