@@ -464,6 +464,15 @@ describe('architecture dependency boundaries', () => {
     expect(compositionReferences.map(({ specifier }) => specifier)).not.toContain(
       '../../ui/game-controls/game-controls'
     );
+
+    const implementationFile = resolve(sourceRoot, 'ui/game-controls/game-controls.ts');
+    const implementationReferences = collectModuleReferences(
+      readFileSync(implementationFile, 'utf8'),
+      implementationFile
+    );
+    const stateImport = implementationReferences.find((reference) => reference.specifier === '../../game/state');
+    expect(stateImport).toBeDefined();
+    expect(resolveModule(stateImport!.specifier, implementationFile)).toBe(featureEntrypoints[2].entry);
     expect(mainText).not.toMatch(/window\.addEventListener\(['"]keydown['"]/);
     expect(mainText).not.toMatch(/querySelectorAll<HTMLButtonElement>\(['"]\[data-dir\]['"]\)/);
     expect(findFeatureDeepImports()).toEqual([]);
