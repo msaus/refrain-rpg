@@ -308,6 +308,27 @@ describe('bindGameControls injected dependencies', () => {
       .toThrow('Unknown direction control value: diagonal');
   });
 
+  it('validates all direction values before attaching any pointer listeners', () => {
+    const fixture = createBindingFixture();
+    const firstButton = new TestGameControlButton('up');
+    fixture.elements.directionButtons = [
+      firstButton as unknown as HTMLButtonElement,
+      new TestGameControlButton('diagonal') as unknown as HTMLButtonElement
+    ];
+    stubLegacyBrowserGlobals(fixture);
+
+    expect(() => bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions))
+      .toThrow('Unknown direction control value: diagonal');
+
+    firstButton.dispatchEvent(Object.assign(new Event('pointerdown'), {
+      pointerId: 1,
+      pointerType: 'touch',
+      button: 0,
+      preventDefault: vi.fn()
+    }));
+    expect(firstButton.classList.add).not.toHaveBeenCalled();
+  });
+
   it('removes listeners from every injected target and is safe to dispose twice', () => {
     const fixture = createBindingFixture();
     stubLegacyBrowserGlobals(fixture);
