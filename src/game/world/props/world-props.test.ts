@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { addVillageProps } from './village-props';
-import { addRoyalTownStreetProps } from './royal-town-props';
+import { addRoyalTownStreetProps, addVillageProps } from './index';
 
 describe('village prop resource ownership', () => {
   it('disposes every unique generated geometry and material once', () => {
