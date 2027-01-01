@@ -49,11 +49,11 @@ This is test-only architecture hardening:
 
 ## Sequencing constraint
 
-The shared file src/architecture/dependency-boundaries.test.ts is currently in PR #326 (Composition). After #326 merges, PR #320 will add the Persistence public-entry guard to that same file. Do not modify the shared architecture file until PR #320 integrates. Refresh main after each merge before starting the next test-first change.
+PR #326 (Composition) merged at `c256526820b40394e0e5621110d593c712d6bbaf`, and PR #320 (Persistence) merged at `4ede36bda2db80f3addbaebb6e193c19e41efec9`. The shared architecture test is now ready for this World nested-entry guard. PR #332 (Dialogue Session) is waiting to add its own feature registration after this PR merges.
 
 ## Verification
 
-After #320 integrates:
+On the current main baseline `4ede36bda2db80f3addbaebb6e193c19e41efec9`:
 1. Add a RED test requiring both nested world/trees and world/props to be registered as feature entries; verify the missing registrations fail in exact-head GitHub Actions before implementation.
 2. Add both registrations while keeping the failing test unchanged.
 3. Assert the parent World facade re-exports both nested features through ./trees and ./props, resolving each specifier to its index.ts.
@@ -62,3 +62,8 @@ After #320 integrates:
 6. Verify exact-head Cloudflare Preview, self-review Critical/Important/Minor, resolve valid review threads, and merge only after all gates.
 
 No runtime behavior changes are part of this design. No local execution or physical iPhone Safari verification is claimed.
+
+## Sequencing update (2027-01-02)
+- PR #326 / Composition and PR #320 / Persistence have both integrated. Current main HEAD is `4ede36bda2db80f3addbaebb6e193c19e41efec9`.
+- PR #332 / Dialogue Session is waiting for this World nested-entry guard to merge before it edits the same architecture test.
+- Both nested World implementations (Trees PR #318 and Props PR #328) are already in main; this PR adds test-only regression protection.

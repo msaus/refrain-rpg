@@ -10,9 +10,9 @@ Design: docs/superpowers/specs/2027-01-01-trees-architecture-guard-design.md
 
 ## Dependency order
 
-1. PR #326 integrates the Composition entry guard.
-2. PR #320 integrates the Persistence entry guard.
-3. Refresh main and begin this World nested-entry guard. Do not edit src/architecture/dependency-boundaries.test.ts while #326 or #320 owns it.
+1. PR #326 / Composition and PR #320 / Persistence have both merged.
+2. Refresh main at `4ede36bda2db80f3addbaebb6e193c19e41efec9` and add the World nested-entry guard now.
+3. PR #332 / Dialogue Session waits until this guard integrates before it edits the shared architecture test.
 
 ## Task 1 — TDD RED
 
@@ -49,3 +49,8 @@ File: src/architecture/dependency-boundaries.test.ts
 - No new dependencies, service classes, generic layers, or abstractions.
 - No local test execution or physical iPhone Safari verification is claimed when unavailable.
 - Keep Issue #329 synchronized with this design and plan.
+
+## TDD execution record (2027-01-02)
+- PR #316, #328, #326, and #320 are integrated on current main. Main is `4ede36bda2db80f3addbaebb6e193c19e41efec9`.
+- The merged feature registry now includes House Interior Session, Composition, and Persistence. This PR adds the nested World Trees and Props entries only.
+- PR #332 (Dialogue Session) is intentionally sequenced after this PR to avoid parallel modifications of `src/architecture/dependency-boundaries.test.ts`.
