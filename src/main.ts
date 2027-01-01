@@ -29,9 +29,7 @@ import {
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
-import { CameraZoomSession } from './ui/camera-zoom-session';
-import { bindCameraZoomInput } from './ui/camera-zoom-input';
-import { bindCameraZoomControls } from './ui/camera-zoom-controls';
+import { CameraZoomSession, bindCameraZoomInput, bindCameraZoomControls } from './ui/camera-zoom';
 import { bindSaveLoadControls } from './ui/save-load-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createGameUiComposition } from './app/composition/create-game-ui';
