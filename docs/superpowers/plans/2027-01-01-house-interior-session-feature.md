@@ -63,3 +63,16 @@ Steps:
 - Transition semantics and scene/lifecycle ownership are unchanged.
 - Original implementation and tests are pure renames where Git can verify content identity.
 - Required CI and review gates pass.
+
+
+## TDD and implementation progress (2027-01-01)
+
+- Test-only RED checkpoint HEAD: `25348c3e10e58aebe23b7c02b46a574cc3d11445`, run #53151619482.
+- Exact failure: `TS2307: Cannot find module './index'` at `src/app/world/house-interior-session/house-interior-session.test.ts:2`. The new test intentionally targeted the not-yet-created public entry point; this was the expected RED.
+- Production implementation and test have now moved under `src/app/world/house-interior-session/`; a public `index.ts` exports the existing resolver and three public types.
+- Original and moved implementation Git blob SHA: `1452f191a3194f0f7d2a2207dcc17d82c1e9c3cc` (unchanged).
+- Original focused test blob: `3299cf72c308184530b6bcf9a4f1c32f9572ecdb`; moved test blob: `574820325279eb1a3f97e68ac89c357e9e5fc24b`. Only the import changed from `./house-interior-session` to `./index`.
+- GitHub compare identifies both implementation and test as renames. The old root-level implementation/test paths are deleted; the new directory contains implementation, test, and barrel.
+- `main.ts` import specifier remains unchanged: `./app/world/house-interior-session`. With the old root module removed, module resolution selects the same-named directory's `index.ts`.
+- PR #315 still owns the shared architecture test; add the main → World public-index assertion after #315 merges. No shared architecture test or `main.ts` edit is part of this branch.
+- Full exact-head CI after the move is pending; no GREEN claim is made yet.
