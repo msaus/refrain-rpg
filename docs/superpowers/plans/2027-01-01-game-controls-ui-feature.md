@@ -67,7 +67,7 @@
 
 - [ ] **Step 1: Move the implementation and focused test without changing contents**
   - Keep the test's relative import as `./game-controls`.
-  - Confirm both moved files have the same Git blob SHA as their originals.
+  - Confirm the moved test retains its original Git blob SHA; inspect the implementation diff and allow only the relative import adjustment required by the new folder depth.
 
 - [ ] **Step 2: Add the narrow public barrel**
   - Re-export `bindGameControls` and `GameControlsState`.
@@ -110,6 +110,6 @@
 
 - Both consumers import only from the public feature entry point.
 - The architecture contract rejects consumer deep imports.
-- Implementation and focused test contents are unchanged by the move.
+- The focused test is byte-identical after the move; the implementation differs only in its relative import to `../../game/state`.
 - All existing game-controls tests and full required CI pass.
 - No gameplay/input behavior or ownership changes.
