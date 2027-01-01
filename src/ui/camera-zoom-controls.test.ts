@@ -47,4 +47,36 @@ describe('bindCameraZoomControls', () => {
     expect(zoomIn).not.toHaveBeenCalled();
     expect(zoomOut).not.toHaveBeenCalled();
   });
+
+  it('does not require either button to exist', () => {
+    const zoomIn = vi.fn();
+    const zoomOut = vi.fn();
+
+    const binding = bindCameraZoomControls(
+      { zoomInButton: null, zoomOutButton: null },
+      { zoomIn, zoomOut }
+    );
+
+    expect(() => binding.dispose()).not.toThrow();
+    expect(() => binding.dispose()).not.toThrow();
+    expect(zoomIn).not.toHaveBeenCalled();
+    expect(zoomOut).not.toHaveBeenCalled();
+  });
+
+  it('binds the available button when the other button is missing', () => {
+    const zoomOutButton = createButton();
+    const zoomIn = vi.fn();
+    const zoomOut = vi.fn();
+
+    const binding = bindCameraZoomControls(
+      { zoomInButton: null, zoomOutButton },
+      { zoomIn, zoomOut }
+    );
+    zoomOutButton.dispatchEvent(new Event('click'));
+    binding.dispose();
+    zoomOutButton.dispatchEvent(new Event('click'));
+
+    expect(zoomIn).not.toHaveBeenCalled();
+    expect(zoomOut).toHaveBeenCalledOnce();
+  });
 });
