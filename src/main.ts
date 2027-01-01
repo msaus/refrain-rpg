@@ -330,7 +330,7 @@ const diagnosticDprOne = new URLSearchParams(window.location.search).get('diagno
 const renderer = createGameRenderer({
   createRenderer: () => new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }),
   boot,
-  app,
+  app: { prepend: (element) => app.prepend(element as Node) },
   width: window.innerWidth,
   height: window.innerHeight,
   devicePixelRatio: window.devicePixelRatio || 1,
