@@ -18,6 +18,7 @@ const pureModulePaths = new Set([
   'src/game/party/follow.ts',
   'src/game/character/designs.ts',
   'src/game/character/villager-appearances.ts',
+  'src/game/world/terrain/height.ts',
   'src/ui/character-gallery/camera-framing.ts'
 ].map((path) => resolve(projectRoot, path)));
 const featureEntrypoints = [{
@@ -47,6 +48,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(gameRoot, 'world/residents'),
   entry: resolve(gameRoot, 'world/residents/index.ts')
+}, {
+  directory: resolve(gameRoot, 'world/terrain'),
+  entry: resolve(gameRoot, 'world/terrain/index.ts')
 }, {
   directory: resolve(sourceRoot, 'app/world/house-interior-session'),
   entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
@@ -835,6 +839,23 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+
+  it('routes World Terrain through its nested public feature entry point', () => {
+    const worldFile = resolve(gameRoot, 'world/index.ts');
+    const worldReferences = collectModuleReferences(readFileSync(worldFile, 'utf8'), worldFile);
+    const terrainImport = worldReferences.find((reference) => reference.specifier === './terrain');
+
+    expect(terrainImport).toBeDefined();
+    expect(resolveModule(terrainImport!.specifier, worldFile)).toBe(
+      resolve(gameRoot, 'world/terrain/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'world/terrain'),
+      entry: resolve(gameRoot, 'world/terrain/index.ts')
+    });
+    expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./terrain/height');
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
 
   it('routes Dialogue Session through its public application feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');

@@ -1,0 +1,1 @@
+export { getTerrainHeightAt } from './height';
