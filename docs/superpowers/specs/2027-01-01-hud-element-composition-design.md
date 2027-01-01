@@ -40,3 +40,8 @@ Replace only the two `$('objective').textContent = ...` expressions with `hudPan
 4. Self-review Critical/Important/Minor, verify exact-head Cloudflare Preview, resolve valid review threads, and merge only when all checks pass.
 
 No local test or physical iPhone Safari execution is claimed.
+
+## TDD execution record (2027-01-02)
+- RED run #53185819304 on test-only HEAD `70bd8087292b2f8914d6c888a7c31c8f37a441dd` failed only at the new direct-HUD-lookup assertion. 55/56 files passed; 446/447 tests passed. The existing HUD panel unit tests and the architecture checks were green.
+- GREEN replaces the two chapter-stage `$('objective')` assignments with `hudPanelElements.objective!.textContent`; exact objective strings and stage timing are unchanged. The non-null assertion preserves the existing deferred property-access failure behavior for a missing objective node.
+- Existing `create-game-ui.test.ts` already proves each of the five HUD IDs is requested exactly once and returned references preserve identity. The RED architecture assertion is left unchanged.

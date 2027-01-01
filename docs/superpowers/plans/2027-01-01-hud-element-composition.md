@@ -35,3 +35,7 @@ File: `src/main.ts`
 - No changes to `HudPanelElements`, `renderHudPanel`, DOM markup, CSS, controls, or world marker logic.
 - No new feature layer/controller or dependency.
 - No local execution or physical iPhone Safari verification is claimed.
+
+## TDD execution evidence (2027-01-02)
+- RED: run #53185819304 failed only the new `main.ts` direct HUD lookup assertion; 446/447 tests and 55/56 files passed. The two failing source locations were the objective writes in chapter progression.
+- GREEN: change exactly those two assignments to use `hudPanelElements.objective!`. No HUD composition lookup, type, markup, presentation, or objective text changed. The existing one-time selector sequence/identity test remains unchanged.
