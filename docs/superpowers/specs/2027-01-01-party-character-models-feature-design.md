@@ -39,7 +39,7 @@ Party owns:
 - Construction of the seven party-member visual model roots.
 - Party-specific geometry, proportions, mesh names, signature parts, and locomotion pivot layout.
 
-Preserve all existing fallback geometry, material values, names, positions, scales, rotations, userData fields, shadow flags, root names, limb pivots, and return contracts. This is the existing initial fallback construction only; do not add primitive geometry or change how bundled GLBs replace these roots. Do not add primitive geometry or change fallback visibility/load timing; bundled GLB loading and replacement remain unchanged. This is a structural ownership change only, not an endorsement of procedural meshes as final production character assets.
+Preserve all existing fallback geometry, material values, names, positions, scales, rotations, userData fields, shadow flags, root names, limb pivots, and return contracts. This is the existing initial fallback construction only; do not change how bundled GLBs replace these roots or alter fallback visibility/load timing. This is a structural ownership change only, not an endorsement of procedural meshes as final production character assets.
 
 ## Alternatives considered
 
@@ -50,6 +50,6 @@ Preserve all existing fallback geometry, material values, names, positions, scal
 
 ## Verification
 
-After PR #310 integrates, use TDD: assert that `main.ts` imports `createPartyModel` from the Party public entry point, Party imports Character only through the Character public entry point, and Character has no reverse Party dependency. Confirm RED in GitHub Actions before moving code. Then move the source/test, export `createLeonProtagonist` from Character and `createPartyModel` from Party, remove the Character export, and update the consumer. Git should recognize the moved files as renames with only necessary import-path changes. Verify feature boundaries, dependency cycles, typecheck, full unit tests, build, relevant E2E/visuals, and exact-head CI.
+After PR #310 integrated at main `759c62064fd8b7c2ce727755bfbeb1be7c3ba201`, use the architecture suite to assert that `main.ts` imports `createPartyModel` from the Party public entry point, Party imports Character only through the Character public entry point, and Character has no reverse Party dependency. Confirm RED in GitHub Actions before moving code. Then move the source/test, export `createLeonProtagonist` from Character and `createPartyModel` from Party, remove the Character export, and update the consumer. Git should recognize the moved files as renames with only necessary import-path changes. Verify feature boundaries, dependency cycles, typecheck, full unit tests, build, relevant E2E/visuals, and exact-head CI.
 
 No local execution or physical iPhone Safari verification is claimed.
