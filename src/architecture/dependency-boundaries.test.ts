@@ -813,4 +813,26 @@ describe('architecture dependency boundaries', () => {
   });
 
 
+  it('routes Dialogue Session through its public application feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const dialogueSessionImport = mainReferences.find(
+      (reference) => reference.specifier === './app/narrative/dialogue-session'
+    );
+
+    expect(dialogueSessionImport).toBeDefined();
+    expect(resolveModule(dialogueSessionImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'app/narrative/dialogue-session/index.ts')
+    );
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(sourceRoot, 'app/narrative/dialogue-session'),
+      entry: resolve(sourceRoot, 'app/narrative/dialogue-session/index.ts')
+    });
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './app/narrative/dialogue-session/dialogue-session'
+    );
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+
 });
