@@ -248,7 +248,8 @@ describe('createGameUiComposition', () => {
     for (const missingId of requiredIds) {
       const { root } = createFixture();
       expect(() => createGameUiComposition({
-        getElementById: (id) => id === missingId ? null : root.getElementById(id)
+        getElementById: (id) => id === missingId ? null : root.getElementById(id),
+        querySelectorAll: (selector) => root.querySelectorAll(selector)
       })).toThrow(`#${missingId}`);
     }
   });
