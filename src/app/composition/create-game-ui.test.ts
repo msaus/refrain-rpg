@@ -3,6 +3,12 @@ import { createGameUiComposition } from './create-game-ui';
 
 class TestButton extends EventTarget {
   readonly tagName = 'BUTTON';
+  readonly dataset: { dir?: string };
+
+  constructor(direction?: string) {
+    super();
+    this.dataset = direction ? { dir: direction } : {};
+  }
 }
 
 beforeEach(() => {
@@ -42,12 +48,14 @@ function createFixture() {
     'memory',
     'objective',
     'interact',
-    'message'
+    'message',
+    'run-toggle',
+    'dialogue-next'
   ] as const;
   const elements = new Map<string, HTMLElement>(
     ids.map((id) => [
       id,
-      ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'].includes(id)
+      ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill', 'opening-next', 'dialogue-next', 'run-toggle', 'interact'].includes(id)
         ? new TestButton() as unknown as HTMLElement
         : {
             textContent: '',
@@ -58,14 +66,20 @@ function createFixture() {
     ])
   );
   const requestedIds: string[] = [];
+  const requestedSelectors: string[] = [];
+  const directionButtons = [new TestButton('up'), new TestButton('down')];
   const root = {
     getElementById(id: string): HTMLElement | null {
       requestedIds.push(id);
       return elements.get(id) ?? null;
+    },
+    querySelectorAll(selector: string): HTMLButtonElement[] {
+      requestedSelectors.push(selector);
+      return directionButtons as unknown as HTMLButtonElement[];
     }
   };
 
-  return { elements, requestedIds, root };
+  return { elements, requestedIds, requestedSelectors, directionButtons, root };
 }
 
 describe('createGameUiComposition', () => {
@@ -102,7 +116,9 @@ describe('createGameUiComposition', () => {
       'memory',
       'objective',
       'interact',
-      'message'
+      'message',
+      'run-toggle',
+      'dialogue-next'
     ]);
     expect(composition.zoomControls).toEqual({
       zoomInButton: elements.get('zoom-in'),
@@ -134,17 +150,27 @@ describe('createGameUiComposition', () => {
     });
     expect(composition.interactionLabelElement).toBe(elements.get('interact'));
     expect(composition.messageToastElement).toBe(elements.get('message'));
+    expect(composition.gameControlsElements).toEqual({
+      runButton: elements.get('run-toggle'),
+      interactButton: elements.get('interact'),
+      dialogueNextButton: elements.get('dialogue-next'),
+      openingNextButton: elements.get('opening-next'),
+      directionButtons
+    });
+    expect(requestedIds.filter((id) => ['run-toggle', 'interact', 'dialogue-next', 'opening-next'].includes(id))).toHaveLength(4);
+    expect(requestedSelectors).toEqual(['[data-dir]']);
   });
 
   it('preserves null results when optional DOM elements are missing', () => {
     const requiredButtons = new Map<string, HTMLElement>(
-      ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'].map((id) => [
+      ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill', 'run-toggle', 'interact', 'dialogue-next', 'opening-next'].map((id) => [
         id,
         new TestButton() as unknown as HTMLElement
       ])
     );
     const root = {
-      getElementById: (id: string) => requiredButtons.get(id) ?? null
+      getElementById: (id: string) => requiredButtons.get(id) ?? null,
+      querySelectorAll: () => [] as HTMLButtonElement[]
     };
 
     expect(() => createGameUiComposition(root)).not.toThrow();
@@ -214,6 +240,29 @@ describe('createGameUiComposition', () => {
     const { elements, root } = createFixture();
     elements.set('gran-skill', { tagName: 'DIV' } as unknown as HTMLElement);
     expect(() => createGameUiComposition(root)).toThrow('#gran-skill');
+  });
+
+
+  it('requires each game-control button and reports the missing selector', () => {
+    const requiredIds = ['run-toggle', 'interact', 'dialogue-next', 'opening-next'] as const;
+    for (const missingId of requiredIds) {
+      const { root } = createFixture();
+      expect(() => createGameUiComposition({
+        getElementById: (id) => id === missingId ? null : root.getElementById(id),
+        querySelectorAll: (selector) => root.querySelectorAll(selector)
+      })).toThrow(`#${missingId}`);
+    }
+  });
+
+  it('returns an empty direction-button collection when no direction controls exist', () => {
+    const { elements, root } = createFixture();
+    const composition = createGameUiComposition({
+      getElementById: (id) => root.getElementById(id),
+      querySelectorAll: () => []
+    });
+
+    expect(composition.gameControlsElements.directionButtons).toEqual([]);
+    expect(composition.gameControlsElements.runButton).toBe(elements.get('run-toggle'));
   });
 
   it('forwards opening and dialogue rendering through the existing narrative composition', () => {
