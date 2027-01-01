@@ -19,6 +19,9 @@ export interface GameUiComposition {
   readonly hudPanelElements: HudPanelElements;
   readonly interactionLabelElement: HTMLElement | null;
   readonly messageToastElement: MessageToastElement | null;
+  readonly openingElement: HTMLElement | null;
+  readonly hudElement: HTMLElement | null;
+  readonly eraLabelElement: HTMLElement | null;
 }
 
 export interface GameUiCompositionRoot {
@@ -92,6 +95,9 @@ export function createGameUiComposition(
   };
   const interactionLabelElement = root.getElementById('interact');
   const messageToastElement = root.getElementById('message');
+  const openingElement = root.getElementById('opening');
+  const hudElement = root.getElementById('hud');
+  const eraLabelElement = root.getElementById('era');
 
   return {
     narrativeScreens,
@@ -101,6 +107,9 @@ export function createGameUiComposition(
     battleActionPanelElements,
     hudPanelElements,
     interactionLabelElement,
-    messageToastElement
+    messageToastElement,
+    openingElement,
+    hudElement,
+    eraLabelElement
   };
 }
