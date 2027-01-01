@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { INITIAL_STATE } from '../../game/state';
-import { readGameSave, saveGameState } from './local-game-save';
+import { INITIAL_STATE } from '../../../game/state';
+import { readGameSave, saveGameState } from './index';
 
 describe('local game save storage adapter', () => {
   it('writes the existing save key and serialized state', () => {

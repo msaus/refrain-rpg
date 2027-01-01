@@ -1,4 +1,4 @@
-import { serializeState, type GameState } from '../../game/state';
+import { serializeState, type GameState } from '../../../game/state';
 
 export const GAME_SAVE_STORAGE_KEY = 'refrain-ch1';
 
