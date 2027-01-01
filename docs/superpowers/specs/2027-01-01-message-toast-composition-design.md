@@ -5,8 +5,8 @@ Make the existing message toast's DOM dependency explicit in the app composition
 
 ## Goals
 - Resolve the existing `#message` element once in `create-game-ui.ts`.
-- Expose the element through a typed `GameUiComposition` field.
-- Pass that exact element reference to the existing `MessageToast` constructor.
+- Expose the element through a nullable typed `GameUiComposition` field.
+- Pass that exact element reference to the existing `MessageToast` constructor when present.
 - Preserve the existing lifecycle registration and toast behavior.
 
 ## Non-goals
@@ -17,15 +17,21 @@ Make the existing message toast's DOM dependency explicit in the app composition
 
 ## Approaches
 1. **Let MessageToast query the DOM:** rejected because it hides its dependency and makes isolated use less clear.
-2. **Resolve the element in app composition and inject it into MessageToast:** selected. This follows the established composition boundary and reuses the existing constructor contract.
+2. **Resolve a nullable element in app composition and inject it into MessageToast when present:** selected. This follows the established composition boundary and safely handles missing markup.
 3. **Move MessageToast behavior into the composition module:** rejected because composition should wire dependencies, not own presentation behavior or timers.
 
 ## Design
-- Add a `messageToastElement` field to `GameUiComposition`, typed compatibly with `MessageToastElement`.
-- Resolve `#message` once in `createGameUiComposition`.
-- Construct `MessageToast` in `main.ts` with the composition-provided element.
-- Keep `worldLifecycle.register(new MessageToast(...))` ownership and cleanup behavior unchanged.
-- Extend composition tests to assert the selector is queried once and the exact element is returned.
+- Add a `messageToastElement: MessageToastElement | null` field to `GameUiComposition`.
+- Resolve `#message` once in `createGameUiComposition`; do not erase nullability with a type assertion.
+- In `main.ts`, create/register `MessageToast` only when the element exists; keep the resulting toast reference nullable and use optional invocation when showing messages.
+- Keep `worldLifecycle` ownership and disposal behavior unchanged when a toast exists.
+- Extend composition tests to assert the selector is queried once and the exact element (or `null`) is returned.
+- Extend integration tests to prove message display is a safe no-op when the optional message element is absent.
+
+## Missing-element contract
+- `#message` is optional at the composition boundary.
+- If it is absent, no toast instance is created, no timer is scheduled, and message display is a no-op.
+- If present, the existing `MessageToast` implementation and its 4,200ms timeout, visible class, restart behavior, and disposal remain unchanged.
 
 ## Constraints
 - This slice is queued behind Issues #262–#265 because those slices modify shared `main.ts` and `create-game-ui.ts`.
