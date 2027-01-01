@@ -29,6 +29,7 @@ import {
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
+import { bindCharacterGalleryControls } from './ui/character-gallery/controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
@@ -1637,21 +1638,24 @@ function closeCharacterGallery() {
   galleryPanel.hidden = true;
   $('character-gallery-toggle').focus();
 }
-document.querySelectorAll<HTMLButtonElement>('[data-gallery-character]').forEach((button) => {
-  button.addEventListener('click', () => selectGalleryCharacter(button.dataset.galleryCharacter as CharacterDesignId));
-});
-document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]').forEach((button) => {
-  button.addEventListener('click', () => {
-    galleryView = button.dataset.galleryView as typeof galleryView;
+const characterGalleryControls = bindCharacterGalleryControls({
+  characterButtons: characterGalleryPanelElements.characterButtons,
+  viewButtons: characterGalleryPanelElements.viewButtons,
+  motionButtons: characterGalleryPanelElements.motionButtons,
+  openButton: characterGalleryPanelElements.openButton,
+  closeButton: characterGalleryPanelElements.closeButton
+}, {
+  selectCharacter: (characterId) => selectGalleryCharacter(characterId as CharacterDesignId),
+  selectView: (view) => {
+    galleryView = view as typeof galleryView;
     updateGalleryStatus();
     updateGalleryCamera();
-  });
+  },
+  selectMotion: (motion) => setGalleryMotion(motion as CharacterMotion),
+  openGallery: openCharacterGallery,
+  closeGallery: closeCharacterGallery
 });
-document.querySelectorAll<HTMLButtonElement>('[data-gallery-motion]').forEach((button) => {
-  button.addEventListener('click', () => setGalleryMotion(button.dataset.galleryMotion as CharacterMotion));
-});
-$('character-gallery-toggle').addEventListener('click', openCharacterGallery);
-$('character-gallery-close').addEventListener('click', closeCharacterGallery);
+worldLifecycle.registerDisposer(characterGalleryControls.dispose);
 
 addMesh(new THREE.BoxGeometry(0.16, 0.78, 0.12), material('#b1bbc0', 0.32, 0.72), 0.48, 1.12, 0.2, gran).rotation.z = -0.2;
 addMesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), material('#c5a45f', 0.38, 0.65), 0.48, 0.78, 0.2, gran);
