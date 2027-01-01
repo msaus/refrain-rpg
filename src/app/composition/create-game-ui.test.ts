@@ -146,14 +146,17 @@ describe('createGameUiComposition', () => {
   });
 
   it('preserves null results when optional DOM elements are missing', () => {
-    const requiredButtons = new Map<string, HTMLElement>(
+    const requiredElements = new Map<string, HTMLElement>(
       ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'].map((id) => [
         id,
         new TestButton() as unknown as HTMLElement
       ])
     );
+    for (const id of ['opening', 'hud', 'era']) {
+      requiredElements.set(id, { tagName: 'DIV' } as unknown as HTMLElement);
+    }
     const root = {
-      getElementById: (id: string) => requiredButtons.get(id) ?? null
+      getElementById: (id: string) => requiredElements.get(id) ?? null
     };
 
     expect(() => createGameUiComposition(root)).not.toThrow();
@@ -183,9 +186,9 @@ describe('createGameUiComposition', () => {
     });
     expect(composition.interactionLabelElement).toBeNull();
     expect(composition.messageToastElement).toBeNull();
-    expect(composition.openingElement).toBeNull();
-    expect(composition.hudElement).toBeNull();
-    expect(composition.eraLabelElement).toBeNull();
+    expect(composition.openingElement).toBe(requiredElements.get('opening'));
+    expect(composition.hudElement).toBe(requiredElements.get('hud'));
+    expect(composition.eraLabelElement).toBe(requiredElements.get('era'));
   });
 
   it('preserves a missing save button without losing the load button', () => {
@@ -213,7 +216,7 @@ describe('createGameUiComposition', () => {
   });
 
   it('requires every battle action button and reports the missing selector', () => {
-    const requiredIds = ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill'] as const;
+    const requiredIds = ['battle-action', 'seria-skill', 'gran-skill', 'combo-skill', 'opening', 'hud', 'era'] as const;
     for (const missingId of requiredIds) {
       const { root } = createFixture();
       expect(() => createGameUiComposition({
