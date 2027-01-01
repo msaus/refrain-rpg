@@ -116,7 +116,9 @@ describe('createGameUiComposition', () => {
       'memory',
       'objective',
       'interact',
-      'message'
+      'message',
+      'run-toggle',
+      'dialogue-next'
     ]);
     expect(composition.zoomControls).toEqual({
       zoomInButton: elements.get('zoom-in'),
