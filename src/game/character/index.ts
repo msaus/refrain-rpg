@@ -4,8 +4,8 @@ export { VILLAGER_APPEARANCES } from './villager-appearances';
 export type { VillagerAppearance, VillagerProp } from './villager-appearances';
 export { updateCharacterLocomotion } from './motion';
 export { CharacterComponent } from './component';
+export { createLeonProtagonist } from './leon-protagonist';
 export type { CharacterLifecycleState, CharacterComponentOptions } from './component';
-export { createPartyModel } from './party-models';
 export { getCharacterModelBounds, normalizeCharacterModel } from './model-bounds';
 export type { CharacterNormalizationResult } from './model-bounds';
 export {
