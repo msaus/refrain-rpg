@@ -31,8 +31,8 @@
 - Create: `src/ui/camera-zoom-input.test.ts`
 - Expected API: `bindCameraZoomInput(target, session, getZoom, setZoom, changeZoom): () => void`
 
-- [ ] Write tests for touch-only pointer registration, pinch callback delegation, wheel prevention and direction, and cleanup.
-- [ ] Run the focused Vitest test and confirm RED because the adapter module is missing.
+- [x] Write tests for touch-only pointer registration, pinch callback delegation, wheel prevention and direction, and cleanup.
+- [x] Confirm RED in exact-head CI: TS2307 for the intentionally missing adapter module because the adapter module is missing.
 
 ### Task 2: Implement and integrate the adapter
 
@@ -40,9 +40,9 @@
 - Create: `src/ui/camera-zoom-input.ts`
 - Modify: `src/main.ts`
 
-- [ ] Implement the adapter with listener cleanup and session clearing.
-- [ ] Replace the inline canvas pointer/wheel listeners with the adapter.
-- [ ] Register adapter cleanup with `worldLifecycle`; retain application-owned zoom state and button handlers.
+- [x] Implement the adapter with listener cleanup and session clearing.
+- [x] Replace the inline canvas pointer/wheel listeners with the adapter.
+- [x] Register adapter cleanup with `worldLifecycle`; retain application-owned zoom state and button handlers.
 
 ### Task 3: Verify and deliver
 
