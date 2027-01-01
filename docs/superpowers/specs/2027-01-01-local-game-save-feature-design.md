@@ -22,7 +22,7 @@ Place the existing local-game-save storage adapter and its focused tests behind 
 - Add `src/app/persistence/local-game-save/index.ts` exporting `GAME_SAVE_STORAGE_KEY`, `GameSaveStorage`, `readGameSave`, and `saveGameState`.
 - Keep the `main.ts` import specifier unchanged; after deleting the root file it resolves to the same-named folder's `index.ts`.
 - Change the focused test adapter import from `./local-game-save` to `./index` and update its `INITIAL_STATE` import from `../../game/state` to `../../../game/state` to account for the additional directory level.
-- PR #316 has merged and PR #326 currently owns the shared architecture-test file while adding the Composition public-entry assertion. After #326 integrates, add the Persistence public-entry assertion in this PR's follow-up implementation step; do not edit the shared file concurrently.
+- PR #326 merged at `c256526820b40394e0e5621110d593c712d6bbaf`. This PR now adds the Persistence entry registration and regression assertion to the shared architecture test.
 
 ## Ownership and behavior constraints
 
@@ -44,7 +44,7 @@ Keep JSON deserialization, validation, UI error messaging, autosave/button inter
 
 ## Verification
 
-Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. After PR #326's Composition architecture-test update integrates, add and verify the Persistence architecture boundary assertion in this PR before merge. Self-review Critical / Important / Minor and resolve valid review threads before merging.
+Use TDD: change the focused test import to `./index` and verify the expected TS2307 RED in GitHub Actions before moving the production source. Then move the source/test, add the barrel, and keep main's import specifier unchanged. Preserve the source and test behavior. Since both files move one directory deeper, update their relative imports to `src/game/state` to `../../../game/state`; the test also targets the public `./index`. GitHub should recognize high-similarity renames. Confirm focused tests, typecheck, full unit suite, production build, and exact-head Preview. PR #326's Composition guard is integrated. The Persistence architecture boundary assertion is now in this PR and must pass before merge. Self-review Critical / Important / Minor and resolve valid review threads before merging.
 
 No local execution or physical iPhone Safari verification is claimed.
 
@@ -54,3 +54,10 @@ No local execution or physical iPhone Safari verification is claimed.
 - Persistence branch sync merge commit: `02ff2de1678651c4e46f30144df2187a2f9aa9db`.
 - Compared with current main, the branch contains only the five intended Persistence files; main's House Interior, Props, Battle and other feature updates are retained.
 - PR #326 currently owns the shared architecture test. Persistence's architecture entry assertion will be added after #326 merges.
+
+
+## TDD and synchronization evidence (2027-01-02)
+- PR #326 was merged at `c256526820b40394e0e5621110d593c712d6bbaf`; this branch synced that main baseline in `c2c53a0b755a040aab3d96d97f68b873190505b2`.
+- A subsequent compare found the sync tree had retained the old root-level files; those paths were deleted in `d27b48db177e3651a556bd25859299db25ede420`. GitHub now detects both source and test as 93%-similar renames into `src/app/persistence/local-game-save/`.
+- Exact RED run #53183597490 passed the public import resolution assertion and failed only because the nested Persistence entry was absent from `featureEntrypoints` (1 architecture test failure, 442 other tests passed).
+- The GREEN change adds only the nested Persistence entry registration; the RED assertions remain unchanged.

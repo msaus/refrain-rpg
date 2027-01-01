@@ -11,7 +11,7 @@
 ## Global constraints
 - Preserve key `refrain-ch1`, serializer call, return values, exception boundaries, and public types.
 - Keep `main.ts` import specifier unchanged; directory resolution should select the new index after root-file deletion.
-- Do not edit `src/architecture/dependency-boundaries.test.ts` while PR #326 owns the shared architecture update.
+- PR #326 has merged; add the Persistence feature registration and assertions in this PR, but do not overlap with PR #330's later World nested-entry work.
 
 ## Task 1 — TDD RED
 Files:
@@ -35,7 +35,7 @@ Steps:
 4. Keep main import unchanged and verify TypeScript resolves it to the new directory index.
 
 ## Task 3 — Architecture and verification
-1. After PR #326's Composition public-entry update integrates, add the Persistence public-entry assertion in this PR; do not edit the shared file concurrently.
+1. PR #326's Composition guard has integrated. The RED Persistence public-entry assertion is now present; add its featureEntrypoints registration without changing the failing test.
 2. Verify all existing storage tests, including write failures, blocked storage, empty/missing read, and propagated getItem error.
 3. Run exact-head typecheck, full unit suite, production build and relevant CI.
 4. Verify exact-head Cloudflare Preview.
@@ -64,3 +64,10 @@ Steps:
 - Compare against current main shows exactly the five intended Persistence paths (two docs, one public index, and the implementation/test rename files); no unrelated source is part of this PR diff.
 - The review's earlier plan/spec path-depth comment (#5117122011) is corrected and resolved.
 - PR #326 is the current owner of `src/architecture/dependency-boundaries.test.ts`; add the Persistence feature registration and main import assertion after #326 merges, before closing this PR.
+
+
+## TDD execution evidence (2027-01-02)
+- Main sync includes PR #326 at `c256526820b40394e0e5621110d593c712d6bbaf`.
+- Initial sync checkpoint `8679779ab5fe59d6fff187b2d7fa611220cd9d25` incorrectly retained the legacy root-level source/test. Exact CI #53183272969 detected that the import still resolved to `local-game-save.ts`; fixed by deleting both old paths in `d27b48db177e3651a556bd25859299db25ede420`.
+- Corrected RED run #53183597490 then failed only at the missing `featureEntrypoints` registration; `resolveModule()` already resolved the main import to the new nested `index.ts`. 442/443 tests passed.
+- GREEN step adds the feature registration and keeps the RED assertions unchanged.
