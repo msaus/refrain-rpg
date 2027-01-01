@@ -1,5 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGameRenderer } from './create-game-renderer';
+import { createGameRenderer, resolveRenderPixelRatio } from './create-game-renderer';
+
+describe('resolveRenderPixelRatio', () => {
+  it('caps compact screens at 1.2', () => {
+    expect(resolveRenderPixelRatio({ devicePixelRatio: 3, isCompactScreen: true, diagnosticDprOne: false })).toBe(1.2);
+  });
+
+  it('caps non-compact screens at 1.5', () => {
+    expect(resolveRenderPixelRatio({ devicePixelRatio: 3, isCompactScreen: false, diagnosticDprOne: false })).toBe(1.5);
+  });
+
+  it('falls back to one when the device pixel ratio is zero', () => {
+    expect(resolveRenderPixelRatio({ devicePixelRatio: 0, isCompactScreen: false, diagnosticDprOne: false })).toBe(1);
+  });
+
+  it('uses one in diagnostic mode', () => {
+    expect(resolveRenderPixelRatio({ devicePixelRatio: 3, isCompactScreen: false, diagnosticDprOne: true })).toBe(1);
+  });
+});
 
 describe('createGameRenderer', () => {
   it('configures and mounts the renderer using the compact-screen pixel ratio', () => {
