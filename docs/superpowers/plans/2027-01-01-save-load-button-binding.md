@@ -4,24 +4,26 @@
 
 **Goal:** Extract explicit save/load button lookup and click-listener binding from `main.ts` without changing persistence behavior.
 
-**Architecture:** The app composition root resolves `#save` and `#load`. A focused UI binding receives the resolved buttons and injected callbacks. `main.ts` retains persistence and state orchestration.
+**Architecture:** The app composition root resolves `#save` and `#load` as nullable elements. A focused UI binding receives nullable button references and injected callbacks. `main.ts` retains persistence and state orchestration.
 
 **Spec:** `docs/superpowers/specs/2027-01-01-save-load-button-binding-design.md`
 
 ## Global constraints
 - Keep save/load serialization, storage, error handling, feedback, state restoration, and autosave in `main.ts`.
 - Preserve current save/load selectors and button behavior.
+- Missing save/load buttons are nullable and safely skipped; never cast away nullability.
+- The save callback is supplied as `() => saveGame(true)`; the binding callback itself takes no boolean argument.
 - Return idempotent listener cleanup and register it with `worldLifecycle`.
 - No generic event framework or save-format changes.
 - Rebase on current main after Issue #262 merges.
 
 ## Review focus
-- Save click invokes the existing save callback exactly once with feedback enabled.
-- Load click invokes the existing load callback exactly once.
-- Disposal removes both listeners and is idempotent.
-- Composition resolves both buttons once and returns exact references.
+- Save click invokes the existing save callback exactly once; that closure calls `saveGame(true)` to preserve feedback.
+- Load click invokes the existing load workflow exactly once.
+- Missing both buttons and either single missing-button case do not throw; only present controls are bound.
+- Disposal removes all registered listeners and is idempotent.
+- Composition resolves both buttons once and returns exact references or `null`.
 - Autosave listeners remain untouched.
-- No stale direct save/load DOM lookup or click binding remains in `main.ts`.
 
 ---
 
@@ -29,11 +31,13 @@
 **Files:** `src/app/composition/create-game-ui.test.ts`
 - [ ] Assert `#save` and `#load` are resolved once.
 - [ ] Assert composition returns exact element references.
+- [ ] Assert each missing button is returned as `null`.
 - [ ] Verify RED in GitHub Actions.
 
 ### Task 2: Binding behavior tests (RED)
 **Files:** `src/ui/save-load-controls.test.ts`
 - [ ] Test save and load callback dispatch separately.
+- [ ] Test both buttons missing and each one-button-missing permutation; only the present button responds.
 - [ ] Test repeated disposal and that listeners no longer fire.
 - [ ] Verify RED in GitHub Actions.
 
@@ -42,12 +46,13 @@
 - `src/app/composition/create-game-ui.ts`
 - `src/app/composition/create-game-ui.test.ts`
 - `src/ui/save-load-controls.ts`
+- `src/ui/save-load-controls.test.ts`
 - `src/ui/index.ts` only if required by existing public export conventions
 - `src/main.ts`
 
-- [ ] Extend composition with the two button elements.
-- [ ] Implement typed listener binding and idempotent disposer.
-- [ ] Wire the existing save/load actions through the binding.
+- [ ] Extend composition with nullable save/load button fields.
+- [ ] Implement typed nullable listener binding and idempotent disposer.
+- [ ] Wire save with `() => saveGame(true)`; wire the existing load workflow through a callback without moving its logic.
 - [ ] Register cleanup with `worldLifecycle`.
 - [ ] Verify the relevant tests and full CI.
 
