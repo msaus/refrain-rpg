@@ -315,12 +315,23 @@ describe('bindGameControls injected dependencies', () => {
 
     binding.dispose();
     binding.dispose();
+
+    binding.state.pressKey('w');
+    binding.state.setRunEnabled(true);
     fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'e' }));
+    fixture.blurTarget.dispatchEvent(new Event('blur'));
+    fixture.visibilityTarget.hidden = true;
+    fixture.visibilityTarget.dispatchEvent(new Event('visibilitychange'));
     fixture.interactButton.dispatchEvent(new Event('click'));
+    fixture.dialogueNextButton.dispatchEvent(new Event('click'));
+    fixture.openingNextButton.dispatchEvent(new Event('click'));
     fixture.runButton.dispatchEvent(new Event('click'));
 
+    expect(binding.state.keys.has('w')).toBe(true);
+    expect(binding.state.keys.has('e')).toBe(false);
+    expect(binding.state.isRunEnabled()).toBe(true);
     expect(fixture.actions.interact).not.toHaveBeenCalled();
-    expect(binding.state.keys.size).toBe(0);
-    expect(binding.state.isRunEnabled()).toBe(false);
+    expect(fixture.actions.advanceDialogue).not.toHaveBeenCalled();
+    expect(fixture.actions.advanceOpening).not.toHaveBeenCalled();
   });
 });
