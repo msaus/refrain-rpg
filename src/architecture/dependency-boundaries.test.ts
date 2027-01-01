@@ -39,6 +39,12 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'world'),
   entry: resolve(gameRoot, 'world/index.ts')
 }, {
+  directory: resolve(gameRoot, 'world/trees'),
+  entry: resolve(gameRoot, 'world/trees/index.ts')
+}, {
+  directory: resolve(gameRoot, 'world/props'),
+  entry: resolve(gameRoot, 'world/props/index.ts')
+}, {
   directory: resolve(sourceRoot, 'app/world/house-interior-session'),
   entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
 }, {

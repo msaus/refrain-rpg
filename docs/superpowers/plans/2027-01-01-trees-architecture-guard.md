@@ -54,3 +54,8 @@ File: src/architecture/dependency-boundaries.test.ts
 - PR #316, #328, #326, and #320 are integrated on current main. Main is `4ede36bda2db80f3addbaebb6e193c19e41efec9`.
 - The merged feature registry now includes House Interior Session, Composition, and Persistence. This PR adds the nested World Trees and Props entries only.
 - PR #332 (Dialogue Session) is intentionally sequenced after this PR to avoid parallel modifications of `src/architecture/dependency-boundaries.test.ts`.
+
+
+## TDD evidence (2027-01-02)
+- RED run #53184573251: exactly two expected failures, one for the missing Trees registration and one for the missing Props registration. 55/56 files passed; 443/445 tests passed. TypeScript compilation succeeded.
+- GREEN change adds only the two nested World feature entries immediately after the outer World entry. The RED test cases remain byte-for-byte unchanged; production runtime and focused feature tests are untouched.

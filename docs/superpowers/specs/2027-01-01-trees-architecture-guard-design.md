@@ -67,3 +67,8 @@ No runtime behavior changes are part of this design. No local execution or physi
 - PR #326 / Composition and PR #320 / Persistence have both integrated. Current main HEAD is `4ede36bda2db80f3addbaebb6e193c19e41efec9`.
 - PR #332 / Dialogue Session is waiting for this World nested-entry guard to merge before it edits the same architecture test.
 - Both nested World implementations (Trees PR #318 and Props PR #328) are already in main; this PR adds test-only regression protection.
+
+
+## GREEN implementation record (2027-01-02)
+- Exact RED run #53184573251 on HEAD `26723a46e1063ad1c448f828dc2fd02bb2b3f052` failed only in the two new nested-entry registration assertions. 55 test files passed; 443/445 tests passed. Both parent World import-resolution assertions passed.
+- GREEN registers `game/world/trees/index.ts` and `game/world/props/index.ts` in `featureEntrypoints`; the two RED tests are unchanged. No production source or nested API implementation changed.
