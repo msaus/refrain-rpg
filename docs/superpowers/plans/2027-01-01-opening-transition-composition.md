@@ -29,7 +29,7 @@
 - [x] Add fixture elements for `opening`, `hud`, and `era`.
 - [x] Assert each selector is requested exactly once and the exact element reference is returned.
 - [x] Assert missing elements remain `null` under the existing composition contract.
-- [x] Verify RED in GitHub Actions before production changes (PR #295, run `53119145487`: TS2339 for all three missing `GameUiComposition` fields; Vitest reported the two new assertions failing).
+- [x] Verify initial nullable-field RED in PR #295, run `53119145487`; then verify the review-correction RED in run `53122040083` (one expected missing-required-element assertion failure, 426/427 tests passed).
 
 ### Task 2: Implement composition (GREEN)
 **Files:**
