@@ -69,4 +69,32 @@ describe('shared character model normalization', () => {
     expect(() => normalizeCharacterModel(valid, Number.NaN)).toThrow(/positive finite number/);
     expect(() => normalizeCharacterModel(new THREE.Group(), 1.7)).toThrow(/empty or invalid geometry bounds/);
   });
+
+  it('rotates a +X-forward model to canonical +Z before normalization', () => {
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1), new THREE.MeshBasicMaterial()));
+
+    const result = normalizeCharacterModel(root, 2, { forwardAxis: '+X' });
+    const bounds = getStaticModelBounds(root);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    expect(result.normalizedHeight).toBeCloseTo(2);
+    expect(size.z).toBeGreaterThan(size.x);
+    expect(bounds.min.y).toBeCloseTo(0);
+  });
+
+  it('preserves +Z-forward orientation when no forward axis is specified', () => {
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 4), new THREE.MeshBasicMaterial()));
+
+    normalizeCharacterModel(root, 2);
+    const bounds = getStaticModelBounds(root);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    expect(size.z).toBeGreaterThan(size.x);
+    expect(bounds.min.y).toBeCloseTo(0);
+    expect(bounds.getCenter(new THREE.Vector3()).x).toBeCloseTo(0);
+    expect(bounds.getCenter(new THREE.Vector3()).z).toBeCloseTo(0);
+  });
+
 });
