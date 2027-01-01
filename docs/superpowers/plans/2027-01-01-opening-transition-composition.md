@@ -26,10 +26,10 @@
 
 ### Task 1: Specify composition contract (RED)
 **Files:** `src/app/composition/create-game-ui.test.ts`
-- [ ] Add fixture elements for `opening`, `hud`, and `era`.
-- [ ] Assert each selector is requested exactly once and the exact element reference is returned.
-- [ ] Assert missing elements remain `null` under the existing composition contract.
-- [ ] Verify RED in GitHub Actions before production changes.
+- [x] Add fixture elements for `opening`, `hud`, and `era`.
+- [x] Assert each selector is requested exactly once and the exact element reference is returned.
+- [x] Assert missing elements remain `null` under the existing composition contract.
+- [x] Verify RED in GitHub Actions before production changes (PR #295, run `53119145487`: TS2339 for all three missing `GameUiComposition` fields; Vitest reported the two new assertions failing).
 
 ### Task 2: Implement composition (GREEN)
 **Files:**
