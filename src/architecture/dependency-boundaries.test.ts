@@ -54,6 +54,9 @@ const featureEntrypoints = [{
   directory: resolve(sourceRoot, 'ui/camera-zoom'),
   entry: resolve(sourceRoot, 'ui/camera-zoom/index.ts')
 }, {
+  directory: resolve(sourceRoot, 'ui/game-controls'),
+  entry: resolve(sourceRoot, 'ui/game-controls/index.ts')
+}, {
   directory: resolve(sourceRoot, 'ui/save-load-controls'),
   entry: resolve(sourceRoot, 'ui/save-load-controls/index.ts')
 }];
@@ -439,18 +442,6 @@ describe('architecture dependency boundaries', () => {
     expect(findDependencyCycles(buildProductionDependencyGraph())).toEqual([]);
   });
 
-  it('routes browser game controls through the UI module', () => {
-    const mainFile = resolve(sourceRoot, 'main.ts');
-    const mainText = readFileSync(mainFile, 'utf8');
-    const mainReferences = collectModuleReferences(mainText, mainFile);
-    const controlsImport = mainReferences.find((reference) => reference.specifier === './ui/game-controls');
-    expect(controlsImport).toBeDefined();
-    expect(resolveModule(controlsImport!.specifier, mainFile)).toBe(resolve(sourceRoot, 'ui/game-controls.ts'));
-    expect(mainText).not.toMatch(/window\.addEventListener\(['"]keydown['"]/);
-    expect(mainText).not.toMatch(/querySelectorAll<HTMLButtonElement>\(['"]\[data-dir\]['"]\)/);
-    expect(findFeatureDeepImports()).toEqual([]);
-  });
-
   it('routes Save/Load controls through their public UI feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
@@ -465,6 +456,47 @@ describe('architecture dependency boundaries', () => {
     expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
       './ui/save-load-controls/save-load-controls'
     );
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
+  it('routes browser game controls through the public UI feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainText = readFileSync(mainFile, 'utf8');
+    const mainReferences = collectModuleReferences(mainText, mainFile);
+    const controlsImport = mainReferences.find((reference) => reference.specifier === './ui/game-controls');
+
+    expect(controlsImport).toBeDefined();
+    expect(resolveModule(controlsImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/game-controls/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/game-controls/game-controls');
+
+    const compositionFile = resolve(sourceRoot, 'app/composition/create-game-ui.ts');
+    const compositionReferences = collectModuleReferences(readFileSync(compositionFile, 'utf8'), compositionFile);
+    const compositionImport = compositionReferences.find(
+      (reference) => reference.specifier === '../../ui/game-controls'
+    );
+
+    expect(compositionImport).toBeDefined();
+    expect(resolveModule(compositionImport!.specifier, compositionFile)).toBe(
+      resolve(sourceRoot, 'ui/game-controls/index.ts')
+    );
+    expect(compositionReferences.map(({ specifier }) => specifier)).not.toContain(
+      '../../ui/game-controls/game-controls'
+    );
+
+    const implementationFile = resolve(sourceRoot, 'ui/game-controls/game-controls.ts');
+    const implementationReferences = collectModuleReferences(
+      readFileSync(implementationFile, 'utf8'),
+      implementationFile
+    );
+    const stateImport = implementationReferences.find((reference) => reference.specifier === '../../game/state');
+    expect(stateImport).toBeDefined();
+    expect(resolveModule(stateImport!.specifier, implementationFile)).toBe(
+      resolve(sourceRoot, 'game/state/index.ts')
+    );
+    expect(mainText).not.toMatch(/window\.addEventListener\(['"]keydown['"]/);
+    expect(mainText).not.toMatch(/querySelectorAll<HTMLButtonElement>\(['"]\[data-dir\]['"]\)/);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
