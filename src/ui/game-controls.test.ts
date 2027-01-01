@@ -222,36 +222,10 @@ function createBindingFixture() {
 }
 
 
-function stubLegacyBrowserGlobals(fixture: ReturnType<typeof createBindingFixture>): void {
-  const elements = new Map<string, HTMLButtonElement>([
-    ['run-toggle', fixture.elements.runButton],
-    ['interact', fixture.elements.interactButton],
-    ['dialogue-next', fixture.elements.dialogueNextButton],
-    ['opening-next', fixture.elements.openingNextButton]
-  ]);
-  const documentTarget = Object.assign(new EventTarget(), {
-    hidden: false,
-    getElementById: (id: string) => elements.get(id) ?? null,
-    querySelectorAll: () => fixture.elements.directionButtons
-  });
-  const windowTarget = new EventTarget();
-
-  vi.stubGlobal('HTMLButtonElement', TestGameControlButton);
-  vi.stubGlobal('document', documentTarget);
-  vi.stubGlobal('window', windowTarget);
-}
-
-const bindInjectedGameControls = bindGameControls as unknown as (
-  elements: ReturnType<typeof createBindingFixture>['elements'] & ReturnType<typeof createActions>,
-  eventTargets: ReturnType<typeof createBindingFixture>['eventTargets'],
-  actions: ReturnType<typeof createActions>
-) => ReturnType<typeof bindGameControls>;
-
 describe('bindGameControls injected dependencies', () => {
   it('registers keyboard listeners on the injected keyboard target', () => {
     const fixture = createBindingFixture();
-    stubLegacyBrowserGlobals(fixture);
-    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
     const keydown = Object.assign(new Event('keydown'), { key: 'W' });
     const keyup = Object.assign(new Event('keyup'), { key: 'W' });
 
@@ -265,8 +239,7 @@ describe('bindGameControls injected dependencies', () => {
 
   it('releases keyboard and pointer state and resets the run toggle on injected blur', () => {
     const fixture = createBindingFixture();
-    stubLegacyBrowserGlobals(fixture);
-    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
     fixture.runButton.dispatchEvent(new Event('click'));
     fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
     fixture.directionButton.dispatchEvent(Object.assign(new Event('pointerdown'), {
@@ -287,8 +260,7 @@ describe('bindGameControls injected dependencies', () => {
 
   it('releases all input when the injected visibility target becomes hidden', () => {
     const fixture = createBindingFixture();
-    stubLegacyBrowserGlobals(fixture);
-    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
     binding.state.pressKey('w');
     fixture.visibilityTarget.hidden = true;
 
@@ -302,9 +274,8 @@ describe('bindGameControls injected dependencies', () => {
   it('rejects direction buttons with an invalid data-dir value', () => {
     const fixture = createBindingFixture();
     fixture.elements.directionButtons = [new TestGameControlButton('diagonal') as unknown as HTMLButtonElement];
-    stubLegacyBrowserGlobals(fixture);
 
-    expect(() => bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions))
+    expect(() => bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions))
       .toThrow('Unknown direction control value: diagonal');
   });
 
@@ -315,9 +286,8 @@ describe('bindGameControls injected dependencies', () => {
       firstButton as unknown as HTMLButtonElement,
       new TestGameControlButton('diagonal') as unknown as HTMLButtonElement
     ];
-    stubLegacyBrowserGlobals(fixture);
 
-    expect(() => bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions))
+    expect(() => bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions))
       .toThrow('Unknown direction control value: diagonal');
 
     firstButton.dispatchEvent(Object.assign(new Event('pointerdown'), {
@@ -331,8 +301,7 @@ describe('bindGameControls injected dependencies', () => {
 
   it('removes listeners from every injected target and is safe to dispose twice', () => {
     const fixture = createBindingFixture();
-    stubLegacyBrowserGlobals(fixture);
-    const binding = bindInjectedGameControls({ ...fixture.elements, ...fixture.actions }, fixture.eventTargets, fixture.actions);
+    const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
     fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
     expect(binding.state.keys.has('w')).toBe(true);
 
