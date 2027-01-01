@@ -54,7 +54,8 @@ const {
   messageToastElement,
   openingElement,
   hudElement,
-  eraLabelElement
+  eraLabelElement,
+  gameControlsElements
 } = createGameUiComposition();
 const characterGalleryPanelElements = createCharacterGalleryUiComposition();
 const boot = $('boot');
@@ -2640,7 +2641,11 @@ worldLifecycle.registerDisposer(bindCameraZoomControls(zoomControls, {
   zoomOut: () => changeCameraZoom(0.12)
 }).dispose);
 
-const gameControlsBinding = bindGameControls({
+const gameControlsBinding = bindGameControls(gameControlsElements, {
+  keyboardTarget: window,
+  blurTarget: window,
+  visibilityTarget: document
+}, {
   isOpening: () => !openingElement.hidden,
   advanceOpening,
   isCharacterGalleryOpen: () => characterGalleryOpen,
