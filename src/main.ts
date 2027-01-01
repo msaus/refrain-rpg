@@ -37,8 +37,7 @@ import { createCharacterGalleryUiComposition } from './app/composition/create-ch
 import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
-import { registerRendererContextLifecycle } from './app/bootstrap/renderer-context-lifecycle';
-import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
+import { createGameRenderer, registerRendererContextLifecycle, resolveRenderPixelRatio } from './app/bootstrap';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const {
