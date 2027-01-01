@@ -4,7 +4,7 @@
 
 **Goal:** Group the existing house-interior transition policy and tests behind a public application-world feature entry point without changing behavior.
 
-**Architecture:** `app/world/house-interior` owns only the application session transition decision. `main.ts` retains world-coordinate conversion, house selection, Three.js groups, visibility, collisions, user messaging, and disposal.
+**Architecture:** `app/world/house-interior-session` owns only the application session transition decision. `main.ts` retains world-coordinate conversion, house selection, Three.js groups, visibility, collisions, user messaging, and disposal.
 
 **Tech Stack:** TypeScript, Vitest, existing architecture dependency-boundary helpers, GitHub Actions.
 
@@ -27,23 +27,23 @@ Files:
 
 Steps:
 1. Re-read current main and verify PR #310 has integrated.
-2. Register `src/app/world/house-interior/index.ts` in the feature-entrypoint inventory.
-3. Add an architecture test asserting `main.ts` resolves `./app/world/house-interior` to the public index and not a direct implementation path.
+2. Register `src/app/world/house-interior-session/index.ts` in the feature-entrypoint inventory.
+3. Add an architecture test asserting `main.ts` resolves `./app/world/house-interior-session` to the public index and not a direct implementation path.
 4. Push the test-only checkpoint and verify the expected RED on GitHub Actions. Do not move production source before that evidence is recorded.
 
 ## Task 2 — Move the existing module/test (GREEN)
 
 Files:
-- Move `src/app/world/house-interior-session.ts` → `src/app/world/house-interior/house-interior-session.ts`
-- Move `src/app/world/house-interior-session.test.ts` → `src/app/world/house-interior/house-interior-session.test.ts`
-- Add `src/app/world/house-interior/index.ts`
+- Move `src/app/world/house-interior-session.ts` → `src/app/world/house-interior-session/house-interior-session.ts`
+- Move `src/app/world/house-interior-session.test.ts` → `src/app/world/house-interior-session/house-interior-session.test.ts`
+- Add `src/app/world/house-interior-session/index.ts`
 - Keep the `main.ts` import specifier `./app/world/house-interior-session` unchanged; after deleting the root-level `.ts` file, TypeScript resolves that path to `src/app/world/house-interior-session/index.ts`.
 
 Steps:
 1. Move the existing implementation and tests unchanged and preserve their original blob SHAs.
 2. Add a narrow barrel exporting the resolver and three existing types.
 3. Delete both old root-level files and verify Git recognizes them as 100% similarity renames.
-4. Update only main's import specifier; keep all call-site values and transition handling unchanged.
+4. Do not change main's import specifier; keep all call-site values and transition handling unchanged.
 5. Verify the public entrypoint contract is GREEN.
 
 ## Task 3 — Integration and review
