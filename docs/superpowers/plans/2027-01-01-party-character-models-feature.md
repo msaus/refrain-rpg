@@ -18,6 +18,18 @@
 - No artificial DDD layers, extra abstractions, or dependencies.
 - PR #310 owns the architecture test during its current TDD cycle. Wait until it merges before touching shared architecture tests.
 
+## Task 0 — Party-side test placement contract (test-only RED)
+
+Files:
+- Add `src/game/party/party-models.test.ts`
+- Existing tests: `src/game/character/party-models.test.ts`
+
+Steps:
+1. Copy the focused Party model tests into the Party feature and change imports to Party's public index plus Character's public design types.
+2. Do not change production source or the architecture boundary test.
+3. Verify the expected RED: Party's public index does not yet export `createPartyModel`.
+4. Record the RED run before production implementation.
+
 ## Task 1 — Architecture contracts (TDD RED)
 
 Files:
