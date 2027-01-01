@@ -1441,7 +1441,7 @@ void ensurePartyAsset(hero);
 // changing chapter progression or replacing the in-world character models.
 let characterGalleryOpen = false;
 let gallerySelectedId: CharacterDesignId = 'leon';
-let galleryView: 'front' | 'right' | 'back' | 'left' = 'front';
+let galleryView: 'front' | 'right' | 'back' | 'left' | 'front-right' | 'front-left' = 'front';
 let galleryMotion: 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'victory' = 'idle';
 let galleryCameraTransition: Promise<void> = Promise.resolve();
 let galleryCameraRequestId = 0;
@@ -1451,7 +1451,7 @@ let lastGalleryCameraRequest: {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };
   controlsActive: boolean;
-  view: 'front' | 'right' | 'back' | 'left';
+  view: 'front' | 'right' | 'back' | 'left' | 'front-right' | 'front-left';
   selectedId: CharacterDesignId;
 } | null = null;
 let lastGalleryCameraFraming: {
@@ -1513,7 +1513,9 @@ function updateGalleryCamera() {
     : bounds.getCenter(new THREE.Vector3());
   const azimuth = galleryView === 'right' ? Math.PI / 2
     : galleryView === 'back' ? Math.PI
-    : galleryView === 'left' ? -Math.PI / 2 : 0;
+    : galleryView === 'left' ? -Math.PI / 2
+    : galleryView === 'front-right' ? Math.PI / 4
+    : galleryView === 'front-left' ? -Math.PI / 4 : 0;
   // Match the camera-controls polar-angle clamp so fit math uses the actual camera elevation.
   const elevation = Math.PI / 2 - galleryCameraControls.maxPolarAngle;
   let distance: number;
