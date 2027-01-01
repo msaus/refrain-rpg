@@ -37,7 +37,7 @@ import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
 import { registerRendererContextLifecycle } from './app/bootstrap/renderer-context-lifecycle';
-import { createGameRenderer } from './app/bootstrap/create-game-renderer';
+import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const narrativeScreens = createNarrativeScreenComposition({
@@ -330,7 +330,7 @@ const diagnosticDprOne = new URLSearchParams(window.location.search).get('diagno
 const renderer = createGameRenderer({
   createRenderer: () => new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }),
   boot,
-  app: { prepend: (element) => app.prepend(element as Node) },
+  app,
   width: window.innerWidth,
   height: window.innerHeight,
   devicePixelRatio: window.devicePixelRatio || 1,
@@ -341,7 +341,7 @@ const renderer = createGameRenderer({
   outputColorSpace: THREE.SRGBColorSpace,
   toneMapping: THREE.ACESFilmicToneMapping
 });
-const renderPixelRatio = diagnosticDprOne ? 1 : Math.min(window.devicePixelRatio || 1, isCompactScreen ? 1.2 : 1.5);
+const renderPixelRatio = resolveRenderPixelRatio({ devicePixelRatio: window.devicePixelRatio || 1, isCompactScreen, diagnosticDprOne });
 
 const scene = new THREE.Scene();
 const worldLifecycle = new SceneLifecycle();
