@@ -2486,18 +2486,18 @@ function renderOpening() {
   narrativeScreens.renderOpening(openingIndex, openingLines);
 }
 function advanceOpening() {
-  if ($('opening').hidden || openingTransitioning) return;
+  if (gameUiComposition.openingElement.hidden || openingTransitioning) return;
   if (openingIndex < openingLines.length - 1) {
     openingIndex += 1;
     renderOpening();
     return;
   }
   openingTransitioning = true;
-  $('opening').classList.add('warping');
+  gameUiComposition.openingElement.classList.add('warping');
   window.setTimeout(() => {
-    $('opening').hidden = true;
-    $('hud').hidden = false;
-    $('era').textContent = '騎士の世界';
+    gameUiComposition.openingElement.hidden = true;
+    gameUiComposition.hudElement.hidden = false;
+    gameUiComposition.eraLabelElement.textContent = '騎士の世界';
     seria.visible = true;
     seria.position.set(hero.position.x + 1.25, 0, hero.position.z + 1.15);
     showDialogue([
@@ -2638,7 +2638,7 @@ worldLifecycle.registerDisposer(bindCameraZoomControls(zoomControls, {
 }).dispose);
 
 const gameControlsBinding = bindGameControls({
-  isOpening: () => !$('opening').hidden,
+  isOpening: () => !gameUiComposition.openingElement.hidden,
   advanceOpening,
   isCharacterGalleryOpen: () => characterGalleryOpen,
   closeCharacterGallery,
@@ -3102,15 +3102,15 @@ window.addEventListener('resize', () => {
   if (characterGalleryOpen) updateGalleryCamera();
 });
 boot.remove();
-$('hud').hidden = true;
-$('opening').hidden = true;
+gameUiComposition.hudElement.hidden = true;
+gameUiComposition.openingElement.hidden = true;
 renderOpening();
 updateHud();
 renderer.setAnimationLoop(animate);
 // Reveal the opening only after all controls and the render loop are ready.
 // This prevents taps during module startup from being silently discarded.
 debugRuntimeReady = true;
-$('opening').hidden = false;
+gameUiComposition.openingElement.hidden = false;
 
 const disposeRendererContextLifecycle = registerRendererContextLifecycle(renderer, animate, showMessage);
 window.addEventListener('pagehide', disposeRendererContextLifecycle, { once: true });
