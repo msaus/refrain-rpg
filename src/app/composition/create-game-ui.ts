@@ -57,12 +57,13 @@ export function createGameUiComposition(
     return element ? element as HTMLButtonElement : null;
   };
 
+  const openingNextButton = getRequiredButton('opening-next');
   const narrativeScreens = createNarrativeScreenComposition({
     opening: {
       speaker: $('opening-speaker'),
       text: $('opening-text'),
       progress: $('opening-progress'),
-      nextButton: getRequiredButton('opening-next')
+      nextButton: openingNextButton
     },
     dialogue: {
       panel: $('dialogue'),
@@ -116,7 +117,7 @@ export function createGameUiComposition(
     runButton,
     interactButton: interactionLabelElement,
     dialogueNextButton,
-    openingNextButton: narrativeScreens.opening.nextButton as HTMLButtonElement,
+    openingNextButton,
     directionButtons
   };
 
