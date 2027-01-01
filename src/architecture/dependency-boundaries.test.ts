@@ -59,6 +59,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/save-load-controls'),
   entry: resolve(sourceRoot, 'ui/save-load-controls/index.ts')
+}, {
+  directory: resolve(sourceRoot, 'ui/message-toast'),
+  entry: resolve(sourceRoot, 'ui/message-toast/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -459,6 +462,42 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
+  it('routes MessageToast runtime through its public UI feature entry point', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const toastImport = mainReferences.find(
+      (reference) => reference.specifier === './ui/message-toast'
+    );
+
+    expect(toastImport).toBeDefined();
+    expect(resolveModule(toastImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/message-toast/index.ts')
+    );
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './ui/message-toast/message-toast'
+    );
+  });
+
+  it('routes the MessageToastElement type through its public UI feature entry point', () => {
+    const compositionFile = resolve(sourceRoot, 'app/composition/create-game-ui.ts');
+    const compositionReferences = collectModuleReferences(
+      readFileSync(compositionFile, 'utf8'),
+      compositionFile
+    );
+    const toastImport = compositionReferences.find(
+      (reference) => reference.specifier === '../../ui/message-toast'
+    );
+
+    expect(toastImport).toBeDefined();
+    expect(resolveModule(toastImport!.specifier, compositionFile)).toBe(
+      resolve(sourceRoot, 'ui/message-toast/index.ts')
+    );
+    expect(compositionReferences.map(({ specifier }) => specifier)).not.toContain(
+      '../../ui/message-toast/message-toast'
+    );
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
   it('routes browser game controls through the public UI feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainText = readFileSync(mainFile, 'utf8');
@@ -588,17 +627,48 @@ describe('architecture dependency boundaries', () => {
   });
 
   it('keeps the canonical Leon fallback model inside the Character feature with unversioned naming', () => {
-    const partyModelsFile = resolve(gameRoot, 'character/party-models.ts');
     const fallbackFile = resolve(gameRoot, 'character/leon-protagonist.ts');
-    const references = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
-    const leonFallback = references.find(({ specifier }) => specifier === './leon-protagonist');
     const fallbackSource = readFileSync(fallbackFile, 'utf8');
+    const characterIndex = readFileSync(resolve(gameRoot, 'character/index.ts'), 'utf8');
 
-    expect(leonFallback).toBeDefined();
-    expect(resolveModule(leonFallback!.specifier, partyModelsFile)).toBe(fallbackFile);
-    expect(references.map(({ specifier }) => specifier)).not.toContain('./leon-v2-protagonist');
+    expect(characterIndex).toContain("export { createLeonProtagonist } from './leon-protagonist';");
+    expect(characterIndex).not.toContain('createPartyModel');
     expect(fallbackSource).not.toMatch(/assetVersion/);
     expect(fallbackSource).not.toMatch(/createLeonV2Protagonist/);
+  });
+
+  it('keeps Party model assembly behind Party and Character public feature entries', () => {
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
+
+    expect(partyImport).toBeDefined();
+    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'party/index.ts'));
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./game/party/party-models');
+
+    const partyModelsFile = resolve(gameRoot, 'party/party-models.ts');
+    const partyReferences = collectModuleReferences(readFileSync(partyModelsFile, 'utf8'), partyModelsFile);
+    const characterImport = partyReferences.find((reference) => reference.specifier === '../character');
+    expect(characterImport).toBeDefined();
+    expect(resolveModule(characterImport!.specifier, partyModelsFile)).toBe(resolve(gameRoot, 'character/index.ts'));
+    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/designs');
+    expect(partyReferences.map(({ specifier }) => specifier)).not.toContain('../character/leon-protagonist');
+
+    const characterDirectory = resolve(gameRoot, 'character');
+    const partyDirectory = resolve(gameRoot, 'party');
+    const reverseDependencies = listTypeScriptFiles(characterDirectory)
+      .filter((file) => !file.endsWith('.test.ts'))
+      .flatMap((file) => collectModuleReferences(readFileSync(file, 'utf8'), file)
+        .map((reference) => ({
+          file: relative(projectRoot, file),
+          specifier: reference.specifier,
+          resolved: resolveModule(reference.specifier, file)
+        }))
+        .filter((reference) => reference.resolved && isWithin(partyDirectory, reference.resolved))
+        .map((reference) => reference.file + ' imports ' + reference.specifier));
+
+    expect(reverseDependencies).toEqual([]);
+    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('routes HUD presentation through its public UI feature entry point', () => {
