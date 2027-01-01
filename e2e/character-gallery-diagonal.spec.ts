@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('character gallery exposes and selects both three-quarter inspection views', async ({ page }) => {
+test('character gallery exposes and selects both three-quarter inspection views @chromium-03 @webkit-03', async ({ page }) => {
   await page.goto('/');
   await expect.poll(
     () => page.evaluate(() => window.__gameDebug?.().runtimeReady ?? false),
