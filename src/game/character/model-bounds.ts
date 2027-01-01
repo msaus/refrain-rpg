@@ -69,8 +69,10 @@ const FORWARD_AXIS_ROTATION: Readonly<Record<CharacterForwardAxis, number>> = {
  * skinned bind/current-pose bounds, target world height, X/Z centering and
  * rendered feet at Y=0.
  *
- * Call before creating the animation controller. The gameplay actor remains
- * the movement/terrain transform; only the child model is normalized.
+ * Call exactly once on an unnormalized, unattached model root before creating
+ * the animation controller. This operation is intentionally not idempotent: axis
+ * rotation, scaling and centering accumulate if the same root is normalized twice.
+ * The gameplay actor remains the movement/terrain transform; only the child model is normalized.
  */
 export function normalizeCharacterModel(
   root: THREE.Object3D,
