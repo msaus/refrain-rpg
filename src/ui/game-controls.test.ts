@@ -271,7 +271,6 @@ describe('bindGameControls injected dependencies', () => {
       pointerId: 1,
       pointerType: 'touch',
       button: 0,
-      isTrusted: false,
       preventDefault: vi.fn()
     }));
 
