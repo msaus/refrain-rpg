@@ -30,6 +30,7 @@ import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
+import { bindCameraZoomInput } from './ui/camera-zoom-input';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createNarrativeScreenComposition } from './ui/narrative';
 import { renderHudPanel } from './ui/hud';
@@ -398,24 +399,13 @@ function changeCameraZoom(amount: number) {
   setCameraZoom(cameraZoom + amount);
 }
 const cameraZoomSession = new CameraZoomSession();
-renderer.domElement.addEventListener('pointerdown', (event) => {
-  if (event.pointerType !== 'touch') return;
-  cameraZoomSession.beginPointer(event.pointerId, event.clientX, event.clientY, cameraZoom);
-});
-renderer.domElement.addEventListener('pointermove', (event) => {
-  const nextZoom = cameraZoomSession.movePointer(event.pointerId, event.clientX, event.clientY);
-  if (nextZoom !== null) setCameraZoom(nextZoom);
-});
-const releaseZoomPointer = (event: PointerEvent) => {
-  cameraZoomSession.endPointer(event.pointerId);
-};
-renderer.domElement.addEventListener('pointerup', releaseZoomPointer);
-renderer.domElement.addEventListener('pointercancel', releaseZoomPointer);
-renderer.domElement.addEventListener('lostpointercapture', releaseZoomPointer);
-renderer.domElement.addEventListener('wheel', (event) => {
-  event.preventDefault();
-  changeCameraZoom(event.deltaY < 0 ? 0.08 : -0.08);
-}, { passive: false });
+worldLifecycle.registerDisposer(bindCameraZoomInput(
+  renderer.domElement,
+  cameraZoomSession,
+  () => cameraZoom,
+  setCameraZoom,
+  changeCameraZoom
+));
 // Soft, warm ambient fill keeps facial features readable without flattening armor.
 scene.add(new THREE.HemisphereLight(0xffead8, 0x596579, 2.05));
 const faceFillLight = new THREE.DirectionalLight(0xffe5d2, 0.85);
