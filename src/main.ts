@@ -32,7 +32,7 @@ import { bindGameControls, type GameControlsState } from './ui/game-controls';
 import { CameraZoomSession } from './ui/camera-zoom-session';
 import { bindCameraZoomInput } from './ui/camera-zoom-input';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
-import { createNarrativeScreenComposition } from './ui/narrative';
+import { createGameUiComposition } from './app/composition/create-game-ui';
 import { renderHudPanel } from './ui/hud';
 import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
@@ -40,27 +40,7 @@ import { registerRendererContextLifecycle } from './app/bootstrap/renderer-conte
 import { createGameRenderer, resolveRenderPixelRatio } from './app/bootstrap/create-game-renderer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const narrativeScreens = createNarrativeScreenComposition({
-  opening: {
-    speaker: $('opening-speaker'),
-    text: $('opening-text'),
-    progress: $('opening-progress'),
-    nextButton: $('opening-next')
-  },
-  dialogue: {
-    panel: $('dialogue'),
-    speaker: $('dialogue-speaker'),
-    text: $('dialogue-text'),
-    progress: $('dialogue-progress')
-  }
-});
-const battleStatusPanelElements = {
-  panel: $('enemy-status'),
-  enemyName: $('enemy-name'),
-  hpLabel: $('enemy-hp'),
-  hpFill: $('enemy-hp-fill'),
-  intentLabel: $('enemy-intent')
-};
+const { narrativeScreens, battleStatusPanelElements } = createGameUiComposition();
 const boot = $('boot');
 const app = $('app');
 let state: GameState = { ...INITIAL_STATE };

@@ -449,12 +449,28 @@ describe('architecture dependency boundaries', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainText = readFileSync(mainFile, 'utf8');
     const mainReferences = collectModuleReferences(mainText, mainFile);
-    const compositionImport = mainReferences.find((reference) => reference.specifier === './ui/narrative');
-    expect(compositionImport).toBeDefined();
-    expect(resolveModule(compositionImport!.specifier, mainFile)).toBe(
+    const appCompositionImport = mainReferences.find(
+      (reference) => reference.specifier === './app/composition/create-game-ui'
+    );
+    expect(appCompositionImport).toBeDefined();
+    expect(resolveModule(appCompositionImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'app/composition/create-game-ui.ts')
+    );
+
+    const compositionFile = resolve(sourceRoot, 'app/composition/create-game-ui.ts');
+    const compositionText = readFileSync(compositionFile, 'utf8');
+    const compositionReferences = collectModuleReferences(compositionText, compositionFile);
+    const narrativeImport = compositionReferences.find(
+      (reference) => reference.specifier === '../../ui/narrative'
+    );
+    expect(narrativeImport).toBeDefined();
+    expect(resolveModule(narrativeImport!.specifier, compositionFile)).toBe(
       resolve(sourceRoot, 'ui/narrative/index.ts')
     );
-    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain('./ui/narrative-screen-composition');
+    expect(compositionReferences.map(({ specifier }) => specifier)).not.toContain(
+      '../../ui/narrative/narrative-screen-composition'
+    );
+
     expect(mainText).toContain('narrativeScreens.renderOpening(');
     expect(mainText).toContain('narrativeScreens.renderDialogue(');
     expect(mainText).not.toContain('renderOpeningPanel(');
