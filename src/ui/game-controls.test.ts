@@ -319,6 +319,12 @@ describe('bindGameControls injected dependencies', () => {
     binding.state.pressKey('w');
     binding.state.setRunEnabled(true);
     fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'e' }));
+    fixture.directionButton.dispatchEvent(Object.assign(new Event('pointerdown'), {
+      pointerId: 2,
+      pointerType: 'touch',
+      button: 0,
+      preventDefault: vi.fn()
+    }));
     fixture.blurTarget.dispatchEvent(new Event('blur'));
     fixture.visibilityTarget.hidden = true;
     fixture.visibilityTarget.dispatchEvent(new Event('visibilitychange'));
@@ -329,6 +335,7 @@ describe('bindGameControls injected dependencies', () => {
 
     expect(binding.state.keys.has('w')).toBe(true);
     expect(binding.state.keys.has('e')).toBe(false);
+    expect(binding.state.heldDirections.size).toBe(0);
     expect(binding.state.isRunEnabled()).toBe(true);
     expect(fixture.actions.interact).not.toHaveBeenCalled();
     expect(fixture.actions.advanceDialogue).not.toHaveBeenCalled();
