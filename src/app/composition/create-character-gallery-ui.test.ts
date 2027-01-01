@@ -24,7 +24,7 @@ function createRoot(options: {
   closeButton?: FakeButton;
 } = {}) {
   const queried: string[] = [];
-  const elements = new Map<string, unknown>([
+  const elements = new Map<string, object>([
     ['#character-gallery-selected-name', { textContent: '', hidden: false }],
     ['#character-gallery-selected-role', { textContent: '', hidden: false }],
     ['#character-gallery-load-status', { textContent: '', hidden: false }],
