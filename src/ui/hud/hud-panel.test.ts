@@ -17,10 +17,10 @@ describe('renderHudPanel', () => {
       objective: '森の青白い結晶に近づいて「調べる」'
     }, elements);
 
-    expect(elements.hp.textContent).toBe('120');
-    expect(elements.mp.textContent).toBe('45');
-    expect(elements.memory.textContent).toBe('3');
-    expect(elements.objective.textContent).toBe('森の青白い結晶に近づいて「調べる」');
+    expect(elements.hp?.textContent).toBe('120');
+    expect(elements.mp?.textContent).toBe('45');
+    expect(elements.memory?.textContent).toBe('3');
+    expect(elements.objective?.textContent).toBe('森の青白い結晶に近づいて「調べる」');
   });
 
   it('does nothing when all HUD elements are missing', () => {
