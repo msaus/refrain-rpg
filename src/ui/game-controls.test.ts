@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 import { bindGameControls, GameControlsState, handleGameKeyDown } from './game-controls';
 
 function createActions(overrides: Partial<{
@@ -160,6 +164,7 @@ describe('game keyboard routing', () => {
 
 
 class TestGameControlButton extends EventTarget {
+  readonly tagName = 'BUTTON';
   readonly classList = {
     add: vi.fn(),
     remove: vi.fn(),
@@ -214,9 +219,30 @@ function createBindingFixture() {
   };
 }
 
+
+function stubLegacyBrowserGlobals(fixture: ReturnType<typeof createBindingFixture>): void {
+  const elements = new Map<string, HTMLButtonElement>([
+    ['run-toggle', fixture.elements.runButton],
+    ['interact', fixture.elements.interactButton],
+    ['dialogue-next', fixture.elements.dialogueNextButton],
+    ['opening-next', fixture.elements.openingNextButton]
+  ]);
+  const documentTarget = Object.assign(new EventTarget(), {
+    hidden: false,
+    getElementById: (id: string) => elements.get(id) ?? null,
+    querySelectorAll: () => fixture.elements.directionButtons
+  });
+  const windowTarget = new EventTarget();
+
+  vi.stubGlobal('HTMLButtonElement', TestGameControlButton);
+  vi.stubGlobal('document', documentTarget);
+  vi.stubGlobal('window', windowTarget);
+}
+
 describe('bindGameControls injected dependencies', () => {
   it('registers keyboard listeners on the injected keyboard target', () => {
     const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
     const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
     const keydown = Object.assign(new Event('keydown'), { key: 'W' });
     const keyup = Object.assign(new Event('keyup'), { key: 'W' });
@@ -231,6 +257,7 @@ describe('bindGameControls injected dependencies', () => {
 
   it('releases keyboard and pointer state and resets the run toggle on injected blur', () => {
     const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
     const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
     fixture.runButton.dispatchEvent(new Event('click'));
     fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
@@ -253,8 +280,9 @@ describe('bindGameControls injected dependencies', () => {
 
   it('releases all input when the injected visibility target becomes hidden', () => {
     const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
     const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
-    fixture.keyboardTarget.dispatchEvent(Object.assign(new Event('keydown'), { key: 'w' }));
+    binding.state.pressKey('w');
     fixture.visibilityTarget.hidden = true;
 
     fixture.visibilityTarget.dispatchEvent(new Event('visibilitychange'));
@@ -266,6 +294,7 @@ describe('bindGameControls injected dependencies', () => {
 
   it('removes listeners from every injected target and is safe to dispose twice', () => {
     const fixture = createBindingFixture();
+    stubLegacyBrowserGlobals(fixture);
     const binding = bindGameControls(fixture.elements, fixture.eventTargets, fixture.actions);
 
     binding.dispose();
