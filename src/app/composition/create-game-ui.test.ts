@@ -18,7 +18,14 @@ function createFixture() {
     'enemy-intent'
   ] as const;
   const elements = new Map<string, HTMLElement>(
-    ids.map((id) => [id, document.createElement('div')])
+    ids.map((id) => [
+      id,
+      {
+        textContent: '',
+        hidden: id === 'dialogue' || id === 'enemy-status',
+        style: { width: '' }
+      } as unknown as HTMLElement
+    ])
   );
   const requestedIds: string[] = [];
   const root = {
