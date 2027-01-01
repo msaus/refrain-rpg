@@ -408,6 +408,10 @@ describe('architecture dependency boundaries', () => {
 
     expect(partyImport).toBeDefined();
     expect(resolveModule(partyImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'party/index.ts'));
+    expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'party'),
+      entry: resolve(gameRoot, 'party/index.ts')
+    });
     const mainImportSpecifiers = mainReferences.map(({ specifier }) => specifier);
     expect(mainImportSpecifiers).not.toContain('./game/character/party-models');
     expect(mainImportSpecifiers).not.toContain('./game/party/party-models');
@@ -440,15 +444,6 @@ describe('architecture dependency boundaries', () => {
         .map((resolved) => relative(projectRoot, file) + ' imports ' + relative(projectRoot, resolved))
     );
     expect(reverseDependencies).toEqual([]);
-    expect(findFeatureDeepImports()).toEqual([]);
-  });
-
-  it('keeps the Party feature behind its public directory entry point', () => {
-    const mainFile = resolve(sourceRoot, 'main.ts');
-    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
-    const partyImport = mainReferences.find((reference) => reference.specifier === './game/party');
-    expect(partyImport).toBeDefined();
-    expect(resolveModule(partyImport!.specifier, mainFile)).toBe(featureEntrypoints[4].entry);
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
