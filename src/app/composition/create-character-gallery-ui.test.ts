@@ -20,6 +20,8 @@ function createRoot(options: {
   motionButtons?: FakeButton[];
   characterButtons?: FakeButton[];
   viewButtons?: FakeButton[];
+  openButton?: FakeButton;
+  closeButton?: FakeButton;
 } = {}) {
   const queried: string[] = [];
   const elements = new Map<string, { textContent: string | null; hidden: boolean }>([
@@ -28,6 +30,10 @@ function createRoot(options: {
     ['#character-gallery-load-status', { textContent: '', hidden: false }],
     ['#character-gallery-static-note', { textContent: '', hidden: true }]
   ]);
+  const openButton = options.openButton ?? createButton('id', 'character-gallery-toggle');
+  const closeButton = options.closeButton ?? createButton('id', 'character-gallery-close');
+  elements.set('#character-gallery-toggle', openButton as unknown as { textContent: string | null; hidden: boolean });
+  elements.set('#character-gallery-close', closeButton as unknown as { textContent: string | null; hidden: boolean });
   const groups = new Map<string, FakeButton[]>([
     ['[data-gallery-motion]', options.motionButtons ?? [
       createButton('galleryMotion', 'idle'),
@@ -45,6 +51,8 @@ function createRoot(options: {
 
   return {
     queried,
+    openButton,
+    closeButton,
     root: {
       querySelector<T extends Element>(selector: string): T | null {
         queried.push(selector);
@@ -82,12 +90,12 @@ describe('createCharacterGalleryUiComposition', () => {
   });
 
   it('resolves the gallery open and close controls from the composition root', () => {
-    const { root, queried } = createRoot();
+    const { root, queried, openButton, closeButton } = createRoot();
     const elements = createCharacterGalleryUiComposition(root);
-    expect(queried).toContain('#character-gallery-toggle');
-    expect(queried).toContain('#character-gallery-close');
-    expect(elements.openButton).toBeDefined();
-    expect(elements.closeButton).toBeDefined();
+    expect(queried.filter((selector) => selector === '#character-gallery-toggle')).toHaveLength(1);
+    expect(queried.filter((selector) => selector === '#character-gallery-close')).toHaveLength(1);
+    expect(elements.openButton).toBe(openButton);
+    expect(elements.closeButton).toBe(closeButton);
   });
 
   it.each(['#character-gallery-toggle', '#character-gallery-close'])('throws a descriptive error when required control %s is missing', (selector) => {
