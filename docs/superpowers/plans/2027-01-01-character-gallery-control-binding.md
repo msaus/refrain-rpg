@@ -44,7 +44,7 @@
 - [x] **Step 1: Write the failing tests** — already committed in `controls.test.ts`. The two tests assert exact values for all five callbacks and that repeated disposal prevents every callback from firing.
 - [x] **Step 2: Verify RED** — GitHub Actions run `53100590853`, job `164432554585`, failed typecheck with the expected `TS2307 Cannot find module './controls'` at `controls.test.ts:2`. This proves the missing production module is the cause.
 - [x] **Step 3: Implement the minimal binding** — attach one click listener per supplied element, delegate its configured value, and retain each target/listener pair for disposal. Make disposal idempotent.
-- [ ] **Step 4: Verify GREEN** — require the focused test and full typecheck/unit/build CI to pass; report exact commit SHA and run.
+- [x] **Step 4: Verify GREEN** — exact-head CI run `53102886930` at `65be96d89899dc4b64b6fb905a54cf6ca029c88e` passed typecheck, unit tests, and production build.
 
 ### Task 2: Extend the composition boundary and wire the runtime
 
@@ -64,18 +64,18 @@
 - [x] **Step 1: Add composition tests** — assert the open and close selectors are queried exactly once and returned elements are the exact supplied references; assert missing required open/close elements throw descriptive errors.
 - [x] **Step 2: Verify RED** — run `53100947270` failed the expected missing `openButton` / `closeButton` composition contract assertions before the composition implementation was extended.
 - [x] **Step 3: Extend composition** — resolve the two required buttons at the existing composition boundary without introducing selectors elsewhere.
-- [ ] **Step 4: Verify composition tests** — observe the new tests pass.
+- [x] **Step 4: Verify composition tests** — exact-head CI run `53102886930` passed the composition tests as part of the complete Vitest suite.
 - [x] **Step 5: Replace inline listeners in `main.ts`** — remove the five inline listener-registration blocks and wire the binding callbacks to the existing game-owned functions.
 - [x] **Step 6: Register disposal** — add the binding disposer to the established `worldLifecycle` cleanup path.
-- [x] **Step 7: Verify integration** — static inspection found no migrated inline gallery listener registrations; exact-head CI is still required for test verification. — inspect that the migrated selectors/listener registrations no longer remain in `main.ts`, and that no gallery state/camera/focus logic moved into the binding module.
+- [x] **Step 7: Verify integration** — static inspection confirmed no migrated inline gallery listener registrations remain in `main.ts`; gallery state, camera, and focus behavior remain in the runtime. Exact-head CI passed.
 
 ### Task 3: Full verification and review
 
 **Files:**
 - Review all changed files in the PR; do not expand scope beyond Issue #260.
 
-- [ ] **Step 1: Run project verification through CI** — require TypeScript typecheck, all Vitest tests, and production bundle to pass on the exact PR head.
-- [ ] **Step 2: Run browser regressions** — require relevant Chromium desktop and WebKit mobile E2E jobs to pass; investigate failures rather than weakening tests.
-- [ ] **Step 3: Self-review** — inspect the complete diff for scope, listener lifecycle, type safety, duplicated selectors, and accidental changes.
-- [ ] **Step 4: Review comments** — validate each review finding, fix valid findings, and resolve the corresponding GitHub threads only after verification.
+- [x] **Step 1: Run project verification through CI** — exact-head run `53102886930` passed TypeScript typecheck, all Vitest tests, and production build.
+- [x] **Step 2: Run browser regressions** — all Chromium desktop groups and all WebKit mobile groups passed in run `53102886930`.
+- [x] **Step 3: Self-review** — inspected the complete PR diff; validated lifecycle disposal, public barrel imports, single DOM lookup/focus reference, type safety, and scope. No Critical issues found.
+- [x] **Step 4: Review comments** — validated and fixed all three findings; exact-head CI passed. Corresponding GitHub threads resolved.
 - [ ] **Step 5: Merge gate** — merge only when all required CI checks are green, the PR is mergeable, all review threads are resolved, and the head SHA is unchanged. Physical iPhone Safari remains a separately reported manual check.
