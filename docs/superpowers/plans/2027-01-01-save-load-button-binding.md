@@ -29,17 +29,17 @@
 
 ### Task 1: Composition contract tests (RED)
 **Files:** `src/app/composition/create-game-ui.test.ts`
-- [ ] Assert `#save` and `#load` are resolved once.
-- [ ] Assert composition returns exact element references.
-- [ ] Assert each missing button is returned as `null`.
-- [ ] Verify RED in GitHub Actions.
+- [x] Assert `#save` and `#load` are resolved once.
+- [x] Assert composition returns exact element references.
+- [x] Assert each missing button is returned as `null`.
+- [x] Verify RED in GitHub Actions (`53108947249`, job `164458398745`: TS2339 for the missing `saveLoadControls`; 4 composition tests failed as expected).
 
 ### Task 2: Binding behavior tests (RED)
 **Files:** `src/ui/save-load-controls.test.ts`
-- [ ] Test save and load callback dispatch separately.
-- [ ] Test both buttons missing and each one-button-missing permutation; only the present button responds.
-- [ ] Test repeated disposal and that listeners no longer fire.
-- [ ] Verify RED in GitHub Actions.
+- [x] Test save and load callback dispatch separately.
+- [x] Test both buttons missing and each one-button-missing permutation; only the present button responds.
+- [x] Test repeated disposal and that listeners no longer fire.
+- [x] Verify initial RED in GitHub Actions (`53107821853`: missing `save-load-controls` module); subsequent implementation tests passed in `53108947249`.
 
 ### Task 3: Minimal implementation (GREEN)
 **Files:**
@@ -50,11 +50,11 @@
 - `src/ui/index.ts` only if required by existing public export conventions
 - `src/main.ts`
 
-- [ ] Extend composition with nullable save/load button fields.
-- [ ] Implement typed nullable listener binding and idempotent disposer.
-- [ ] Wire save with `() => saveGame(true)`; wire the existing load workflow through a callback without moving its logic.
-- [ ] Register cleanup with `worldLifecycle`.
-- [ ] Verify the relevant tests and full CI.
+- [x] Extend composition with nullable save/load button fields.
+- [x] Implement typed nullable listener binding and idempotent disposer.
+- [x] Wire save with `() => saveGame(true)`; keep the existing load workflow in `main.ts` behind the injected callback.
+- [x] Register cleanup with `worldLifecycle`.
+- [ ] Verify the relevant tests and full CI (run `53110546230` for commit `4d73ac81070100ed53d13fb5a58d93d6580d2d83` pending).
 
 ### Task 4: Audit and review
 - [ ] Search selectors and all related tests, fixtures, mocks, snapshots, exports, and E2E references.
