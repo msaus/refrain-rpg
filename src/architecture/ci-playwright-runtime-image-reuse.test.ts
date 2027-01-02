@@ -59,8 +59,22 @@ describe('content-addressed Playwright runtime image reuse', () => {
     expect(githubOutput).toBe('exists=false\n');
   });
 
-  it('fails closed on registry authentication or network errors', async () => {
+  it('fails closed on registry authentication errors', async () => {
     const { result, githubOutput } = await runInspect('ERROR: denied: requested access to the resource is denied', 1);
+
+    expect(result.status).not.toBe(0);
+    expect(githubOutput).toBe('');
+  });
+
+  it('does not confuse a missing repository with a missing image manifest', async () => {
+    const { result, githubOutput } = await runInspect('ERROR: ghcr.io/msaus/refrain-rpg-playwright-runtime: repository not found', 1);
+
+    expect(result.status).not.toBe(0);
+    expect(githubOutput).toBe('');
+  });
+
+  it('fails closed on registry network errors', async () => {
+    const { result, githubOutput } = await runInspect('ERROR: dial tcp: lookup ghcr.io: no such host', 1);
 
     expect(result.status).not.toBe(0);
     expect(githubOutput).toBe('');
