@@ -17,7 +17,7 @@ Spec: `docs/superpowers/specs/2027-01-02-village-resident-animation-mode-design.
 1. Add `src/game/world/residents/animation-mode.test.ts` first. Cover:
    - idle at and below the movement threshold;
    - walk for moving residents below the run threshold;
-   - run for non-Leon residents above the run threshold when available;
+   - run for non-Leon residents above the run threshold; application fallback handles missing clips;
    - Leon's deterministic cadence and its independence from speed above the movement threshold;
 2. Run the focused test and confirm the expected RED caused by the missing export/function.
 3. Add `src/game/world/residents/animation-mode.ts` with a pure policy and explicit input/output types.
