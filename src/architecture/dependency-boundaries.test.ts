@@ -269,9 +269,10 @@ function findFeatureDeepImports(): string[] {
 
   const violations: string[] = [];
   for (const file of listTypeScriptFiles(sourceRoot)) {
+    const references = collectModuleReferences(readFileSync(file, 'utf8'), file);
     for (const feature of featureEntrypoints) {
       if (isWithin(feature.directory, file)) continue;
-      for (const reference of collectModuleReferences(readFileSync(file, 'utf8'), file)) {
+      for (const reference of references) {
         const resolved = resolveModule(reference.specifier, file);
         if (!resolved || !isWithin(feature.directory, resolved)) continue;
         const featureName = relative(gameRoot, feature.directory).split(sep).pop() ?? '';
