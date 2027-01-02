@@ -12,10 +12,16 @@ export { addEpicWorldBackdrop } from './backdrop';
 export {
   createFoliageCanopy,
   createProceduralTreeMaterials,
+  createProceduralTreeVisual,
   hasRenderableFoliageCanopy,
   normalizeTreeModel
 } from './trees';
-export type { FoliageCanopyOptions, ProceduralTreeMaterials } from './trees';
+export type {
+  FoliageCanopyOptions,
+  ProceduralTreeMaterials,
+  ProceduralTreeScenePrimitives,
+  ProceduralTreeVisual
+} from './trees';
 export {
   VILLAGE_HOUSE_LAYOUT,
   createVillageHouseShellCollisionCircles,
