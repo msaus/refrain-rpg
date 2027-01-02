@@ -16,7 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
-import { resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
+import { getChapterObjective, resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
   getTerrainHeightAt,
@@ -2290,17 +2290,7 @@ function updateHud() {
     hp: String(state.hp),
     mp: String(state.mp),
     memory: String(state.memory),
-    objective: [
-      '村長に近づいて「話す」',
-      '森の青白い結晶に近づいて「調べる」',
-      '遺跡の紫色の結晶に近づいて「調べる」',
-      '南の道にいるリゼに近づいて「話す」',
-      '東の王城前にいる王に近づいて「謁見する」',
-      '王都の鍛冶場にいるグランに近づいて「話す」',
-      '時環の前で3人の力を試そう',
-      '時環を調べて次の時代へ',
-      '第1章クリア'
-    ][state.chapterStage]
+    objective: getChapterObjective(state.chapterStage)!
   }, hudPanelElements);
   updateInteractLabel();
   forestMarker.group.visible = state.chapterStage === 1;
