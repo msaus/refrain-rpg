@@ -37,7 +37,7 @@ describe('story marker visual factory', () => {
     const marker = createStoryMarkerVisual({ x: 9, z: -19, color: '#a9a0ff' });
     createdGroups.push(marker.group);
 
-    const beam = marker.group.children.find((child) => child !== marker.ring && child !== marker.crystal);
+    const beam = marker.group.children.find((child: THREE.Object3D) => child !== marker.ring && child !== marker.crystal);
     expect(beam).toBeDefined();
 
     expect(marker.ring.geometry).toBeInstanceOf(THREE.TorusGeometry);
@@ -87,7 +87,7 @@ describe('story marker visual factory', () => {
     const marker = createStoryMarkerVisual({ x: 0, z: 0, color: '#8de6b9' });
     createdGroups.push(marker.group);
 
-    expect(marker.group.children.every((child) => {
+    expect(marker.group.children.every((child: THREE.Object3D) => {
       const mesh = child as THREE.Mesh;
       return mesh.castShadow && mesh.receiveShadow;
     })).toBe(true);
