@@ -25,9 +25,9 @@ The selected action is then transitioned with the existing reset, enable, repeat
 
 ## Design
 
-Add `selectVillageResidentAnimationMode` and its input/output types in the Residents feature. Inputs are resident ID, measured speed, elapsed animation time, and booleans indicating whether Run and Walk clips exist. Output is `'idle' | 'walk' | 'run'`.
+Add `selectVillageResidentAnimationMode` and its input/output types in the Residents feature. Inputs are resident ID, measured speed and elapsed animation time. Output is the desired `'idle' | 'walk' | 'run'` mode. Clip availability is an application/asset concern, so `main.ts` resolves a missing Run to Walk and then Idle, and a missing Walk to Idle.
 
-The function preserves the exact existing thresholds, Leon cadence and fallback precedence. `main.ts` maps the returned mode to its current `AnimationAction` handles. Action transitions, fade durations, mixer updates and disposal remain application-owned and unchanged.
+The function preserves the exact existing thresholds and Leon cadence. `main.ts` resolves the desired mode against available `AnimationAction` handles, preserving the existing Run → Walk → Idle and Walk → Idle fallback. Action transitions, fade durations, mixer updates and disposal remain application-owned and unchanged.
 
 ## Goals
 
