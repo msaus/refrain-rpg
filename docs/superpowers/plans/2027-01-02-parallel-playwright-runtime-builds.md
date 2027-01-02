@@ -57,20 +57,20 @@
 - CLI output includes `run_visual_review=<true|false>`.
 - Workflow exposes `detect-changes.outputs.run_visual_review` to the visual-review job.
 
-- [ ] Add path tests for character assets, models, animation/runtime, gallery/camera UI, renderer/bootstrap, E2E/Playwright config and runtime action.
-- [ ] Add path tests proving chapter, battle, world props, HUD and narrative-only changes still run E2E but skip visual review.
-- [ ] Add an architecture assertion that visual-review uses the explicit output.
-- [ ] Observe RED before changing the classifier or workflow.
+- [x] Add path tests for character assets, models, animation/runtime, gallery/camera UI, renderer/bootstrap, E2E/Playwright config and runtime action.
+- [x] Add path tests proving chapter, battle, world props, HUD and narrative-only changes still run E2E but skip visual review.
+- [x] Add an architecture assertion that visual-review uses the explicit output.
+- [x] Observe RED on PR #391 run `53274108940`: the new visual classification contract failed because `runVisualReview` was not implemented yet.
 
 ### Task 3: Implement parallel browser image publishing
 
 **Files:**
 - Modify: `.github/workflows/ci.yml`
 
-- [ ] Split the sequential build job into independent Chromium and WebKit jobs.
-- [ ] Preserve trust conditions, image tags, digest outputs, permissions, BuildKit cache scopes and Dockerfile inputs.
-- [ ] Make E2E wait for both successful images, with fork fallback only when both builds are skipped.
-- [ ] Make visual review wait only for Chromium.
+- [x] Split the sequential build job into independent Chromium and WebKit jobs.
+- [x] Preserve trust conditions, image tags, digest outputs, permissions, BuildKit cache scopes and Dockerfile inputs.
+- [x] Make E2E wait for both successful images, with fork fallback only when both builds are skipped.
+- [x] Make visual review wait only for Chromium.
 
 ### Task 4: Implement selective visual-review scheduling
 
@@ -78,11 +78,11 @@
 - Modify: `scripts/classify-e2e-changes.mjs`
 - Modify: `.github/workflows/ci.yml`
 
-- [ ] Add a conservative visual-sensitive path classifier.
-- [ ] Ensure every visual-sensitive change also enables core checks and browser E2E.
-- [ ] Emit the new `run_visual_review` output from change detection.
-- [ ] Gate only the three visual-review matrix jobs on the new flag.
-- [ ] Keep the visual-review matrix and all test/asset artifacts unchanged.
+- [x] Add a conservative visual-sensitive path classifier.
+- [x] Ensure every visual-sensitive change also enables core checks and browser E2E.
+- [x] Emit the new `run_visual_review` output from change detection.
+- [x] Gate only the three visual-review matrix jobs on the new flag.
+- [x] Keep the visual-review matrix and all test/asset artifacts unchanged.
 
 ### Task 5: Verify, review and measure
 
@@ -90,7 +90,7 @@
 - Verify: classifier tests, architecture tests and `.github/workflows/ci.yml`.
 - Update: GitHub Issue #390 progress and this plan with exact-head results.
 
-- [ ] Verify all classification RED tests turn GREEN for the intended path cases.
+- [x] Verify all classification tests turn GREEN on CI run `53274649076` Detect job.
 - [ ] Run full unit tests, typecheck, build, character asset validation and glTF validation through exact-head CI.
 - [ ] Verify 10 Chromium, 3 WebKit and 3 visual-review groups remain defined and unchanged.
 - [ ] Inspect all CI jobs and failure logs; confirm E2E fallback and image permissions are correct.
