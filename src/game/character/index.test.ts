@@ -35,7 +35,6 @@ describe('Character definition catalogue public contract', () => {
     expect(isBundledCharacterAsset('gear')).toBe(true);
   });
 
-
   it('exposes the character locomotion runtime through the feature entry point', () => {
     expect(updateCharacterLocomotion).toBeTypeOf('function');
   });
