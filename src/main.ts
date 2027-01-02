@@ -16,15 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveInteractionPrompt } from './app/world/chapter-interaction';
-import {
-  ARRIVAL_DIALOGUE_LINES,
-  getChapterObjective,
-  isWithinChapterProximity,
-  resolveChapterBattleVictory,
-  resolveChapterInteraction,
-  resolveChapterProximity,
-  type ChapterProximityDistances
-} from './game/story';
+import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, isWithinChapterProximity, resolveChapterProximity, type ChapterProximityDistances } from './game/story';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
   resolveHouseInteriorTransition,
