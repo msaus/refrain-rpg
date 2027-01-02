@@ -7,7 +7,7 @@ test('runtime source and browser assets run core and browser suites', () => {
   for (const path of [
     'src/main.ts',
     'src/game/character/runtime.ts',
-    'src/ui/gallery.ts',
+    'src/ui/character-gallery/controls.ts',
     'src/style.css',
     'index.html',
     'public/assets/characters/leon.glb',
