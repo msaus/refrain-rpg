@@ -17,7 +17,11 @@ test('runtime source and browser assets run core and browser suites', () => {
     'wrangler.jsonc',
     '.github/workflows/ci.yml',
   ]) {
-    assert.deepEqual(classifyChangedPaths([path]), { runCore: true, runE2E: true }, path);
+    assert.deepEqual(classifyChangedPaths([path]), {
+      runCore: true,
+      runE2E: true,
+      runVisualReview: true
+    }, path);
   }
 });
 
@@ -27,23 +31,23 @@ test('architecture-only changes retain core checks but skip browser suites', () 
     'src/architecture/e2e-shard-coverage.ts',
     '.github/workflows/cloudflare-preview.yml',
     'docs/architecture.md'
-  ]), { runCore: true, runE2E: false });
+  ]), { runCore: true, runE2E: false, runVisualReview: false });
 });
 
-test('documentation-only changes skip both suites', () => {
+test('documentation-only changes skip all verification suites', () => {
   assert.deepEqual(classifyChangedPaths([
     'README.md',
     'docs/superpowers/plans/example.md'
-  ]), { runCore: false, runE2E: false });
+  ]), { runCore: false, runE2E: false, runVisualReview: false });
 });
 
 test('unrelated workflows retain core checks but skip browser suites', () => {
   assert.deepEqual(classifyChangedPaths([
     '.github/workflows/deploy.yml'
-  ]), { runCore: true, runE2E: false });
+  ]), { runCore: true, runE2E: false, runVisualReview: false });
 });
 
-test('package and runtime asset tooling changes run browser suites', () => {
+test('package and runtime asset tooling changes run browser and visual review suites', () => {
   for (const path of [
     'package.json',
     'package-lock.json',
@@ -51,7 +55,11 @@ test('package and runtime asset tooling changes run browser suites', () => {
     'scripts/validate-character-assets.mjs',
     'scripts/combine-character-animations.mjs'
   ]) {
-    assert.deepEqual(classifyChangedPaths([path]), { runCore: true, runE2E: true }, path);
+    assert.deepEqual(classifyChangedPaths([path]), {
+      runCore: true,
+      runE2E: true,
+      runVisualReview: true
+    }, path);
   }
 });
 
@@ -62,18 +70,59 @@ test('type, test, and architecture support changes run core checks only', () => 
     'src/architecture/dependency-boundaries.test.ts',
     'scripts/report-npm-audit.mjs',
   ]) {
-    assert.deepEqual(classifyChangedPaths([path]), { runCore: true, runE2E: false }, path);
+    assert.deepEqual(classifyChangedPaths([path]), {
+      runCore: true,
+      runE2E: false,
+      runVisualReview: false
+    }, path);
   }
 });
 
-test('mixed changes enable browser suites if any runtime input changes', () => {
+test('mixed changes enable browser and visual review suites if any visual runtime input changes', () => {
   assert.deepEqual(classifyChangedPaths([
     'src/architecture/dependency-boundaries.test.ts',
     'src/game/model-bounds.ts'
-  ]), { runCore: true, runE2E: true });
+  ]), { runCore: true, runE2E: true, runVisualReview: true });
 });
 
+test('visual-sensitive paths trigger visual review and browser suites', () => {
+  for (const path of [
+    'src/main.ts',
+    'src/game/character/motion.ts',
+    'src/game/model-bounds.ts',
+    'src/game/asset-manager.ts',
+    'src/game/scene-lifecycle.ts',
+    'src/app/bootstrap/create-game-renderer.ts',
+    'src/app/bootstrap/renderer-context-lifecycle.ts',
+    'src/app/composition/create-character-gallery-ui.ts',
+    'src/ui/character-gallery/controls.ts',
+    'src/ui/camera-zoom/camera-zoom-range.ts',
+    'public/assets/characters/leon.glb',
+    'e2e/smoke.spec.ts',
+    'playwright.config.ts',
+    '.github/actions/run-playwright-in-runtime/action.yml'
+  ]) {
+    const result = classifyChangedPaths([path]);
+    assert.equal(result.runCore, true, path);
+    assert.equal(result.runE2E, true, path);
+    assert.equal(result.runVisualReview, true, path);
+  }
+});
 
+test('gameplay-only changes keep browser E2E but skip unrelated character gallery visual review', () => {
+  for (const path of [
+    'src/game/world/chapter-interaction/resolve.ts',
+    'src/game/world/props/world-props.ts',
+    'src/game/battle/battle-ai.ts',
+    'src/ui/narrative/dialogue-panel.ts',
+    'src/ui/hud/hud-panel.ts'
+  ]) {
+    const result = classifyChangedPaths([path]);
+    assert.equal(result.runCore, true, path);
+    assert.equal(result.runE2E, true, path);
+    assert.equal(result.runVisualReview, false, path);
+  }
+});
 
 test('pull request CI includes stacked pull requests targeting non-main branches', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
