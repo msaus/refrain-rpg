@@ -21,4 +21,10 @@ describe('clampCameraZoom', () => {
     expect(clampCameraZoom(0.72)).toBe(0.72);
     expect(clampCameraZoom(1.23)).toBe(1.23);
   });
+
+  it('preserves NaN and clamps infinite values using the existing Math clamp semantics', () => {
+    expect(clampCameraZoom(Number.NaN)).toBeNaN();
+    expect(clampCameraZoom(Number.POSITIVE_INFINITY)).toBe(2.5);
+    expect(clampCameraZoom(Number.NEGATIVE_INFINITY)).toBe(0.35);
+  });
 });
