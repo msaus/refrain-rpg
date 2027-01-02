@@ -2,14 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
   createVillageHouseInteriorVisual,
-  createVillageHouseVisual
+  createVillageHouseVisual,
+  type VillageHouseScenePrimitives
 } from './scene';
-
-interface VillageHouseScenePrimitives {
-  material(color: string, roughness?: number, metalness?: number): THREE.Material;
-  addMesh(geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D): THREE.Mesh;
-  addBox(x: number, y: number, z: number, sizeX: number, sizeY: number, sizeZ: number, color: string, parent: THREE.Object3D): THREE.Mesh;
-}
 
 const placement = {
   id: 'test-house',
