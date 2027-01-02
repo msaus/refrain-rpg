@@ -40,7 +40,7 @@ import {
   calculateVillageResidentPatrolPosition,
   calculateVillageResidentArmGesture,
   selectVillageResidentAnimationMode,
-  isPlayerBlockedByCircles
+  resolvePlayerMovementCollision
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
@@ -2263,9 +2263,6 @@ const ruinPosition = new THREE.Vector3(9, 0, -19);
 const portalPosition = new THREE.Vector3(0, 0, -29);
 
 
-function isBlocked(x: number, z: number): boolean {
-  return isPlayerBlockedByCircles(x, z, collisionCircles);
-}
 
 
 function updateInteractLabel() {
@@ -2681,13 +2678,14 @@ function animate() {
     const before = { x: state.x, z: state.z };
     const running = gameControls?.isRunning() ?? false;
     const proposed = movePlayer(state, direction, delta, running ? 8.0 : 5.2);
-    // Resolve each axis independently so the player can slide along walls.
-    const blockedX = isBlocked(proposed.x, state.z);
-    const nextX = blockedX ? state.x : proposed.x;
-    const blockedZ = isBlocked(nextX, proposed.z);
-    const nextZ = blockedZ ? state.z : proposed.z;
+    const collisionResolution = resolvePlayerMovementCollision(
+      { x: state.x, z: state.z },
+      { x: proposed.x, z: proposed.z },
+      collisionCircles
+    );
+    const { blockedX, blockedZ, position } = collisionResolution;
     if (blockedX || blockedZ) debugMovementStatus = 'collision';
-    state = { ...state, x: nextX, z: nextZ };
+    state = { ...state, x: position.x, z: position.z };
     isWalking = Math.abs(state.x - hero.position.x) + Math.abs(state.z - hero.position.z) > 0.0001;
     hero.position.set(state.x, (activeInterior ? 0 : getTerrainHeightAt(state.x, state.z)) + (isWalking ? Math.abs(Math.sin(time * 11)) * 0.045 : 0), state.z);
     hero.rotation.y = ({ up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 })[direction];

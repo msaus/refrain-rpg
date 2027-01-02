@@ -52,5 +52,5 @@ export {
 export type { VillageHousePlacement, WorldCollisionCircle, WorldPosition, VillageHouseScenePrimitives } from './buildings';
 
 
-export { isPlayerBlockedByCircles } from './collision';
-export type { CollisionCircle } from './collision';
+export { isPlayerBlockedByCircles, resolvePlayerMovementCollision } from './collision';
+export type { CollisionCircle, CollisionPosition, PlayerMovementCollisionResolution } from './collision';
