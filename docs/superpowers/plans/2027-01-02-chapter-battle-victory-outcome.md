@@ -40,7 +40,7 @@
 - Expected public API: `resolveChapterBattleVictory(purpose: BattleVictoryPurpose): ChapterBattleVictoryOutcome`.
 - Expected purpose union: `'forest' | 'party-trial'`.
 
-- [ ] Add `it('returns the forest victory story outcome')` importing from `./index` and asserting the exact value:
+- [x] Add `it('returns the forest victory story outcome')` importing from `./index` and asserting the exact value:
   ```ts
   expect(resolveChapterBattleVictory('forest')).toEqual({
     kind: 'message',
@@ -48,7 +48,7 @@
     message: '時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。'
   });
   ```
-- [ ] Add `it('returns the party-trial victory dialogue in authored order')` asserting:
+- [x] Add `it('returns the party-trial victory dialogue in authored order')` asserting:
   ```ts
   expect(resolveChapterBattleVictory('party-trial')).toEqual({
     kind: 'dialogue',
@@ -60,9 +60,9 @@
     ]
   });
   ```
-- [ ] Add a repeated-call test asserting each result and its `statePatch` are distinct objects, and the party-trial `lines` array is also distinct.
+- [x] Add a repeated-call test asserting each result and its `statePatch` are distinct objects, and the party-trial `lines` array is also distinct.
 - [ ] Run `npm test -- src/app/world/chapter-interaction/chapter-battle-victory.test.ts`.
-- [ ] Confirm RED is only the expected missing public export / resolver. Inspect and correct any unrelated failure before proceeding.
+- [x] Confirm RED is only the expected missing public export / resolver. Inspect and correct any unrelated failure before proceeding.
 
 ### Task 2: GREEN — implement the pure Chapter Interaction resolver
 
@@ -76,9 +76,9 @@
 - Produces: `export type ChapterBattleVictoryOutcome = { kind: 'message'; statePatch: ChapterInteractionStatePatch; message: string } | { kind: 'dialogue'; statePatch: ChapterInteractionStatePatch; lines: DialogueLine[] }`.
 - Produces: `export function resolveChapterBattleVictory(purpose: BattleVictoryPurpose): ChapterBattleVictoryOutcome`.
 
-- [ ] Add the exact discriminated types and resolver to the Chapter Interaction implementation.
-- [ ] Re-export the resolver and both types from the public directory entry.
-- [ ] Return a fresh statePatch and, for party-trial, a fresh ordered dialogue array per call.
+- [x] Add the exact discriminated types and resolver to the Chapter Interaction implementation.
+- [x] Re-export the resolver and both types from the public directory entry.
+- [x] Return a fresh statePatch and, for party-trial, a fresh ordered dialogue array per call.
 - [ ] Run the focused test and confirm GREEN.
 
 ### Task 3: Integrate the resolver in finishBattle
@@ -90,10 +90,10 @@
 - Consumes: `resolveChapterBattleVictory(battleEncounter.purpose)` from `./app/world/chapter-interaction`.
 - Retains: existing battle teardown, forest death animation/visibility, action-panel visibility, status-panel clearing, `showMessage`, `showDialogue` and `updateHud`.
 
-- [ ] Import `resolveChapterBattleVictory` from the existing Chapter Interaction public entry.
-- [ ] Replace only the inline purpose-specific state/story branch with resolver call, state-patch application, and a `kind` switch to `showMessage` / `showDialogue`.
-- [ ] Keep the existing precondition, `endBattleEncounter`, forest death handling, panel restoration, status-panel clearing, `updateHud()` and return value unchanged.
-- [ ] Verify the diff contains no other `main.ts` changes.
+- [x] Import `resolveChapterBattleVictory` from the existing Chapter Interaction public entry.
+- [x] Replace only the inline purpose-specific state/story branch with resolver call, state-patch application, and a `kind` switch to `showMessage` / `showDialogue`.
+- [x] Keep the existing precondition, `endBattleEncounter`, forest death handling, panel restoration, status-panel clearing, `updateHud()` and return value unchanged.
+- [x] Verify the diff contains no other `main.ts` changes.
 - [ ] Run focused Chapter Interaction tests, full unit tests, typecheck and production build through exact-head CI.
 
 ### Task 4: Review and integration gates
