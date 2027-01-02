@@ -34,6 +34,7 @@ import {
   type VillageHousePlacement,
   VILLAGE_RESIDENT_INTERACTIONS,
   findNearestVillageResidentIndex,
+  calculateVillageResidentPatrolPosition,
   isPlayerBlockedByCircles
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
@@ -2958,17 +2959,15 @@ function animate() {
     marker.ring.rotation.z += delta * 0.3;
   });
   villagers.forEach((person, index) => {
-    // The guard patrols a wider loop; other residents take short, unhurried steps.
-    const patrol = index === 7 || index === 0;
-    const pace = patrol ? 1.15 : 0.34;
-    const radius = patrol ? 0.82 : 0.28;
-    // Leon's patrol alternates between an easy walk and a brisk run instead of
-    // holding one constant speed; the guard keeps the steady patrol pace.
-    const patrolPhase = index === 0
-      ? time * 0.95 + Math.sin(time * 0.42) * 0.55
-      : time * pace;
-    person.group.position.x = person.homeX + Math.sin(patrolPhase + person.phase) * radius;
-    person.group.position.z = person.homeZ + Math.cos(patrolPhase * 0.85 + person.phase) * radius * 0.78;
+    const patrolPosition = calculateVillageResidentPatrolPosition({
+      index,
+      homeX: person.homeX,
+      homeZ: person.homeZ,
+      phase: person.phase,
+      time
+    });
+    person.group.position.x = patrolPosition.x;
+    person.group.position.z = patrolPosition.z;
     const idle = time * 0.72 + person.phase;
     person.group.position.y = getTerrainHeightAt(person.group.position.x, person.group.position.z) + Math.abs(Math.sin(time * 1.7 + person.phase)) * 0.025;
     person.group.rotation.y += Math.sin(time * 0.23 + person.phase) * delta * 0.12;
