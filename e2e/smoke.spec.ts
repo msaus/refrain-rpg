@@ -198,6 +198,9 @@ test('all 17 party and story characters share valid height and ground placement'
 
   for (const character of placements) {
     expect(character.loaded, `${character.id} should have its authored model loaded`).toBe(true);
+    expect(Number.isFinite(character.rootX), `${character.id} root X should be finite`).toBe(true);
+    expect(Number.isFinite(character.rootZ), `${character.id} root Z should be finite`).toBe(true);
+    expect(Number.isFinite(character.rotationY), `${character.id} root rotation should be finite`).toBe(true);
     expect(Number.isFinite(character.height), `${character.id} height should be finite`).toBe(true);
     expect(character.height, `${character.id} should have a plausible world height`).toBeGreaterThan(0.9);
     expect(character.height, `${character.id} should have a plausible world height`).toBeLessThan(2.7);
@@ -1022,35 +1025,63 @@ test('gallery camera diagnostics expose requested and actual pose state', { tag:
 });
 
 test('character gallery view presets and humanoid animation previews remain active', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
-  // This WebGL-heavy flow can contend with the other Chromium shard in CI.
-  // Keep the assertions intact while allowing the final state checks to finish.
-  test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   const originalGameplayPlacements = await page.evaluate(() =>
-    // rootY is animated (idle breathing/bobbing), so only compare stable placement fields.
-    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootZ, rotationY, visible }) =>
-      ({ id, rootX, rootZ, rotationY, visible })
-    )
+    // Village residents keep patrolling while the gallery is open; compare fixed actors only.
+    window.__gameDebug!().characterTransforms
+      .filter((entry) => !entry.id.startsWith('villager:'))
+      .map((entry) => ({
+        id: entry.id,
+        rootX: entry.rootX,
+        rootZ: entry.rootZ,
+        rotationY: entry.rotationY,
+        visible: entry.visible
+      }))
+  );
+  expect(originalGameplayPlacements.length).toBeGreaterThan(0);
+  expect(originalGameplayPlacements.every((placement) =>
+    Number.isFinite(placement.rootX)
+    && Number.isFinite(placement.rootZ)
+    && Number.isFinite(placement.rotationY)
+  )).toBe(true);
+  const originalGameplayVisibility = await page.evaluate(() =>
+    window.__gameDebug!().characterTransforms.map(({ id, visible }) => ({ id, visible }))
   );
   await page.locator('#character-gallery-toggle').click();
   await expect.poll(() => page.evaluate(() =>
     window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
   ), { timeout: 30_000 }).toBe(true);
   const before = await page.evaluate(() => {
-    const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    const leon = window.__gameDebug!().characterTransforms.find((entry) => entry.id === 'leon');
     return {
-      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
-      rotationY: leon?.rotationY, visible: leon?.visible
+      rootX: leon?.rootX,
+      rootZ: leon?.rootZ,
+      rotationY: leon?.rotationY,
+      visible: leon?.visible
     };
   });
+  expect(before.rootX).toEqual(expect.any(Number));
+  expect(before.rootZ).toEqual(expect.any(Number));
+  expect(before.rotationY).toEqual(expect.any(Number));
+  let previousCameraRequestId = await page.evaluate(() =>
+    window.__gameDebug!().galleryCameraPose.requestId
+  );
   for (const id of ['front', 'right', 'back', 'left']) {
     const button = page.locator(`#character-gallery-view-${id}`);
     await expect(button).toBeVisible();
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await waitForGalleryCameraToSettle(page);
+    await expect.poll(() => page.evaluate(() =>
+      window.__gameDebug!().galleryCameraPose.requestId
+    )).toBeGreaterThan(previousCameraRequestId);
+    previousCameraRequestId = await page.evaluate(() =>
+      window.__gameDebug!().galleryCameraPose.requestId
+    );
   }
+  // Every preset must issue a distinct camera request; wait for the final
+  // preset to settle once rather than serializing four full transitions.
+  await waitForGalleryCameraToSettle(page);
   const walk = page.locator('[data-gallery-motion="walk"]');
   await expect(walk).toBeEnabled();
   await walk.click();
@@ -1062,21 +1093,29 @@ test('character gallery view presets and humanoid animation previews remain acti
   await expect(page.locator('[data-gallery-motion="idle"]')).toBeDisabled();
   await page.locator('#character-gallery-select-leon').click();
   const after = await page.evaluate(() => {
-    const leon = window.__gameDebug!(true).characterPlacements.find((entry) => entry.id === 'leon');
+    const leon = window.__gameDebug!().characterTransforms.find((entry) => entry.id === 'leon');
     return {
-      x: leon?.rootX, y: leon?.rootY, z: leon?.rootZ,
-      rotationY: leon?.rotationY, visible: leon?.visible
+      rootX: leon?.rootX,
+      rootZ: leon?.rootZ,
+      rotationY: leon?.rotationY,
+      visible: leon?.visible
     };
   });
   expect(after).toEqual(before);
   await page.locator('#character-gallery-close').click();
   await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(false);
   const restoredGameplayPlacements = await page.evaluate(() =>
-    window.__gameDebug!(true).characterPlacements.map(({ id, rootX, rootZ, rotationY, visible }) =>
-      ({ id, rootX, rootZ, rotationY, visible })
-    )
+    window.__gameDebug!().characterTransforms
+      .filter((entry) => !entry.id.startsWith('villager:'))
+      .map(({ id, rootX, rootZ, rotationY, visible }) =>
+        ({ id, rootX, rootZ, rotationY, visible })
+      )
+  );
+  const restoredGameplayVisibility = await page.evaluate(() =>
+    window.__gameDebug!().characterTransforms.map(({ id, visible }) => ({ id, visible }))
   );
   expect(restoredGameplayPlacements).toEqual(originalGameplayPlacements);
+  expect(restoredGameplayVisibility).toEqual(originalGameplayVisibility);
 });
 
 
