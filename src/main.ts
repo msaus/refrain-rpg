@@ -14,7 +14,7 @@ import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameS
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 
 import { DialogueSessionController, OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
-import { resolveInteractionPrompt } from './app/world/chapter-interaction';
+import { resolveInteractionPrompt } from './ui/hud';
 import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, isWithinChapterProximity, resolveChapterProximity, type ChapterProximityDistances, resolveChapterWorldAvailability } from './game/story';
 import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, getEnemyIntent, getMonster, resolvePartyBattleTurn, startBattleEncounter } from './game/battle';
 import {

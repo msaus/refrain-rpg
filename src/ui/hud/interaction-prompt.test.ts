@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveInteractionPrompt } from './index';
+import { resolveInteractionPrompt } from './interaction-prompt';
 
 const noNearby = {
   elder: false,
@@ -18,7 +18,7 @@ function prompt(
   });
 }
 
-describe('chapter interaction prompt resolver', () => {
+describe('HUD interaction prompt presentation', () => {
   it('prioritizes the elder over every other target and a nearby resident', () => {
     expect(prompt({
       elder: true,

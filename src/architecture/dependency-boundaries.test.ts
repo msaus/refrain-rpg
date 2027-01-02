@@ -69,9 +69,6 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'world/buildings'),
   entry: resolve(gameRoot, 'world/buildings/index.ts')
 }, {
-  directory: resolve(sourceRoot, 'app/world/chapter-interaction'),
-  entry: resolve(sourceRoot, 'app/world/chapter-interaction/index.ts')
-}, {
   directory: resolve(sourceRoot, 'app/composition'),
   entry: resolve(sourceRoot, 'app/composition/index.ts')
 }, {
@@ -954,23 +951,23 @@ describe('architecture dependency boundaries', () => {
     });
     expect(findFeatureDeepImports()).toEqual([]);
   });
-  it('routes Chapter Interaction through its public application feature entry point', () => {
+  it('routes interaction prompt presentation through the public HUD feature entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
-    const chapterInteractionImport = mainReferences.find(
-      (reference) => reference.specifier === './app/world/chapter-interaction'
+    const hudImport = mainReferences.find(
+      (reference) => reference.specifier === './ui/hud'
     );
 
-    expect(chapterInteractionImport).toBeDefined();
-    expect(resolveModule(chapterInteractionImport!.specifier, mainFile)).toBe(
-      resolve(sourceRoot, 'app/world/chapter-interaction/index.ts')
+    expect(hudImport).toBeDefined();
+    expect(resolveModule(hudImport!.specifier, mainFile)).toBe(
+      resolve(sourceRoot, 'ui/hud/index.ts')
     );
     expect(featureEntrypoints).toContainEqual({
-      directory: resolve(sourceRoot, 'app/world/chapter-interaction'),
-      entry: resolve(sourceRoot, 'app/world/chapter-interaction/index.ts')
+      directory: resolve(sourceRoot, 'ui/hud'),
+      entry: resolve(sourceRoot, 'ui/hud/index.ts')
     });
     expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
-      './app/world/chapter-interaction/chapter-interaction'
+      './app/world/chapter-interaction'
     );
     expect(findFeatureDeepImports()).toEqual([]);
   });
