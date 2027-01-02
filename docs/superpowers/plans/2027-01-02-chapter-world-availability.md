@@ -41,9 +41,14 @@
 
 ### Task 4 — verify and review
 
-- [ ] Run focused Story tests and architecture dependency-boundary tests on the updated main base.
-- [ ] Run all unit tests, typecheck and production build.
-- [ ] Inspect exact diff for unchanged stage rules and scene-object mapping.
-- [ ] Confirm exact-head GitHub Actions and same-head Cloudflare Preview.
-- [ ] Review Critical / Important / Minor, validate comments, fix valid findings and resolve fixed threads.
-- [ ] PR body includes `Closes #411`, design/plan paths and RED/GREEN evidence.
+- [x] Exact-head CI run #53301350659: 20/20 jobs successful.
+- [x] Unit tests: 80 files / 581 tests passed.
+- [x] Visual review: 3/3; E2E: 13/13 (10 Chromium desktop, 3 WebKit mobile).
+- [x] Cloudflare Preview for head `713ac824`: https://2515baa2-refrain-rpg.mspipi.workers.dev.
+
+- [x] Run focused Story tests and architecture dependency-boundary tests on the updated main base.
+- [x] Run all unit tests, typecheck and production build.
+- [x] Inspect exact diff for unchanged stage rules and scene-object mapping.
+- [x] Confirm exact-head GitHub Actions and same-head Cloudflare Preview.
+- [x] Review Critical / Important / Minor, validate comments, fix valid findings and resolve fixed threads.
+- [x] PR body includes `Closes #411`, design/plan paths and RED/GREEN evidence.
