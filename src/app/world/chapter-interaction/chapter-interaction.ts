@@ -28,6 +28,43 @@ export interface ChapterInteractionStatePatch {
   mp?: number;
 }
 
+export type BattleVictoryPurpose = 'forest' | 'party-trial';
+
+export type ChapterBattleVictoryOutcome =
+  | {
+      kind: 'message';
+      statePatch: ChapterInteractionStatePatch;
+      message: string;
+    }
+  | {
+      kind: 'dialogue';
+      statePatch: ChapterInteractionStatePatch;
+      lines: DialogueLine[];
+    };
+
+/** Resolves authored chapter-story consequences after a battle victory. */
+export function resolveChapterBattleVictory(
+  purpose: BattleVictoryPurpose
+): ChapterBattleVictoryOutcome {
+  if (purpose === 'forest') {
+    return {
+      kind: 'message',
+      statePatch: { chapterStage: 2, memory: 1 },
+      message: '時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。'
+    };
+  }
+
+  return {
+    kind: 'dialogue',
+    statePatch: { chapterStage: 7, memory: 4 },
+    lines: [
+      { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
+      { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
+      { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]
+  };
+}
+
 export type ChapterInteractionDecision =
   | {
       kind: 'dialogue';

@@ -16,7 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
-import { resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
+import { getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
   getTerrainHeightAt,
@@ -2296,17 +2296,7 @@ function updateHud() {
     hp: String(state.hp),
     mp: String(state.mp),
     memory: String(state.memory),
-    objective: [
-      '村長に近づいて「話す」',
-      '森の青白い結晶に近づいて「調べる」',
-      '遺跡の紫色の結晶に近づいて「調べる」',
-      '南の道にいるリゼに近づいて「話す」',
-      '東の王城前にいる王に近づいて「謁見する」',
-      '王都の鍛冶場にいるグランに近づいて「話す」',
-      '時環の前で3人の力を試そう',
-      '時環を調べて次の時代へ',
-      '第1章クリア'
-    ][state.chapterStage]
+    objective: getChapterObjective(state.chapterStage)!
   }, hudPanelElements);
   updateInteractLabel();
   forestMarker.group.visible = state.chapterStage === 1;
@@ -2504,16 +2494,12 @@ function finishBattle() {
   }
   battleActionPanel.setVisibility({ leon: true, seria: true, gran: true, combo: true });
   renderBattleStatusPanel(null, battleStatusPanelElements);
-  if (battleEncounter.purpose === 'forest') {
-    state = { ...state, chapterStage: 2, memory: 1 };
-    showMessage('時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。');
+  const outcome = resolveChapterBattleVictory(battleEncounter.purpose);
+  state = { ...state, ...outcome.statePatch };
+  if (outcome.kind === 'message') {
+    showMessage(outcome.message);
   } else {
-    state = { ...state, chapterStage: 7, memory: 4 };
-    showDialogue([
-      { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
-      { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
-      { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
-    ]);
+    showDialogue(outcome.lines);
   }
   updateHud();
   return true;
