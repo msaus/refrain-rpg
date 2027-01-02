@@ -62,7 +62,7 @@ describe('standard CI Playwright runtime reuse', () => {
     expect(e2eJob).toContain("needs.build-chromium-runtime.result == 'success' && needs.build-webkit-runtime.result == 'success'");
     expect(e2eJob).toContain("needs.build-chromium-runtime.result == 'skipped' && needs.build-webkit-runtime.result == 'skipped'");
     expect(e2eJob.match(/if: needs\.build-chromium-runtime\.result == 'skipped' && needs\.build-webkit-runtime\.result == 'skipped'/g)).toHaveLength(3);
-    expect(visualReviewJob).toContain("if: needs.build-chromium-runtime.result == 'success' || needs.build-chromium-runtime.result == 'skipped'");
+    expect(visualReviewJob).toContain("needs.build-chromium-runtime.result == 'success' || needs.build-chromium-runtime.result == 'skipped'");
     expect(visualReviewJob).toContain("if: needs.build-chromium-runtime.result == 'skipped'");
   });
 
@@ -71,7 +71,7 @@ describe('standard CI Playwright runtime reuse', () => {
     const visualReviewJob = getJobBlock('visual-review');
 
     expect(workflow).toContain('run_visual_review: ${{ steps.filter.outputs.run_visual_review }}');
-    expect(classifier).toContain('run_visual_review=${result.runVisualReview}');
+    expect(classifier).toContain("'run_visual_review=' + result.runVisualReview");
     expect(visualReviewJob).toContain("needs.detect-changes.outputs.run_visual_review == 'true'");
   });
 
