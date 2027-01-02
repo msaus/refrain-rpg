@@ -40,9 +40,27 @@
 - Expected public API: `resolveChapterBattleVictory(purpose: BattleVictoryPurpose): ChapterBattleVictoryOutcome`.
 - Expected purpose union: `'forest' | 'party-trial'`.
 
-- [ ] Add a test for `forest` expecting `kind: 'message'`, state patch `{ chapterStage: 2, memory: 1 }`, and the exact authored Japanese victory message from the spec.
-- [ ] Add a test for `party-trial` expecting `kind: 'dialogue'`, state patch `{ chapterStage: 7, memory: 4 }`, and the exact three ordered DialogueLine values from the spec.
-- [ ] Import the resolver from `./index` so the public feature boundary is tested.
+- [ ] Add `it('returns the forest victory story outcome')` importing from `./index` and asserting the exact value:
+  ```ts
+  expect(resolveChapterBattleVictory('forest')).toEqual({
+    kind: 'message',
+    statePatch: { chapterStage: 2, memory: 1 },
+    message: '時蝕の獣を退けた！ 森に静けさが戻り、記憶片が姿を現した。'
+  });
+  ```
+- [ ] Add `it('returns the party-trial victory dialogue in authored order')` asserting:
+  ```ts
+  expect(resolveChapterBattleVictory('party-trial')).toEqual({
+    kind: 'dialogue',
+    statePatch: { chapterStage: 7, memory: 4 },
+    lines: [
+      { speaker: 'グラン', text: '今の連携、見事だった。これなら時環の向こうでも戦える。' },
+      { speaker: 'セリア', text: '三人の力が重なった時、時環が応えてくれたみたい。' },
+      { speaker: 'レオン', text: 'ああ。ここからが本当の旅の始まりだ。行こう！' }
+    ]
+  });
+  ```
+- [ ] Add a repeated-call test asserting each result and its `statePatch` are distinct objects, and the party-trial `lines` array is also distinct.
 - [ ] Run `npm test -- src/app/world/chapter-interaction/chapter-battle-victory.test.ts`.
 - [ ] Confirm RED is only the expected missing public export / resolver. Inspect and correct any unrelated failure before proceeding.
 
