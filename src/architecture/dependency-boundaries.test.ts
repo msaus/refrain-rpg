@@ -19,6 +19,7 @@ const pureModulePaths = new Set([
   'src/game/story/index.ts',
   'src/game/battle/atb-system.ts',
   'src/game/battle/battle-ai.ts',
+  'src/game/battle/battle-encounter.ts',
   'src/game/battle/battle-system.ts',
   'src/game/battle/monster-data.ts',
   'src/game/state/index.ts',
@@ -400,6 +401,10 @@ describe('architecture dependency boundaries', () => {
 
   it('registers chapter proximity as a pure Game Story module', () => {
     expect(pureModulePaths.has(resolve(projectRoot, 'src/game/story/chapter-proximity.ts'))).toBe(true);
+  });
+
+  it('registers the Game Battle encounter state machine as a pure module', () => {
+    expect(pureModulePaths.has(resolve(projectRoot, 'src/game/battle/battle-encounter.ts'))).toBe(true);
   });
 
   it('keeps current pure rules and state modules independent from rendering and infrastructure', () => {
