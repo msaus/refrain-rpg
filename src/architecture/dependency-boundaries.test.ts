@@ -38,9 +38,6 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'state'),
   entry: resolve(gameRoot, 'state/index.ts')
 }, {
-  directory: resolve(gameRoot, 'state'),
-  entry: resolve(gameRoot, 'state/index.ts')
-}, {
   directory: resolve(gameRoot, 'character'),
   entry: resolve(gameRoot, 'character/index.ts')
 }, {
