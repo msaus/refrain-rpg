@@ -62,10 +62,10 @@
 - Produces: `calculateVillageResidentArmGesture(input: VillageResidentArmGestureInput): VillageResidentArmGesture`.
 - Consumes: the existing Residents entry and the villager index/phase from the current animation loop.
 
-- [ ] **Step 1: Implement the exact pure calculation**
+- [x] **Step 1: Implement the exact pure calculation**
   - Move the sine wave and profession switch from `personIndexGesture` without changing constants or branch results.
   - Keep comments describing the profession-specific gesture intent.
-- [ ] **Step 2: Export through public entries**
+- [x] **Step 2: Export through public entries**
   - Export the function and its plain input/output types from Residents, then re-export Residents through World.
 - [ ] **Step 3: Integrate at the existing caller**
   - Replace only the calculation call inside the existing `person.idleArms.forEach` loop.
@@ -77,3 +77,10 @@
 - [ ] **Step 5: Review and document**
   - Add the Residents pure-module / public-entry boundary assertion after shared entry files are no longer concurrently edited.
   - Update Issue #125 with the completed slice and verification evidence.
+
+
+## Current implementation checkpoint (2027-01-02)
+- The pure rule is implemented in `src/game/world/residents/gestures.ts`; the original seven profession formulas and `time * 2.2` wave are preserved.
+- Function and input/output types are exported through Residents and World.
+- `src/architecture/dependency-boundaries.test.ts` registers the module as pure and rejects direct deep imports from the World entry.
+- The `main.ts` call-site replacement remains deferred until its concurrent DDD branches integrate.
