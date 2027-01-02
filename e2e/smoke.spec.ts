@@ -198,6 +198,9 @@ test('all 17 party and story characters share valid height and ground placement'
 
   for (const character of placements) {
     expect(character.loaded, `${character.id} should have its authored model loaded`).toBe(true);
+    expect(Number.isFinite(character.rootX), `${character.id} root X should be finite`).toBe(true);
+    expect(Number.isFinite(character.rootZ), `${character.id} root Z should be finite`).toBe(true);
+    expect(Number.isFinite(character.rotationY), `${character.id} root rotation should be finite`).toBe(true);
     expect(Number.isFinite(character.height), `${character.id} height should be finite`).toBe(true);
     expect(character.height, `${character.id} should have a plausible world height`).toBeGreaterThan(0.9);
     expect(character.height, `${character.id} should have a plausible world height`).toBeLessThan(2.7);
