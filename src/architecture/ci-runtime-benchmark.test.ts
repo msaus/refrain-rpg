@@ -103,6 +103,7 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('name: baseline-results-');
     expect(workflow).toContain('name: artifact-results-');
     expect(workflow).toContain('name: ghcr-results-');
+    expect(workflow).toContain('name: ghcr-zstd-results-');
   });
 
   it('serializes benchmark approaches to avoid cross-approach runner contention', () => {
@@ -277,8 +278,8 @@ describe('CI runtime reuse benchmark', () => {
     const zstdConsumers = workflow.split('  ghcr-zstd-consumers:\\n')[1]?.split('  ghcr-zstd-webkit-consumers:')[0] ?? '';
     const zstdWebkit = workflow.split('  ghcr-zstd-webkit-consumers:\\n')[1] ?? '';
 
-    expect(zstdJob).toContain('needs: [baseline, artifact-consumers, ghcr-consumers, ghcr-webkit-consumers]');
-    expect(zstdJob).toContain("if: always() && needs.baseline.result == 'success' && needs.artifact-consumers.result == 'success'");
+    expect(zstdJob).toContain('needs: [baseline, artifact-consumers, build-ghcr-image, ghcr-consumers, ghcr-webkit-consumers]');
+    expect(zstdJob).toContain("if: always() && needs.baseline.result == 'success' && needs.artifact-consumers.result == 'success' && needs.build-ghcr-image.result == 'success'");
     expect(zstdConsumers).toMatch(/max-parallel: 3/);
     expect(zstdConsumers.match(/repetition: [123]/g)).toHaveLength(6);
     expect(zstdWebkit).toMatch(/max-parallel: 1/);

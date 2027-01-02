@@ -414,3 +414,204 @@ jobs:
           project: ${{ matrix.project }}
           grep: ${{ matrix.grep }}
           artifact-name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
+
+build-ghcr-zstd-image:
+    needs: [baseline, artifact-consumers, build-ghcr-image, ghcr-consumers, ghcr-webkit-consumers]
+    if: always() && needs.baseline.result == 'success' && needs.artifact-consumers.result == 'success' && needs.build-ghcr-image.result == 'success'
+    name: Build and publish zstd-compressed browser-specific GHCR runtime images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_chromium: ${{ steps.meta.outputs.image_chromium }}
+      digest_chromium: ${{ steps.chromium.outputs.digest }}
+      image_webkit: ${{ steps.meta.outputs.image_webkit }}
+      digest_webkit: ${{ steps.webkit.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Define zstd browser-specific image tags
+        id: meta
+        run: |
+          echo "image_chromium=ghcr.io/$GITHUB_REPOSITORY_OWNER/refrain-rpg-playwright-runtime:$GITHUB_SHA-chromium-zstd" >> "$GITHUB_OUTPUT"
+          echo "image_webkit=ghcr.io/$GITHUB_REPOSITORY_OWNER/refrain-rpg-playwright-runtime:$GITHUB_SHA-webkit-zstd" >> "$GITHUB_OUTPUT"
+      - name: Build and push Chromium-only zstd runtime image
+        id: chromium
+        uses: docker/build-push-action@v6
+        with:
+          context: .github/ci
+          file: .github/ci/playwright-runtime.Dockerfile
+          platforms: linux/amd64
+          build-args: |
+            PLAYWRIGHT_BROWSER=chromium
+          tags: ${{ steps.meta.outputs.image_chromium }}
+          outputs: type=registry,compression=zstd,compression-level=3,force-compression=true,oci-mediatypes=true
+          cache-from: |
+            type=gha,scope=playwright-chromium
+            type=gha,scope=playwright-chromium-zstd
+          cache-to: type=gha,mode=max,scope=playwright-chromium-zstd
+      - name: Build and push WebKit-only zstd runtime image
+        id: webkit
+        uses: docker/build-push-action@v6
+        with:
+          context: .github/ci
+          file: .github/ci/playwright-runtime.Dockerfile
+          platforms: linux/amd64
+          build-args: |
+            PLAYWRIGHT_BROWSER=webkit
+          tags: ${{ steps.meta.outputs.image_webkit }}
+          outputs: type=registry,compression=zstd,compression-level=3,force-compression=true,oci-mediatypes=true
+          cache-from: |
+            type=gha,scope=playwright-webkit
+            type=gha,scope=playwright-webkit-zstd
+          cache-to: type=gha,mode=max,scope=playwright-webkit-zstd
+      - name: Verify zstd manifests and record compressed layer sizes
+        env:
+          IMAGE_CHROMIUM: ${{ steps.meta.outputs.image_chromium }}
+          DIGEST_CHROMIUM: ${{ steps.chromium.outputs.digest }}
+          IMAGE_WEBKIT: ${{ steps.meta.outputs.image_webkit }}
+          DIGEST_WEBKIT: ${{ steps.webkit.outputs.digest }}
+        run: |
+          set -euo pipefail
+          for browser in chromium webkit; do
+            browser_upper="$(printf '%s' "$browser" | tr '[:lower:]' '[:upper:]')"
+            image_var="IMAGE_$browser_upper"
+            digest_var="DIGEST_$browser_upper"
+            image="$(printenv "$image_var")"
+            digest="$(printenv "$digest_var")"
+            docker buildx imagetools inspect --raw "$image@$digest" > "$RUNNER_TEMP/$browser-zstd-index.json"
+            platform_manifest_digest="$(node --input-type=module -e '
+              import fs from "node:fs";
+              const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const platformManifest = manifest.manifests.filter(({ platform }) => platform?.os === "linux" && platform?.architecture === "amd64")[0];
+              if (!platformManifest?.digest) throw new Error("Image index contains no linux/amd64 platform manifest");
+              console.log(platformManifest.digest);
+            ' "$RUNNER_TEMP/$browser-zstd-index.json")"
+            docker buildx imagetools inspect --raw "$image@$platform_manifest_digest" > "$RUNNER_TEMP/$browser-zstd-platform-manifest.json"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const platformManifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const expectedMediaType = "application/vnd.oci.image.layer.v1.tar+zstd";
+              if (!Array.isArray(platformManifest.layers) || platformManifest.layers.length === 0) throw new Error("Platform image manifest contains no layers");
+              const allLayersAreZstd = platformManifest.layers.every((layer) => layer.mediaType === expectedMediaType);
+              if (!allLayersAreZstd) {
+                const actualTypes = [...new Set(platformManifest.layers.map((layer) => layer.mediaType))].join(", ");
+                throw new Error("Expected every image layer to use " + expectedMediaType + "; found: " + actualTypes);
+              }
+              console.log("GHCR_ZSTD_" + process.argv[2].toUpperCase() + "_LAYER_BYTES=" + platformManifest.layers.reduce((total, layer) => total + layer.size, 0));
+              console.log("GHCR_ZSTD_" + process.argv[2].toUpperCase() + "_LAYER_MEDIA_TYPES=" + [...new Set(platformManifest.layers.map((layer) => layer.mediaType))].join(","));
+            ' "$RUNNER_TEMP/$browser-zstd-platform-manifest.json" "$browser"
+            echo "GHCR_ZSTD_$browser_upper_DIGEST=$digest"
+          done
+
+  ghcr-zstd-consumers:
+    name: GHCR zstd image reuse non-WebKit (${{ matrix.case }} / repetition ${{ matrix.repetition }})
+    needs: build-ghcr-zstd-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 1
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 2
+          - case: visual-review-group-2
+            project: chromium-desktop
+            browser: chromium
+            grep: '@visual-02'
+            repetition: 3
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 1
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 2
+          - case: chromium-e2e-group-1
+            project: chromium-desktop
+            browser: chromium
+            grep: '@chromium-01'
+            repetition: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: ./.github/actions/ghcr-e2e-consumer
+        with:
+          image: ${{ needs.build-ghcr-zstd-image.outputs.image_chromium }}
+          digest: ${{ needs.build-ghcr-zstd-image.outputs.digest_chromium }}
+          browser: ${{ matrix.browser }}
+          project: ${{ matrix.project }}
+          grep: ${{ matrix.grep }}
+          artifact-name: ghcr-zstd-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
+
+  ghcr-zstd-webkit-consumers:
+    name: GHCR zstd image reuse WebKit serial (${{ matrix.case }} / repetition ${{ matrix.repetition }})
+    needs: build-ghcr-zstd-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 1
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 2
+          - case: webkit-e2e-group-2
+            project: webkit-mobile
+            browser: webkit
+            grep: '@webkit-02'
+            repetition: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: ./.github/actions/ghcr-e2e-consumer
+        with:
+          image: ${{ needs.build-ghcr-zstd-image.outputs.image_webkit }}
+          digest: ${{ needs.build-ghcr-zstd-image.outputs.digest_webkit }}
+          browser: ${{ matrix.browser }}
+          project: ${{ matrix.project }}
+          grep: ${{ matrix.grep }}
+          artifact-name: ghcr-zstd-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
