@@ -53,9 +53,10 @@
 - Test: `src/game/world/collision/movement-resolution.test.ts`
 
 **Interfaces:**
-- `WorldPosition`: readonly numeric `x` and `z`.
-- `PlayerMovementCollisionResult`: resolved `position`, `blockedX`, `blockedZ`.
-- `resolvePlayerMovementCollision(currentPosition: WorldPosition, proposedPosition: WorldPosition, obstacles: readonly CollisionCircle[]): PlayerMovementCollisionResult`.
+- `CollisionPosition`: readonly numeric `x` and `z`.
+- `PlayerMovementCollisionResolution`: resolved `position`, `blockedX`, `blockedZ`.
+- `resolvePlayerMovementCollision(currentPosition: CollisionPosition, proposedPosition: CollisionPosition, obstacles: readonly CollisionCircle[]): PlayerMovementCollisionResolution`.
+- Use `CollisionPosition` rather than `WorldPosition` because Buildings already exports a distinct `WorldPosition` type.
 
 - [ ] Implement X check at `(proposed.x, current.z)`.
 - [ ] Accept proposed X only when unblocked.
