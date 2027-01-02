@@ -32,7 +32,6 @@
     "character gallery visual review group 02 captures Gran and Gear",
     "character gallery visual review group 03 captures Asha and Zelevan",
     "DPR=1 diagnostic run repeats the northward movement sequence",
-    "terrain shadow benchmark records 30 distinct WebKit frames for the selected caster mode",
     "character gallery exposes and selects both three-quarter inspection views"
   ],
   "workflowGroups": [
@@ -270,11 +269,6 @@
     {
       "title": "DPR=1 diagnostic run repeats the northward movement sequence",
       "chromiumShard": "10",
-      "webkitShard": "02"
-    },
-    {
-      "title": "terrain shadow benchmark records 30 distinct WebKit frames for the selected caster mode",
-      "chromiumShard": "09",
       "webkitShard": "02"
     },
     {
