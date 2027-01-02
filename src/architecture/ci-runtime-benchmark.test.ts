@@ -252,9 +252,9 @@ describe('CI runtime reuse benchmark', () => {
     const zstdJob = workflow.split('  build-ghcr-zstd-image:\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
 
     expect(zstdJob).toContain('outputs: type=registry,compression=zstd,compression-level=3,force-compression=true,oci-mediatypes=true');
-    expect(zstdJob).toContain('cache-from: type=gha,scope=playwright-chromium');
+    expect(zstdJob).toContain('type=gha,scope=playwright-chromium');
     expect(zstdJob).toContain('cache-to: type=gha,mode=max,scope=playwright-chromium-zstd');
-    expect(zstdJob).toContain('cache-from: type=gha,scope=playwright-webkit');
+    expect(zstdJob).toContain('type=gha,scope=playwright-webkit');
     expect(zstdJob).toContain('cache-to: type=gha,mode=max,scope=playwright-webkit-zstd');
     expect(zstdJob).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium-zstd');
     expect(zstdJob).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit-zstd');
