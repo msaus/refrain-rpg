@@ -32,7 +32,8 @@ import {
   getVillageHouseLocalPosition,
   type VillageHousePlacement,
   VILLAGE_RESIDENT_INTERACTIONS,
-  findNearestVillageResidentIndex
+  findNearestVillageResidentIndex,
+  isPlayerBlockedByCircles
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
@@ -2384,13 +2385,7 @@ const portalPosition = new THREE.Vector3(0, 0, -29);
 
 
 function isBlocked(x: number, z: number): boolean {
-  const playerRadius = 0.42;
-  return collisionCircles.some((obstacle) => {
-    const dx = x - obstacle.x;
-    const dz = z - obstacle.z;
-    const minDistance = obstacle.radius + playerRadius;
-    return dx * dx + dz * dz < minDistance * minDistance;
-  });
+  return isPlayerBlockedByCircles(x, z, collisionCircles);
 }
 
 

@@ -24,3 +24,6 @@ export {
 } from './buildings';
 export type { VillageHousePlacement, WorldCollisionCircle, WorldPosition } from './buildings';
 
+
+export { isPlayerBlockedByCircles } from './collision';
+export type { CollisionCircle } from './collision';
