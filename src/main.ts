@@ -23,6 +23,7 @@ import {
   addEpicWorldBackdrop,
   addVillageProps,
   addRoyalTownStreetProps,
+  createStoryMarkerVisual,
   createFoliageCanopy,
   createProceduralTreeVisual,
   hasRenderableFoliageCanopy,
@@ -2016,17 +2017,8 @@ for (let i = 0; i < 5; i += 1) {
   birds.push(bird);
 }
 
-function makeMarker(x: number, z: number, color: string) {
-  const group = new THREE.Group();
-  group.position.set(x, 0, z);
-  scene.add(group);
-  const ring = addMesh(new THREE.TorusGeometry(0.72, 0.07, 10, 36), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7 }), 0, 0.18, 0, group);
-  ring.rotation.x = -Math.PI / 2;
-  addMesh(new THREE.CylinderGeometry(0.035, 0.16, 2.2, 12, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14, side: THREE.DoubleSide }), 0, 1.2, 0, group);
-  const crystal = addMesh(new THREE.OctahedronGeometry(0.4), new THREE.MeshStandardMaterial({ color: '#e4fbff', emissive: color, emissiveIntensity: 1.5, metalness: 0.3 }), 0, 1.65, 0, group);
-  return { group, ring, crystal };
-}
-const forestMarker = makeMarker(-9, -13, '#8de6b9');
+const forestMarker = createStoryMarkerVisual({ x: -9, z: -13, color: '#8de6b9' });
+scene.add(forestMarker.group);
 let battleEncounter = createBattleEncounterState();
 const forestWolfData = getMonster('forest-wolf');
 type BattleMotion = { actor: THREE.Group; action: 'slash' | 'heal' | 'guard' | 'combo' | 'hurt'; elapsed: number; duration: number; origin: THREE.Vector3 };
@@ -2248,7 +2240,8 @@ addMesh(new THREE.SphereGeometry(0.22, 14, 10), beastGlow, 0, 1.65, -2.12, fores
 forestBeast.visible = false;
 syncForestEnemyVisual();
 
-const ruinMarker = makeMarker(9, -19, '#a9a0ff');
+const ruinMarker = createStoryMarkerVisual({ x: 9, z: -19, color: '#a9a0ff' });
+scene.add(ruinMarker.group);
 const portal = new THREE.Group();
 portal.position.set(0, 0, -29);
 scene.add(portal);
