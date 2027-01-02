@@ -74,4 +74,4 @@
 - [ ] Review all changed files and classify findings as Critical / Important / Minor.
 - [ ] Resolve valid review threads.
 - [ ] Mark ready only after GREEN tests, exact-head CI and Preview pass.
-- [ ] Update Issue #125 with final ownership/verification evidence.
+- [ ] Update Issue #388 with final ownership/verification evidence.
