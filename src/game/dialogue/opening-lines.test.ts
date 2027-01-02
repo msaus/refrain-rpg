@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { OPENING_DIALOGUE_LINES, type DialogueLine } from './index';
 
@@ -22,5 +23,14 @@ describe('opening dialogue content', () => {
       'レオン、手を離さないで！',
       '白い閃光が二人を包む。次に目を開けたとき、そこは見知らぬ森の近くだった。遠くには、城へ続く街道が見える。'
     ]);
+  });
+
+  it('uses the canonical dialogue source in the application instead of duplicating the lines', () => {
+    const mainSource = readFileSync(new URL('../../main.ts', import.meta.url), 'utf8');
+
+    expect(mainSource).toContain("import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';");
+    expect(mainSource).toContain('narrativeScreens.renderOpening(openingIndex, OPENING_DIALOGUE_LINES)');
+    expect(mainSource).toContain('openingIndex < OPENING_DIALOGUE_LINES.length - 1');
+    expect(mainSource).not.toContain('const openingLines = [');
   });
 });
