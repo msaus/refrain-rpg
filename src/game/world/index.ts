@@ -39,6 +39,8 @@ export type {
   ProceduralTreeScenePrimitives,
   ProceduralTreeVisual
 } from './trees';
+export { resolveHouseInteriorTransition } from './buildings';
+export type { HouseInteriorCandidate, HouseInteriorTransition, InteriorLocalPosition } from './buildings';
 export {
   VILLAGE_HOUSE_LAYOUT,
   createVillageHouseShellCollisionCircles,
