@@ -26,7 +26,10 @@ describe('CI runtime reuse benchmark', () => {
       'prepare-artifact:',
       'artifact-consumers:',
       'build-ghcr-image:',
-      'ghcr-consumers:'
+      'ghcr-consumers:',
+      'build-ghcr-zstd-image:',
+      'ghcr-zstd-consumers:',
+      'ghcr-zstd-webkit-consumers:'
     ]) {
       expect(workflow).toContain(job);
     }
@@ -44,7 +47,7 @@ describe('CI runtime reuse benchmark', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
     for (const selection of ['@visual-02', '@chromium-01', '@webkit-02']) {
-      expect(workflow.match(new RegExp(selection, 'g'))).toHaveLength(9);
+      expect(workflow.match(new RegExp(selection, 'g'))).toHaveLength(12);
     }
     expect(workflow).toContain('npm run test:e2e');
     expect(workflow).toContain('npm run copy:basis');
@@ -62,6 +65,10 @@ describe('CI runtime reuse benchmark', () => {
     expect(webkitJob).toContain("grep: '@webkit-02'");
     expect(workflow).toContain('name: GHCR image reuse non-WebKit');
     expect(workflow).toContain('name: GHCR image reuse WebKit serial');
+    const zstdWebkitJob = workflow.split('  ghcr-zstd-webkit-consumers:\\n')[1] ?? '';
+    expect(zstdWebkitJob).toMatch(/max-parallel: 1/);
+    expect(zstdWebkitJob.match(/browser: webkit/g)).toHaveLength(3);
+    expect(workflow).toContain('name: GHCR zstd image reuse WebKit serial');
   });
 
   it('records artifact transfer and GHCR image pull durations explicitly', () => {
@@ -136,7 +143,7 @@ describe('CI runtime reuse benchmark', () => {
     const dockerfile = readFileSync(dockerfilePath, 'utf8');
 
     expect(workflow.match(/node-version: 24\.22\.1/g)).toHaveLength(3);
-    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(6);
+    expect(workflow.match(/runs-on: ubuntu-24\.04/g)).toHaveLength(9);
     const action = readFileSync(resolve(root, '.github/actions/ghcr-e2e-consumer/action.yml'), 'utf8');
     expect(action).toContain('node --version');
     expect(action).toContain('npm --version');
@@ -153,6 +160,8 @@ describe('CI runtime reuse benchmark', () => {
     expect(action).toContain('image_ref="$IMAGE@$DIGEST"');
     expect(workflow).toContain('digest: ${{ needs.build-ghcr-image.outputs.digest_chromium }}');
     expect(workflow).toContain('digest: ${{ needs.build-ghcr-image.outputs.digest_webkit }}');
+    expect(workflow).toContain('digest: ${{ needs.build-ghcr-zstd-image.outputs.digest_chromium }}');
+    expect(workflow).toContain('digest: ${{ needs.build-ghcr-zstd-image.outputs.digest_webkit }}');
     expect(action).toContain('docker pull "$image_ref"');
   });
 
@@ -214,6 +223,10 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(nonWebkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
     expect(webkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
+    const zstdNonWebkitJob = workflow.split('  ghcr-zstd-consumers:')[1]?.split('  ghcr-zstd-webkit-consumers:')[0] ?? '';
+    const zstdWebkitJob = workflow.split('  ghcr-zstd-webkit-consumers:')[1] ?? '';
+    expect(zstdNonWebkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
+    expect(zstdWebkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
     expect(nonWebkitJob).toMatch(/max-parallel: 3/);
     expect(webkitJob).toMatch(/max-parallel: 1/);
     expect(action).toContain('docker pull');
@@ -221,4 +234,58 @@ describe('CI runtime reuse benchmark', () => {
     expect(action).toContain('docker run "${docker_args[@]}"');
     expect(action).toContain('actions/upload-artifact@v7');
   });
+  it('benchmarks zstd only in the manual workflow and leaves production gzip unchanged', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const productionWorkflow = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
+    const dockerfile = readFileSync(dockerfilePath, 'utf8');
+
+    expect(workflow).toContain('  build-ghcr-zstd-image:');
+    expect(workflow).toContain('  ghcr-zstd-consumers:');
+    expect(workflow).toContain('  ghcr-zstd-webkit-consumers:');
+    expect(productionWorkflow).not.toContain('compression=zstd');
+    expect(dockerfile).not.toContain('compression=zstd');
+  });
+
+  it('uses force-compressed zstd registry output and distinct browser cache scopes', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const zstdJob = workflow.split('  build-ghcr-zstd-image:\\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
+
+    expect(zstdJob).toContain('outputs: type=registry,compression=zstd,compression-level=3,force-compression=true,oci-mediatypes=true');
+    expect(zstdJob).toContain('cache-from: type=gha,scope=playwright-chromium');
+    expect(zstdJob).toContain('cache-to: type=gha,mode=max,scope=playwright-chromium-zstd');
+    expect(zstdJob).toContain('cache-from: type=gha,scope=playwright-webkit');
+    expect(zstdJob).toContain('cache-to: type=gha,mode=max,scope=playwright-webkit-zstd');
+    expect(zstdJob).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium-zstd');
+    expect(zstdJob).toContain('refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit-zstd');
+  });
+
+  it('verifies every linux/amd64 zstd image layer media type before consumers run', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const zstdJob = workflow.split('  build-ghcr-zstd-image:\\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
+
+    expect(zstdJob).toContain('platform?.os === "linux"');
+    expect(zstdJob).toContain('platform?.architecture === "amd64"');
+    expect(zstdJob).toContain('application/vnd.oci.image.layer.v1.tar+zstd');
+    expect(zstdJob).toContain('platformManifest.layers.every');
+    expect(zstdJob).toContain('GHCR_ZSTD_');
+    expect(zstdJob).toContain('platformManifest.layers.reduce');
+  });
+
+  it('serializes zstd after gzip consumers and keeps the same three-repetition test matrix', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const zstdJob = workflow.split('  build-ghcr-zstd-image:\\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
+    const zstdConsumers = workflow.split('  ghcr-zstd-consumers:\\n')[1]?.split('  ghcr-zstd-webkit-consumers:')[0] ?? '';
+    const zstdWebkit = workflow.split('  ghcr-zstd-webkit-consumers:\\n')[1] ?? '';
+
+    expect(zstdJob).toContain('needs: [baseline, artifact-consumers, ghcr-consumers, ghcr-webkit-consumers]');
+    expect(zstdJob).toContain("if: always() && needs.baseline.result == 'success' && needs.artifact-consumers.result == 'success'");
+    expect(zstdConsumers).toMatch(/max-parallel: 3/);
+    expect(zstdConsumers.match(/repetition: [123]/g)).toHaveLength(6);
+    expect(zstdWebkit).toMatch(/max-parallel: 1/);
+    expect(zstdWebkit.match(/repetition: [123]/g)).toHaveLength(3);
+    expect(zstdConsumers).toContain("'@visual-02'");
+    expect(zstdConsumers).toContain("'@chromium-01'");
+    expect(zstdWebkit).toContain("'@webkit-02'");
+  });
+
 });
