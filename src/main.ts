@@ -17,7 +17,7 @@ import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
 import { resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
-import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
+import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
   getTerrainHeightAt,
   addEpicWorldBackdrop,
@@ -48,7 +48,7 @@ import { bindSaveLoadControls } from './ui/save-load-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createCharacterGalleryUiComposition, createGameUiComposition } from './app/composition';
 import { renderHudPanel } from './ui/hud';
-import { BattleActionPanel, renderBattleStatusPanel } from './ui/battle';
+import { BattleActionPanel, getEnemyIntentLabel, renderBattleStatusPanel } from './ui/battle';
 import { MessageToast } from './ui/message-toast';
 import { createGameRenderer, registerRendererContextLifecycle, resolveRenderPixelRatio } from './app/bootstrap';
 
@@ -2377,16 +2377,11 @@ function showMessage(message: string) {
   messageToast?.show(message);
 }
 function updateEnemyHud() {
-  const labels: Record<EnemyIntent, string> = {
-    claw: '爪撃',
-    'time-pulse': '時蝕波',
-    'rift-rush': '裂け目突進'
-  };
   renderBattleStatusPanel({
     enemyName: battleEncounter.purpose === 'party-trial' ? '時環の守護獣' : '時蝕の獣',
     hp: battleEncounter.enemyHp,
     maxHp: battleEncounter.enemyMaxHp,
-    intentLabel: labels[getEnemyIntent(battleEncounter.turn)]
+    intentLabel: getEnemyIntentLabel(getEnemyIntent(battleEncounter.turn))
   }, battleStatusPanelElements);
 }
 
