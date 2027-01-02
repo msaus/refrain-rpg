@@ -1,7 +1,5 @@
-export type DialogueLine = {
-  speaker: string;
-  text: string;
-};
+import type { DialogueLine } from './dialogue-line';
+export type { DialogueLine } from './dialogue-line';
 
 export type DialogueSession = {
   lines: DialogueLine[];
@@ -17,3 +15,5 @@ export function advanceDialogue(session: DialogueSession): DialogueSession | nul
   if (session.index + 1 >= session.lines.length) return null;
   return { ...session, index: session.index + 1 };
 }
+
+export { OPENING_DIALOGUE_LINES } from './opening-lines';
