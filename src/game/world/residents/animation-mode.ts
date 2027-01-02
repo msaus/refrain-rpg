@@ -13,7 +13,7 @@ export interface VillageResidentAnimationModeInput {
 export function selectVillageResidentAnimationMode({
   residentId,
   speed,
-  time,
+  time
 }: VillageResidentAnimationModeInput): VillageResidentAnimationMode {
   if (!(speed > 0.035)) return 'idle';
 
