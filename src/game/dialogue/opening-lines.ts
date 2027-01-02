@@ -1,4 +1,4 @@
-import type { DialogueLine } from './index';
+import type { DialogueLine } from './dialogue-line';
 
 /** Authored opening-scene dialogue, kept separate from application progression state. */
 export const OPENING_DIALOGUE_LINES: readonly DialogueLine[] = [
