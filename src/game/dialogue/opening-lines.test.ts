@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { OPENING_DIALOGUE_LINES } from './index';
+import { OPENING_DIALOGUE_LINES, type DialogueLine } from './index';
 
 describe('opening dialogue content', () => {
   it('keeps the six authored speakers in the original sequence', () => {
-    expect(OPENING_DIALOGUE_LINES.map((line) => line.speaker)).toEqual([
+    expect(OPENING_DIALOGUE_LINES.map((line: DialogueLine) => line.speaker)).toEqual([
       'ナレーション',
       'セリア',
       'レオン',
@@ -14,7 +14,7 @@ describe('opening dialogue content', () => {
   });
 
   it('preserves the exact opening story text in order', () => {
-    expect(OPENING_DIALOGUE_LINES.map((line) => line.text)).toEqual([
+    expect(OPENING_DIALOGUE_LINES.map((line: DialogueLine) => line.text)).toEqual([
       '超未来。人類は時空エネルギーの観測に成功し、世界の歴史を記録する研究施設を築いていた。',
       'レオン、観測リングの出力が急上昇してる。昨日の予測値と全然違うよ！',
       '制御装置が応答しない……セリア、そこから離れて！',
