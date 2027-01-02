@@ -10,6 +10,8 @@ const sourceRoot = resolve(projectRoot, 'src');
 const gameRoot = resolve(sourceRoot, 'game');
 const pureModulePaths = new Set([
   'src/game/dialogue/index.ts',
+  'src/game/dialogue/dialogue-line.ts',
+  'src/game/dialogue/opening-lines.ts',
   'src/game/battle/atb-system.ts',
   'src/game/battle/battle-ai.ts',
   'src/game/battle/battle-system.ts',
