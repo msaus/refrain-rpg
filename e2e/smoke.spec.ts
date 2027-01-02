@@ -1055,13 +1055,24 @@ test('character gallery view presets and humanoid animation previews remain acti
   expect(before.rootX).toEqual(expect.any(Number));
   expect(before.rootZ).toEqual(expect.any(Number));
   expect(before.rotationY).toEqual(expect.any(Number));
+  let previousCameraRequestId = await page.evaluate(() =>
+    window.__gameDebug!().galleryCameraPose.requestId
+  );
   for (const id of ['front', 'right', 'back', 'left']) {
     const button = page.locator(`#character-gallery-view-${id}`);
     await expect(button).toBeVisible();
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await waitForGalleryCameraToSettle(page);
+    await expect.poll(() => page.evaluate(() =>
+      window.__gameDebug!().galleryCameraPose.requestId
+    )).toBeGreaterThan(previousCameraRequestId);
+    previousCameraRequestId = await page.evaluate(() =>
+      window.__gameDebug!().galleryCameraPose.requestId
+    );
   }
+  // Every preset must issue a distinct camera request; wait for the final
+  // preset to settle once rather than serializing four full transitions.
+  await waitForGalleryCameraToSettle(page);
   const walk = page.locator('[data-gallery-motion="walk"]');
   await expect(walk).toBeEnabled();
   await walk.click();
