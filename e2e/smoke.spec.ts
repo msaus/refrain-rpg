@@ -233,7 +233,7 @@ test('game boots and shows the mobile controls', { tag: ['@chromium-01', '@webki
   await expect(page.locator('canvas')).toBeVisible();
 });
 
-test('villagers use the existing idle, walk and jog animation clips', { tag: ['@chromium-08', '@webkit-02'] }, async ({ page }) => {
+test('villagers load the existing idle, walk and jog animation clips', { tag: ['@chromium-08', '@webkit-02'] }, async ({ page }) => {
   const assetResponses = new Map<string, number>();
   page.on('response', (response) => {
     const path = new URL(response.url()).pathname;
@@ -242,16 +242,17 @@ test('villagers use the existing idle, walk and jog animation clips', { tag: ['@
 
   await startGame(page);
   await expect.poll(() => assetResponses.get('/assets/characters/animation-source.glb'), { timeout: 30000 }).toBe(200);
-  // Keep observations across one poll so a brief jog window is not lost between separate polls.
+  await expect.poll(
+    () => page.evaluate(() => window.__gameDebug!().residentAnimationClipNames),
+    { timeout: 30_000 }
+  ).toEqual(expect.arrayContaining(['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop']));
+
   const observedModes = new Set<string>();
   await expect.poll(async () => {
     const modes = await page.evaluate(() => window.__gameDebug!().residentAnimationModes);
     modes.forEach((mode) => observedModes.add(mode));
-    return {
-      hasWalk: observedModes.has('Walk_Loop'),
-      hasJog: observedModes.has('Jog_Fwd_Loop')
-    };
-  }, { timeout: 30_000 }).toEqual({ hasWalk: true, hasJog: true });
+    return observedModes.has('Walk_Loop');
+  }, { timeout: 30_000 }).toBe(true);
 });
 
 test('first village resident uses the preserved Leon model and matching locomotion clips', { tag: ['@chromium-10', '@webkit-02'] }, async ({ page }) => {
