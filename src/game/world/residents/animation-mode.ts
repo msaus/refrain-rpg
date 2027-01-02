@@ -4,8 +4,6 @@ export interface VillageResidentAnimationModeInput {
   readonly residentId?: string;
   readonly speed: number;
   readonly time: number;
-  readonly hasRun: boolean;
-  readonly hasWalk: boolean;
 }
 
 /**
@@ -16,8 +14,6 @@ export function selectVillageResidentAnimationMode({
   residentId,
   speed,
   time,
-  hasRun,
-  hasWalk
 }: VillageResidentAnimationModeInput): VillageResidentAnimationMode {
   if (!(speed > 0.035)) return 'idle';
 
@@ -25,6 +21,5 @@ export function selectVillageResidentAnimationMode({
     ? Math.sin(time * 0.42) > 0.15
     : speed > 0.85;
 
-  if (shouldRun && hasRun) return 'run';
-  return hasWalk ? 'walk' : 'idle';
+  return shouldRun ? 'run' : 'walk';
 }

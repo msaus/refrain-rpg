@@ -2718,14 +2718,12 @@ function animate() {
     const nextMode = selectVillageResidentAnimationMode({
       residentId: animator.id,
       speed,
-      time,
-      hasRun: Boolean(animator.run),
-      hasWalk: Boolean(animator.walk)
+      time
     });
-    const next = nextMode === 'run' && animator.run
-      ? animator.run
-      : nextMode === 'walk' && animator.walk
-        ? animator.walk
+    const next = nextMode === 'run'
+      ? animator.run ?? animator.walk ?? animator.idle
+      : nextMode === 'walk'
+        ? animator.walk ?? animator.idle
         : animator.idle;
     if (next !== animator.active) {
       next.reset();
