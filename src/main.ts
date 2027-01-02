@@ -99,7 +99,7 @@ let debugFrameDiagnostics = {
     hero: { x: 0, z: 0 }
   }
 };
-declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; frameDiagnostics: typeof debugFrameDiagnostics; heroY: number; characterGalleryOpen: boolean; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; galleryCameraPose: { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; controlsActive: boolean; requestId: number }; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
+declare global { interface Window { __gameDebug?: (includeBounds?: boolean) => Readonly<GameState> & { inputKeys: string[]; heldDirections: Direction[]; dialogueActive: boolean; battleActive: boolean; animationFrames: number; lastDelta: number; movementStatus: string; frameDiagnostics: typeof debugFrameDiagnostics; heroY: number; characterGalleryOpen: boolean; runtimeReady: boolean; forestWolfModelLoaded: boolean; forestWolfModelVisible: boolean; forestWolfAnimationsLoaded: number; characterAssets: Array<{ id: CharacterDesignId; visible: boolean; loading: boolean; loaded: boolean; failed: boolean; fallbackVisible: boolean; lifecycleState: string | null; error: string | null }>; residentAnimationModes: string[]; leonResidentLoaded: boolean; leonResidentAnimationModes: string[]; heroFallbackDesign: string; heroUsesExternalGlb: boolean; heroBounds: { minY: number; height: number; groundGap: number } | null; leonResidentBounds: { minY: number; height: number; rootY: number } | null; requestAllPartyAssets: () => Promise<void>; characterPlacements: Array<{ id: string; loaded: boolean; visible: boolean; rootX: number; rootY: number; rootZ: number; rotationY: number; minY: number; height: number; normalizedHeight: number | null; groundY: number; groundGap: number }>; characterTransforms: Array<{ id: string; rootX: number; rootZ: number; rotationY: number; visible: boolean }>; galleryCameraControlsEnabled: boolean; galleryCameraDistance: number; galleryCameraControlsActive: boolean; galleryCameraPose: { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; controlsActive: boolean; requestId: number }; waitForGalleryCameraTransition: () => Promise<void>; gallerySceneIsolated: boolean; galleryProjection: {
     minX: number; maxX: number; minY: number; maxY: number;
     centerX: number; centerY: number; halfWidth: number; halfHeight: number;
     cameraAspect: number; canvasAspect: number; cameraFov: number;
@@ -198,6 +198,23 @@ window.__gameDebug = (includeBounds = false) => {
       }
     }
   }
+  // Lightweight transform snapshots stay independent from the optional bounds diagnostics.
+  const characterTransforms = [
+    ...partyAssetActors.map(([id, actor]) => ({ id, actor })),
+    ...villagers.map((person, index) => ({
+      id: `villager:${VILLAGER_APPEARANCES[index]?.id ?? index}`,
+      actor: person.group
+    })),
+    { id: 'elder', actor: elder },
+    { id: 'king', actor: king }
+  ].map(({ id, actor }) => ({
+    id,
+    rootX: actor.position.x,
+    rootZ: actor.position.z,
+    rotationY: actor.rotation.y,
+    visible: actor.visible
+  }));
+
   const characterPlacements = includeBounds ? [
     ...partyAssetActors.map(([id, actor]) => ({
       id,
@@ -227,7 +244,10 @@ window.__gameDebug = (includeBounds = false) => {
       id,
       loaded,
       visible: actor.visible,
+      rootX: actor.position.x,
       rootY: actor.position.y,
+      rootZ: actor.position.z,
+      rotationY: actor.rotation.y,
       minY: bounds.min.y,
       height: size.y,
       normalizedHeight,
@@ -317,6 +337,7 @@ window.__gameDebug = (includeBounds = false) => {
       for (const [, actor] of partyAssetActors) await ensurePartyAsset(actor);
     },
     characterPlacements,
+    characterTransforms,
     galleryProjection
   };
 };
