@@ -9,7 +9,8 @@ export {
   VILLAGE_RESIDENT_INTERACTIONS,
   findNearestVillageResidentIndex,
   calculateVillageResidentPatrolPosition,
-  calculateVillageResidentArmGesture
+  calculateVillageResidentArmGesture,
+  selectVillageResidentAnimationMode
 } from './residents';
 export type {
   ResidentWorldPosition,
@@ -17,7 +18,9 @@ export type {
   VillageResidentPatrolInput,
   VillageResidentPatrolPosition,
   VillageResidentArmGesture,
-  VillageResidentArmGestureInput
+  VillageResidentArmGestureInput,
+  VillageResidentAnimationMode,
+  VillageResidentAnimationModeInput
 } from './residents';
 
 export { getTerrainHeightAt } from './terrain';

@@ -10,6 +10,13 @@ describe('selectVillageResidentAnimationMode', () => {
       hasRun: true,
       hasWalk: true
     })).toBe('idle');
+    expect(selectVillageResidentAnimationMode({
+      residentId: 'merchant',
+      speed: 0.034,
+      time: 1,
+      hasRun: true,
+      hasWalk: true
+    })).toBe('idle');
   });
 
   it('selects walk below the non-Leon run threshold and run above it when available', () => {

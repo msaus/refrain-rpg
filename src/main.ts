@@ -39,6 +39,7 @@ import {
   findNearestVillageResidentIndex,
   calculateVillageResidentPatrolPosition,
   calculateVillageResidentArmGesture,
+  selectVillageResidentAnimationMode,
   isPlayerBlockedByCircles
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
@@ -2714,14 +2715,18 @@ function animate() {
     // The sampled displacement was produced during the previous frame, so
     // pair it with that frame's duration rather than the current frame's delta.
     const speed = animator.movementSpeed.update(person.group.position, frameDelta);
-    // Keep Leon's walk/run showcase deterministic across desktop and mobile
-    // frame pacing; use the same slow patrol cycle to alternate both clips.
-    const leonPatrolMode = animator.id === 'leon-villager'
-      ? Math.sin(time * 0.42) > 0.15
-      : speed > 0.85;
-    const next = speed > 0.035
-      ? (leonPatrolMode && animator.run ? animator.run : animator.walk ?? animator.idle)
-      : animator.idle;
+    const nextMode = selectVillageResidentAnimationMode({
+      residentId: animator.id,
+      speed,
+      time,
+      hasRun: Boolean(animator.run),
+      hasWalk: Boolean(animator.walk)
+    });
+    const next = nextMode === 'run' && animator.run
+      ? animator.run
+      : nextMode === 'walk' && animator.walk
+        ? animator.walk
+        : animator.idle;
     if (next !== animator.active) {
       next.reset();
       next.enabled = true;
