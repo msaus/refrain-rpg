@@ -14,18 +14,11 @@ describe('CI runtime reuse benchmark', () => {
 
     expect(workflow).toContain('workflow_dispatch:');
     expect(workflow).not.toContain('npm install --global npm');
-    const triggers = workflow.split(/^permissions:/m)[0] ?? workflow;
-    const pushTrigger = triggers.split(/^  push:\s*$/m)[1] ?? '';
-    const [branchTrigger, pathTrigger = ''] = pushTrigger.split(/\n    paths:\n/);
+    const triggers = workflow.match(/^on:\\n([\\s\\S]*?)^permissions:/m)?.[1] ?? '';
 
-    expect(triggers).toContain('workflow_dispatch:');
+    expect(triggers.trim()).toBe('workflow_dispatch:');
+    expect(triggers).not.toContain('push:');
     expect(triggers).not.toContain('pull_request:');
-    expect(branchTrigger.match(/^\s{6}- .+$/gm) ?? []).toEqual([
-      '      - perf/issue-420-playwright-runtime-zstd-benchmark'
-    ]);
-    expect(pathTrigger.match(/^\s{6}- .+$/gm) ?? []).toEqual([
-      '      - .github/workflows/ci-runtime-benchmark.yml'
-    ]);
     expect(workflow).toContain('name: CI runtime reuse benchmark');
   });
 
