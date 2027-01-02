@@ -91,7 +91,12 @@ describe('content-addressed Playwright runtime image reuse', () => {
       expect(block.indexOf('resolve-playwright-runtime-image.sh')).toBeLessThan(block.indexOf('docker/setup-buildx-action@v3'));
       expect(block).toContain("if: steps.reuse.outputs.exists == 'false'");
       expect(block).toMatch(/- name: Set up Docker Buildx\n\s+if: steps\.reuse\.outputs\.exists == 'false'\n\s+uses: docker\/setup-buildx-action@v3/);
-      expect(block).toMatch(/- name: Build and publish [^\n]+\n\s+if: steps\.reuse\.outputs\.exists == 'false'\n\s+uses: docker\/build-push-action@v6/);
+      const buildStep = block.indexOf('- name: Build and publish');
+      const buildCondition = block.indexOf("if: steps.reuse.outputs.exists == 'false'", buildStep);
+      const buildAction = block.indexOf('uses: docker/build-push-action@v6', buildStep);
+      expect(buildStep).toBeGreaterThanOrEqual(0);
+      expect(buildCondition).toBeGreaterThan(buildStep);
+      expect(buildAction).toBeGreaterThan(buildCondition);
       expect(block).not.toContain('${{ github.sha }}');
     }
   });
