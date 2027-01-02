@@ -32,11 +32,11 @@ describe('standard CI Playwright runtime reuse', () => {
       expect(job).toContain('push: true');
     }
 
-    expect(chromiumJob).toContain('outputs.image_chromium');
+    expect(chromiumJob).toContain('image_chromium: ${{ steps.meta.outputs.image_chromium }}@${{ steps.chromium.outputs.digest }}');
     expect(chromiumJob).toContain('steps.chromium.outputs.digest');
     expect(chromiumJob).toContain('playwright-chromium');
     expect(chromiumJob).toContain('-chromium');
-    expect(webkitJob).toContain('outputs.image_webkit');
+    expect(webkitJob).toContain('image_webkit: ${{ steps.meta.outputs.image_webkit }}@${{ steps.webkit.outputs.digest }}');
     expect(webkitJob).toContain('steps.webkit.outputs.digest');
     expect(webkitJob).toContain('playwright-webkit');
     expect(webkitJob).toContain('-webkit');
