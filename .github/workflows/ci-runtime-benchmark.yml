@@ -415,7 +415,7 @@ jobs:
           grep: ${{ matrix.grep }}
           artifact-name: ghcr-results-${{ matrix.case }}-rep-${{ matrix.repetition }}-${{ github.sha }}
 
-build-ghcr-zstd-image:
+  build-ghcr-zstd-image:
     needs: [baseline, artifact-consumers, build-ghcr-image, ghcr-consumers, ghcr-webkit-consumers]
     if: always() && needs.baseline.result == 'success' && needs.artifact-consumers.result == 'success' && needs.build-ghcr-image.result == 'success'
     name: Build and publish zstd-compressed browser-specific GHCR runtime images
