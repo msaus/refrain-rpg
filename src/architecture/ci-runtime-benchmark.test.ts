@@ -103,7 +103,7 @@ describe('CI runtime reuse benchmark', () => {
     expect(workflow).toContain('name: baseline-results-');
     expect(workflow).toContain('name: artifact-results-');
     expect(workflow).toContain('name: ghcr-results-');
-    expect(workflow).toContain('name: ghcr-zstd-results-');
+    expect(workflow).toContain('artifact-name: ghcr-zstd-results-');
   });
 
   it('serializes benchmark approaches to avoid cross-approach runner contention', () => {
