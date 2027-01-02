@@ -14,6 +14,7 @@ const pureModulePaths = new Set([
   'src/game/dialogue/opening-lines.ts',
   'src/game/story/arrival-dialogue.ts',
   'src/game/story/chapter-progression.ts',
+  'src/game/story/chapter-proximity.ts',
   'src/game/story/index.ts',
   'src/game/battle/atb-system.ts',
   'src/game/battle/battle-ai.ts',
@@ -394,6 +395,10 @@ describe('architecture dependency boundaries', () => {
   it('does not confuse a domain Element type with the browser Element API', () => {
     const fixture = "export type Element = 'fire' | 'water'; const attackElement: Element = 'fire';";
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/monster-data.ts'))).toEqual([]);
+  });
+
+  it('registers chapter proximity as a pure Game Story module', () => {
+    expect(pureModulePaths.has(resolve(projectRoot, 'src/game/story/chapter-proximity.ts'))).toBe(true);
   });
 
   it('keeps current pure rules and state modules independent from rendering and infrastructure', () => {
