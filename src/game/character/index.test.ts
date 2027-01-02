@@ -10,7 +10,11 @@ import {
   type CharacterDesign,
   type CharacterDesignId,
   type VillagerAppearance,
-  type VillagerProp
+  type VillagerProp,
+  RIGGED_CHARACTER_ASSETS,
+  STATIC_CHARACTER_ASSETS,
+  isBundledCharacterAsset,
+  isStaticCharacterAsset
 } from './index';
 
 const expectedPlayableIds: CharacterDesignId[] = [
@@ -22,6 +26,15 @@ const expectedVillagerIds = [
 ];
 
 describe('Character definition catalogue public contract', () => {
+  it('exposes generated asset classification through the Character public entry point', () => {
+    expect(RIGGED_CHARACTER_ASSETS).toContain('leon');
+    expect(STATIC_CHARACTER_ASSETS).toContain('gear');
+    expect(isStaticCharacterAsset('gear')).toBe(true);
+    expect(isStaticCharacterAsset('leon')).toBe(false);
+    expect(isBundledCharacterAsset('leon')).toBe(true);
+    expect(isBundledCharacterAsset('gear')).toBe(true);
+  });
+
   it('exposes the character locomotion runtime through the feature entry point', () => {
     expect(updateCharacterLocomotion).toBeTypeOf('function');
   });

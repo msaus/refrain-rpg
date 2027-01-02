@@ -1,4 +1,5 @@
 export { CHARACTER_DESIGNS, PLAYABLE_CHARACTER_ORDER } from './designs';
+export { RIGGED_CHARACTER_ASSETS, STATIC_CHARACTER_ASSETS, isBundledCharacterAsset, isStaticCharacterAsset } from './assets.generated';
 export type { CharacterDesign, CharacterDesignId } from './designs';
 export { VILLAGER_APPEARANCES } from './villager-appearances';
 export type { VillagerAppearance, VillagerProp } from './villager-appearances';
