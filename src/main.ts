@@ -15,10 +15,10 @@ import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle';
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
-import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
 import { getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
+  resolveHouseInteriorTransition,
   getTerrainHeightAt,
   addEpicWorldBackdrop,
   addVillageProps,

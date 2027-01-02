@@ -8,3 +8,9 @@ export type { VillageHousePlacement, WorldCollisionCircle, WorldPosition } from 
 
 export { createVillageHouseVisual, createVillageHouseInteriorVisual } from './scene';
 export type { VillageHouseScenePrimitives } from './scene';
+export { resolveHouseInteriorTransition } from './interior-transition';
+export type {
+  HouseInteriorCandidate,
+  HouseInteriorTransition,
+  InteriorLocalPosition
+} from './interior-transition';

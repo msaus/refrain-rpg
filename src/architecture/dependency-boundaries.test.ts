@@ -24,6 +24,7 @@ const pureModulePaths = new Set([
   'src/game/world/residents/patrol.ts',
   'src/game/world/residents/gestures.ts',
   'src/game/world/residents/animation-mode.ts',
+  'src/game/world/buildings/interior-transition.ts',
   'src/game/world/terrain/height.ts',
   'src/ui/character-gallery/camera-framing.ts'
 ].map((path) => resolve(projectRoot, path)));
@@ -60,9 +61,6 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(gameRoot, 'world/buildings'),
   entry: resolve(gameRoot, 'world/buildings/index.ts')
-}, {
-  directory: resolve(sourceRoot, 'app/world/house-interior-session'),
-  entry: resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
 }, {
   directory: resolve(sourceRoot, 'app/world/chapter-interaction'),
   entry: resolve(sourceRoot, 'app/world/chapter-interaction/index.ts')
@@ -513,19 +511,15 @@ describe('architecture dependency boundaries', () => {
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
-  it('routes House Interior Session through its public application feature entry point', () => {
+  it('routes house interior transition policy through the public World domain entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
-    const sessionImport = mainReferences.find(
-      (reference) => reference.specifier === './app/world/house-interior-session'
-    );
+    const worldImport = mainReferences.find((reference) => reference.specifier === './game/world');
 
-    expect(sessionImport).toBeDefined();
-    expect(resolveModule(sessionImport!.specifier, mainFile)).toBe(
-      resolve(sourceRoot, 'app/world/house-interior-session/index.ts')
-    );
+    expect(worldImport).toBeDefined();
+    expect(resolveModule(worldImport!.specifier, mainFile)).toBe(resolve(gameRoot, 'world/index.ts'));
     expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
-      './app/world/house-interior-session/house-interior-session'
+      './game/world/buildings/interior-transition'
     );
     expect(findFeatureDeepImports()).toEqual([]);
   });
