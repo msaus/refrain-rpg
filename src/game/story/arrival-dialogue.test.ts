@@ -16,7 +16,8 @@ describe('arrival dialogue', () => {
     const mainSource = readFileSync(new URL('../../main.ts', import.meta.url), 'utf8');
 
     expect(storyIndex).toContain("export { ARRIVAL_DIALOGUE_LINES } from './arrival-dialogue';");
-    expect(mainSource).toContain("import { ARRIVAL_DIALOGUE_LINES } from './game/story';");
+    expect(mainSource).toContain("ARRIVAL_DIALOGUE_LINES, getChapterObjective");
+    expect(mainSource).toContain("from './game/story';");
     expect(mainSource).toContain('showDialogue(ARRIVAL_DIALOGUE_LINES)');
     expect(mainSource).not.toContain("showDialogue([\n      { speaker: 'レオン', text: 'セリア！ 無事か？");
   });
