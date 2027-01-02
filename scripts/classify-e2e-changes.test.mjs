@@ -104,7 +104,8 @@ test('visual-sensitive paths trigger visual review and browser suites', () => {
     'public/assets/characters/leon.glb',
     'e2e/smoke.spec.ts',
     'playwright.config.ts',
-    '.github/actions/run-playwright-in-runtime/action.yml'
+    '.github/actions/run-playwright-in-runtime/action.yml',
+    '.github/ci/playwright-runtime.Dockerfile'
   ]) {
     const result = classifyChangedPaths([path]);
     assert.equal(result.runCore, true, path);
