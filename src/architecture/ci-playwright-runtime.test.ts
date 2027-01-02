@@ -32,14 +32,14 @@ describe('standard CI Playwright runtime reuse', () => {
       expect(job).toContain('push: true');
     }
 
-    expect(chromiumJob).toContain('image_chromium: ${{ steps.meta.outputs.image_chromium }}@${{ steps.chromium.outputs.digest }}');
+    expect(chromiumJob).toContain('image_chromium: ${{ steps.meta.outputs.image_chromium }}@${{ steps.reuse.outputs.digest || steps.chromium.outputs.digest }}');
     expect(chromiumJob).toContain('steps.chromium.outputs.digest');
     expect(chromiumJob).toContain('playwright-chromium');
-    expect(chromiumJob).toContain('-chromium');
-    expect(webkitJob).toContain('image_webkit: ${{ steps.meta.outputs.image_webkit }}@${{ steps.webkit.outputs.digest }}');
+    expect(chromiumJob).toContain('chromium-');
+    expect(webkitJob).toContain('image_webkit: ${{ steps.meta.outputs.image_webkit }}@${{ steps.reuse.outputs.digest || steps.webkit.outputs.digest }}');
     expect(webkitJob).toContain('steps.webkit.outputs.digest');
     expect(webkitJob).toContain('playwright-webkit');
-    expect(webkitJob).toContain('-webkit');
+    expect(webkitJob).toContain('webkit-');
   });
 
   it('lets visual review wait only for Chromium while E2E waits for both browser images', () => {
