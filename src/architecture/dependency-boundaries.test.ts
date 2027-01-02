@@ -35,8 +35,8 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'dialogue'),
   entry: resolve(gameRoot, 'dialogue/index.ts')
 }, {
-  directory: resolve(gameRoot, 'story'),
-  entry: resolve(gameRoot, 'story/index.ts')
+  directory: resolve(gameRoot, 'state'),
+  entry: resolve(gameRoot, 'state/index.ts')
 }, {
   directory: resolve(gameRoot, 'state'),
   entry: resolve(gameRoot, 'state/index.ts')
@@ -100,6 +100,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/message-toast'),
   entry: resolve(sourceRoot, 'ui/message-toast/index.ts')
+}, {
+  directory: resolve(gameRoot, 'story'),
+  entry: resolve(gameRoot, 'story/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
