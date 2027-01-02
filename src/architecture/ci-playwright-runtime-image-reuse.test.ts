@@ -83,11 +83,13 @@ describe('content-addressed Playwright runtime image reuse', () => {
       expect(block).toContain('package.json');
       expect(block).toContain('package-lock.json');
       expect(block).toContain('sha256sum');
-      expect(block).toContain('chromium-');
-      expect(block).toContain('webkit-');
+      const browser = jobName === 'build-chromium-runtime' ? 'chromium' : 'webkit';
+      expect(block).toContain(browser + '-');
       expect(block.indexOf('imagetools inspect')).toBeGreaterThanOrEqual(0);
       expect(block.indexOf('imagetools inspect')).toBeLessThan(block.indexOf('docker/setup-buildx-action@v3'));
       expect(block).toContain("if: steps.reuse.outputs.exists == 'false'");
+      expect(block).toMatch(/- name: Set up Docker Buildx\\n\\s+if: steps\\.reuse\\.outputs\\.exists == 'false'\\n\\s+uses: docker\\/setup-buildx-action@v3/);
+      expect(block).toMatch(/- name: Build and publish [^\\n]+\\n\\s+if: steps\\.reuse\\.outputs\\.exists == 'false'\\n\\s+uses: docker\\/build-push-action@v6/);
       expect(block).not.toContain('${{ github.sha }}');
     }
   });
