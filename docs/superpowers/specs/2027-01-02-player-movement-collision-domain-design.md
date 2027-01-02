@@ -24,25 +24,25 @@ The existing `isPlayerBlockedByCircles` query in World Collision owns the circle
 Add a pure policy function to `src/game/world/collision/movement-resolution.ts`:
 
 ```ts
-export interface WorldPosition {
+export interface CollisionPosition {
   readonly x: number;
   readonly z: number;
 }
 
-export interface PlayerMovementCollisionResult {
-  readonly position: WorldPosition;
+export interface PlayerMovementCollisionResolution {
+  readonly position: CollisionPosition;
   readonly blockedX: boolean;
   readonly blockedZ: boolean;
 }
 
 export function resolvePlayerMovementCollision(
-  currentPosition: WorldPosition,
-  proposedPosition: WorldPosition,
+  currentPosition: CollisionPosition,
+  proposedPosition: CollisionPosition,
   obstacles: readonly CollisionCircle[]
-): PlayerMovementCollisionResult;
+): PlayerMovementCollisionResolution;
 ```
 
-The implementation calls `isPlayerBlockedByCircles` in the exact existing order and returns the resolved position plus both collision flags. Export the function and result/position types from Collision and World public entry points.
+The implementation calls `isPlayerBlockedByCircles` in the exact existing order and returns the resolved position plus both collision flags. The public type is named `CollisionPosition` (rather than `WorldPosition`) to avoid colliding with the existing Buildings domain `WorldPosition` export; the result type is `PlayerMovementCollisionResolution`. Export the function and result/position types from Collision and World public entry points.
 
 In `src/main.ts`, replace the inline axis-resolution statements with one call to `resolvePlayerMovementCollision`. Keep movement calculation, input, debug diagnostics, GameState update, hero positioning, terrain height, animation and all Three.js ownership in the composition root.
 
