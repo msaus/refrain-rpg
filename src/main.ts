@@ -13,7 +13,7 @@ import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, startBattleEncounter } from './app/battle';
-import { type DialogueLine } from './game/dialogue';
+import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveInteractionPrompt } from './app/world/chapter-interaction';
 import { getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction } from './game/story';
@@ -2302,20 +2302,13 @@ function updateHud() {
 }
 let openingIndex = 0;
 let openingTransitioning = false;
-const openingLines = [
-  { speaker: 'ナレーション', text: '超未来。人類は時空エネルギーの観測に成功し、世界の歴史を記録する研究施設を築いていた。' },
-  { speaker: 'セリア', text: 'レオン、観測リングの出力が急上昇してる。昨日の予測値と全然違うよ！' },
-  { speaker: 'レオン', text: '制御装置が応答しない……セリア、そこから離れて！' },
-  { speaker: '研究システム', text: '警告。時空境界が崩壊。未知の時間座標を検出しました。' },
-  { speaker: 'セリア', text: 'レオン、手を離さないで！' },
-  { speaker: 'ナレーション', text: '白い閃光が二人を包む。次に目を開けたとき、そこは見知らぬ森の近くだった。遠くには、城へ続く街道が見える。' }
-];
+
 function renderOpening() {
-  narrativeScreens.renderOpening(openingIndex, openingLines);
+  narrativeScreens.renderOpening(openingIndex, OPENING_DIALOGUE_LINES);
 }
 function advanceOpening() {
   if (openingElement.hidden || openingTransitioning) return;
-  if (openingIndex < openingLines.length - 1) {
+  if (openingIndex < OPENING_DIALOGUE_LINES.length - 1) {
     openingIndex += 1;
     renderOpening();
     return;
