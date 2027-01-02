@@ -30,3 +30,7 @@
 - After concurrent `main.ts` branches integrate, replace only `updateEnemyHud()`'s local Record lookup.
 - Keep `getEnemyIntent(battleEncounter.turn)` and status panel rendering in their existing owners.
 - Run exact-head CI and same-HEAD Preview.
+## GREEN checkpoint (2027-01-02)
+- Added `getEnemyIntentLabel` in `src/ui/battle/enemy-intent-label.ts`, typed by the existing game Battle `EnemyIntent` union.
+- Exported through the Battle UI public entry. It returns only the three existing Japanese labels; enemy intent selection and battle state remain in game Battle.
+- Main's local label map is not changed in this checkpoint; call-site integration waits for other main.ts branches.
