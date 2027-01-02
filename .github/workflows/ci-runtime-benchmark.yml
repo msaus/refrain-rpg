@@ -510,7 +510,7 @@ jobs:
               console.log("GHCR_ZSTD_" + process.argv[2].toUpperCase() + "_LAYER_BYTES=" + platformManifest.layers.reduce((total, layer) => total + layer.size, 0));
               console.log("GHCR_ZSTD_" + process.argv[2].toUpperCase() + "_LAYER_MEDIA_TYPES=" + [...new Set(platformManifest.layers.map((layer) => layer.mediaType))].join(","));
             ' "$RUNNER_TEMP/$browser-zstd-platform-manifest.json" "$browser"
-            echo "GHCR_ZSTD_$browser_upper_DIGEST=$digest"
+            printf 'GHCR_ZSTD_%s_DIGEST=%s\\n' "$browser_upper" "$digest"
           done
 
   ghcr-zstd-consumers:
