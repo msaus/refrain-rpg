@@ -442,8 +442,8 @@ jobs:
       - name: Define zstd browser-specific image tags
         id: meta
         run: |
-          echo "image_chromium=ghcr.io/$GITHUB_REPOSITORY_OWNER/refrain-rpg-playwright-runtime:$GITHUB_SHA-chromium-zstd" >> "$GITHUB_OUTPUT"
-          echo "image_webkit=ghcr.io/$GITHUB_REPOSITORY_OWNER/refrain-rpg-playwright-runtime:$GITHUB_SHA-webkit-zstd" >> "$GITHUB_OUTPUT"
+          echo "image_chromium=ghcr.io/$GITHUB_REPOSITORY_OWNER/refrain-rpg-playwright-runtime:${GITHUB_SHA}-chromium-zstd" >> "$GITHUB_OUTPUT"
+          echo "image_webkit=ghcr.io/$GITHUB_REPOSITORY_OWNER/refrain-rpg-playwright-runtime:${GITHUB_SHA}-webkit-zstd" >> "$GITHUB_OUTPUT"
       - name: Build and push Chromium-only zstd runtime image
         id: chromium
         uses: docker/build-push-action@v6
