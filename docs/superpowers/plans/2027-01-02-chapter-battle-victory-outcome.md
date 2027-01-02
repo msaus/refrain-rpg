@@ -1,50 +1,86 @@
 # Chapter Battle Victory Outcome Implementation Plan
 
-> **For agentic workers:** use the Superpowers TDD cycle and preserve the feature boundary described in the design.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Move authored battle-victory chapter outcomes into Chapter Interaction while keeping battle lifecycle and presentation in main.ts.
+**Goal:** Move authored chapter-story consequences of battle victory into the Chapter Interaction feature without moving battle lifecycle or presentation out of `main.ts`.
 
-**Architecture:** A pure resolver accepts the battle purpose and returns a discriminated outcome with a state patch plus a message or dialogue lines. The composition root applies the patch and renders the returned content.
+**Architecture:** Add a pure `resolveChapterBattleVictory(purpose)` resolver to Chapter Interaction. It returns the exact state patch and either the forest victory message or party-trial dialogue. The composition root keeps encounter teardown, enemy animation/visibility, panel state, message/dialogue rendering and HUD refresh.
 
-**Spec:** docs/superpowers/specs/2027-01-02-chapter-battle-victory-outcome-design.md
+**Tech Stack:** TypeScript, Vitest, Three.js application composition root.
 
-## Task 1 — Public contract RED
+**Spec:** `docs/superpowers/specs/2027-01-02-chapter-battle-victory-outcome-design.md`
+
+## Global Constraints
+
+- Purpose is exactly `'forest' | 'party-trial'`; do not import the application BattleEncounter type into Chapter Interaction.
+- Preserve forest patch `{ chapterStage: 2, memory: 1 }` and exact message.
+- Preserve party-trial patch `{ chapterStage: 7, memory: 4 }` and all three dialogue lines, speakers and ordering byte-for-byte.
+- Keep `finishBattle()` and all battle lifecycle / Three.js / UI work in `src/main.ts`.
+- No changes to combat mechanics, enemy HP, victory detection, battle encounter state or new dependencies.
+- Resolver is pure and returns fresh result data; it must not import runtime, UI, DOM, Three.js or battle modules.
+
+## Review Focus
+
+- Forest and party-trial outcomes remain distinct; no purpose is accidentally treated as the other.
+- `endBattleEncounter` still runs before the forest death animation/visibility handling.
+- Forest death animation still plays only when the model is loaded; the existing timeout still hides the enemy only after the encounter is inactive.
+- Battle action visibility and status-panel clearing still happen for both victory purposes.
+- State patch is applied before `updateHud()`; message/dialogue presentation is unchanged.
+- The function's purpose union matches the current BattleEncounterPurpose values without creating an app-layer dependency.
+
+---
+
+### Task 1: RED — pin the victory story outcomes through the public entry
 
 **Files:**
-- Add: src/app/world/chapter-interaction/battle-victory.test.ts
+- Create: `src/app/world/chapter-interaction/chapter-battle-victory.test.ts`
+- Verify: `src/app/world/chapter-interaction/index.ts`
 
-- [ ] Import the new resolver and outcome types from the public Chapter Interaction entry.
-- [ ] Test forest outcome patch and exact authored victory message.
-- [ ] Test party-trial outcome patch, exact speakers, exact Japanese dialogue and ordering.
-- [ ] Test repeated calls return independent mutable objects/arrays if the implementation returns mutable values.
-- [ ] Verify RED is limited to the missing public export before implementation.
+**Interfaces:**
+- Expected public API: `resolveChapterBattleVictory(purpose: BattleVictoryPurpose): ChapterBattleVictoryOutcome`.
+- Expected purpose union: `'forest' | 'party-trial'`.
 
-## Task 2 — GREEN resolver
+- [ ] Add a test for `forest` expecting `kind: 'message'`, state patch `{ chapterStage: 2, memory: 1 }`, and the exact authored Japanese victory message from the spec.
+- [ ] Add a test for `party-trial` expecting `kind: 'dialogue'`, state patch `{ chapterStage: 7, memory: 4 }`, and the exact three ordered DialogueLine values from the spec.
+- [ ] Import the resolver from `./index` so the public feature boundary is tested.
+- [ ] Run `npm test -- src/app/world/chapter-interaction/chapter-battle-victory.test.ts`.
+- [ ] Confirm RED is only the expected missing public export / resolver. Inspect and correct any unrelated failure before proceeding.
 
-**Files:**
-- Modify: src/app/world/chapter-interaction/chapter-interaction.ts
-- Modify: src/app/world/chapter-interaction/index.ts
-
-- [ ] Add BattleVictoryPurpose and ChapterBattleVictoryOutcome types.
-- [ ] Implement resolveChapterBattleVictory as a pure purpose-to-story-outcome mapping.
-- [ ] Export the resolver and types from the public entry.
-- [ ] Preserve every authored state value, Japanese string, speaker and line order.
-- [ ] Run focused resolver tests.
-
-## Task 3 — Wire the composition root
+### Task 2: GREEN — implement the pure Chapter Interaction resolver
 
 **Files:**
-- Modify: src/main.ts
+- Modify: `src/app/world/chapter-interaction/chapter-interaction.ts`
+- Modify: `src/app/world/chapter-interaction/index.ts`
+- Test: `src/app/world/chapter-interaction/chapter-battle-victory.test.ts`
 
-- [ ] Keep finishBattle's victory precondition, encounter end, death animation, enemy visibility, action-panel visibility and status-panel cleanup unchanged.
-- [ ] Replace only the inline chapter story branch with resolver output.
-- [ ] Apply the returned state patch and call showMessage or showDialogue according to outcome kind.
-- [ ] Keep updateHud and return behavior unchanged.
+**Interfaces:**
+- Produces: `export type BattleVictoryPurpose = 'forest' | 'party-trial'`.
+- Produces: `export type ChapterBattleVictoryOutcome = { kind: 'message'; statePatch: ChapterInteractionStatePatch; message: string } | { kind: 'dialogue'; statePatch: ChapterInteractionStatePatch; lines: DialogueLine[] }`.
+- Produces: `export function resolveChapterBattleVictory(purpose: BattleVictoryPurpose): ChapterBattleVictoryOutcome`.
 
-## Task 4 — Verification and review
+- [ ] Add the exact discriminated types and resolver to the Chapter Interaction implementation.
+- [ ] Re-export the resolver and both types from the public directory entry.
+- [ ] Return a fresh statePatch and, for party-trial, a fresh ordered dialogue array per call.
+- [ ] Run the focused test and confirm GREEN.
 
-- [ ] Run focused tests and full unit suite.
-- [ ] Run typecheck and production build.
-- [ ] Run all E2E shards, Visual Review and same-HEAD Workers Preview.
-- [ ] Perform Superpowers code review and resolve valid review threads.
-- [ ] Merge only after exact-head CI/Preview success, zero unresolved threads and mergeable state.
+### Task 3: Integrate the resolver in finishBattle
+
+**Files:**
+- Modify: `src/main.ts`
+
+**Interfaces:**
+- Consumes: `resolveChapterBattleVictory(battleEncounter.purpose)` from `./app/world/chapter-interaction`.
+- Retains: existing battle teardown, forest death animation/visibility, action-panel visibility, status-panel clearing, `showMessage`, `showDialogue` and `updateHud`.
+
+- [ ] Import `resolveChapterBattleVictory` from the existing Chapter Interaction public entry.
+- [ ] Replace only the inline purpose-specific state/story branch with resolver call, state-patch application, and a `kind` switch to `showMessage` / `showDialogue`.
+- [ ] Keep the existing precondition, `endBattleEncounter`, forest death handling, panel restoration, status-panel clearing, `updateHud()` and return value unchanged.
+- [ ] Verify the diff contains no other `main.ts` changes.
+- [ ] Run focused Chapter Interaction tests, full unit tests, typecheck and production build through exact-head CI.
+
+### Task 4: Review and integration gates
+
+- [ ] Self-review Critical / Important / Minor against the Review Focus above.
+- [ ] Verify exact-head E2E, Visual Review and same-head Cloudflare Preview.
+- [ ] Confirm zero unresolved review threads and mergeable clean before merge.
+- [ ] Update Issue #379 with implementation, ownership and verification evidence.
