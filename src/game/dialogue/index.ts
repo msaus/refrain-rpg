@@ -1,7 +1,5 @@
-export type DialogueLine = {
-  speaker: string;
-  text: string;
-};
+import type { DialogueLine } from './dialogue-line';
+export type { DialogueLine } from './dialogue-line';
 
 export type DialogueSession = {
   lines: DialogueLine[];
