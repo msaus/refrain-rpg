@@ -16,7 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
-import { resolveChapterInteraction } from './app/world/chapter-interaction';
+import { resolveChapterInteraction, resolveInteractionPrompt } from './app/world/chapter-interaction';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
   getTerrainHeightAt,
@@ -2256,7 +2256,10 @@ function updateInteractLabel() {
     villagers.map(({ group }) => group.position)
   );
   const villager = villagerIndex >= 0 ? VILLAGE_RESIDENT_INTERACTIONS[villagerIndex] : undefined;
-  const label = nearElder ? '村長と話す' : nearRize ? 'リゼと話す' : nearKing ? '王に謁見する' : nearGran ? 'グランと話す' : villager ? `${villager.name}と話す` : '調べる';
+  const label = resolveInteractionPrompt({
+    nearby: { elder: nearElder, rize: nearRize, king: nearKing, gran: nearGran },
+    residentName: villager?.name ?? null
+  });
   interactionLabelElement.textContent = label;
 }
 
