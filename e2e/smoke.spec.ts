@@ -1024,7 +1024,40 @@ test('gallery camera diagnostics expose requested and actual pose state', { tag:
   expect(poseDifference?.target ?? Infinity).toBeLessThan(0.01);
 });
 
-test('character gallery view presets and humanoid animation previews remain active', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
+test('character gallery view presets issue distinct camera requests and settle', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startGame(page);
+  await page.locator('#character-gallery-toggle').click();
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
+  ), { timeout: 30_000 }).toBe(true);
+
+  let previousCameraRequestId = await page.evaluate(() =>
+    window.__gameDebug!().galleryCameraPose.requestId
+  );
+  for (const id of ['front', 'right', 'back', 'left']) {
+    const button = page.locator(`#character-gallery-view-${id}`);
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() =>
+      window.__gameDebug!().galleryCameraPose.requestId
+    )).toBeGreaterThan(previousCameraRequestId);
+    previousCameraRequestId = await page.evaluate(() =>
+      window.__gameDebug!().galleryCameraPose.requestId
+    );
+  }
+
+  // Every preset must issue a distinct camera request; wait for the final
+  // preset to settle once rather than serializing four full transitions.
+  await waitForGalleryCameraToSettle(page);
+  await page.locator('#character-gallery-close').click();
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().galleryCameraControlsEnabled
+  )).toBe(false);
+});
+
+test('character gallery animation previews and character switching preserve gameplay state', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   const originalGameplayPlacements = await page.evaluate(() =>
@@ -1048,6 +1081,7 @@ test('character gallery view presets and humanoid animation previews remain acti
   const originalGameplayVisibility = await page.evaluate(() =>
     window.__gameDebug!().characterTransforms.map(({ id, visible }) => ({ id, visible }))
   );
+
   await page.locator('#character-gallery-toggle').click();
   await expect.poll(() => page.evaluate(() =>
     window.__gameDebug!().characterAssets.find((asset) => asset.id === 'leon')?.loaded
@@ -1064,24 +1098,7 @@ test('character gallery view presets and humanoid animation previews remain acti
   expect(before.rootX).toEqual(expect.any(Number));
   expect(before.rootZ).toEqual(expect.any(Number));
   expect(before.rotationY).toEqual(expect.any(Number));
-  let previousCameraRequestId = await page.evaluate(() =>
-    window.__gameDebug!().galleryCameraPose.requestId
-  );
-  for (const id of ['front', 'right', 'back', 'left']) {
-    const button = page.locator(`#character-gallery-view-${id}`);
-    await expect(button).toBeVisible();
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => page.evaluate(() =>
-      window.__gameDebug!().galleryCameraPose.requestId
-    )).toBeGreaterThan(previousCameraRequestId);
-    previousCameraRequestId = await page.evaluate(() =>
-      window.__gameDebug!().galleryCameraPose.requestId
-    );
-  }
-  // Every preset must issue a distinct camera request; wait for the final
-  // preset to settle once rather than serializing four full transitions.
-  await waitForGalleryCameraToSettle(page);
+
   const walk = page.locator('[data-gallery-motion="walk"]');
   await expect(walk).toBeEnabled();
   await walk.click();
@@ -1092,6 +1109,7 @@ test('character gallery view presets and humanoid animation previews remain acti
   await expect(page.locator('#character-gallery-static-note')).toBeVisible();
   await expect(page.locator('[data-gallery-motion="idle"]')).toBeDisabled();
   await page.locator('#character-gallery-select-leon').click();
+
   const after = await page.evaluate(() => {
     const leon = window.__gameDebug!().characterTransforms.find((entry) => entry.id === 'leon');
     return {
@@ -1103,7 +1121,10 @@ test('character gallery view presets and humanoid animation previews remain acti
   });
   expect(after).toEqual(before);
   await page.locator('#character-gallery-close').click();
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().galleryCameraControlsEnabled)).toBe(false);
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().galleryCameraControlsEnabled
+  )).toBe(false);
+
   const restoredGameplayPlacements = await page.evaluate(() =>
     window.__gameDebug!().characterTransforms
       .filter((entry) => !entry.id.startsWith('villager:'))
@@ -1117,7 +1138,6 @@ test('character gallery view presets and humanoid animation previews remain acti
   expect(restoredGameplayPlacements).toEqual(originalGameplayPlacements);
   expect(restoredGameplayVisibility).toEqual(originalGameplayVisibility);
 });
-
 
 test('terrain shadow benchmark records 30 distinct WebKit frames for the selected caster mode', { tag: ['@chromium-09', '@webkit-02', '@terrain-shadow-benchmark'] }, async ({ page }, testInfo) => {
   test.skip(process.env.TERRAIN_SHADOW_BENCHMARK !== '1', 'manual benchmark only');
