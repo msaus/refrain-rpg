@@ -3,8 +3,17 @@ export type { VillagePropPlacement } from './props';
 export { addRoyalTownStreetProps, ROYAL_TOWN_PROP_LAYOUT } from './props';
 export type { RoyalTownPropPlacement } from './props';
 
-export { VILLAGE_RESIDENT_INTERACTIONS, findNearestVillageResidentIndex } from './residents';
-export type { ResidentWorldPosition, VillageResidentInteraction } from './residents';
+export {
+  VILLAGE_RESIDENT_INTERACTIONS,
+  findNearestVillageResidentIndex,
+  calculateVillageResidentPatrolPosition
+} from './residents';
+export type {
+  ResidentWorldPosition,
+  VillageResidentInteraction,
+  VillageResidentPatrolInput,
+  VillageResidentPatrolPosition
+} from './residents';
 
 export { getTerrainHeightAt } from './terrain';
 

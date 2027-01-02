@@ -18,6 +18,8 @@ const pureModulePaths = new Set([
   'src/game/party/follow.ts',
   'src/game/character/designs.ts',
   'src/game/character/villager-appearances.ts',
+  'src/game/world/collision/circle-query.ts',
+  'src/game/world/residents/patrol.ts',
   'src/game/world/terrain/height.ts',
   'src/ui/character-gallery/camera-framing.ts'
 ].map((path) => resolve(projectRoot, path)));
@@ -501,6 +503,7 @@ describe('architecture dependency boundaries', () => {
       entry: resolve(gameRoot, 'world/residents/index.ts')
     });
     expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./residents/interactions');
+    expect(worldReferences.map(({ specifier }) => specifier)).not.toContain('./residents/patrol');
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
