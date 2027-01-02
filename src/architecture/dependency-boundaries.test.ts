@@ -867,7 +867,7 @@ describe('architecture dependency boundaries', () => {
     const mainText = readFileSync(resolve(sourceRoot, 'main.ts'), 'utf8');
 
     expect(mainText).toContain('type HouseInterior = { id: string;');
-    expect(mainText).toContain('houseInteriors.push({ id: placement.id,');
+    expect(mainText).toMatch(/houseInteriors\.push\(\{\s*id:\s*placement\.id,/);
     expect(mainText).toContain('entryCandidate = { id: interior.id,');
     expect(mainText).toContain('houseInteriors.find((interior) => interior.id === transition.interiorId)');
     expect(mainText).not.toContain('String(index)');
