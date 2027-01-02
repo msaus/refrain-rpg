@@ -399,6 +399,33 @@ describe('architecture dependency boundaries', () => {
     expect(violations).toEqual([]);
   });
 
+  it('keeps the Game Story feature behind its public entry point and independent from runtime', () => {
+    const storyDirectory = resolve(gameRoot, 'story');
+    const storyEntry = resolve(storyDirectory, 'index.ts');
+    const storyProductionFiles = listTypeScriptFiles(storyDirectory)
+      .filter((file) => !file.endsWith('.test.ts'));
+    const violations = storyProductionFiles.flatMap((file) =>
+      findForbiddenDependencies(readFileSync(file, 'utf8'), file).map((violation) =>
+        relative(projectRoot, file) + ': ' + violation
+      )
+    );
+    expect(violations).toEqual([]);
+    expect(featureEntrypoints).toContainEqual({
+      directory: storyDirectory,
+      entry: storyEntry
+    });
+
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const storyImport = mainReferences.find((reference) => reference.specifier === './game/story');
+    expect(storyImport).toBeDefined();
+    expect(resolveModule(storyImport!.specifier, mainFile)).toBe(storyEntry);
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './game/story/chapter-progression'
+    );
+    expect(findFeatureDeepImports()).toEqual([]);
+  });
+
   it('keeps the Dialogue feature behind its public directory entry point', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
