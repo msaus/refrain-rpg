@@ -1,3 +1,4 @@
+export { getEnemyIntentLabel } from './enemy-intent-label';
 export {
   BattleActionPanel,
   type BattleActionPanelActions,
