@@ -6,6 +6,7 @@ const root = process.cwd();
 const workflow = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
 const actionPath = resolve(root, '.github/actions/run-playwright-in-runtime/action.yml');
 const action = existsSync(actionPath) ? readFileSync(actionPath, 'utf8') : '';
+const classifier = readFileSync(resolve(root, 'scripts/classify-e2e-changes.mjs'), 'utf8');
 
 const getJobBlock = (jobName: string): string => {
   const start = workflow.indexOf(`  ${jobName}:\n`);
@@ -63,6 +64,15 @@ describe('standard CI Playwright runtime reuse', () => {
     expect(e2eJob.match(/if: needs\.build-chromium-runtime\.result == 'skipped' && needs\.build-webkit-runtime\.result == 'skipped'/g)).toHaveLength(3);
     expect(visualReviewJob).toContain("if: needs.build-chromium-runtime.result == 'success' || needs.build-chromium-runtime.result == 'skipped'");
     expect(visualReviewJob).toContain("if: needs.build-chromium-runtime.result == 'skipped'");
+  });
+
+
+  it('runs character visual review only when visual-sensitive paths are changed', () => {
+    const visualReviewJob = getJobBlock('visual-review');
+
+    expect(workflow).toContain('run_visual_review: ${{ steps.filter.outputs.run_visual_review }}');
+    expect(classifier).toContain('run_visual_review=${result.runVisualReview}');
+    expect(visualReviewJob).toContain("needs.detect-changes.outputs.run_visual_review == 'true'");
   });
 
   it('preserves the safe fork fallback and existing artifact uploads', () => {
