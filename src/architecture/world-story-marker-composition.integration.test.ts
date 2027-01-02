@@ -19,9 +19,18 @@ describe('World story marker composition', () => {
     expect(mainSource).toContain('scene.add(ruinMarker.group);');
   });
 
-  it('keeps chapter visibility and frame-loop animation owned by the application root', () => {
-    expect(mainSource).toContain('forestMarker.group.visible = state.chapterStage === 1;');
-    expect(mainSource).toContain('ruinMarker.group.visible = state.chapterStage === 2;');
+  it('keeps chapter availability in Game Story and scene writes/frame-loop animation in the application root', () => {
+    expect(mainSource).toContain('resolveChapterWorldAvailability(state.chapterStage)');
+    expect(mainSource).toContain('forestMarker.group.visible = worldAvailability.forestInvestigationUnlocked;');
+    expect(mainSource).toContain('ruinMarker.group.visible = worldAvailability.ruinInvestigationUnlocked;');
+    expect(mainSource).toContain('rize.visible = worldAvailability.rizeAvailable;');
+    expect(mainSource).toContain('king.visible = worldAvailability.royalAreaAvailable;');
+    expect(mainSource).toContain('kingCourt.visible = worldAvailability.royalAreaAvailable;');
+    expect(mainSource).toContain('royalTown.visible = worldAvailability.royalAreaAvailable;');
+    expect(mainSource).toContain('gran.visible = worldAvailability.granAvailable;');
+    expect(mainSource).toContain('smithAnvil.visible = worldAvailability.royalAreaAvailable;');
+    expect(mainSource).not.toContain('forestMarker.group.visible = state.chapterStage === 1;');
+    expect(mainSource).not.toContain('ruinMarker.group.visible = state.chapterStage === 2;');
     expect(mainSource).toContain('marker.crystal.rotation.y += delta * (1 + index * 0.2);');
     expect(mainSource).toContain('marker.crystal.position.y = 1.65 + Math.sin(time * 2 + index) * 0.16;');
     expect(mainSource).toContain('marker.ring.rotation.z += delta * 0.3;');
