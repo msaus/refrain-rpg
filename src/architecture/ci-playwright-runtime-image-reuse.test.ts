@@ -87,8 +87,8 @@ describe('content-addressed Playwright runtime image reuse', () => {
       expect(block).toContain('sha256sum');
       const browser = jobName === 'build-chromium-runtime' ? 'chromium' : 'webkit';
       expect(block).toContain(browser + '-');
-      expect(block.indexOf('imagetools inspect')).toBeGreaterThanOrEqual(0);
-      expect(block.indexOf('imagetools inspect')).toBeLessThan(block.indexOf('docker/setup-buildx-action@v3'));
+      expect(block).toContain('resolve-playwright-runtime-image.sh');
+      expect(block.indexOf('resolve-playwright-runtime-image.sh')).toBeLessThan(block.indexOf('docker/setup-buildx-action@v3'));
       expect(block).toContain("if: steps.reuse.outputs.exists == 'false'");
       expect(block).toMatch(/- name: Set up Docker Buildx\n\s+if: steps\.reuse\.outputs\.exists == 'false'\n\s+uses: docker\/setup-buildx-action@v3/);
       expect(block).toMatch(/- name: Build and publish [^\n]+\n\s+if: steps\.reuse\.outputs\.exists == 'false'\n\s+uses: docker\/build-push-action@v6/);
