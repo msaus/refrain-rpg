@@ -1024,7 +1024,7 @@ test('gallery camera diagnostics expose requested and actual pose state', { tag:
   expect(poseDifference?.target ?? Infinity).toBeLessThan(0.01);
 });
 
-test('character gallery view presets issue distinct camera requests and settle', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
+test('character gallery view presets issue distinct camera requests and settle', { tag: ['@chromium-04', '@webkit-01'] }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   await page.locator('#character-gallery-toggle').click();
