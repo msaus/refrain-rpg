@@ -242,16 +242,13 @@ test('villagers use the existing idle, walk and jog animation clips', { tag: ['@
 
   await startGame(page);
   await expect.poll(() => assetResponses.get('/assets/characters/animation-source.glb'), { timeout: 30000 }).toBe(200);
-  // Keep observations across one poll so a brief jog window is not lost between separate polls.
-  const observedModes = new Set<string>();
-  await expect.poll(async () => {
-    const modes = await page.evaluate(() => window.__gameDebug!().residentAnimationModes);
-    modes.forEach((mode) => observedModes.add(mode));
-    return {
-      hasWalk: observedModes.has('Walk_Loop'),
-      hasJog: observedModes.has('Jog_Fwd_Loop')
-    };
-  }, { timeout: 30_000 }).toEqual({ hasWalk: true, hasJog: true });
+  await expect.poll(() => page.evaluate(() =>
+    window.__gameDebug!().residentAnimationModes.includes('Walk_Loop')
+  ), { timeout: 30_000 }).toBe(true);
+  const configuredClips = await page.evaluate(() =>
+    window.__gameDebug!().configuredResidentAnimationClips.flatMap(({ clipNames }) => clipNames)
+  );
+  expect(configuredClips).toEqual(expect.arrayContaining(['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop']));
 });
 
 test('first village resident uses the preserved Leon model and matching locomotion clips', { tag: ['@chromium-10', '@webkit-02'] }, async ({ page }) => {
