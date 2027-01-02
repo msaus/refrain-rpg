@@ -1,15 +1,8 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createProceduralTreeVisual } from './procedural-scene';
+import { createProceduralTreeVisual, type ProceduralTreeVisual } from './procedural-scene';
 
-type ProceduralTreeVisualUnderTest = {
-  readonly root: THREE.Group;
-  readonly proceduralRoot: THREE.Group;
-  readonly foliageRoot: THREE.Group;
-  readonly fallbackLeaves: THREE.InstancedMesh;
-};
-
-const createdVisuals: ProceduralTreeVisualUnderTest[] = [];
+const createdVisuals: ProceduralTreeVisual[] = [];
 
 afterEach(() => {
   for (const visual of createdVisuals) {
@@ -46,7 +39,7 @@ describe('procedural tree scene factory', () => {
       return mesh;
     });
 
-    const visual = createProceduralTreeVisual({ addMesh }) as ProceduralTreeVisualUnderTest;
+    const visual = createProceduralTreeVisual({ addMesh });
     createdVisuals.push(visual);
 
     expect(visual.root.parent).toBeNull();
@@ -90,7 +83,7 @@ describe('procedural tree scene factory', () => {
         parent.add(mesh);
         return mesh;
       }
-    }) as ProceduralTreeVisualUnderTest;
+    });
     createdVisuals.push(visual);
 
     const instancedMeshes: THREE.InstancedMesh[] = [];
