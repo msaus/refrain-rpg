@@ -11,6 +11,7 @@ const gameRoot = resolve(sourceRoot, 'game');
 const pureModulePaths = new Set([
   'src/game/dialogue/index.ts',
   'src/game/dialogue/dialogue-line.ts',
+  'src/game/dialogue/dialogue-session.ts',
   'src/game/dialogue/opening-lines.ts',
   'src/game/story/arrival-dialogue.ts',
   'src/game/story/chapter-progression.ts',
@@ -74,9 +75,7 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'app/persistence/local-game-save'),
   entry: resolve(sourceRoot, 'app/persistence/local-game-save/index.ts')
-}, {
-  directory: resolve(sourceRoot, 'app/narrative/dialogue-session'),
-  entry: resolve(sourceRoot, 'app/narrative/dialogue-session/index.ts')
+
 }, {
   directory: resolve(sourceRoot, 'ui/character-gallery'),
   entry: resolve(sourceRoot, 'ui/character-gallery/index.ts')
@@ -932,24 +931,22 @@ describe('architecture dependency boundaries', () => {
   });
 
 
-  it('routes Dialogue Session through its public application feature entry point', () => {
+  it('keeps Dialogue Session owned by Game Dialogue instead of App Narrative', () => {
     const mainFile = resolve(sourceRoot, 'main.ts');
     const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
-    const dialogueSessionImport = mainReferences.find(
-      (reference) => reference.specifier === './app/narrative/dialogue-session'
-    );
+    const mainSpecifiers = mainReferences.map(({ specifier }) => specifier);
 
-    expect(dialogueSessionImport).toBeDefined();
-    expect(resolveModule(dialogueSessionImport!.specifier, mainFile)).toBe(
-      resolve(sourceRoot, 'app/narrative/dialogue-session/index.ts')
-    );
+    expect(mainSpecifiers).toContain('./game/dialogue');
+    expect(mainSpecifiers).not.toContain('./app/narrative/dialogue-session');
+    expect(mainSpecifiers).not.toContain('./game/dialogue/dialogue-session');
     expect(featureEntrypoints).toContainEqual({
+      directory: resolve(gameRoot, 'dialogue'),
+      entry: resolve(gameRoot, 'dialogue/index.ts')
+    });
+    expect(featureEntrypoints).not.toContainEqual({
       directory: resolve(sourceRoot, 'app/narrative/dialogue-session'),
       entry: resolve(sourceRoot, 'app/narrative/dialogue-session/index.ts')
     });
-    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
-      './app/narrative/dialogue-session/dialogue-session'
-    );
     expect(findFeatureDeepImports()).toEqual([]);
   });
 
