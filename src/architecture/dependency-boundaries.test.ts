@@ -14,6 +14,8 @@ const pureModulePaths = new Set([
   'src/game/dialogue/opening-lines.ts',
   'src/game/story/arrival-dialogue.ts',
   'src/game/story/chapter-progression.ts',
+  'src/game/story/chapter-proximity.ts',
+  'src/game/story/chapter-world-availability.ts',
   'src/game/story/index.ts',
   'src/game/battle/atb-system.ts',
   'src/game/battle/battle-ai.ts',

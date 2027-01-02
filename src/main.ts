@@ -16,7 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveInteractionPrompt } from './app/world/chapter-interaction';
-import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, isWithinChapterProximity, resolveChapterProximity, type ChapterProximityDistances } from './game/story';
+import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, isWithinChapterProximity, resolveChapterProximity, type ChapterProximityDistances, resolveChapterWorldAvailability } from './game/story';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
   resolveHouseInteriorTransition,
@@ -2311,14 +2311,15 @@ function updateHud() {
     objective: getChapterObjective(state.chapterStage)!
   }, hudPanelElements);
   updateInteractLabel();
-  forestMarker.group.visible = state.chapterStage === 1;
-  ruinMarker.group.visible = state.chapterStage === 2;
-  rize.visible = state.chapterStage >= 3;
-  king.visible = state.chapterStage >= 4;
-  kingCourt.visible = state.chapterStage >= 4;
-  royalTown.visible = state.chapterStage >= 4;
-  gran.visible = state.chapterStage >= 5;
-  smithAnvil.visible = state.chapterStage >= 4;
+  const worldAvailability = resolveChapterWorldAvailability(state.chapterStage);
+  forestMarker.group.visible = worldAvailability.forestInvestigationUnlocked;
+  ruinMarker.group.visible = worldAvailability.ruinInvestigationUnlocked;
+  rize.visible = worldAvailability.rizeAvailable;
+  king.visible = worldAvailability.royalAreaAvailable;
+  kingCourt.visible = worldAvailability.royalAreaAvailable;
+  royalTown.visible = worldAvailability.royalAreaAvailable;
+  gran.visible = worldAvailability.granAvailable;
+  smithAnvil.visible = worldAvailability.royalAreaAvailable;
 }
 let openingIndex = 0;
 let openingTransitioning = false;
