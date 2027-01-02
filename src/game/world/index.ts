@@ -2,6 +2,8 @@ export { addVillageProps, VILLAGE_PROP_LAYOUT } from './props';
 export type { VillagePropPlacement } from './props';
 export { addRoyalTownStreetProps, ROYAL_TOWN_PROP_LAYOUT } from './props';
 export type { RoyalTownPropPlacement } from './props';
+export { createStoryMarkerVisual } from './props';
+export type { StoryMarkerVisual, StoryMarkerVisualInput } from './props';
 
 export {
   VILLAGE_RESIDENT_INTERACTIONS,
