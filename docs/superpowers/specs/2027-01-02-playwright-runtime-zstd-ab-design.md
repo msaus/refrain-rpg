@@ -20,7 +20,7 @@ Measure whether zstd-compressed Chromium and WebKit Playwright runtime images im
 
 ### 1. Keep the benchmark manual and production unchanged
 
-Add zstd images only to .github/workflows/ci-runtime-benchmark.yml. Do not alter .github/workflows/ci.yml or the production Playwright Dockerfile. The workflow remains workflow_dispatch-only.
+Add zstd images only to .github/workflows/ci-runtime-benchmark.yml. Do not alter .github/workflows/ci.yml or the production Playwright Dockerfile. The default-branch workflow remains workflow_dispatch-only. For the one-time benchmark in this PR, temporarily add a push trigger restricted to this exact feature branch and this workflow file; remove that temporary trigger after the benchmark completes and before merge.
 
 ### 2. Build a second, separately tagged image pair
 

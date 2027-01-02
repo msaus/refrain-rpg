@@ -2,6 +2,11 @@ name: CI runtime reuse benchmark
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - perf/issue-420-playwright-runtime-zstd-benchmark
+    paths:
+      - .github/workflows/ci-runtime-benchmark.yml
 
 permissions:
   contents: read

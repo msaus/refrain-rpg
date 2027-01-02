@@ -74,7 +74,9 @@
 
 ### Task 4: Execute and analyze the manual A/B benchmark
 
-- [ ] Run the manual workflow on a commit containing no production Dockerfile change.
+- [ ] Temporarily add a push trigger restricted to branch perf/issue-420-playwright-runtime-zstd-benchmark and path .github/workflows/ci-runtime-benchmark.yml; this is only to execute the benchmark from the connected GitHub workflow integration.
+- [ ] Run the workflow on a commit containing no production Dockerfile change.
+- [ ] Remove the temporary branch-scoped push trigger after the run; keep workflow_dispatch as the only trigger in the merged default branch.
 - [ ] Verify both zstd image manifests have only zstd layers.
 - [ ] Verify all nine zstd consumer jobs pull and pass.
 - [ ] Collect all gzip/zstd compressed byte counts, build/push durations, pull milliseconds, test seconds, and total wall times.
