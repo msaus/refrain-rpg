@@ -62,7 +62,7 @@ const chapterObjectives = [
 
 /** Returns the authored HUD objective for a chapter stage, if one exists. */
 export function getChapterObjective(chapterStage: number): string | undefined {
-  return chapterObjectives[chapterStage as keyof typeof chapterObjectives];
+  return chapterObjectives[chapterStage];
 }
 
 const guidanceMessages: Record<number, string> = {
