@@ -28,7 +28,7 @@ describe('opening dialogue content', () => {
   it('uses the canonical dialogue source in the application instead of duplicating the lines', () => {
     const mainSource = readFileSync(new URL('../../main.ts', import.meta.url), 'utf8');
 
-    expect(mainSource).toContain("import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';");
+    expect(mainSource).toContain("import { DialogueSessionController, OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';");
     expect(mainSource).toContain('narrativeScreens.renderOpening(openingIndex, OPENING_DIALOGUE_LINES)');
     expect(mainSource).toContain('openingIndex < OPENING_DIALOGUE_LINES.length - 1');
     expect(mainSource).not.toContain('const openingLines = [');

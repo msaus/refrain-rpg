@@ -13,8 +13,7 @@ import { SceneLifecycle } from './game/scene-lifecycle';
 import { INITIAL_STATE, movePlayer, deserializeState, type Direction, type GameState } from './game/state';
 import { readGameSave, saveGameState } from './app/persistence/local-game-save';
 
-import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
-import { DialogueSessionController } from './app/narrative/dialogue-session';
+import { DialogueSessionController, OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
 import { resolveInteractionPrompt } from './app/world/chapter-interaction';
 import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, isWithinChapterProximity, resolveChapterProximity, type ChapterProximityDistances, resolveChapterWorldAvailability } from './game/story';
 import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounter, getEnemyIntent, getMonster, resolvePartyBattleTurn, startBattleEncounter } from './game/battle';
