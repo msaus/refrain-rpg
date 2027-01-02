@@ -16,7 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveInteractionPrompt } from './app/world/chapter-interaction';
-import { getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction } from './game/story';
+import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction } from './game/story';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
   resolveHouseInteriorTransition,
@@ -2321,11 +2321,7 @@ function advanceOpening() {
     eraLabelElement.textContent = '騎士の世界';
     seria.visible = true;
     seria.position.set(hero.position.x + 1.25, 0, hero.position.z + 1.15);
-    showDialogue([
-      { speaker: 'レオン', text: 'セリア！ 無事か？ ここは……研究施設じゃない。' },
-      { speaker: 'セリア', text: 'うん、私は大丈夫。空気も景色も、私たちの時代とはまるで違うね。' },
-      { speaker: 'レオン', text: '遠くに街が見える。まずは人を探して、ここがどこなのか確かめよう。' }
-    ]);
+    showDialogue(ARRIVAL_DIALOGUE_LINES);
     // On a fresh start, show the complete authored cast before normal play.
     // Closing the gallery restores the opening scene and its story visibility.
     openCharacterGallery();
