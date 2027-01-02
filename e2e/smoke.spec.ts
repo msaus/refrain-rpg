@@ -1057,7 +1057,7 @@ test('character gallery view presets issue distinct camera requests and settle',
   )).toBe(false);
 });
 
-test('character gallery animation previews and character switching preserve gameplay state', { tag: ['@chromium-02', '@webkit-01'] }, async ({ page }) => {
+test('character gallery animation previews and character switching preserve gameplay state', { tag: ['@chromium-01', '@webkit-03'] }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
   const originalGameplayPlacements = await page.evaluate(() =>
