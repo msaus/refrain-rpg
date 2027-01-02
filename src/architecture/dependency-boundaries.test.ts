@@ -12,6 +12,9 @@ const pureModulePaths = new Set([
   'src/game/dialogue/index.ts',
   'src/game/dialogue/dialogue-line.ts',
   'src/game/dialogue/opening-lines.ts',
+  'src/game/story/arrival-dialogue.ts',
+  'src/game/story/chapter-progression.ts',
+  'src/game/story/index.ts',
   'src/game/battle/atb-system.ts',
   'src/game/battle/battle-ai.ts',
   'src/game/battle/battle-system.ts',
@@ -97,6 +100,9 @@ const featureEntrypoints = [{
 }, {
   directory: resolve(sourceRoot, 'ui/message-toast'),
   entry: resolve(sourceRoot, 'ui/message-toast/index.ts')
+}, {
+  directory: resolve(gameRoot, 'story'),
+  entry: resolve(gameRoot, 'story/index.ts')
 }];
 
 const config = ts.readConfigFile(resolve(projectRoot, 'tsconfig.app.json'), ts.sys.readFile);
@@ -397,6 +403,32 @@ describe('architecture dependency boundaries', () => {
       )
     );
     expect(violations).toEqual([]);
+  });
+
+  it('keeps the Game Story feature behind its public entry point and independent from runtime', () => {
+    const storyDirectory = resolve(gameRoot, 'story');
+    const storyEntry = resolve(storyDirectory, 'index.ts');
+    const storyProductionFiles = listTypeScriptFiles(storyDirectory)
+      .filter((file) => !file.endsWith('.test.ts'));
+    const violations = storyProductionFiles.flatMap((file) =>
+      findForbiddenDependencies(readFileSync(file, 'utf8'), file).map((violation) =>
+        relative(projectRoot, file) + ': ' + violation
+      )
+    );
+    expect(violations).toEqual([]);
+    expect(featureEntrypoints).toContainEqual({
+      directory: storyDirectory,
+      entry: storyEntry
+    });
+
+    const mainFile = resolve(sourceRoot, 'main.ts');
+    const mainReferences = collectModuleReferences(readFileSync(mainFile, 'utf8'), mainFile);
+    const storyImport = mainReferences.find((reference) => reference.specifier === './game/story');
+    expect(storyImport).toBeDefined();
+    expect(resolveModule(storyImport!.specifier, mainFile)).toBe(storyEntry);
+    expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
+      './game/story/chapter-progression'
+    );
   });
 
   it('keeps the Dialogue feature behind its public directory entry point', () => {
