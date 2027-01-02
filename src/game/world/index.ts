@@ -20,9 +20,11 @@ export {
   VILLAGE_HOUSE_LAYOUT,
   createVillageHouseShellCollisionCircles,
   createVillageHouseInteriorCollisionCircles,
-  getVillageHouseLocalPosition
+  getVillageHouseLocalPosition,
+  createVillageHouseVisual,
+  createVillageHouseInteriorVisual
 } from './buildings';
-export type { VillageHousePlacement, WorldCollisionCircle, WorldPosition } from './buildings';
+export type { VillageHousePlacement, WorldCollisionCircle, WorldPosition, VillageHouseScenePrimitives } from './buildings';
 
 
 export { isPlayerBlockedByCircles } from './collision';
