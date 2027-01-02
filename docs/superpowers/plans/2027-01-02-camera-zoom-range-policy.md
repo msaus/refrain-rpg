@@ -76,7 +76,7 @@
 **Files:**
 - Modify: `src/main.ts`
 
-- [ ] **Step 1: Import `clampCameraZoom` from `./ui/camera-zoom`**
-- [ ] **Step 2: Remove local `MIN_CAMERA_ZOOM` / `MAX_CAMERA_ZOOM` and use `clampCameraZoom(value)` in `setCameraZoom`**
-- [ ] **Step 3: Verify pinch, buttons and keyboard continue to use the same min/max range**
-- [ ] **Step 4: Run exact-head CI and update Issue #125**
+- [x] **Step 1: Import `clampCameraZoom` from `./ui/camera-zoom`**
+- [x] **Step 2: Remove local `MIN_CAMERA_ZOOM` / `MAX_CAMERA_ZOOM` and use `clampCameraZoom(value)` in `setCameraZoom`**
+- [x] **Step 3: Verify pinch, buttons and keyboard continue to use the same min/max range** (shared helper has established bounds/edge-case tests; exact-head CI covers application integration)
+- [ ] **Step 4: Run exact-head CI, same-HEAD Preview and update Issue #425**

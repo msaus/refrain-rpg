@@ -45,7 +45,7 @@ import {
 import { getStaticModelBounds } from './game/model-bounds';
 import { calculateGalleryCameraFraming, bindCharacterGalleryControls } from './ui/character-gallery';
 import { bindGameControls, type GameControlsState } from './ui/game-controls';
-import { CameraZoomSession, bindCameraZoomInput, bindCameraZoomControls } from './ui/camera-zoom';
+import { CameraZoomSession, bindCameraZoomInput, bindCameraZoomControls, clampCameraZoom } from './ui/camera-zoom';
 import { bindSaveLoadControls } from './ui/save-load-controls';
 import { renderCharacterGalleryPanel } from './ui/character-gallery';
 import { createCharacterGalleryUiComposition, createGameUiComposition } from './app/composition';
@@ -412,10 +412,8 @@ galleryCameraControls.touches.one = CameraControls.ACTION.TOUCH_ROTATE;
 galleryCameraControls.touches.two = CameraControls.ACTION.TOUCH_ZOOM;
 galleryCameraControls.touches.three = CameraControls.ACTION.NONE;
 let cameraZoom = 1;
-const MIN_CAMERA_ZOOM = 0.35;
-const MAX_CAMERA_ZOOM = 2.5;
 function setCameraZoom(value: number) {
-  cameraZoom = THREE.MathUtils.clamp(value, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM);
+  cameraZoom = clampCameraZoom(value);
   if (characterGalleryOpen) updateGalleryCamera();
   if (zoomControls.zoomLevel) zoomControls.zoomLevel.textContent = `${Math.round(cameraZoom * 100)}%`;
 }
