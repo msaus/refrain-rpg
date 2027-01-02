@@ -6,13 +6,16 @@ export type { RoyalTownPropPlacement } from './props';
 export {
   VILLAGE_RESIDENT_INTERACTIONS,
   findNearestVillageResidentIndex,
-  calculateVillageResidentPatrolPosition
+  calculateVillageResidentPatrolPosition,
+  calculateVillageResidentArmGesture
 } from './residents';
 export type {
   ResidentWorldPosition,
   VillageResidentInteraction,
   VillageResidentPatrolInput,
-  VillageResidentPatrolPosition
+  VillageResidentPatrolPosition,
+  VillageResidentArmGesture,
+  VillageResidentArmGestureInput
 } from './residents';
 
 export { getTerrainHeightAt } from './terrain';
