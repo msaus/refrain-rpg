@@ -15,7 +15,8 @@ A second controlled experiment will measure zstd layer compression and pull time
 - Each job always runs docker/setup-buildx-action@v3, docker/build-push-action@v6, pushes a commit-SHA-specific tag, and exports cache-to: type=gha,mode=max.
 - The runtime inputs are stable across application-only changes: .github/ci/playwright-runtime.Dockerfile, package.json, and package-lock.json.
 - The image already contains one browser per image, pinned Node.js 24.22.1, npm 11.19.1, and Playwright 1.66.1. The lockfile resolves @playwright/test to 1.66.1.
-- A successful full CI run #53301638484 on 2027-01-02 used all 16 browser consumers. Parsing their exact action logs gives pull durations from 8.017s to 23.417s, with a median of 19.524s. This is a single-run baseline, not a claim about every run.
+- A successful full CI run #53301638484 on 2027-01-02 used all 16 browser consumers. Parsing their exact action logs gives pull durations from 8.017s to 23.417s, with a median of 19.482s (the midpoint of the 8th and 9th sorted samples). This is a single-run baseline, not a claim about every run.
+- The Chromium image job took 36s and WebKit took 32s. Each spent 12s on Buildx setup; build/push took 5s for Chromium and 4s for WebKit; checkout took 9s in each job.
 - The earlier GHCR benchmark recorded compressed layer sizes of 564,232,188 bytes (Chromium) and 495,448,752 bytes (WebKit), and median pull time 19.288s in its benchmark consumers. That benchmark's first GHCR consumer attempt failed due to a host-mounted npm-cache permission bug; that issue was subsequently addressed by the container-local cache path used in production.
 - GitHub's current Ubuntu 24.04 runner image manifest lists Docker 28.0.4 and Docker Buildx 0.39.1. These are sufficient to test the Buildx imagetools lookup without installing a new builder; the exact runner logs remain the authoritative evidence.
 

@@ -87,7 +87,7 @@
 - [ ] Verify YAML parsing and review shell conditions for cache-hit, cache-miss, auth-error, and malformed-digest cases.
 - [ ] Run exact-head CI; all 10 Chromium, 3 WebKit, and 3 visual-review groups must pass.
 - [ ] Confirm cache-hit PR CI skips both Buildx setup and build/push jobs while still passing all consumers.
-- [ ] Record exact per-job pull times and compare with baseline median 19.524s.
+- [ ] Record exact per-job pull times and compare with baseline median 19.482s.
 - [ ] Compare image-build job durations and total workflow wall time against the pre-change run.
 - [ ] Complete Superpowers review, classify Critical / Important / Minor, fix valid findings, and ensure zero unresolved review threads.
 - [ ] Update Issue #420 with exact tested SHA, run ID, hit/miss evidence, pull timings, and zstd decision.
