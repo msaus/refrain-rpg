@@ -19,7 +19,9 @@ if inspect_output="$(docker buildx imagetools inspect "$image_ref" 2>&1)"; then
   echo "Reusing $image_ref@$digest"
 else
   inspect_status=$?
-  if grep -Eiq 'manifest unknown|not found|no such manifest' <<< "$inspect_output"; then
+  if grep -Fqi 'manifest unknown' <<< "$inspect_output" \
+    || grep -Fqi 'no such manifest' <<< "$inspect_output" \
+    || grep -Fq "$image_ref: not found" <<< "$inspect_output"; then
     echo "exists=false" >> "$GITHUB_OUTPUT"
     echo "No GHCR manifest exists for $image_ref; building the runtime image."
   else
