@@ -22,3 +22,5 @@ export type {
   ChapterProximityDistances,
   ChapterProximityTarget
 } from './chapter-proximity';
+export { resolveChapterWorldAvailability } from './chapter-world-availability';
+export type { ChapterWorldAvailability } from './chapter-world-availability';
