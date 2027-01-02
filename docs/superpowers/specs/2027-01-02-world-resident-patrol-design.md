@@ -60,7 +60,7 @@ Keep terrain-height lookup, vertical bob, yaw rotation, idle gestures, arm/leg p
 
 ## Verification
 
-- RED: test imports the future public `./index`; exact-head CI must report only TS2307 for this missing entry.
+- RED: test imports the future public `./index`; exact-head CI must report only TS2305 for this missing entry.
 - GREEN: add helper + unit tests; integrate through main and the existing World Residents barrel.
 - Verify outputs for Leon, guard and ordinary residents against fixed expected coordinates.
 - Verify existing terrain, y-bobbing, rotation and animation statements remain in main.
