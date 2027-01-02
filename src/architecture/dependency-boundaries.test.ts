@@ -23,6 +23,7 @@ const pureModulePaths = new Set([
   'src/game/world/collision/circle-query.ts',
   'src/game/world/residents/patrol.ts',
   'src/game/world/residents/gestures.ts',
+  'src/game/world/residents/animation-mode.ts',
   'src/game/world/terrain/height.ts',
   'src/ui/character-gallery/camera-framing.ts'
 ].map((path) => resolve(projectRoot, path)));

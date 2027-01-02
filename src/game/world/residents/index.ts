@@ -6,3 +6,6 @@ export type { VillageResidentPatrolInput, VillageResidentPatrolPosition } from '
 
 export { calculateVillageResidentArmGesture } from './gestures';
 export type { VillageResidentArmGesture, VillageResidentArmGestureInput } from './gestures';
+
+export { selectVillageResidentAnimationMode } from './animation-mode';
+export type { VillageResidentAnimationMode, VillageResidentAnimationModeInput } from './animation-mode';
