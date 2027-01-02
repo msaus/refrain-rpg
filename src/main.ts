@@ -16,7 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { OPENING_DIALOGUE_LINES, type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveInteractionPrompt } from './app/world/chapter-interaction';
-import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction } from './game/story';
+import { ARRIVAL_DIALOGUE_LINES, getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, isWithinChapterProximity, resolveChapterProximity, type ChapterProximityDistances } from './game/story';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn } from './game/battle';
 import {
   resolveHouseInteriorTransition,
@@ -2266,18 +2266,38 @@ const portalPosition = new THREE.Vector3(0, 0, -29);
 
 
 
+function getChapterProximityDistances(): ChapterProximityDistances {
+  return {
+    elder: hero.position.distanceTo(elder.position),
+    forest: hero.position.distanceTo(forestPosition),
+    ruins: hero.position.distanceTo(ruinPosition),
+    rize: hero.position.distanceTo(rize.position),
+    king: hero.position.distanceTo(king.position),
+    gran: hero.position.distanceTo(gran.position),
+    portal: hero.position.distanceTo(portalPosition)
+  };
+}
+
 function updateInteractLabel() {
-  const nearElder = hero.position.distanceTo(elder.position) < 3.8;
-  const nearRize = state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2;
-  const nearKing = state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5;
-  const nearGran = state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5;
+  const distances = getChapterProximityDistances();
+  const chapterNearby = resolveChapterProximity({
+    chapterStage: state.chapterStage,
+    distances
+  });
+  // The Elder HUD prompt remains available at any stage; the chapter event itself is stage-gated.
+  const nearElder = isWithinChapterProximity('elder', distances.elder);
   const villagerIndex = findNearestVillageResidentIndex(
     hero.position,
     villagers.map(({ group }) => group.position)
   );
   const villager = villagerIndex >= 0 ? VILLAGE_RESIDENT_INTERACTIONS[villagerIndex] : undefined;
   const label = resolveInteractionPrompt({
-    nearby: { elder: nearElder, rize: nearRize, king: nearKing, gran: nearGran },
+    nearby: {
+      elder: nearElder,
+      rize: chapterNearby.rize,
+      king: chapterNearby.king,
+      gran: chapterNearby.gran
+    },
     residentName: villager?.name ?? null
   });
   interactionLabelElement.textContent = label;
@@ -2367,15 +2387,10 @@ function interact() {
   }
 
   const chapterStage = state.chapterStage;
-  const nearby = {
-    elder: chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8,
-    forest: chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8,
-    ruins: chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8,
-    rize: chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2,
-    king: chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5,
-    gran: chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5,
-    portal: (chapterStage === 6 || chapterStage === 7) && hero.position.distanceTo(portalPosition) < 5
-  };
+  const nearby = resolveChapterProximity({
+    chapterStage,
+    distances: getChapterProximityDistances()
+  });
   const residentIndex = findNearestVillageResidentIndex(
     hero.position,
     villagers.map(({ group }) => group.position)
