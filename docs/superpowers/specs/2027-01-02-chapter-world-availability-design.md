@@ -60,8 +60,9 @@ The resolver returns plain data only. It has no Three.js, DOM, browser or app de
 - Royal area is available at stages 4 and later.
 - Gran is available at stages 5 and later.
 - Earlier/negative stages do not unlock future content.
-- Later stages continue to keep all previously unlocked content available.
-- Unknown stages above the first chapter retain existing comparison semantics (everything remains unlocked from its threshold).
+- The forest and ruins marker flags are stage-specific visibility gates, not permanent unlocks: each marker is visible only on its exact authored stage and hidden in later stages, matching the pre-extraction `updateHud()` comparisons.
+- Rize, the royal area and Gran are threshold-based availability gates and remain visible at their threshold and all later stages.
+- Unknown stages above the first chapter retain the original mixed comparison semantics: stage-specific markers are hidden, while threshold-based characters and the royal area remain visible.
 - No change to chapter objective text, dialogue, battle outcomes, proximity thresholds, world positions or saved state.
 
 ## Non-goals
