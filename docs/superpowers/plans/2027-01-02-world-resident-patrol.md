@@ -16,7 +16,7 @@ Steps:
 2. Assert fixed X/Z coordinates for Leon (index 0), guard (index 7), and an ordinary resident.
 3. Assert stable repeated inputs produce stable results and that changing time changes the position.
 4. Commit design/plan/test only.
-5. Run exact-head CI; expected sole failure is TS2307 for the missing public entry. Fix any unrelated diagnostics before GREEN.
+5. Exact-head CI #53222215222 confirmed the expected RED: only TS2305 for the missing Residents barrel export; existing unit tests passed.
 
 ## Task 2 — GREEN pure function
 
