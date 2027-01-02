@@ -1,5 +1,4 @@
 export { ARRIVAL_DIALOGUE_LINES } from './arrival-dialogue';
-export { ARRIVAL_DIALOGUE_LINES } from './arrival-dialogue';
 export {
   getChapterObjective,
   resolveChapterBattleVictory,
