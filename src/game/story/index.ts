@@ -13,3 +13,12 @@ export type {
   ChapterInteractionStatePatch,
   NearbyResidentDialogue
 } from './chapter-progression';
+export {
+  CHAPTER_PROXIMITY_THRESHOLDS,
+  isWithinChapterProximity,
+  resolveChapterProximity
+} from './chapter-proximity';
+export type {
+  ChapterProximityDistances,
+  ChapterProximityTarget
+} from './chapter-proximity';
