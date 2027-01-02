@@ -39,6 +39,9 @@ describe('calculateVillageResidentArmGesture', () => {
     expect(calculateVillageResidentArmGesture({
       index: 4, armIndex: 0, phase: -Math.PI / 2, time: 0
     })).toEqual({ x: -0.18, z: 0 });
+    expect(calculateVillageResidentArmGesture({
+      index: 4, armIndex: 0, phase: 0, time: Math.PI / 4.4
+    })).toEqual({ x: 0.24, z: 0 });
   });
 
   it('keeps the farmer carrying gesture mirrored by arm side', () => {
