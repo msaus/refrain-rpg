@@ -1,11 +1,2 @@
-export { getChapterObjective, resolveChapterBattleVictory, resolveChapterInteraction, resolveInteractionPrompt } from './chapter-interaction';
-export type {
-  BattleVictoryPurpose,
-  ChapterBattleVictoryOutcome,
-  ChapterInteractionDecision,
-  ChapterInteractionInput,
-  ChapterInteractionNearby,
-  ChapterInteractionStatePatch,
-  InteractionPromptInput,
-  NearbyResidentDialogue
-} from './chapter-interaction';
+export { resolveInteractionPrompt } from './interaction-prompt';
+export type { InteractionPromptInput, InteractionPromptNearby } from './interaction-prompt';
