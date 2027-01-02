@@ -26,7 +26,8 @@
     "character gallery controls remain reachable in a short mobile viewport",
     "character gallery selects Leon as the single-character inspection target",
     "gallery camera diagnostics expose requested and actual pose state",
-    "character gallery view presets and humanoid animation previews remain active",
+    "character gallery view presets issue distinct camera requests and settle",
+    "character gallery animation previews and character switching preserve gameplay state",
     "character gallery visual review group 01 captures Leon, Seria and Rize",
     "character gallery visual review group 02 captures Gran and Gear",
     "character gallery visual review group 03 captures Asha and Zelevan",
@@ -252,9 +253,14 @@
       "webkitShard": "03"
     },
     {
-      "title": "character gallery view presets and humanoid animation previews remain active",
-      "chromiumShard": "02",
+      "title": "character gallery view presets issue distinct camera requests and settle",
+      "chromiumShard": "04",
       "webkitShard": "01"
+    },
+    {
+      "title": "character gallery animation previews and character switching preserve gameplay state",
+      "chromiumShard": "01",
+      "webkitShard": "03"
     },
     {
       "title": "gallery camera diagnostics expose requested and actual pose state",
