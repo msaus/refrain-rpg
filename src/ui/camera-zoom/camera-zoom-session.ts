@@ -1,5 +1,4 @@
-const MIN_CAMERA_ZOOM = 0.35;
-const MAX_CAMERA_ZOOM = 2.5;
+import { clampCameraZoom, MAX_CAMERA_ZOOM } from './camera-zoom-range';
 
 interface PointerPosition {
   x: number;
@@ -39,7 +38,7 @@ export class CameraZoomSession {
       ? MAX_CAMERA_ZOOM
       : this.pinchStartZoom * this.pinchStartDistance / distance;
 
-    return Math.min(MAX_CAMERA_ZOOM, Math.max(MIN_CAMERA_ZOOM, nextZoom));
+    return clampCameraZoom(nextZoom);
   }
 
   endPointer(pointerId: number): void {
