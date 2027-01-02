@@ -16,6 +16,7 @@ import { applyBattleEncounterTurn, createBattleEncounterState, endBattleEncounte
 import { type DialogueLine } from './game/dialogue';
 import { DialogueSessionController } from './app/narrative/dialogue-session';
 import { resolveHouseInteriorTransition } from './app/world/house-interior-session';
+import { resolveChapterInteraction } from './app/world/chapter-interaction';
 import { getEnemyIntent, getMonster, resolvePartyBattleTurn, type EnemyIntent } from './game/battle';
 import {
   getTerrainHeightAt,
@@ -2511,89 +2512,62 @@ function interact() {
     showMessage('時蝕の獣と対峙している。右側の「攻撃」で戦おう。');
     return;
   }
-  if (state.chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8) {
-    state = { ...state, chapterStage: 1 };
-    showDialogue([
-      { speaker: '村長', text: 'レオン、森の奥で時の流れが乱れている。近づいた者の記憶まで奪うほどじゃ。' },
-      { speaker: '村長', text: '青白い光を見つけたら、慎重に調べておくれ。村の未来がかかっている。' }
-    ]);
-  } else if (state.chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8) {
-    battleEncounter = startBattleEncounter(battleEncounter, 'forest', forestWolfData.stats.hp);
-    void ensureForestWolfLoaded();
-    syncForestEnemyVisual();
-    playForestWolfAnimation('alert');
-    forestBeast.position.copy(forestPosition);
-    forestBeast.visible = true;
-    battleActionPanel.setVisibility({
-      leon: false,
-      seria: false,
-      gran: state.chapterStage < 5,
-      combo: state.chapterStage < 5
-    });
-    updateEnemyHud();
-    hudPanelElements.objective!.textContent = '時蝕の獣を倒す';
-    showMessage('時蝕の獣が霧の中から現れた！ 攻撃ボタンで戦おう。');
-  } else if (state.chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8) {
-    state = { ...state, chapterStage: 3, memory: 2 };
-    showDialogue([
-      { speaker: 'レオン', text: '壁画が光った……「時環を守る者、約束の場所へ」。これは誰に向けた言葉なんだ？' },
-      { speaker: 'セリアの声', text: 'その言葉、どこかで聞いた気がする。ずっと昔から知っていたような……。' }
-    ]);
-  } else if (state.chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2) {
-    state = { ...state, chapterStage: 4, memory: 3 };
-    showDialogue([
-      { speaker: 'リゼ', text: 'やっと会えた。あなたには、失われた時間が見えるのね。' },
-      { speaker: 'レオン', text: '君は何者だ？ どうして僕たちのことを知っている？' },
-      { speaker: 'リゼ', text: '答えは時環の向こうにある。まずは、あの光輪を起動させましょう。' }
-    ]);
-  } else if (state.chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5) {
-    state = { ...state, chapterStage: 5, memory: 4 };
-    showDialogue([
-      { speaker: '王', text: '……その顔立ち、その瞳。まさか、王妃に……いや、そんなはずはない。' },
-      { speaker: 'レオン', text: '王妃をご存じなのですか？ セリアは僕の幼なじみです。' },
-      { speaker: '王', text: '分かっている。そなたを王妃と呼ぶつもりはない。だが、なぜこれほど似ているのだ……。' },
-      { speaker: 'セリア', text: '私はセリアです。誰かの代わりではありません。それだけは、覚えておいてください。' },
-      { speaker: '王', text: '……そうだな。今は問うまい。森の奥の光輪を調べよ。そなたたちの来た道に関わるものかもしれぬ。' }
-    ]);
-  } else if (state.chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5) {
-    state = { ...state, chapterStage: 6, hp: 100, mp: 30 };
-    showDialogue([
-      { speaker: 'グラン', text: '王から話は聞いた。時環を調べるなら、道中の護衛は俺が引き受けよう。' },
-      { speaker: 'レオン', text: 'どうしてそこまで協力してくれるんだ？' },
-      { speaker: 'グラン', text: '昔、守れなかった仲間がいる。今度は目の前の仲間を見捨てたくない。それだけだ。' },
-      { speaker: 'セリア', text: 'ありがとう、グラン。一緒に来てくれると心強いよ。' },
-      { speaker: 'グラン', text: '礼は旅の途中で聞かせてもらう。さあ、時環へ向かおう。' }
-    ]);
-  } else if (state.chapterStage === 6 && hero.position.distanceTo(portalPosition) < 5) {
-    battleEncounter = startBattleEncounter(battleEncounter, 'party-trial', 150);
-    syncForestEnemyVisual();
-    forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
-    forestBeast.visible = true;
-    battleActionPanel.setVisibility({ leon: false, seria: false, gran: false, combo: false });
-    updateEnemyHud();
-    hudPanelElements.objective!.textContent = '時環の守護獣を3人で倒す';
-    showDialogue([
-      { speaker: 'レオン', text: '時環が反応している……何かが向こう側から近づいてくる！' },
-      { speaker: 'グラン', text: 'ここは俺たちの力を合わせる時だ。レオン、セリア、準備はいいか！' }
-    ]);
-  } else if (state.chapterStage === 7 && hero.position.distanceTo(portalPosition) < 5) {
-    state = { ...state, chapterStage: 8 };
-    showMessage('時環がまばゆい光を放つ—— 第1章「時の目覚め」達成！ 王妃の謎は、まだ誰にも分からない。');
-  } else {
-    const residentIndex = findNearestVillageResidentIndex(
-      hero.position,
-      villagers.map(({ group }) => group.position)
-    );
-    if (residentIndex >= 0) {
-      const resident = VILLAGE_RESIDENT_INTERACTIONS[residentIndex];
-      showDialogue([{
-        speaker: resident?.name ?? '村人',
-        text: resident?.dialogue ?? 'この村に、また穏やかな時間が戻りますように。'
-      }]);
-    } else {
-      const target = ['村長の近くまで移動して「話す」を押そう', '森の青白い結晶まで移動して「調べる」を押そう', '遺跡の紫色の結晶まで移動して「調べる」を押そう', '南の道にいるリゼまで移動して「話す」を押そう', '東の王城前にいる王に会おう', '王都の鍛冶場にいるグランに会おう', '時環の前で3人の力を試そう', '時環を調べて次の時代へ進もう', '第1章クリア！'][state.chapterStage];
-      showMessage(target);
-    }
+
+  const chapterStage = state.chapterStage;
+  const nearby = {
+    elder: chapterStage === 0 && hero.position.distanceTo(elder.position) < 3.8,
+    forest: chapterStage === 1 && hero.position.distanceTo(forestPosition) < 3.8,
+    ruins: chapterStage === 2 && hero.position.distanceTo(ruinPosition) < 3.8,
+    rize: chapterStage === 3 && hero.position.distanceTo(rize.position) < 4.2,
+    king: chapterStage === 4 && hero.position.distanceTo(king.position) < 4.5,
+    gran: chapterStage === 5 && hero.position.distanceTo(gran.position) < 4.5,
+    portal: (chapterStage === 6 || chapterStage === 7) && hero.position.distanceTo(portalPosition) < 5
+  };
+  const residentIndex = findNearestVillageResidentIndex(
+    hero.position,
+    villagers.map(({ group }) => group.position)
+  );
+  const resident = residentIndex >= 0 ? VILLAGE_RESIDENT_INTERACTIONS[residentIndex] ?? null : null;
+  const decision = resolveChapterInteraction({ chapterStage, nearby, resident });
+
+  if ((decision.kind === 'dialogue' || decision.kind === 'message') && decision.statePatch) {
+    state = Object.assign({}, state, decision.statePatch);
+  }
+
+  switch (decision.kind) {
+    case 'dialogue':
+      showDialogue(decision.lines);
+      break;
+    case 'message':
+      showMessage(decision.message);
+      break;
+    case 'start-forest-battle':
+      battleEncounter = startBattleEncounter(battleEncounter, 'forest', forestWolfData.stats.hp);
+      void ensureForestWolfLoaded();
+      syncForestEnemyVisual();
+      playForestWolfAnimation('alert');
+      forestBeast.position.copy(forestPosition);
+      forestBeast.visible = true;
+      battleActionPanel.setVisibility({
+        leon: false,
+        seria: false,
+        gran: state.chapterStage < 5,
+        combo: state.chapterStage < 5
+      });
+      updateEnemyHud();
+      hudPanelElements.objective!.textContent = '時蝕の獣を倒す';
+      showMessage(decision.message);
+      break;
+    case 'start-party-trial-battle':
+      battleEncounter = startBattleEncounter(battleEncounter, 'party-trial', 150);
+      syncForestEnemyVisual();
+      forestBeast.position.copy(portalPosition).add(new THREE.Vector3(0, 0, -2));
+      forestBeast.visible = true;
+      battleActionPanel.setVisibility({ leon: false, seria: false, gran: false, combo: false });
+      updateEnemyHud();
+      hudPanelElements.objective!.textContent = '時環の守護獣を3人で倒す';
+      showDialogue(decision.lines);
+      break;
   }
   updateHud();
 }
