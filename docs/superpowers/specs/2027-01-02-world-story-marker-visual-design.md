@@ -1,7 +1,7 @@
 # World Story Marker Visual Factory Design
 
 Date: 2027-01-02
-Issue: #362
+Issue: #388
 
 ## Intent
 
