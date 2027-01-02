@@ -463,9 +463,21 @@ test('keyboard movement and run controls release cleanly on blur', { tag: ['@chr
   await expect(runToggle).toHaveAttribute('aria-pressed', 'true');
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().inputKeys)).toEqual([]);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!().heldDirections)).toEqual([]);
-  await expect(runToggle).toHaveAttribute('aria-pressed', 'false');
+  // Read all release state in one browser-side wait. Separate Playwright
+  // round trips are expensive while the WebGL software-rendering loop is busy.
+  await page.waitForFunction(
+    () => {
+      const debug = window.__gameDebug!();
+      const runToggle = document.querySelector<HTMLButtonElement>('#run-toggle');
+      return (
+        debug.inputKeys.length === 0 &&
+        debug.heldDirections.length === 0 &&
+        runToggle?.getAttribute('aria-pressed') === 'false'
+      );
+    },
+    undefined,
+    { timeout: 15_000 }
+  );
 
   // The blur handler releases all game inputs; browser key-up cleanup after blur is redundant.
   // Avoid sending key-up events for keys the page has already released.
