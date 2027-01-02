@@ -37,6 +37,7 @@ import {
   VILLAGE_RESIDENT_INTERACTIONS,
   findNearestVillageResidentIndex,
   calculateVillageResidentPatrolPosition,
+  calculateVillageResidentArmGesture,
   isPlayerBlockedByCircles
 } from './game/world';
 import { getStaticModelBounds } from './game/model-bounds';
@@ -2599,27 +2600,7 @@ document.addEventListener('visibilitychange', () => {
 let autosaveElapsed = 0;
 
 const clock = new THREE.Clock();
-const personIndexGesture = (person: (typeof villagers)[number], armIndex: number, now: number) => {
-  const wave = Math.sin(now * 2.2 + person.phase);
-  switch (villagers.indexOf(person)) {
-    case 1: // Herbalist: keeps one hand near the long gathering staff.
-      return { x: armIndex === 1 ? -0.1 + wave * 0.06 : 0, z: armIndex === 1 ? 0.06 : 0 };
-    case 2: // Tinkerer: alternates small, precise tool-adjustment movements.
-      return { x: -0.08 + Math.max(0, wave) * 0.12, z: (armIndex === 0 ? -1 : 1) * 0.045 };
-    case 3: // Apothecary: carefully checks the hanging medicine vials.
-      return { x: armIndex === 1 ? -0.12 + wave * 0.08 : 0, z: armIndex === 1 ? 0.08 : 0 };
-    case 4: // Blacksmith: a measured hammering motion.
-      return { x: armIndex === 0 ? -0.18 + Math.max(0, wave) * 0.42 : 0, z: 0 };
-    case 5: // Farmer: a gentle carrying and tending motion.
-      return { x: -0.1 + wave * 0.07, z: (armIndex === 0 ? -1 : 1) * 0.055 };
-    case 6: // Scholar: periodically raises the book to read.
-      return { x: armIndex === 0 ? -0.22 + Math.max(0, wave) * 0.12 : 0, z: 0 };
-    case 7: // Guard: one hand rests near the spear and shield.
-      return { x: armIndex === 0 ? -0.16 : 0, z: armIndex === 0 ? -0.06 : 0 };
-    default:
-      return { x: 0, z: 0 };
-  }
-};
+
 
 function animate() {
   const callbackStartedAt = performance.now();
@@ -2854,7 +2835,12 @@ function animate() {
     person.idleArms.forEach((arm, armIndex) => {
       const baseGesture = Math.sin(idle + armIndex * Math.PI) * 0.055;
       // Profession-specific loops: hammering, carrying, reading and keeping watch.
-      const gesture = personIndexGesture(person, armIndex, time);
+      const gesture = calculateVillageResidentArmGesture({
+        index,
+        armIndex,
+        phase: person.phase,
+        time
+      });
       arm.rotation.x = baseGesture + gesture.x;
       arm.rotation.z = (armIndex === 0 ? -1 : 1) * (0.025 + Math.sin(idle * 0.6 + person.phase) * 0.018) + gesture.z;
     });
