@@ -3,3 +3,6 @@ export type { ResidentWorldPosition, VillageResidentInteraction } from './intera
 
 export { calculateVillageResidentPatrolPosition } from './patrol';
 export type { VillageResidentPatrolInput, VillageResidentPatrolPosition } from './patrol';
+
+export { calculateVillageResidentArmGesture } from './gestures';
+export type { VillageResidentArmGesture, VillageResidentArmGestureInput } from './gestures';
