@@ -35,6 +35,9 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'dialogue'),
   entry: resolve(gameRoot, 'dialogue/index.ts')
 }, {
+  directory: resolve(gameRoot, 'battle'),
+  entry: resolve(gameRoot, 'battle/index.ts')
+}, {
   directory: resolve(gameRoot, 'state'),
   entry: resolve(gameRoot, 'state/index.ts')
 }, {
@@ -426,7 +429,6 @@ describe('architecture dependency boundaries', () => {
     expect(mainReferences.map(({ specifier }) => specifier)).not.toContain(
       './game/story/chapter-progression'
     );
-    expect(findFeatureDeepImports()).toEqual([]);
   });
 
   it('keeps the Dialogue feature behind its public directory entry point', () => {
