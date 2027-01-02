@@ -396,6 +396,10 @@ describe('architecture dependency boundaries', () => {
     expect(findForbiddenDependencies(fixture, resolve(gameRoot, 'battle/monster-data.ts'))).toEqual([]);
   });
 
+  it('registers chapter proximity as a pure Game Story module', () => {
+    expect(pureModulePaths.has(resolve(projectRoot, 'src/game/story/chapter-proximity.ts'))).toBe(true);
+  });
+
   it('keeps current pure rules and state modules independent from rendering and infrastructure', () => {
     const violations = [...pureModulePaths].flatMap((file) =>
       findForbiddenDependencies(readFileSync(file, 'utf8'), file).map((violation) =>
