@@ -1,7 +1,5 @@
 # Chapter World Availability — Game Story Domain Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** Extract the chapter-stage rules that unlock story locations and characters from `src/main.ts` into Game Story without behavior changes.
 
 **Architecture:** `src/game/story/chapter-world-availability.ts` returns plain chapter world availability flags. `src/main.ts` remains the runtime composition root and applies these flags to Three.js scene objects.
@@ -26,41 +24,26 @@
 
 ### Task 1 — RED: establish the Story public contract
 
-Files:
-- Create `src/game/story/chapter-world-availability.test.ts`.
-- Import `resolveChapterWorldAvailability` and `ChapterWorldAvailability` from `./index`.
-
-Tests:
-- Stage 0 has all flags disabled.
-- Stage 1 enables only forest investigation.
-- Stage 2 enables only ruins investigation.
-- Stage 3 enables forest/ruins history plus Rize, but not royal area/Gran.
-- Stage 4 enables the royal area, but not Gran.
-- Stage 5 onward enables all content.
-- Negative and fractional stages preserve the existing strict equality / greater-than semantics.
-
-Run CI and confirm RED is the missing public API, not a test setup failure.
+- [x] Add tests importing the resolver and type from `src/game/story/index.ts`.
+- [x] Cover stages 0–8, negative stage and fractional boundary semantics.
+- [x] Verify RED: test-only head `3a6ed362bf61c62719457b702af417c95993abc7`, CI run #53300378586. Typecheck reported the expected TS2305 missing exports for `resolveChapterWorldAvailability` and `ChapterWorldAvailability`.
 
 ### Task 2 — GREEN: implement pure policy
 
-Files:
-- Create `src/game/story/chapter-world-availability.ts`.
-- Export the resolver and type from `src/game/story/index.ts`.
-
-Implement a minimal stage-to-flags mapping. No runtime dependencies.
+- [x] Add `src/game/story/chapter-world-availability.ts` with a pure plain-data resolver.
+- [x] Export resolver and type from the Story public entry point.
+- [x] Register `chapter-world-availability.ts` alongside `chapter-proximity.ts` in the architecture pure-module registry.
 
 ### Task 3 — wire the composition root
 
-File:
-- Modify `src/main.ts`.
-
-Replace only the chapter comparisons in `updateHud()` with the resolver output. Keep existing objects, order of assignments, HUD rendering and interaction prompt flow unchanged. Keep the established one-line Game Story import prefix intact for the arrival-dialogue source-contract test.
+- [x] Replace only the chapter comparisons in `updateHud()` with resolver output.
+- [x] Preserve the established single-line Game Story import prefix and retain Three.js assignments in main.
 
 ### Task 4 — verify and review
 
-- Run focused Story tests and architecture dependency-boundary tests.
-- Run all unit tests, typecheck and production build.
-- Inspect exact diff for unchanged thresholds, stage comparisons and scene object mapping.
-- Confirm exact-head GitHub Actions and same-head Cloudflare Preview.
-- Review Critical / Important / Minor, validate comments, fix valid findings and resolve fixed threads.
-- PR must include `Closes #411`, design/plan paths and RED/GREEN evidence.
+- [ ] Run focused Story tests and architecture dependency-boundary tests on the updated main base.
+- [ ] Run all unit tests, typecheck and production build.
+- [ ] Inspect exact diff for unchanged stage rules and scene-object mapping.
+- [ ] Confirm exact-head GitHub Actions and same-head Cloudflare Preview.
+- [ ] Review Critical / Important / Minor, validate comments, fix valid findings and resolve fixed threads.
+- [ ] PR body includes `Closes #411`, design/plan paths and RED/GREEN evidence.
