@@ -12,6 +12,9 @@ const pureModulePaths = new Set([
   'src/game/dialogue/index.ts',
   'src/game/dialogue/dialogue-line.ts',
   'src/game/dialogue/opening-lines.ts',
+  'src/game/story/arrival-dialogue.ts',
+  'src/game/story/chapter-progression.ts',
+  'src/game/story/index.ts',
   'src/game/battle/atb-system.ts',
   'src/game/battle/battle-ai.ts',
   'src/game/battle/battle-system.ts',
@@ -32,8 +35,8 @@ const featureEntrypoints = [{
   directory: resolve(gameRoot, 'dialogue'),
   entry: resolve(gameRoot, 'dialogue/index.ts')
 }, {
-  directory: resolve(gameRoot, 'battle'),
-  entry: resolve(gameRoot, 'battle/index.ts')
+  directory: resolve(gameRoot, 'story'),
+  entry: resolve(gameRoot, 'story/index.ts')
 }, {
   directory: resolve(gameRoot, 'state'),
   entry: resolve(gameRoot, 'state/index.ts')
