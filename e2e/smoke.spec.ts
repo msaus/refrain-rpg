@@ -1060,27 +1060,27 @@ test('character gallery view presets issue distinct camera requests and settle',
 test('character gallery animation previews and character switching preserve gameplay state', { tag: ['@chromium-01', '@webkit-03'] }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await startGame(page);
-  const originalGameplayPlacements = await page.evaluate(() =>
-    // Village residents keep patrolling while the gallery is open; compare fixed actors only.
-    window.__gameDebug!().characterTransforms
-      .filter((entry) => !entry.id.startsWith('villager:'))
-      .map((entry) => ({
-        id: entry.id,
-        rootX: entry.rootX,
-        rootZ: entry.rootZ,
-        rotationY: entry.rotationY,
-        visible: entry.visible
-      }))
-  );
+  const {
+    placements: originalGameplayPlacements,
+    visibility: originalGameplayVisibility
+  } = await page.evaluate(() => {
+    const transforms = window.__gameDebug!().characterTransforms;
+    return {
+      // Village residents keep patrolling while the gallery is open; compare fixed actors only.
+      placements: transforms
+        .filter((entry) => !entry.id.startsWith('villager:'))
+        .map(({ id, rootX, rootZ, rotationY, visible }) =>
+          ({ id, rootX, rootZ, rotationY, visible })
+        ),
+      visibility: transforms.map(({ id, visible }) => ({ id, visible }))
+    };
+  });
   expect(originalGameplayPlacements.length).toBeGreaterThan(0);
   expect(originalGameplayPlacements.every((placement) =>
     Number.isFinite(placement.rootX)
     && Number.isFinite(placement.rootZ)
     && Number.isFinite(placement.rotationY)
   )).toBe(true);
-  const originalGameplayVisibility = await page.evaluate(() =>
-    window.__gameDebug!().characterTransforms.map(({ id, visible }) => ({ id, visible }))
-  );
 
   await page.locator('#character-gallery-toggle').click();
   await expect.poll(() => page.evaluate(() =>
@@ -1125,16 +1125,20 @@ test('character gallery animation previews and character switching preserve game
     window.__gameDebug!().galleryCameraControlsEnabled
   )).toBe(false);
 
-  const restoredGameplayPlacements = await page.evaluate(() =>
-    window.__gameDebug!().characterTransforms
-      .filter((entry) => !entry.id.startsWith('villager:'))
-      .map(({ id, rootX, rootZ, rotationY, visible }) =>
-        ({ id, rootX, rootZ, rotationY, visible })
-      )
-  );
-  const restoredGameplayVisibility = await page.evaluate(() =>
-    window.__gameDebug!().characterTransforms.map(({ id, visible }) => ({ id, visible }))
-  );
+  const {
+    placements: restoredGameplayPlacements,
+    visibility: restoredGameplayVisibility
+  } = await page.evaluate(() => {
+    const transforms = window.__gameDebug!().characterTransforms;
+    return {
+      placements: transforms
+        .filter((entry) => !entry.id.startsWith('villager:'))
+        .map(({ id, rootX, rootZ, rotationY, visible }) =>
+          ({ id, rootX, rootZ, rotationY, visible })
+        ),
+      visibility: transforms.map(({ id, visible }) => ({ id, visible }))
+    };
+  });
   expect(restoredGameplayPlacements).toEqual(originalGameplayPlacements);
   expect(restoredGameplayVisibility).toEqual(originalGameplayVisibility);
 });
