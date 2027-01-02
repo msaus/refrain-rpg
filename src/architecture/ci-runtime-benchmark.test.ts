@@ -56,7 +56,7 @@ describe('CI runtime reuse benchmark', () => {
 
   it('runs GHCR WebKit repetitions serially without reducing non-WebKit concurrency', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
-    const webkitJob = workflow.split('  ghcr-webkit-consumers:\n')[1] ?? '';
+    const webkitJob = workflow.split('  ghcr-webkit-consumers:\n')[1]?.split('  build-ghcr-zstd-image:')[0] ?? '';
 
     expect(workflow).toContain('  ghcr-consumers:');
     expect(workflow).toContain('  ghcr-webkit-consumers:');
@@ -65,7 +65,7 @@ describe('CI runtime reuse benchmark', () => {
     expect(webkitJob).toContain("grep: '@webkit-02'");
     expect(workflow).toContain('name: GHCR image reuse non-WebKit');
     expect(workflow).toContain('name: GHCR image reuse WebKit serial');
-    const zstdWebkitJob = workflow.split('  ghcr-zstd-webkit-consumers:\\n')[1] ?? '';
+    const zstdWebkitJob = workflow.split('  ghcr-zstd-webkit-consumers:\n')[1] ?? '';
     expect(zstdWebkitJob).toMatch(/max-parallel: 1/);
     expect(zstdWebkitJob.match(/browser: webkit/g)).toHaveLength(3);
     expect(workflow).toContain('name: GHCR zstd image reuse WebKit serial');
@@ -220,7 +220,7 @@ describe('CI runtime reuse benchmark', () => {
     expect(existsSync(actionPath)).toBe(true);
     const action = readFileSync(actionPath, 'utf8');
     const nonWebkitJob = workflow.split('  ghcr-consumers:')[1]?.split('  ghcr-webkit-consumers:')[0] ?? '';
-    const webkitJob = workflow.split('  ghcr-webkit-consumers:')[1] ?? '';
+    const webkitJob = workflow.split('  ghcr-webkit-consumers:\n')[1]?.split('  build-ghcr-zstd-image:')[0] ?? '';
 
     expect(nonWebkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
     expect(webkitJob).toContain('uses: ./.github/actions/ghcr-e2e-consumer');
@@ -249,7 +249,7 @@ describe('CI runtime reuse benchmark', () => {
 
   it('uses force-compressed zstd registry output and distinct browser cache scopes', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
-    const zstdJob = workflow.split('  build-ghcr-zstd-image:\\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
+    const zstdJob = workflow.split('  build-ghcr-zstd-image:\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
 
     expect(zstdJob).toContain('outputs: type=registry,compression=zstd,compression-level=3,force-compression=true,oci-mediatypes=true');
     expect(zstdJob).toContain('cache-from: type=gha,scope=playwright-chromium');
@@ -262,7 +262,7 @@ describe('CI runtime reuse benchmark', () => {
 
   it('verifies every linux/amd64 zstd image layer media type before consumers run', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
-    const zstdJob = workflow.split('  build-ghcr-zstd-image:\\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
+    const zstdJob = workflow.split('  build-ghcr-zstd-image:\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
 
     expect(zstdJob).toContain('platform?.os === "linux"');
     expect(zstdJob).toContain('platform?.architecture === "amd64"');
@@ -274,9 +274,9 @@ describe('CI runtime reuse benchmark', () => {
 
   it('serializes zstd after gzip consumers and keeps the same three-repetition test matrix', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
-    const zstdJob = workflow.split('  build-ghcr-zstd-image:\\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
-    const zstdConsumers = workflow.split('  ghcr-zstd-consumers:\\n')[1]?.split('  ghcr-zstd-webkit-consumers:')[0] ?? '';
-    const zstdWebkit = workflow.split('  ghcr-zstd-webkit-consumers:\\n')[1] ?? '';
+    const zstdJob = workflow.split('  build-ghcr-zstd-image:\n')[1]?.split('  ghcr-zstd-consumers:')[0] ?? '';
+    const zstdConsumers = workflow.split('  ghcr-zstd-consumers:\n')[1]?.split('  ghcr-zstd-webkit-consumers:')[0] ?? '';
+    const zstdWebkit = workflow.split('  ghcr-zstd-webkit-consumers:\n')[1] ?? '';
 
     expect(zstdJob).toContain('needs: [baseline, artifact-consumers, build-ghcr-image, ghcr-consumers, ghcr-webkit-consumers]');
     expect(zstdJob).toContain("if: always() && needs.baseline.result == 'success' && needs.artifact-consumers.result == 'success' && needs.build-ghcr-image.result == 'success'");
