@@ -5,7 +5,7 @@
     "all 17 party and story characters share valid height and ground placement",
     "opening scene advances when its next control is activated",
     "game boots and shows the mobile controls",
-    "villagers use the existing idle, walk and jog animation clips",
+    "villagers load the existing idle, walk and jog animation clips",
     "first village resident uses the preserved Leon model and matching locomotion clips",
     "holding the up direction moves the player north",
     "keyboard movement and run controls release cleanly on blur",
@@ -153,7 +153,7 @@
       "webkitShard": "03"
     },
     {
-      "title": "villagers use the existing idle, walk and jog animation clips",
+      "title": "villagers load the existing idle, walk and jog animation clips",
       "chromiumShard": "08",
       "webkitShard": "02"
     },
