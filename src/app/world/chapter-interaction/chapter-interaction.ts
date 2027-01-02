@@ -48,6 +48,23 @@ export type ChapterInteractionDecision =
       statePatch?: ChapterInteractionStatePatch;
     };
 
+const chapterObjectives = [
+  '村長に近づいて「話す」',
+  '森の青白い結晶に近づいて「調べる」',
+  '遺跡の紫色の結晶に近づいて「調べる」',
+  '南の道にいるリゼに近づいて「話す」',
+  '東の王城前にいる王に近づいて「謁見する」',
+  '王都の鍛冶場にいるグランに近づいて「話す」',
+  '時環の前で3人の力を試そう',
+  '時環を調べて次の時代へ',
+  '第1章クリア'
+] as const;
+
+/** Returns the authored HUD objective for a chapter stage, if one exists. */
+export function getChapterObjective(chapterStage: number): string | undefined {
+  return chapterObjectives[chapterStage as keyof typeof chapterObjectives];
+}
+
 const guidanceMessages: Record<number, string> = {
   0: '村長の近くまで移動して「話す」を押そう',
   1: '森の青白い結晶まで移動して「調べる」を押そう',
